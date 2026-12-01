@@ -277,6 +277,7 @@ $signed = count(array_filter($suList, function ($x) { return $x['signed_at']; })
 $fmtBase = rtrim(rtrim(number_format($base, 1, '.', ''), '0'), '.');
 // v2.16: egzaminatoriai - kiekvienas vertina atskirai (pirmą kartą: protokolo egzaminatorius tampa „1“, esami balai - jo)
 $examiners = exam_examiners($event, $p);
+exam_scores_fill($event, $examiners, $p);   // dalyviai be egzaminatorių balų - jų balai tampa pirmojo egzaminatoriaus
 $multi = count($examiners) > 1;
 $exScores = $examiners ? exam_scores_for_event($id) : [];
 $exJs = [];

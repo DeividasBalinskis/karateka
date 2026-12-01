@@ -4,6 +4,25 @@ Versija rodoma šalia logotipo (tik test svetainėje ir kompiuteryje, oficialioj
 Numeris saugomas faile `public_html/app/VERSION`. Kiekvienas įkėlimas į test = nauja versija.
 Jei svetainėje matai senesnį numerį nei čia viršuje - naujausia versija dar neįkelta.
 
+## v2.16 - 2026-12-01 (keli egzaminatoriai, klubo parduotuvė, sąskaitos faktūros)
+- **Keli egzaminatoriai viename protokole** (Egzaminai → protokolas → „+ Egzaminatorius“): kiekvienas vertina atskirai - viršuje pasirenka save
+  (pasirinkimas įsimenamas planšetėje). „Σ Vidurkis“ rodo bendrą rezultatą - visų egzaminatorių balų vidurkį, po skaičiumi - kiekvieno balai.
+  Spausdinant - vidurkis ir visų egzaminatorių parašų vietos, Excel faile - dar ir kiekvieno egzaminatoriaus balai. Esami protokolai nesikeičia:
+  jų egzaminatorius tampa „1“, o balai - jo balais (Denis).
+- **Federacija gauna ir viso protokolo kopiją**: paspaudus „📨 Siųsti protokolą Federacijai“, Federacijos registre („📄 Protokolai“)
+  atsiranda protokolas toks, koks buvo išsiųstas (dalyviai su numeriais, balai, egzaminatoriai, rezultatai; spausdinti ir Excel).
+- **🛒 Klubo parduotuvė** (Valdymas → Parduotuvė): prekės su nuotraukomis, kaina (ir sena perbraukta), dydžiais ir „ar yra“, kategorijos,
+  „⭐ Rekomenduojame“. Vieta parduotuvėje - tempiant ⠿ ar ↑ ↓ (galima ir į kitą kategoriją). Pirkėjas susideda krepšelį ir pateikia užsakymą;
+  mokėjimo internetu nėra - susisiekiama dėl dydžio, apmokėjimo ir atsiėmimo. Apie užsakymą - 🔔 ir „Reikia padaryti“, pirkėjui - laiškas.
+  Kol neatidaryta lankytojams (Parduotuvė → Nustatymai), ją mato tik administratorius. Tuščiai parduotuvei - „+ Pridėti pavyzdines prekes“ (be kainų) (Denis).
+- **🧾 Sąskaitos faktūros** (Valdymas → Sąskaitos): juodraštis → „✓ Patvirtinti ir siųsti“ - suteikiamas kitas numeris serijoje (be tarpų),
+  sąskaitos keisti nebegalima, pirkėjui siunčiamas PDF. Patvirtintą galima tik anuliuoti (numeris lieka). Rekvizitai - „Rekvizitai“ skiltyje
+  (tušti laukai - iš pagrindinio puslapio „Kontaktai“). Iš parduotuvės užsakymo - „🧾 Išrašyti sąskaitą“ (Denis).
+- Pataisyta: protokolo dalyviai, įrašyti ne per protokolą, egzaminatoriaus vaizde turėjo tuščius balus. Nauji tekstai - ir anglų, rusų k.
+- Telefone (375 px) parduotuvės forma ir sąskaitos eilutės telpa, „Užsakyti“ juosta neuždengia užsakymo formos.
+- Teisės: parduotuvę ir sąskaitas tvarko tik administratorius.
+- Duomenų bazė: **064_egzaminatoriai.sql**, **065_parduotuve.sql**, **066_saskaitos.sql** (įsidiegia patys, atidarius Valdymą).
+
 ## v2.15 - 2026-11-27 (sekretoriato „Mano tatamis“: darbo režimas, dabartinė ir ruošiama kova)
 - **⛶ Darbo režimas** (Budo → Tvarkaraštis → „📋 Mano tatamis“ → „⛶ Darbo režimas“): tik šio tatamio grupės per visą ekraną. Viršuje - tamsi juosta
   su tatamiu, „Išsaugota“, laiku ir visų tatamio grupių juostele (paspaudus - atsidaro), apačioje - atidaryta grupė. Lentelė sumažinama, kad tilptų

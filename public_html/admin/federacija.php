@@ -41,7 +41,7 @@ if (($pid = (int) get('protokolas')) > 0) {
         <a class="btn btn-ghost btn-sm" href="?protokolas=<?= $pid ?>&amp;xlsx=1"><?= icon('download') ?> <span>Excel</span></a>
       </div>
       <div class="table-scroll prot-wrap">
-        <table class="prot-table fed-prot-table">
+        <table class="table fed-prot-table">
           <thead>
             <tr><th rowspan="2" class="th-nr">Nr.</th><th rowspan="2"><?= te('Vardas Pavardė') ?></th><th rowspan="2"><?= te('Gimimo data') ?></th><th rowspan="2"><?= te('Klubas') ?></th><th rowspan="2">Kyu</th>
               <th colspan="<?= max(1, count((array) ($s['cols'] ?? []))) ?>"><?= te('Įvertinimas') ?></th>

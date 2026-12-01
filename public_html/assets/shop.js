@@ -84,5 +84,9 @@
     document.getElementById('shopCartField').value = JSON.stringify(cart);
   });
   render();
+  // Juosta „Užsakyti“ nereikalinga, kai užsakymo forma jau matoma (ir neuždengia jos mygtukų)
+  if (box && bar && 'IntersectionObserver' in window) {
+    new IntersectionObserver(function (en) { bar.classList.toggle('is-off', en[0].isIntersecting); }, { threshold: 0.05 }).observe(box);
+  }
   if (location.hash === '#uzsakymas' && box && !box.hidden) box.scrollIntoView();
 })();

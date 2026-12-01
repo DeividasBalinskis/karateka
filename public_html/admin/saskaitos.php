@@ -195,8 +195,8 @@ if ($open || get('nauja')) {
           <span class="spacer"></span><span class="inv-total"><?= te('Iš viso') ?>: <b id="invTotal">0,00 €</b></span></div>
         <label><?= te('Pastaba') ?> <span class="hint"><?= te('rodoma sąskaitoje ir laiške') ?></span><textarea name="note" rows="2" maxlength="2000"><?= e((string) $inv['note']) ?></textarea></label>
         <div class="row" style="gap:8px; flex-wrap:wrap;">
-          <button class="btn btn-ghost" type="submit" name="action" value="save"><?= te('Išsaugoti juodraštį') ?></button>
-          <button class="btn btn-ghost" type="submit" name="action" value="save_pdf" formtarget="_blank"><?= te('📄 Peržiūrėti PDF') ?></button>
+          <button class="btn btn-ghost" type="submit" name="action" value="save" formnovalidate><?= te('Išsaugoti juodraštį') ?></button>
+          <button class="btn btn-ghost" type="submit" name="action" value="save_pdf" formtarget="_blank" formnovalidate><?= te('📄 Peržiūrėti PDF') ?></button>
         </div>
         <section class="inv-issue">
           <h3><?= te('✓ Patvirtinti ir siųsti') ?></h3>

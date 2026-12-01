@@ -564,6 +564,28 @@ function exam_scores_seed(int $rowId, array $examiners): void
     }
 }
 
+/**
+ * Dalyviai, kurie neturi nė vieno egzaminatoriaus balo (įrašyti ne per exam_protocol_add, pvz. senesnės versijos ar importo),
+ * gauna savo protokolo balus kaip pirmojo egzaminatoriaus balus - kitaip egzaminatoriaus vaizde jų langeliai būtų tušti.
+ */
+function exam_scores_fill(array $event, array $examiners, array $p): void
+{
+    if (!$examiners) {
+        return;
+    }
+    $first = (int) $examiners[0]['id'];
+    $rows = q_all('SELECT r.* FROM exam_protocol_rows r WHERE r.event_id = ? AND NOT EXISTS
+                   (SELECT 1 FROM exam_scores s JOIN exam_examiners x ON x.id = s.examiner_id WHERE s.row_id = r.id AND x.event_id = r.event_id)', [(int) $event['id']]);
+    foreach ($rows as $r) {
+        foreach (exam_score_keys($p) as $k) {
+            $v = exam_cell($r, $k);
+            if ($v !== '') {
+                q('INSERT IGNORE INTO exam_scores (row_id, examiner_id, col, value) VALUES (?, ?, ?, ?)', [(int) $r['id'], $first, $k, mb_substr($v, 0, 20)]);
+            }
+        }
+    }
+}
+
 /** Naujas egzaminatorius: visiems dalyviams - pradiniai balai (#166), vidurkis perskaičiuojamas */
 function exam_examiner_add(array $event, string $name, string $license): int
 {

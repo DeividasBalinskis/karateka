@@ -1,9 +1,18 @@
 # Handoff
-Updated: 2026-11-27 · version v2.15 · main
+Updated: 2026-12-01 · version v2.16 · main
 
 ## Pending asks (answer these first)
 | Asked | By | What | Status |
 |---|---|---|---|
+| 2026-12-01 | Dev → Deividas | v2.16 (examiners, shop, invoices) was started in a cloud session from the phone; its transcript is not visible on the PC. Did Denis's list have more items? | answered by the cloud session: the list had 4 items (examiners average, protocol to LTKF, shop, invoices) - all done in v2.16 |
+| 2026-12-01 | Dev → Denis | Invoices are written without VAT („Sąskaita faktūra“). Is the club a VAT payer (then „PVM sąskaita faktūra“ with VAT lines)? Also: address for the invoice, series (now „KA“), first number, payment term (now 14 d.) - Valdymas → Sąskaitos → Rekvizitai | waiting |
+| 2026-12-01 | Dev → Denis | Exam average: shown with 2 decimals (6.45) - or round to 0.1? Red ≤ 6.3 is checked on the average; „Išlaikė / Neišlaikė“ stays a manual click. A new examiner starts at 6.4 for everyone (#166); a cleared cell is left out of the average. OK? | waiting |
+| 2026-12-01 | Dev → Denis | Examiners from other clubs (no account): a secret tablet link to score (like the secretariat link)? Today only logged-in staff score | waiting |
+| 2026-12-01 | Dev → Denis | LTKF protocol copy is staff-only (Valdymas → Federacijos registrai → 📄 Protokolai). Anything on the public ltkf.lt? (kids' names and birth dates - better not) | waiting |
+| 2026-12-01 | Dev → Denis | Shop: the real item list (names, prices, sizes, photos); how people pay (transfer / cash at training) = the text on top of the shop; who gets the order notice (now all real admins); how long orders are kept (privacy page does not mention the shop yet). The shop is closed to visitors until „Parduotuvė atidaryta lankytojams“ is ticked | waiting |
+| 2026-12-01 | Dev | Shop and invoices are admin-only (`shop`, `invoices`). Should coaches or testers see orders / write invoices? | waiting |
+| 2026-12-01 | Denis | #187 Budo team kumite (up to 4 per team, 3 bouts, points or flags summed after 3 bouts). Unclear: a tie after 3 bouts; the 4th = reserve, who picks the 3 and their order; flags = sum of flags or bouts won; stop early at 2 wins or always 3; same draw systems as individual? | waiting (not started - rule 4) |
+| 2026-11-27 | Dev | Reply to 💡 #186 „Padaryta (v2.15)“ + Budo → Tvarkaraštis → 📋 Mano tatamis → ⛶ Darbo režimas | waiting (not posted) |
 | 2026-11-26 | Dev → Denis | Recording the Budo camera: (A) YouTube - already works: the phone streams with the YouTube app („Transliuoti“), the link goes into Budo → Tvarkaraštis → 📹 at the tatami; YouTube keeps the video (the score bar is only on our page). (B) a „⏺ Įrašyti“ button on our phone camera page (vdo.ninja `&record`): the file stays in the phone's downloads. Which? | answered 2026-11-26 („select the battle … timestamp … if this does not answer, do both“): both - v2.13 🎬 |
 | 2026-11-25 | Dev | Delete the unused setting `xp_per_level` (db/021, replaced in v1.96)? Only it makes 07v fail („Nežinomi nustatymai“) | answered 2026-11-26 („can delete“): db/063, v2.12 |
 | 2026-11-25 | Dev (C1) | Testers: give them the Atsiliepimai page and „Žiūrėti kaip“ (the standartai table says ✔, today they do not have them)? | waiting |
@@ -333,6 +342,25 @@ Updated: 2026-11-27 · version v2.15 · main
   - CI on the branch: 195 passed, engine 46/46. Visual compare: Budo identical; LTKF/Paskyra differences = font rendering noise (all text 1 px).
     Main = 7556325, deployed (test shows v2.15). The 💡 item („tik varžybinis langas…“) still needs the reply „Padaryta (v2.15)“ + click path
     (Budo → Tvarkaraštis → 📋 Mano tatamis → ⛶ Darbo režimas) - not posted (asked Deividas). iPhone has no browser full screen: the page fills the window only.
+- 2026-12-01 v2.16 (Denis's list, started from the phone in a cloud session, continued on the PC). Branch `claude/v216-parduotuve-saskaitos`, not on main.
+  - Cloud commits: 84b565e several examiners (db/064 `exam_examiners`, `exam_scores`, `federation_protocols`; app/exam_protocol.php `exam_examiners()` creates
+    examiner „1“ from the protocol on first open and copies the scores, `exam_score_set` + `exam_avg_update` (average, 2 decimals), chips „Σ Vidurkis“ / „1 · Name“
+    (localStorage `prot-ex-<id>`), `fed_protocol_store()` on „Siųsti Federacijai“, admin/federacija.php?protokolas=ID (+ &xlsx=1); test 07zq).
+    448dedd shop (db/065, app/shop.php, parduotuve.php, admin/parduotuve.php tabs Prekės / Užsakymai / Nustatymai, assets/shop.js cart in localStorage
+    `karateka-krepselis-v1`, assets/shop-admin.js drag ⠿; settings `shop_open`, `shop_info`; notify type `shop_order` (action); 5 orders per hour per IP;
+    kid logins never see it) and invoices (db/066, app/invoices.php, app/pdf.php - own PDF writer, Helvetica + LT letters via /Differences, admin/saskaitos.php
+    tabs Sąskaitos / Rekvizitai; setting `invoice_seller`; number per series under GET_LOCK, issued = locked, cancel keeps the number; test 07zr).
+    Permissions `shop`, `invoices` (admin only).
+  - PC (not committed): 257 EN + RU texts (CI said 230 missing; one-word texts the check skips added by hand), VERSION 2.16, pakeitimai.md,
+    `exam_scores_fill()` - rows with no examiner scores (written outside exam_protocol_add) give their scores to examiner 1 (07c failed on it),
+    notifications.php comment fixed. Python port of the translation check: scratchpad only (no php on this PC).
+  - CI on the cloud commits: 197 passed, 2 failed - 07c (fixed above) and 06z (Budo A1; also fails on main now and then: random test data).
+  - Cloud session (after the PC changes were merged in): screen fixes from screenshots at 375 / 1280 / 1440 - honeypot field hidden on the shop form
+    (`.hp-field` was only in home.css), „Užsakyti“ bar hides when the order form is on screen, disabled „Į krepšelį“ greyed, staff note input styled,
+    Federation protocol view uses a plain scrolling table (the phone card layout of `.prot-table` hid its header), invoice lines fit a phone,
+    „Išsaugoti juodraštį“ / „📄 Peržiūrėti PDF“ no longer blocked by the required e-mail (formnovalidate). New test 07zs-saskaitos (draft → issue + PDF e-mail
+    → locked → copy → cancel → delete draft; coach has no access). Local run in the cloud container (MariaDB 10.11 + Mailpit): 07zq, 07zr, 07zs, 06g, 07c pass.
+  - The 💡 inbox was read by the PC session (#187 above); the cloud session could not reach test.karateka.lt.
 ## Open
 - C5 CSS cleanup: header.css done (v2.11), next app.css (one file per session). D4 same group on two tablets, D5 Budo live polish, D7 arena left hand UI, D8 pixel characters (PC + LibreSprite).
 - Parent payments for Budo registration need a payment provider (later).
