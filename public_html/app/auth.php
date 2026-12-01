@@ -53,6 +53,8 @@ const PERMISSIONS = [
     'ltkf'           => ['admin'],                               // LTKF svetainė, registrų keitimas, federacijos patvirtinimas
     'design'         => ['admin'],                               // svetainės tema, šriftų bandymas, „👍 Patinka“
     'dojo_admin'     => ['admin'],                               // Dojo administravimas
+    'shop'           => ['admin'],                               // parduotuvė: prekės, kategorijos, jų vieta, užsakymai
+    'invoices'       => ['admin'],                               // sąskaitos faktūros: išrašyti, patvirtinti, siųsti, anuliuoti; rekvizitai
     'home_edit'      => ['admin'],                               // pagrindinio puslapio redagavimas (+ paskyros, pažymėtos Paskyrose „🏠 Redaguoja pradžią“)
 ];
 

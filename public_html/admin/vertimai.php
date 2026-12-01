@@ -5,7 +5,7 @@ require dirname(__DIR__) . '/app/bootstrap.php';
 current_lang('lt');   // originalai rodomi lietuviškai
 $me = require_can('translations');
 
-const TR_ENTITIES = ['home' => 'Pagrindinis puslapis', 'news' => 'Naujiena', 'event' => 'Renginys', 'lesson' => 'Pamoka'];
+const TR_ENTITIES = ['home' => 'Pagrindinis puslapis', 'news' => 'Naujiena', 'event' => 'Renginys', 'lesson' => 'Pamoka', 'shop' => 'Parduotuvė'];
 $entity = isset(TR_ENTITIES[get('e')]) ? get('e') : (isset(TR_ENTITIES[post('e')]) ? post('e') : '');
 $id = (int) (get('id') ?: post('id'));
 $back = 'admin/vertimai.php' . ($entity ? '?e=' . $entity . ($id ? '&id=' . $id : '') : '');
@@ -72,6 +72,10 @@ page_start('Vertimai', ['admin' => true]);
     <div class="panel card">
       <div class="kicker">Pagrindinis puslapis</div>
       <ul class="list small"><li class="row between"><a href="<?= url('admin/vertimai.php?e=home') ?>">Visi pagrindinio puslapio tekstai</a><?= $ready ? tr_badge(tr_progress('home', 0)) : '' ?></li></ul>
+      <?php if (shop_ready() && shop_items(false)): /* v2.16: parduotuvės prekės ir kategorijos */ ?>
+        <div class="kicker" style="margin-top:14px;">Parduotuvė</div>
+        <ul class="list small"><li class="row between"><a href="<?= url('admin/vertimai.php?e=shop') ?>">Prekės ir kategorijos</a><?= $ready ? tr_badge(tr_progress('shop', 0)) : '' ?></li></ul>
+      <?php endif; ?>
       <div class="kicker" style="margin-top:14px;">Naujienos</div>
       <ul class="list small">
         <?php foreach (q_all('SELECT id, title FROM news ORDER BY published_at DESC LIMIT 15') as $n): ?>

@@ -32,6 +32,9 @@ const SETTINGS = [
     'just_notify'      => ['label' => 'Kam pranešti apie naujus pateisinimų prašymus', 'group' => 'Klubas', 'type' => 'json', 'where' => 'admin/pateisinimai.php#pranesimai', 'owner' => 'admin', 'restore' => true],
     'just_template'    => ['label' => 'Pateisinimo Word šablonas', 'group' => 'Klubas', 'type' => 'json', 'where' => 'admin/pateisinimai.php', 'owner' => 'admin', 'restore' => false],
     'exam_protocol_defaults' => ['label' => 'Egzamino protokolo numatytieji (komisija, vieta)', 'group' => 'Klubas', 'type' => 'json', 'where' => 'admin/egzaminai.php', 'owner' => 'coach', 'restore' => false],
+    'shop_open'        => ['label' => 'Parduotuvė atidaryta lankytojams', 'group' => 'Klubas', 'type' => 'bool', 'where' => 'admin/parduotuve.php?skiltis=nustatymai', 'owner' => 'admin', 'restore' => true],
+    'shop_info'        => ['label' => 'Parduotuvės tekstas viršuje (atsiėmimas, apmokėjimas)', 'group' => 'Klubas', 'type' => 'text', 'where' => 'admin/parduotuve.php?skiltis=nustatymai', 'owner' => 'admin', 'restore' => true],
+    'invoice_seller'   => ['label' => 'Sąskaitų rekvizitai (pardavėjas, numeracija, mokėjimo terminas)', 'group' => 'Klubas', 'type' => 'json', 'where' => 'admin/saskaitos.php?skiltis=rekvizitai', 'owner' => 'admin', 'restore' => true],
     // Žaidimas
     'game_access'      => ['label' => 'Kas mato žaidimą (Dojo)', 'group' => 'Žaidimas', 'type' => 'choice', 'where' => 'admin/testavimas.php', 'owner' => 'admin', 'restore' => true],
     // Budo

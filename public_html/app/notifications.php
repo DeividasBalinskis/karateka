@@ -24,7 +24,8 @@ const NOTIFY_TYPES = [
     'feedback'           => ['💡', 'notice'],
     'xp_award'           => ['✨', 'notice'],
     'tournament_entries' => ['🥋', 'notice'],
-    'justification'      => ['📄', 'action'],   // v1.93: naujas pamokų pateisinimo prašymas (adminui - kol patvirtins ar atmes)
+    'justification'      => ['📄', 'action'],
+    'shop_order'         => ['🛒', 'action'],   // v2.16: naujas parduotuvės užsakymas (adminui - kol pakeis būseną)   // v1.93: naujas pamokų pateisinimo prašymas (adminui - kol patvirtins ar atmes)
 ];
 
 function notify_icon(string $type): string

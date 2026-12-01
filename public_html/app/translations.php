@@ -95,6 +95,19 @@ function tr_items(string $entity, int $id): array
                 }
             }
             break;
+        case 'shop':   // v2.16: parduotuvė - kategorijos, prekės, tekstas viršuje
+            if (function_exists('shop_ready') && shop_ready()) {
+                $add(t('Tekstas parduotuvės viršuje'), (string) site_setting('shop_info', ''), true);
+                foreach (shop_categories() as $c) {
+                    $add(t('Kategorija'), $c['name']);
+                }
+                foreach (shop_items(false) as $it) {
+                    $add(t('Prekė'), $it['name']);
+                    $add($it['name'] . ' · ' . t('trumpai'), $it['summary'] ?? '');
+                    $add($it['name'] . ' · ' . t('aprašymas'), $it['description'] ?? '', true);
+                }
+            }
+            break;
         case 'home':
             // Visi pagrindinio puslapio tekstai (be nuorodų, paveikslėlių, spalvų)
             $walk = function ($v, string $path) use (&$walk, $add) {

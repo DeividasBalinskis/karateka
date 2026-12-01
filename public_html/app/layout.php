@@ -347,6 +347,12 @@ function admin_menu_items(): array
     if (can('justifications') && function_exists('just_ready') && just_ready()) {   // v1.93: pamokų pateisinimai
         $it['pateisinimai'] = ['📄', t('Pateisinimai'), 'admin/pateisinimai.php', just_new_count(), t('Prašymai pateisinti praleistas pamokas')];
     }
+    if (can('shop') && function_exists('shop_ready') && shop_ready()) {   // v2.16 (Denis): parduotuvė - prekės, jų vieta, užsakymai
+        $it['parduotuve'] = ['🛒', t('Parduotuvė'), 'admin/parduotuve.php', shop_new_orders_count(), t('Prekės, jų vieta, užsakymai')];
+    }
+    if (can('invoices') && function_exists('invoices_ready') && invoices_ready()) {   // v2.16 (Denis): sąskaitos faktūros
+        $it['saskaitos'] = ['🧾', t('Sąskaitos'), 'admin/saskaitos.php', 0, t('Sąskaitos faktūros: išrašyti, patvirtinti, išsiųsti')];
+    }
     if (can('broadcast')) {   // #121
         $it['pranesimai'] = ['✉️', t('Pranešimai'), 'admin/pranesimai.php', 0, t('Laiškai ir SMS nariams')];
     }
@@ -370,7 +376,7 @@ function admin_menu_default(): array
 {
     return [
         ['id' => 'kasdien', 'name' => '', 'items' => ['siandien', 'treniruote', 'egzaminai', 'renginiai', 'nariai']],
-        ['id' => 'darbai', 'name' => '', 'items' => ['patvirtinimai', 'atsiliepimai', 'perziura', 'pateisinimai', 'pranesimai']],
+        ['id' => 'darbai', 'name' => '', 'items' => ['patvirtinimai', 'atsiliepimai', 'perziura', 'pateisinimai', 'pranesimai', 'parduotuve', 'saskaitos']],
         ['id' => 'nustatymai', 'name' => '', 'items' => ['xp', 'testai', 'federacija', 'ltkf', 'nuorodos', 'nustatymai']],
     ];
 }
@@ -466,7 +472,8 @@ function admin_menu_key(): string
     $map = ['index' => 'siandien', 'pirmas-adminas' => 'siandien', 'treniruote' => 'treniruote', 'egzaminai' => 'egzaminai', 'egzamino-protokolas' => 'egzaminai', 'federacija' => 'federacija',
             'programa' => 'egzaminai', 'pranesimai' => 'pranesimai', 'sms' => 'pranesimai', 'siuntimas' => 'pranesimai', 'nariai' => 'nariai', 'taskai' => 'xp', 'testai' => 'testai',
             'patvirtinimai' => 'patvirtinimai', 'atsiliepimai' => 'atsiliepimai', 'pateisinimai' => 'pateisinimai', 'perziura' => 'perziura',
-            'renginiai' => 'renginiai', 'renginio-dalyviai' => 'renginiai', 'renginio-rezultatai' => 'renginiai'];
+            'renginiai' => 'renginiai', 'renginio-dalyviai' => 'renginiai', 'renginio-rezultatai' => 'renginiai',
+            'parduotuve' => 'parduotuve', 'saskaitos' => 'saskaitos'];
     if (isset($map[$file])) {
         return $map[$file];
     }
@@ -514,6 +521,9 @@ function phone_site_links(string $h, array $onpage, ?array $a): string
     $html .= '<a class="am-row" href="' . e(url('naujienos.php')) . '"><span class="am-ic" aria-hidden="true">📰</span><span class="am-t">' . e(t('Naujienos ir renginiai')) . '</span></a>';
     if ($a && can_see_lessons($a)) {
         $html .= '<a class="am-row" href="' . e(url('pamokos.php')) . '"><span class="am-ic" aria-hidden="true">📘</span><span class="am-t">' . e(t('Pamokos')) . '</span></a>';
+    }
+    if (shop_nav_visible($a)) {
+        $html .= '<a class="am-row" href="' . e(url('parduotuve.php')) . '"><span class="am-ic" aria-hidden="true">🛒</span><span class="am-t">' . e(t('Parduotuvė')) . '</span></a>';
     }
     if ($a && is_active_account($a) && game_nav_ready()) {
         $html .= '<a class="am-row" href="' . e(url('dojo.php')) . '"><span class="am-ic" aria-hidden="true">🏯</span><span class="am-t">' . e(t('Dojo')) . '</span></a>';
@@ -695,6 +705,9 @@ $mt = !$pm && $a && !can('valdymas', $a) && is_active_account($a) && $a['status'
           <li><a class="nav-page<?= $cur('naujienos') . $cur('renginiai') ?>" href="<?= url('naujienos.php') ?>"><?= te('Naujienos ir renginiai') ?><?php if ($a && !can('valdymas', $a) && ($inv = account_pending_invites((int) $a['id']))): ?> <span class="count-badge" title="<?= te('Treneris kviečia - atsakykite') ?>"><?= $inv ?></span><?php endif; ?></a></li>
           <?php if ($a && can_see_lessons($a)): ?>
             <li><a class="nav-page<?= $cur('pamokos') ?>" href="<?= url('pamokos.php') ?>"><?= te('Pamokos') ?></a></li>
+          <?php endif; ?>
+          <?php if (shop_nav_visible($a)): // v2.16: parduotuvė - kai atidaryta lankytojams ?>
+            <li><a class="nav-page<?= $cur('parduotuve') ?>" href="<?= url('parduotuve.php') ?>"><?= te('Parduotuvė') ?></a></li>
           <?php endif; ?>
           <?php if ($a && is_active_account($a) && game_nav_ready() && can('valdymas', $a)): // B8: nariams Dojo - atskiras mygtukas dešiniame kampe ?>
             <li><a class="nav-page nav-game<?= $cur('zaidimas') ?>" href="<?= url('dojo.php') ?>"><?= te('🏯 Dojo') ?></a></li>

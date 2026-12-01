@@ -55,6 +55,19 @@ const MAIL_TPL = [
         '{reason}',
         'Tvarkaraštis: {link}',
     ]],
+    'shop_order' => ['Užsakymas Nr. {no} gautas', [
+        'Sveiki, {name},',
+        'ačiū! Gavome jūsų užsakymą Nr. {no}:',
+        '{items}',
+        'Iš viso: {total}',
+        'Susisieksime dėl dydžio, apmokėjimo ir atsiėmimo. Užsakymą galite peržiūrėti čia: {link}',
+    ]],
+    'invoice' => ['Sąskaita faktūra {no}', [
+        'Sveiki,',
+        'siunčiame sąskaitą faktūrą {no} ({total}). Ją rasite priede (PDF).',
+        'Apmokėti iki {due}.',
+        '{note}',
+    ]],
     'broadcast' => ['{title}', [
         'Sveiki, {name},',
         '{text}',

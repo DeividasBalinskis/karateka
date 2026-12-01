@@ -116,6 +116,8 @@ Where today's code differs from the table above (kept as it was, waiting for an 
 | `ltkf` | LTKF site, changing the federation registers, federation approval of a competition | – | – | – | – | – | ✔ |
 | `design` | Site theme, font test, „👍 Patinka“ | – | – | – | – | – | ✔ |
 | `dojo_admin` | Dojo admin tools | – | – | – | – | – | ✔ |
+| `shop` | Parduotuvė: items, categories and their place, orders, open the shop to visitors | – | – | – | – | – | ✔ |
+| `invoices` | Sąskaitos faktūros: write, confirm (number), send, cancel; seller details and numbering | – | – | – | – | – | ✔ |
 | `home_edit` | Edit the homepage — also accounts marked „🏠 Redaguoja pradžią“ in Paskyros | – | – | – | – | – | ✔ |
 
 **People who come by link (target, step C3)**
