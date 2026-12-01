@@ -4544,4 +4544,6 @@ From 2013 he trained with the team of the traditional karate-do club "Sanrei", a
     'Serija' => 'Series',
     'Suma' => 'Amount',
     'trumpai' => 'short',
+    'Valdymas → ✎ šoniniame meniu' => 'Management → ✎ in the side menu',
+    '🎨 ir Aa viršuje' => '🎨 and Aa at the top',
 ];

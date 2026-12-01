@@ -22,7 +22,7 @@ const roles = [
   ['treneris@karateka.test', 'coach', ['index.php', 'admin/', 'admin/nustatymai.php', 'paskyra.php'], 120],
   ['tevai@karateka.test', 'parent', ['index.php', 'paskyra.php'], 80],
   ['narys@karateka.test', 'member', ['index.php', 'paskyra.php'], 80],
-  [null, 'guest', ['index.php', 'varzybos.php', 'renginiai.php', 'ltkf/', 'kontaktai.php', 'tvarkarastis.php'], 80],
+  [null, 'guest', ['index.php', 'varzybos.php', 'renginiai.php', 'ltkf/', 'naujienos.php', 'pamokos.php'], 80],
 ];
 
 for (const [email, role, start, max] of roles) {

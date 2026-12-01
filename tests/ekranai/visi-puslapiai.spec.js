@@ -13,7 +13,7 @@ const MAN = path.join(OUT, 'manifest.json');
 fs.mkdirSync(OUT, { recursive: true });
 const readMan = () => { try { return JSON.parse(fs.readFileSync(MAN, 'utf8')); } catch (e) { return { pages: [] }; } };
 const roles = [
-  [null, 'svečias', ['index.php', 'tvarkarastis.php', 'kontaktai.php', 'renginiai.php', 'naujienos.php', 'pamokos.php', 'varzybos.php', 'ltkf/', 'registracija.php', 'prisijungti.php', 'uzklausa.php', 'privatumas.php'], 70],
+  [null, 'svečias', ['index.php', 'renginiai.php', 'naujienos.php', 'pamokos.php', 'varzybos.php', 'ltkf/', 'registracija.php', 'prisijungti.php', 'privatumas.php'], 70],
   ['narys@karateka.test', 'narys', ['paskyra.php', 'index.php', 'egzaminas.php', 'klausimai.php'], 40],
   ['tevai@karateka.test', 'tėvai', ['paskyra.php', 'index.php'], 40],
   ['info@karateka.lt', 'adminas', ['admin/', 'admin/nustatymai.php', 'admin/varzybos.php', 'admin/parduotuve.php', 'admin/saskaitos.php', 'admin/federacija.php', 'admin/egzaminai.php', 'admin/testavimas.php', 'parduotuve.php', 'paskyra.php', 'ltkf/'], 210],
@@ -84,7 +84,7 @@ for (const [email, role, start, max] of roles) {
       // Tas pats puslapis jau nufotografuotas kitos rolės, arba nukreipė į prisijungimą / kitur - nuorodos vis tiek imamos
       const finalShape = facts.final ? shape(new URL(facts.final, base).href) : key;
       const dup = done.has(key) || (finalShape !== key && done.has(finalShape)) || /prisijungti\.php/.test(facts.final || '') && email;
-      if (!facts.error && shots[375] && shots[1440] && !dup) {
+      if (!facts.error && facts.status < 400 && shots[375] && shots[1440] && !dup) {
         visited++;
         const n = String(readMan().pages.length + 1).padStart(3, '0');
         const file = `${n}-${key.replace(/^\//, '').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').slice(0, 60) || 'index'}.jpg`;

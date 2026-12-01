@@ -4544,4 +4544,6 @@ Nuo 2013 m. treniravosi Tradicinio karate-do klubo „Sanrei“ komandoje, o 201
     'Serija' => 'Серия',
     'Suma' => 'Сумма',
     'trumpai' => 'кратко',
+    'Valdymas → ✎ šoniniame meniu' => 'Управление → ✎ в боковом меню',
+    '🎨 ir Aa viršuje' => '🎨 и Aa вверху',
 ];

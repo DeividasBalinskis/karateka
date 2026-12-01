@@ -59,6 +59,9 @@ function audit({ w, first }) {
     const h = document.querySelector('body > header, .site-header, .vz-top');
     if (h && shown(h)) { const b = h.getBoundingClientRect().bottom; if (b > 160) add('header', h, Math.round(b) + 'px'); }
   }
+  // floats: plaukiojantys mygtukai ekrane (8.8 - ne daugiau vieno; B4 - telefone vienas)
+  const fl = [...document.querySelectorAll('body *')].filter(el => { const cs = getComputedStyle(el); if (cs.position !== 'fixed') return false; const r = el.getBoundingClientRect(); return r.width > 20 && r.width <= 200 && r.height > 20 && r.height <= 120 && r.bottom > 0 && r.top < innerHeight && el.matches('button, a, [role=button]') && shown(el); });
+  if (fl.length > 1) add('floats', fl[0], fl.length + ': ' + fl.map(desc).join(', ').slice(0, 120));
   if (first) {
     // text, img, name, label - nuo pločio nepriklauso
     const t = (document.body.innerText || '').match(/.{0,30}(\bundefined\b|\bNaN\b|\[object Object\]).{0,30}/);
