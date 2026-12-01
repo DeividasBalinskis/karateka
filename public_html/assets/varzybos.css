@@ -1157,7 +1157,8 @@ body.vz[data-theme="nature"] .panel, body.vz[data-theme="mountains"] .panel, bod
 .tool-menu > summary { list-style: none; cursor: pointer; }
 .tool-menu > summary::-webkit-details-marker { display: none; }
 .tool-menu[open] > summary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
-.tool-menu-body { position: absolute; right: 0; top: calc(100% + 6px); z-index: 45; display: grid; gap: 6px; min-width: 240px; padding: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 18px 44px rgba(16, 24, 40, .22); }
+/* z-index 65 - virš „Grupė baigta“ kortelės (60): plačiame ekrane ji uždengdavo atidarytą „↺ Atstatyti“ ir „Visą rungtį“ nebuvo galima paspausti */
+.tool-menu-body { position: absolute; right: 0; top: calc(100% + 6px); z-index: 65; display: grid; gap: 6px; min-width: 240px; padding: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 18px 44px rgba(16, 24, 40, .22); }
 .tool-menu-body .btn { justify-content: flex-start; text-align: left; width: 100%; }
 .run-nav .seg-btn:disabled { opacity: .4; cursor: default; border-color: var(--line); }
 @media screen { #run .draw-head .pill:not(.warn) { display: none; } #run .draw-head:not(:has(.warn)) { display: none; } }

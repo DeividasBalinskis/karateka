@@ -226,11 +226,13 @@ test('history restore, category reset from a round, themes and menu customizatio
   if (await a.locator('#run').isVisible()) await a.click('#run-back');
   const done = a.locator('#sched .card.st-done').first();
   await done.locator('[data-open-cat]').click();
-  // #99: „Grupė baigta“ kortelė dešinėje apačioje gali uždengti įrankius - suskleidžiama „▾“, įrankiai - ekrano viduryje
-  if (await a.locator('#run-done.rd-float:not(.rd-min) [data-rd-min]').isVisible()) await a.click('#run-done [data-rd-min]');
+  // #99: „Grupė baigta“ kortelė dešinėje apačioje lieka išskleista - atidarytas „↺ Atstatyti“ turi būti virš jos (anksčiau ją uždengdavo)
+  check('finished card shown', await a.locator('#run-done.rd-float:not(.rd-min)').isVisible());
   await a.locator('#draw-reset-menu summary').evaluate(e => e.scrollIntoView({ block: 'center' }));
   await a.click('#draw-reset-menu summary');
   const opts = await a.locator('#draw-reset [data-reset]').allTextContents();
+  const onTop = await a.evaluate(() => [...document.querySelectorAll('#draw-reset [data-reset]')].every(b => { const r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; return y > innerHeight || b.contains(document.elementFromPoint(x, y)); }));
+  check('open reset menu is above the finished card', onTop);
   await a.click('#draw-reset-menu summary');
   check('reset options', opts.some(o => /Visą rungtį/.test(o)), opts.join(' | '));
 
