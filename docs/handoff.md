@@ -374,8 +374,12 @@ Updated: 2026-12-01 · version v2.16 · main
     Deployed to test (Actions run 46681264169): test shows v2.16, db 064-066 applied by itself (backup made first). On test: 9 sample shop items added
     (no prices), shop still closed to visitors; invoice seller details prefilled from Kontaktai except the address. 💡 #186 answered (Pataisyta),
     #187 answered with questions (Reikia atsakymo). Live karateka.lt not touched.
+  - 06z (Budo A1 restore) checked: the restore works, the test was wrong. Test tournaments fill bracket results without flag scores; when the first
+    flag chip was for the side that had already won, only the score changed („2:1“), but the test compared winners only → about half the runs failed.
+    Now it compares winners and scores and checks that the server ends with exactly the copy kept on the device. CI, A1 ×12: old test 6 of 12 failed
+    (run 46698343635), new 12 of 12 passed (run 46698351861). Fix on branch `claude/06z-tyrimas` (test file only), not in main yet.
 ## Open
-- 06z (Budo A1 restore test) fails often with random test data - find out why (test data or a real restore bug).
+- Flaky on main too, not checked yet: 06y:93 (Budo centred on a wide screen / phone score cards) and 07zh (streaming, 2 min timeout).
 - C5 CSS cleanup: header.css done (v2.11), next app.css (one file per session). D4 same group on two tablets, D5 Budo live polish, D7 arena left hand UI, D8 pixel characters (PC + LibreSprite).
 - Parent payments for Budo registration need a payment provider (later).
 

@@ -157,14 +157,20 @@ test('A1: tab closed while saving fails - the change is kept on the device and s
   const ki = st.categories.findIndex(c => c.discipline === 'kata' && !c.team && c.competitors.length >= 4 && c.draw && c.draw.slots);
   const kata = st.categories[ki];
   await openCat(a, tid, kata.id);
-  const draw = () => JSON.stringify(stateOf(tid).categories[ki].draw.results || {});
+  // Nugalėtojai ir balai kartu. Test varžybose kovos dažnai jau turi nugalėtoją be vėliavėlių - paspaudus to paties dalyvio
+  // vėliavėlę keičiasi tik balas („2:1“), todėl lyginant vien nugalėtojus testas krisdavo atsitiktinai (maždaug pusę kartų)
+  const pairs = d => JSON.stringify([(d || {}).results || {}, (d || {}).scores || {}].map(o => Object.keys(o).sort().map(k => [k, o[k]])));
+  const draw = () => pairs(stateOf(tid).categories[ki].draw);
   const before = draw();
   // Ryšys nutrūksta: išsaugojimas nepavyksta, ir puslapis uždaromas
   await a.route(/varzybu-sistema\.php/, r => r.request().method() === 'POST' ? r.abort() : r.continue());
   await a.locator('#draw-view [data-flag]').first().click();
   await a.waitForTimeout(1500);
   check('server did not get it', draw() === before);
-  check('kept on this device', await a.evaluate(id => !!localStorage.getItem('taika-pend-' + id), tid));
+  const onDevice = await a.evaluate(([id, cid]) => {
+    try { return JSON.parse(localStorage.getItem('taika-pend-' + id)).state.categories.find(x => x.id === cid).draw; } catch (e) { return null; }
+  }, [tid, kata.id]);
+  check('kept on this device', !!onDevice && pairs(onDevice) !== before, pairs(onDevice));
   await a.unroute(/varzybu-sistema\.php/);
   const p2 = await a.context().newPage();
   await a.close();
@@ -173,5 +179,6 @@ test('A1: tab closed while saving fails - the change is kept on the device and s
   // „Išsaugota“ gali būti parodyta dar prieš atkurto pakeitimo siuntimą - laukiama, kol serveris jį gaus (iki 15 s)
   for (let i = 0; i < 30 && draw() === before; i++) await p2.waitForTimeout(500);
   check('change restored and saved after reopening', draw() !== before, draw());
+  check('server has exactly what the device kept', draw() === pairs(onDevice), draw() + ' vs ' + pairs(onDevice));
   check('device copy cleared', !(await p2.evaluate(id => localStorage.getItem('taika-pend-' + id), tid)));
 });
