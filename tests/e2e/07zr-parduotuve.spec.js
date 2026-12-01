@@ -73,7 +73,8 @@ test('shop: admin adds and places items, a guest orders on a phone, admin confir
   check('cart bar shows 2 items', (await g.textContent('#shopBar')).replace(/\s+/g, ' ').includes('2 · 71 €'), await g.textContent('#shopBar'));
   const noScroll = await g.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
   check('no sideways scroll on a phone', noScroll);
-  await g.click('#shopBar a');
+  // „Užsakyti“ juosta pasislepia, kai užsakymo forma jau matoma (trumpame puslapyje - iš karto), todėl - tiesiai prie formos
+  if (await g.locator('#shopBar').isVisible()) await g.click('#shopBar a'); else await g.locator('#uzsakymas').scrollIntoViewIfNeeded();
   await g.locator('#shopCart [data-q="-1"]').click();
   check('quantity −1', (await g.textContent('#shopTotal')).includes('35,5 €'));
   await g.reload();
