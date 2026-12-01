@@ -1,7 +1,8 @@
 <?php
-// v2.16: mažas PDF kūrėjas be bibliotekų (sąskaitoms faktūroms, app/invoices.php). A4, standartinis Helvetica šriftas (neįdedamas į failą):
-// WinAnsi koduotė + lietuviškos raidės (ą č ę ė į ų ū ir didžiosios) laisvose vietose (/Differences) - š, ž, € yra WinAnsi.
-// Kitos raidės (pvz. kirilica) keičiamos lotyniškomis (iconv TRANSLIT) arba „?“. Koordinatės - milimetrais nuo viršutinio kairiojo kampo.
+// v2.16: mažas PDF kūrėjas be bibliotekų (sąskaitoms faktūroms, app/invoices.php). A4, koordinatės - milimetrais nuo viršutinio kairiojo kampo.
+// Šriftas įdedamas į failą: DejaVu Sans (app/fonts/, tik reikalingos raidės - tools/pdf-sriftas/mazinti.py): lotynų, lietuvių, kirilica, €, kabutės.
+// Be įdėto šrifto (standartinis Helvetica) dalis peržiūros programų nerodė ą č ę ė į ų ū - todėl Helvetica lieka tik atsarginis variantas,
+// jei šrifto failų nėra: WinAnsi koduotė + lietuviškos raidės laisvose vietose (/Differences).
 
 const PDF_DIFF = '129 /aogonek 131 /uogonek 134 /umacron 135 /Aogonek 136 /Ccaron 137 /Eogonek 139 /Edotaccent 141 /ccaron 143 /eogonek 144 /edotaccent 152 /Iogonek 153 /Umacron 155 /Uogonek 157 /iogonek';
 const PDF_LT = ['ą' => 0x81, 'č' => 0x8D, 'ę' => 0x8F, 'ė' => 0x90, 'į' => 0x9D, 'ų' => 0x83, 'ū' => 0x86,
@@ -31,7 +32,47 @@ const PDF_W = [
     ],
 ];
 
-/** UTF-8 tekstas → baitai šriftui */
+/** Įdedamas šriftas: F1 - paprastas, F2 - pusjuodis; null - failų nėra (tada Helvetica) */
+function pdf_font(string $id): ?array
+{
+    static $fonts = [];
+    if (!array_key_exists($id, $fonts)) {
+        $base = APP_DIR . '/fonts/' . ($id === 'F2' ? 'dejavu-sans-bold' : 'dejavu-sans');
+        $f = is_file($base . '.php') && is_file($base . '.ttf') && function_exists('gzcompress') ? require $base . '.php' : null;
+        if (is_array($f)) {
+            $f['file'] = $base . '.ttf';
+        }
+        $fonts[$id] = is_array($f) ? $f : null;
+    }
+    return $fonts[$id];
+}
+
+/** Tekstas → įdėto šrifto raidės [[glyph id, plotis, unicode]]; nežinoma raidė - lotyniška (iconv) arba „?“ */
+function pdf_glyphs(string $s, array $font): array
+{
+    $map = $font['map'];
+    $out = [];
+    foreach (preg_split('//u', $s, -1, PREG_SPLIT_NO_EMPTY) as $ch) {
+        $cp = mb_ord($ch);
+        if ($cp === 9 || $cp === 10 || $cp === 13) {
+            $cp = 32;
+        }
+        if (!isset($map[$cp])) {
+            $t = function_exists('iconv') ? @iconv('UTF-8', 'ASCII//TRANSLIT', $ch) : false;
+            if (is_string($t) && $t !== '' && preg_match('/^[\x20-\x7E]+$/', $t)) {
+                foreach (str_split($t) as $c) {
+                    $out[] = [$map[ord($c)][0], $map[ord($c)][1], ord($c)];
+                }
+                continue;
+            }
+            $cp = 63;
+        }
+        $out[] = [$map[$cp][0], $map[$cp][1], $cp];
+    }
+    return $out;
+}
+
+/** UTF-8 tekstas → baitai šriftui (atsarginis Helvetica variantas) */
 function pdf_enc(string $s): string
 {
     $out = '';
@@ -57,7 +98,7 @@ function pdf_enc(string $s): string
 
 function pdf_new(): array
 {
-    return ['pages' => [], 'cur' => -1];
+    return ['pages' => [], 'cur' => -1, 'used' => ['F1' => [], 'F2' => []]];
 }
 
 function pdf_page(array &$p): void
@@ -80,6 +121,12 @@ function pdf_num(float $v): string
 function pdf_width(string $s, float $size, bool $bold = false): float
 {
     $w = 0;
+    if ($font = pdf_font($bold ? 'F2' : 'F1')) {
+        foreach (pdf_glyphs($s, $font) as $g) {
+            $w += $g[1];
+        }
+        return $w * $size / 1000 / pdf_k();
+    }
     $tab = PDF_W[$bold ? 'F2' : 'F1'];
     foreach (str_split(pdf_enc($s)) as $b) {
         $w += $tab[ord($b)];
@@ -99,14 +146,25 @@ function pdf_text(array &$p, float $x, float $y, string $s, float $size = 10, bo
         $x = $x + ($w - pdf_width($s, $size, $bold)) / 2;
     }
     $k = pdf_k();
-    $raw = pdf_enc($s);
-    $esc = '';
-    foreach (str_split($raw) as $b) {
-        $o = ord($b);
-        $esc .= $o > 126 ? sprintf('\\%03o', $o) : (in_array($b, ['(', ')', '\\'], true) ? '\\' . $b : $b);
+    $fid = $bold ? 'F2' : 'F1';
+    if ($font = pdf_font($fid)) {
+        // Įdėtas šriftas: kiekviena raidė - 2 baitų glyph id (Identity-H); panaudotos raidės įsimenamos pločiams ir ToUnicode
+        $str = '<';
+        foreach (pdf_glyphs($s, $font) as [$gid, $gw, $cp]) {
+            $str .= sprintf('%04X', $gid);
+            $p['used'][$fid][$gid] = [$gw, $cp];
+        }
+        $str .= '>';
+    } else {
+        $str = '(';
+        foreach (str_split(pdf_enc($s)) as $b) {
+            $o = ord($b);
+            $str .= $o > 126 ? sprintf('\\%03o', $o) : (in_array($b, ['(', ')', '\\'], true) ? '\\' . $b : $b);
+        }
+        $str .= ')';
     }
-    $p['pages'][$p['cur']] .= sprintf("BT %s %s %s rg /%s %s Tf %s %s Td (%s) Tj ET\n", pdf_num($rgb[0] / 255), pdf_num($rgb[1] / 255), pdf_num($rgb[2] / 255),
-        $bold ? 'F2' : 'F1', pdf_num($size), pdf_num($x * $k), pdf_num((297 - $y) * $k), $esc);
+    $p['pages'][$p['cur']] .= sprintf("BT %s %s %s rg /%s %s Tf %s %s Td %s Tj ET\n", pdf_num($rgb[0] / 255), pdf_num($rgb[1] / 255), pdf_num($rgb[2] / 255),
+        $fid, pdf_num($size), pdf_num($x * $k), pdf_num((297 - $y) * $k), $str);
 }
 
 /** Teksto eilutės, kad tilptų į $w mm */
@@ -153,8 +211,43 @@ function pdf_output(array $p, string $title = ''): string
     $objs[1] = '<< /Type /Catalog /Pages 2 0 R >>';
     $objs[3] = $font('Helvetica');
     $objs[4] = $font('Helvetica-Bold');
-    $kids = [];
     $n = 5;
+    // Įdėtas šriftas (Type0 / CIDFontType2, Identity-H): šrifto failas, pločiai ir ToUnicode (kad tekstą būtų galima kopijuoti ir ieškoti)
+    foreach (['F1' => 3, 'F2' => 4] as $fid => $obj) {
+        $f = pdf_font($fid);
+        if (!$f) {
+            continue;
+        }
+        $used = $p['used'][$fid] ?? [];
+        ksort($used);
+        $cid = $n++;
+        $desc = $n++;
+        $file = $n++;
+        $uni = $n++;
+        $w = '';
+        $bf = [];
+        foreach ($used as $gid => [$gw, $cp]) {
+            $w .= $gid . ' [' . $gw . '] ';
+            $bf[] = sprintf('<%04X> <%04X>', $gid, $cp);
+        }
+        $objs[$obj] = '<< /Type /Font /Subtype /Type0 /BaseFont /' . $f['name'] . ' /Encoding /Identity-H /DescendantFonts [' . $cid . ' 0 R] /ToUnicode ' . $uni . ' 0 R >>';
+        $objs[$cid] = '<< /Type /Font /Subtype /CIDFontType2 /BaseFont /' . $f['name'] . ' /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >>'
+            . ' /FontDescriptor ' . $desc . ' 0 R /DW ' . (int) $f['missing'] . ' /W [' . trim($w) . '] /CIDToGIDMap /Identity >>';
+        $objs[$desc] = '<< /Type /FontDescriptor /FontName /' . $f['name'] . ' /Flags 32 /FontBBox [' . implode(' ', array_map('intval', $f['bbox'])) . ']'
+            . ' /ItalicAngle 0 /Ascent ' . (int) $f['ascent'] . ' /Descent ' . (int) $f['descent'] . ' /CapHeight ' . (int) $f['cap']
+            . ' /StemV ' . ($fid === 'F2' ? 120 : 80) . ' /FontFile2 ' . $file . ' 0 R >>';
+        $ttf = (string) file_get_contents($f['file']);
+        $z = gzcompress($ttf, 9);
+        $objs[$file] = '<< /Length ' . strlen($z) . ' /Length1 ' . strlen($ttf) . " /Filter /FlateDecode >>\nstream\n" . $z . "\nendstream";
+        $cmap = "/CIDInit /ProcSet findresource begin\n12 dict begin\nbegincmap\n/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def\n"
+            . "/CMapName /Adobe-Identity-UCS def\n/CMapType 2 def\n1 begincodespacerange\n<0000> <FFFF>\nendcodespacerange\n";
+        foreach (array_chunk($bf, 100) as $chunk) {
+            $cmap .= count($chunk) . " beginbfchar\n" . implode("\n", $chunk) . "\nendbfchar\n";
+        }
+        $cmap .= "endcmap\nCMapName currentdict /CMap defineresource pop\nend\nend";
+        $objs[$uni] = '<< /Length ' . strlen($cmap) . " >>\nstream\n" . $cmap . "\nendstream";
+    }
+    $kids = [];
     foreach ($p['pages'] as $content) {
         $pageId = $n++;
         $contId = $n++;

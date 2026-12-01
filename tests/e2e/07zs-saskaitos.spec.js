@@ -41,6 +41,9 @@ test('invoices: draft, confirm and send a PDF, numbering, cancel', async ({ brow
   check('draft saved without a number', sql(`SELECT CONCAT(status, '|', IFNULL(number, '-'), '|', total) FROM invoices WHERE id = ${id}`) === 'draft|-|51.50');
   const draftPdf = await a.request.get(`admin/saskaitos.php?pdf=${id}`);
   check('draft PDF', draftPdf.headers()['content-type'] === 'application/pdf' && (await draftPdf.body()).slice(0, 5).toString() === '%PDF-');
+  // Lietuviškos raidės: šriftas įdėtas į failą (be jo dalis peržiūros programų nerodė ą č ę ė į ų ū)
+  const pdfText = (await draftPdf.body()).toString('latin1');
+  check('PDF embeds the font (LT letters show everywhere)', /\/FontFile2 \d+ 0 R/.test(pdfText) && pdfText.includes('/Identity-H') && pdfText.includes('/ToUnicode'));
 
   // Patvirtinti ir siųsti
   check('next number shown', (await a.textContent('.inv-issue')).includes('E2E Nr. 0007'));

@@ -18,6 +18,8 @@ Jei svetainėje matai senesnį numerį nei čia viršuje - naujausia versija dar
 - **🧾 Sąskaitos faktūros** (Valdymas → Sąskaitos): juodraštis → „✓ Patvirtinti ir siųsti“ - suteikiamas kitas numeris serijoje (be tarpų),
   sąskaitos keisti nebegalima, pirkėjui siunčiamas PDF. Patvirtintą galima tik anuliuoti (numeris lieka). Rekvizitai - „Rekvizitai“ skiltyje
   (tušti laukai - iš pagrindinio puslapio „Kontaktai“). Iš parduotuvės užsakymo - „🧾 Išrašyti sąskaitą“ (Denis).
+  PDF faile įdėtas šriftas (DejaVu Sans, tik reikalingos raidės, ~70 KB) - lietuviškos raidės matosi bet kurioje programoje
+  (su standartiniu šriftu dalis programų rodė „S SKAITA FAKT RA“).
 - **Komandinis kumite - 3 kovos** (#187; Budo → grupė su „Komandinė“ ir kumite): komandoje gali būti iki 4 narių, bet susitikime 3 kovos -
   ketvirtas atsarginis, jį galima įstatyti sąraše „Kovoja“. Balai sumuojasi, nugalėtojas - po 3 kovos (anksčiau kovų būdavo tiek, kiek narių) (Denis).
 - Pataisyta: protokolo dalyviai, įrašyti ne per protokolą, egzaminatoriaus vaizde turėjo tuščius balus. Nauji tekstai - ir anglų, rusų k.
