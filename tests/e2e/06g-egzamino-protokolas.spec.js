@@ -33,8 +33,8 @@ test('exam protocol: numbers, autosave, pass/fail, deleted number not reused, CS
   // Antraštė: kyu, egzaminatorius - prisimenamas kitam protokolui
   await a.click('#daugiau > summary');   // antraštė - „⚙ Daugiau“ skiltyje
   await a.fill('input[name=kyu_label]', '8-5');
-  await a.fill('input[name=examiner_name]', 'Giedrius Dranevičius');
-  await a.fill('input[name=examiner_license]', 'LT-007');
+  await a.fill('input[name="ex_name[0]"]', 'Giedrius Dranevičius');   // v2.16: egzaminatorių sąrašas (pirmasis)
+  await a.fill('input[name="ex_license[0]"]', 'LT-007');
   await nav(a, () => a.click('.prot-head-form button[type=submit]'));
   check('header saved', /8-5/.test(await a.locator('.prot-meta').innerText()) && /Giedrius Dranevičius/.test(await a.locator('.prot-sign').innerText()));
 

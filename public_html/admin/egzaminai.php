@@ -96,6 +96,9 @@ if (is_post() && in_array(post('action'), ['wl_link', 'wl_open', 'wl_assign', 'w
                     $tm = trim((string) post('start_time'));
                     q('UPDATE events SET start_time = ? WHERE id = ?', [preg_match('/^([01]\d|2[0-3]):[0-5]\d/', $tm) ? substr($tm, 0, 5) . ':00' : null, $newId]);
                 }
+                if ($newEv = q_one('SELECT * FROM events WHERE id = ?', [$newId])) {
+                    exam_examiners_copy($src, $newEv);   // v2.16: tie patys egzaminatoriai ir kitame tos dienos protokole
+                }
                 flash('ok', t('Protokolas sukurtas: {t}', ['t' => $title]));
             }
             break;

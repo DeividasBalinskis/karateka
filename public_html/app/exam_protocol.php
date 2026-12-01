@@ -69,6 +69,14 @@ function exam_protocol_people(int $eventId): array
 /** Naujas dalyvis su kitu laisvu numeriu tai datai (ištrintų numeriai irgi užimti) */
 function exam_protocol_add(array $event, array $row): int
 {
+    $examiners = exam_examiners($event);   // v2.16: egzaminatoriai sukuriami prieš pirmą dalyvį - kiekvienas gauna pradinius balus
+    $rid = exam_protocol_insert($event, $row);
+    exam_scores_seed($rid, $examiners);
+    return $rid;
+}
+
+function exam_protocol_insert(array $event, array $row): int
+{
     $date = $event['starts_on'];
     for ($try = 0; $try < 5; $try++) {
         $seq = (int) q_value('SELECT COALESCE(MAX(seq), 0) + 1 FROM exam_protocol_rows WHERE num_date = ?', [$date]);
@@ -154,7 +162,36 @@ function exam_protocol_table(array $event): array
             [(string) $r['seminars'], (string) $r['notes'], $r['result'] === 'passed' ? t('Išlaikė') : ($r['result'] === 'failed' ? t('Neišlaikė') : '')]);
     }
     $out[] = [];
-    $out[] = [t('Egzaminatorius') . ': ' . (string) $p['examiner_name'], t('Licencijos Nr.') . ': ' . (string) $p['examiner_license']];
+    $examiners = exam_examiners($event, $p);
+    if (!$examiners) {
+        $examiners = [['id' => 0, 'name' => $p['examiner_name'], 'license' => $p['examiner_license']]];
+    }
+    foreach ($examiners as $i => $x) {
+        $out[] = [(count($examiners) > 1 ? ($i + 1) . '. ' : '') . t('Egzaminatorius') . ': ' . (string) $x['name'], t('Licencijos Nr.') . ': ' . (string) $x['license']];
+    }
+    // v2.16: kelių egzaminatorių balai atskirai (protokole - jų vidurkis)
+    if (count($examiners) > 1) {
+        $sc = exam_scores_for_event((int) $event['id']);
+        $scoreCols = exam_score_cols($p);
+        $out[] = [];
+        $out[] = [t('Egzaminatorių balai (protokole - vidurkis)')];
+        $head = ['Nr.', t('Vardas Pavardė')];
+        foreach ($scoreCols as [$k, $label]) {
+            foreach ($examiners as $i => $x) {
+                $head[] = $label . ' (' . ($i + 1) . ')';
+            }
+        }
+        $out[] = $head;
+        foreach (exam_protocol_rows((int) $event['id']) as $r) {
+            $line = [$fed[(int) $r['id']] ?? $r['number'], $r['name']];
+            foreach ($scoreCols as [$k, $label]) {
+                foreach ($examiners as $x) {
+                    $line[] = (string) ($sc[(int) $r['id']][(int) $x['id']][$k] ?? '');
+                }
+            }
+            $out[] = $line;
+        }
+    }
     return $out;
 }
 
@@ -308,6 +345,338 @@ function fed_send_protocol(array $event): array
             [$pid, (int) $event['id'], (int) $r['id'], $event['starts_on'], $r['kyu'] ?: null, $r['result'] ?: null, json_encode($scores, JSON_UNESCAPED_UNICODE)]);
     }
     q('UPDATE exam_protocols SET fed_sent_at = NOW() WHERE event_id = ?', [(int) $event['id']]);
+    fed_protocol_store($event);
     return [$new, $old];
+}
+
+// ---------- Federacijai - ir viso protokolo kopija (db/064, v2.16, Denis: „įsikelia ir protokolas“) ----------
+
+function fed_protocols_ready(): bool
+{
+    static $ok = null;
+    if ($ok === null) {
+        try {
+            q_value('SELECT 1 FROM federation_protocols LIMIT 1');
+            $ok = true;
+        } catch (PDOException $ex) {
+            $ok = false;   // dar neimportuotas db/064
+        }
+    }
+    return $ok;
+}
+
+/** Protokolas, koks jis yra dabar: antraštė, stulpeliai, egzaminatoriai, dalyviai su balais (vidurkis ir kiekvieno egzaminatoriaus) */
+function fed_protocol_snapshot(array $event): array
+{
+    $p = exam_protocol($event);
+    $cols = exam_cols($p);
+    $examiners = exam_examiners($event, $p) ?: [['id' => 0, 'name' => $p['examiner_name'], 'license' => $p['examiner_license']]];
+    $sc = count($examiners) > 1 ? exam_scores_for_event((int) $event['id']) : [];
+    $fed = fed_numbers_for_event((int) $event['id']);
+    $rows = [];
+    foreach (exam_protocol_rows((int) $event['id']) as $r) {
+        $scores = $by = [];
+        foreach ($cols as [$k]) {
+            $scores[] = exam_cell($r, $k);
+        }
+        foreach ($sc ? $examiners : [] as $x) {
+            $one = [];
+            foreach ($cols as [$k]) {
+                $one[] = $k === 'test' ? '' : (string) ($sc[(int) $r['id']][(int) $x['id']][$k] ?? '');
+            }
+            $by[] = $one;
+        }
+        $rows[] = ['row' => (int) $r['id'], 'fed_no' => (string) ($fed[(int) $r['id']] ?? ''), 'number' => (string) $r['number'], 'name' => (string) $r['name'],
+                   'birth_date' => (string) $r['birth_date'], 'club' => (string) ($r['club'] ?? ''), 'kyu' => (string) $r['kyu'], 'scores' => $scores, 'by' => $by,
+                   'seminars' => (string) $r['seminars'], 'notes' => (string) $r['notes'], 'result' => (string) $r['result']];
+    }
+    $ex = [];
+    foreach ($examiners as $x) {
+        $ex[] = ['name' => (string) $x['name'], 'license' => (string) $x['license']];
+    }
+    return ['title' => (string) $event['title'], 'date' => (string) $event['starts_on'], 'time' => fmt_time($event['start_time'] ?? null), 'org' => (string) $p['org_name'],
+            'kyu_label' => (string) $p['kyu_label'], 'place' => (string) $p['place_text'], 'cols' => array_column($cols, 1), 'examiners' => $ex, 'rows' => $rows];
+}
+
+/** Įrašyti (ar atnaujinti) Federacijai išsiųsto protokolo kopiją */
+function fed_protocol_store(array $event): void
+{
+    if (!fed_protocols_ready()) {
+        return;
+    }
+    $s = fed_protocol_snapshot($event);
+    $passed = count(array_filter($s['rows'], function ($r) { return $r['result'] === 'passed'; }));
+    $a = current_account();
+    $by = $a ? mb_substr(trim($a['first_name'] . ' ' . $a['last_name']), 0, 120) : null;
+    q('INSERT INTO federation_protocols (event_id, exam_date, title, people, passed, data, sent_count, first_sent_at, sent_at, sent_by) VALUES (?, ?, ?, ?, ?, ?, 1, NOW(), NOW(), ?)
+       ON DUPLICATE KEY UPDATE exam_date = VALUES(exam_date), title = VALUES(title), people = VALUES(people), passed = VALUES(passed), data = VALUES(data),
+                               sent_count = sent_count + 1, sent_at = NOW(), sent_by = VALUES(sent_by)',
+        [(int) $event['id'], $event['starts_on'], mb_substr((string) $event['title'], 0, 190), count($s['rows']), $passed, json_encode($s, JSON_UNESCAPED_UNICODE), $by]);
+}
+
+function fed_protocol_get(int $eventId): ?array
+{
+    if (!fed_protocols_ready()) {
+        return null;
+    }
+    $r = q_one('SELECT * FROM federation_protocols WHERE event_id = ?', [$eventId]);
+    if (!$r) {
+        return null;
+    }
+    $r['snap'] = json_decode((string) $r['data'], true) ?: [];
+    return $r;
+}
+
+/** Išsiųsta kopija lentele - Excel failui (tokia pati forma kaip exam_protocol_table) */
+function fed_protocol_table(array $s): array
+{
+    $out = [[t('EGZAMINO PROTOKOLAS')], [(string) ($s['org'] ?? '')],
+        array_merge([t('Egzaminas') . ' ' . (($s['kyu_label'] ?? '') ?: '___') . ' KYU', t('Egzamino data ir vieta') . ': ' . (string) ($s['place'] ?? '')],
+            !empty($s['time']) ? [t('Pradžios laikas') . ': ' . $s['time']] : []), []];
+    $out[] = array_merge(['Nr.', t('Vardas Pavardė'), t('Gimimo data'), t('Klubas'), 'Kyu'], (array) ($s['cols'] ?? []), [t('Seminarai, stovyklos'), t('Pastabos'), t('Išlaikė / Neišlaikė')]);
+    foreach ((array) ($s['rows'] ?? []) as $r) {
+        $out[] = array_merge([$r['fed_no'] ?: $r['number'], $r['name'], $r['birth_date'], $r['club'], $r['kyu']], (array) $r['scores'],
+            [$r['seminars'], $r['notes'], $r['result'] === 'passed' ? t('Išlaikė') : ($r['result'] === 'failed' ? t('Neišlaikė') : '')]);
+    }
+    $out[] = [];
+    $ex = (array) ($s['examiners'] ?? []);
+    foreach ($ex as $i => $x) {
+        $out[] = [(count($ex) > 1 ? ($i + 1) . '. ' : '') . t('Egzaminatorius') . ': ' . $x['name'], t('Licencijos Nr.') . ': ' . $x['license']];
+    }
+    if (count($ex) > 1) {
+        $out[] = [];
+        $out[] = [t('Egzaminatorių balai (protokole - vidurkis)')];
+        $head = ['Nr.', t('Vardas Pavardė')];
+        foreach ((array) $s['cols'] as $ci => $label) {
+            foreach ($ex as $i => $x) {
+                $head[] = $label . ' (' . ($i + 1) . ')';
+            }
+        }
+        $out[] = $head;
+        foreach ((array) $s['rows'] as $r) {
+            $line = [$r['fed_no'] ?: $r['number'], $r['name']];
+            foreach ((array) $s['cols'] as $ci => $label) {
+                foreach ($ex as $i => $x) {
+                    $line[] = (string) ($r['by'][$i][$ci] ?? '');
+                }
+            }
+            $out[] = $line;
+        }
+    }
+    return $out;
+}
+
+// ---------- Keli egzaminatoriai (db/064, v2.16, Denis): kiekvienas vertina atskirai, protokole - jų balų vidurkis ----------
+
+function exam_examiners_ready(): bool
+{
+    static $ok = null;
+    if ($ok === null) {
+        try {
+            q_value('SELECT 1 FROM exam_scores LIMIT 1');
+            $ok = true;
+        } catch (PDOException $ex) {
+            $ok = false;   // dar neimportuotas db/064
+        }
+    }
+    return $ok;
+}
+
+/** Stulpeliai, kuriuos vertina egzaminatoriai: visi įvertinimo stulpeliai, išskyrus „Testas“ (jis - iš teorijos testo) */
+function exam_score_cols(array $p): array
+{
+    return array_values(array_filter(exam_cols($p), function ($c) { return $c[0] !== 'test'; }));
+}
+
+/** Raktai, kurių balai saugomi kiekvienam egzaminatoriui (rodomi stulpeliai + kihon, kata, kumite) */
+function exam_score_keys(array $p): array
+{
+    return array_values(array_unique(array_merge(['kihon', 'kata', 'kumite'], array_column(exam_score_cols($p), 0))));
+}
+
+/**
+ * Protokolo egzaminatoriai [{id, sort, name, license}] eilės tvarka.
+ * Pirmą kartą: protokolo egzaminatorius tampa „1“ ir esami balai - jo balais (niekas nepasikeičia).
+ * Naujam protokolui (be dalyvių) - visi egzaminatoriai, kaip paskutiniame išsaugotame protokole.
+ */
+function exam_examiners(array $event, ?array $p = null): array
+{
+    if (!exam_examiners_ready() || !exam_protocol_ready()) {
+        return [];
+    }
+    $id = (int) $event['id'];
+    $list = q_all('SELECT * FROM exam_examiners WHERE event_id = ? ORDER BY sort, id', [$id]);
+    if ($list) {
+        return $list;
+    }
+    $p = $p ?? exam_protocol($event);
+    $lock = 'karateka_exam_ex_' . $id;
+    q_value('SELECT GET_LOCK(?, 5)', [$lock]);
+    try {
+        $list = q_all('SELECT * FROM exam_examiners WHERE event_id = ? ORDER BY sort, id', [$id]);
+        if ($list) {
+            return $list;
+        }
+        $rows = q_all('SELECT * FROM exam_protocol_rows WHERE event_id = ?', [$id]);
+        $people = [[(string) $p['examiner_name'], (string) $p['examiner_license']]];
+        if (!$rows) {
+            $last = json_decode((string) site_setting('exam_protocol_defaults', '{}'), true) ?: [];
+            foreach (array_slice((array) ($last['examiners'] ?? []), 1) as $x) {
+                if (is_array($x) && trim((string) ($x[0] ?? '')) !== '') {
+                    $people[] = [mb_substr(trim((string) $x[0]), 0, 120), mb_substr(trim((string) ($x[1] ?? '')), 0, 60)];
+                }
+            }
+        }
+        foreach ($people as $i => [$name, $lic]) {
+            q('INSERT INTO exam_examiners (event_id, sort, name, license) VALUES (?, ?, ?, ?)', [$id, $i + 1, $name !== '' ? $name : null, $lic !== '' ? $lic : null]);
+            if ($i === 0) {
+                // esami balai - pirmojo egzaminatoriaus
+                $first = (int) db()->lastInsertId();
+                foreach ($rows as $r) {
+                    foreach (exam_score_keys($p) as $k) {
+                        $v = exam_cell($r, $k);
+                        if ($v !== '') {
+                            q('INSERT IGNORE INTO exam_scores (row_id, examiner_id, col, value) VALUES (?, ?, ?, ?)', [(int) $r['id'], $first, $k, mb_substr($v, 0, 20)]);
+                        }
+                    }
+                }
+            }
+        }
+    } finally {
+        q_value('SELECT RELEASE_LOCK(?)', [$lock]);
+    }
+    return q_all('SELECT * FROM exam_examiners WHERE event_id = ? ORDER BY sort, id', [$id]);
+}
+
+/** Naujam dalyviui - pradiniai balai kiekvienam egzaminatoriui (#166: kihon, kata, kumite po 6.4) */
+function exam_scores_seed(int $rowId, array $examiners): void
+{
+    if (!$examiners) {
+        return;
+    }
+    $r = q_one('SELECT * FROM exam_protocol_rows WHERE id = ?', [$rowId]);
+    foreach ($examiners as $x) {
+        foreach (['kihon', 'kata', 'kumite'] as $k) {
+            if ($r && (string) $r[$k] !== '') {
+                q('INSERT IGNORE INTO exam_scores (row_id, examiner_id, col, value) VALUES (?, ?, ?, ?)', [$rowId, (int) $x['id'], $k, (string) $r[$k]]);
+            }
+        }
+    }
+}
+
+/** Naujas egzaminatorius: visiems dalyviams - pradiniai balai (#166), vidurkis perskaičiuojamas */
+function exam_examiner_add(array $event, string $name, string $license): int
+{
+    $p = exam_protocol($event);
+    exam_examiners($event, $p);
+    $sort = 1 + (int) q_value('SELECT COALESCE(MAX(sort), 0) FROM exam_examiners WHERE event_id = ?', [(int) $event['id']]);
+    q('INSERT INTO exam_examiners (event_id, sort, name, license) VALUES (?, ?, ?, ?)',
+        [(int) $event['id'], $sort, mb_substr(trim($name), 0, 120) ?: null, mb_substr(trim($license), 0, 60) ?: null]);
+    $xid = (int) db()->lastInsertId();
+    $keys = array_intersect(['kihon', 'kata', 'kumite'], array_column(exam_score_cols($p), 0));
+    foreach (q_all('SELECT * FROM exam_protocol_rows WHERE event_id = ?', [(int) $event['id']]) as $r) {
+        foreach ($keys as $k) {
+            q('INSERT IGNORE INTO exam_scores (row_id, examiner_id, col, value) VALUES (?, ?, ?, ?)', [(int) $r['id'], $xid, $k, EXAM_SCORE_START]);
+        }
+        exam_avg_update((int) $r['id'], $p);
+    }
+    return $xid;
+}
+
+/** Išimti egzaminatorių kartu su jo balais (pirmojo - ne); vidurkis perskaičiuojamas */
+function exam_examiner_remove(array $event, int $examinerId): bool
+{
+    $list = exam_examiners($event);
+    if (count($list) < 2 || (int) $list[0]['id'] === $examinerId || !in_array($examinerId, array_map('intval', array_column($list, 'id')), true)) {
+        return false;
+    }
+    q('DELETE FROM exam_examiners WHERE id = ? AND event_id = ?', [$examinerId, (int) $event['id']]);
+    $p = exam_protocol($event);
+    foreach (q_all('SELECT id FROM exam_protocol_rows WHERE event_id = ?', [(int) $event['id']]) as $r) {
+        exam_avg_update((int) $r['id'], $p);
+    }
+    return true;
+}
+
+/** Protokolo egzaminatoriai iš kito protokolo (tos pačios dienos „+ Protokolas šiai datai“) */
+function exam_examiners_copy(array $from, array $to): void
+{
+    $src = exam_examiners($from);
+    if (!$src || !exam_examiners_ready()) {
+        return;
+    }
+    exam_protocol($to);
+    if (q_value('SELECT 1 FROM exam_examiners WHERE event_id = ? LIMIT 1', [(int) $to['id']])) {
+        return;
+    }
+    foreach ($src as $i => $x) {
+        q('INSERT INTO exam_examiners (event_id, sort, name, license) VALUES (?, ?, ?, ?)', [(int) $to['id'], $i + 1, $x['name'], $x['license']]);
+    }
+    q('UPDATE exam_protocols SET examiner_name = ?, examiner_license = ? WHERE event_id = ?', [$src[0]['name'], $src[0]['license'], (int) $to['id']]);
+}
+
+/** Visi protokolo balai: [row_id => [examiner_id => [stulpelis => balas]]] */
+function exam_scores_for_event(int $eventId): array
+{
+    if (!exam_examiners_ready()) {
+        return [];
+    }
+    $out = [];
+    foreach (q_all('SELECT s.row_id, s.examiner_id, s.col, s.value FROM exam_scores s JOIN exam_examiners x ON x.id = s.examiner_id WHERE x.event_id = ?', [$eventId]) as $s) {
+        $out[(int) $s['row_id']][(int) $s['examiner_id']][$s['col']] = (string) $s['value'];
+    }
+    return $out;
+}
+
+/** Vidurkis: 2 skaičiai po kablelio, be nereikalingų nulių (6.45, 6.4, 7) */
+function exam_avg_fmt(float $v): string
+{
+    return rtrim(rtrim(number_format(round($v, 2), 2, '.', ''), '0'), '.');
+}
+
+/** Vieno egzaminatoriaus balas; tuščias - išimamas iš vidurkio */
+function exam_score_set(int $rowId, int $examinerId, string $col, ?string $value): void
+{
+    if ($value === null || $value === '') {
+        q('DELETE FROM exam_scores WHERE row_id = ? AND examiner_id = ? AND col = ?', [$rowId, $examinerId, $col]);
+    } else {
+        q('INSERT INTO exam_scores (row_id, examiner_id, col, value) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE value = VALUES(value)',
+            [$rowId, $examinerId, $col, mb_substr($value, 0, 20)]);
+    }
+}
+
+/**
+ * Perskaičiuoja dalyvio balus protokole: kiekvienam stulpeliui - egzaminatorių balų vidurkis (tušti neįskaičiuojami).
+ * Ne skaičius (pvz. „neatliko“) - rodomas, jei jis vienintelis. Grąžina [stulpelis => reikšmė protokole].
+ */
+function exam_avg_update(int $rowId, array $p): array
+{
+    $row = q_one('SELECT * FROM exam_protocol_rows WHERE id = ?', [$rowId]);
+    if (!$row) {
+        return [];
+    }
+    $vals = [];
+    foreach (q_all('SELECT s.col, s.value FROM exam_scores s JOIN exam_examiners x ON x.id = s.examiner_id WHERE s.row_id = ? AND x.event_id = ? ORDER BY x.sort, x.id',
+        [$rowId, (int) $row['event_id']]) as $s) {
+        $vals[$s['col']][] = (string) $s['value'];
+    }
+    $out = [];
+    $extra = json_decode((string) ($row['extra'] ?? ''), true);
+    $extra = is_array($extra) ? $extra : [];
+    foreach (exam_score_keys($p) as $k) {
+        $list = array_values(array_filter($vals[$k] ?? [], 'strlen'));
+        $nums = array_map(function ($v) { return (float) str_replace(',', '.', $v); }, array_filter($list, function ($v) { return is_numeric(str_replace(',', '.', $v)); }));
+        $v = $nums ? exam_avg_fmt(array_sum($nums) / count($nums)) : ($list ? mb_substr($list[0], 0, 60) : null);
+        $out[$k] = (string) $v;
+        if (in_array($k, EXAM_BUILTIN_COLS, true)) {
+            q("UPDATE exam_protocol_rows SET $k = ? WHERE id = ?", [$v, $rowId]);
+        } elseif ($v === null) {
+            unset($extra[$k]);
+        } else {
+            $extra[$k] = $v;
+        }
+    }
+    q('UPDATE exam_protocol_rows SET extra = ? WHERE id = ?', [$extra ? json_encode($extra, JSON_UNESCAPED_UNICODE) : null, $rowId]);
+    return $out;
 }
 

@@ -5,8 +5,81 @@ require dirname(__DIR__) . '/app/bootstrap.php';
 require_once APP_DIR . '/exam_protocol.php';
 require_once APP_DIR . '/federation.php';
 $me = require_can('federation');
-$tab = in_array(get('skiltis'), ['klubai', 'teisejai'], true) ? get('skiltis') : 'nariai';
+$tab = in_array(get('skiltis'), ['klubai', 'teisejai', 'protokolai'], true) ? get('skiltis') : 'nariai';
 $canEdit = can('ltkf', $me);
+
+// v2.16 (Denis): Federacijai išsiųstas egzamino protokolas - toks, koks buvo išsiųstas (tik skaityti, spausdinti, Excel)
+if (($pid = (int) get('protokolas')) > 0) {
+    $fp = fed_protocol_get($pid);
+    if (!$fp) {
+        not_found();
+    }
+    $s = $fp['snap'];
+    if (get('xlsx')) {
+        xlsx_download('egzamino-protokolas-' . ($s['date'] ?? $pid), fed_protocol_table($s), t('Protokolas'), 0);
+    }
+    $ex = (array) ($s['examiners'] ?? []);
+    $multiEx = count($ex) > 1;
+    $mark = (int) get('r');
+    page_start(t('Egzamino protokolas') . ': ' . (string) ($s['title'] ?? ''), ['admin' => true, 'wide' => true]);
+    ?>
+    <div class="no-print prot-crumbs small"><a href="<?= url('admin/federacija.php?skiltis=protokolai') ?>"><?= te('← Federacijai išsiųsti protokolai') ?></a></div>
+    <div class="fed-prot-meta no-print small muted">
+      <?= te('Išsiųsta Federacijai') ?>: <b><?= e(fmt_date(substr((string) $fp['sent_at'], 0, 10), true)) ?> <?= e(substr((string) $fp['sent_at'], 11, 5)) ?></b><?= $fp['sent_by'] ? ' · ' . e($fp['sent_by']) : '' ?>
+      <?= (int) $fp['sent_count'] > 1 ? ' · ' . te('atnaujinta {n} k.', ['n' => (int) $fp['sent_count'] - 1]) . ' (' . te('pirmą kartą') . ' ' . e(fmt_date(substr((string) $fp['first_sent_at'], 0, 10), true)) . ')' : '' ?>
+    </div>
+    <div class="prot-sheet fed-prot">
+      <div class="prot-title">
+        <h1><?= te('EGZAMINO PROTOKOLAS') ?></h1>
+        <div class="prot-org"><?= e((string) ($s['org'] ?? '')) ?></div>
+        <div class="prot-meta"><span><?= te('Egzaminas') ?> <b><?= e(($s['kyu_label'] ?? '') ?: '_____') ?></b> KYU</span><span><?= te('Egzamino data ir vieta') ?>: <b><?= e((string) ($s['place'] ?? '')) ?></b></span>
+          <?php if (!empty($s['time'])): ?><span><?= te('Pradžios laikas') ?>: <b><?= e($s['time']) ?></b></span><?php endif; ?></div>
+      </div>
+      <div class="row no-print prot-tools">
+        <span class="spacer"></span>
+        <button class="btn btn-ghost btn-sm" type="button" onclick="window.print()"><?= te('🖨 Spausdinti') ?></button>
+        <a class="btn btn-ghost btn-sm" href="?protokolas=<?= $pid ?>&amp;xlsx=1"><?= icon('download') ?> <span>Excel</span></a>
+      </div>
+      <div class="table-scroll prot-wrap">
+        <table class="prot-table fed-prot-table">
+          <thead>
+            <tr><th rowspan="2" class="th-nr">Nr.</th><th rowspan="2"><?= te('Vardas Pavardė') ?></th><th rowspan="2"><?= te('Gimimo data') ?></th><th rowspan="2"><?= te('Klubas') ?></th><th rowspan="2">Kyu</th>
+              <th colspan="<?= max(1, count((array) ($s['cols'] ?? []))) ?>"><?= te('Įvertinimas') ?></th>
+              <th rowspan="2"><?= te('Dalyvavimas seminaruose, stovyklose') ?></th><th rowspan="2"><?= te('Komentaras') ?></th><th rowspan="2"><?= te('Išlaikė / Neišlaikė') ?></th></tr>
+            <tr><?php foreach ((array) ($s['cols'] ?? []) as $c): ?><th><?= e($c) ?></th><?php endforeach; ?></tr>
+          </thead>
+          <tbody>
+            <?php foreach ((array) ($s['rows'] ?? []) as $r): ?>
+              <tr id="r<?= (int) $r['row'] ?>" class="res-<?= e($r['result']) ?><?= $mark === (int) $r['row'] ? ' is-mark' : '' ?>">
+                <td><b><?= e($r['fed_no'] ?: $r['number']) ?></b></td>
+                <td><b><?= e($r['name']) ?></b></td>
+                <td><?= e($r['birth_date']) ?></td>
+                <td><?= e($r['club']) ?></td>
+                <td><?= e($r['kyu']) ?></td>
+                <?php foreach ((array) $r['scores'] as $ci => $v): ?>
+                  <td class="fed-sc"><b><?= e((string) $v) ?></b><?php if ($multiEx && !empty($r['by'])): $each = array_map(function ($b) use ($ci) { return (string) ($b[$ci] ?? ''); }, $r['by']);
+                    if (array_filter($each, 'strlen')): ?><small class="sc-each"><?= e(implode(' · ', array_map(function ($x) { return $x === '' ? '–' : $x; }, $each))) ?></small><?php endif; endif; ?></td>
+                <?php endforeach; ?>
+                <td><?= e($r['seminars']) ?></td>
+                <td><?= nl2br(e($r['notes'])) ?></td>
+                <td><b><?= $r['result'] === 'passed' ? te('Išlaikė') : ($r['result'] === 'failed' ? te('Neišlaikė') : '—') ?></b></td>
+              </tr>
+            <?php endforeach; ?>
+          </tbody>
+        </table>
+      </div>
+      <?php foreach ($ex ?: [['name' => '', 'license' => '']] as $xi => $x): ?>
+        <div class="prot-sign">
+          <div><?= $multiEx ? ($xi + 1) . '. ' : '' ?><?= te('Egzaminatorius') ?>: <b><?= e($x['name'] ?: '______________________') ?></b></div>
+          <div><?= te('Licencijos Nr.') ?>: <b><?= e($x['license'] ?: '__________') ?></b></div>
+        </div>
+      <?php endforeach; ?>
+      <?php if ($multiEx): ?><p class="small muted"><?= te('Balai protokole - visų egzaminatorių balų vidurkis.') ?> <?= te('Po vidurkiu - kiekvieno egzaminatoriaus balai iš eilės.') ?></p><?php endif; ?>
+    </div>
+    <?php
+    page_end();
+    exit;
+}
 
 // v1.86: teisėjo diplomo atsisiuntimas (tik personalui; failai užrakinti naršyklei)
 if (($fid = (int) get('failas')) && ltkf_judge_extra_ready()) {
@@ -147,6 +220,8 @@ if (get('xlsx')) {
 
 $open = (int) get('p');
 $history = $open ? q_all('SELECT fe.*, e.title FROM federation_exams fe LEFT JOIN events e ON e.id = fe.event_id WHERE fe.person_id = ? ORDER BY fe.exam_date DESC, fe.id DESC', [$open]) : [];
+// v2.16: protokolas, koks buvo išsiųstas Federacijai (jei kopija yra), kitaip - klubo protokolas
+$sentProts = $history && fed_protocols_ready() ? array_flip(array_map('intval', q('SELECT event_id FROM federation_protocols WHERE event_id IN (' . implode(',', array_map(function ($h) { return (int) $h['event_id']; }, $history)) . ')')->fetchAll(PDO::FETCH_COLUMN))) : [];
 
 page_start(t('Federacijos registras'), ['admin' => true]);
 ?>
@@ -158,7 +233,31 @@ page_start(t('Federacijos registras'), ['admin' => true]);
   <a href="<?= url('admin/federacija.php') ?>" class="<?= $tab === 'nariai' ? 'active' : '' ?>"><?= te('👤 Nariai') ?></a>
   <a href="<?= url('admin/federacija.php?skiltis=klubai') ?>" class="<?= $tab === 'klubai' ? 'active' : '' ?>"><?= te('🏛️ Klubai') ?></a>
   <a href="<?= url('admin/federacija.php?skiltis=teisejai') ?>" class="<?= $tab === 'teisejai' ? 'active' : '' ?>"><?= te('⚖️ Teisėjai') ?></a>
+  <a href="<?= url('admin/federacija.php?skiltis=protokolai') ?>" class="<?= $tab === 'protokolai' ? 'active' : '' ?>"><?= te('📄 Protokolai') ?></a>
 </nav>
+<?php if ($tab === 'protokolai'):   // v2.16 (Denis): visi Federacijai išsiųsti egzaminų protokolai - kaip išsiųsti
+    $prots = fed_protocols_ready() ? q_all('SELECT event_id, exam_date, title, people, passed, sent_count, sent_at, sent_by FROM federation_protocols ORDER BY exam_date DESC, event_id DESC LIMIT 300') : []; ?>
+  <div class="panel card">
+    <p class="small muted" style="margin-top:0;"><?= te('Egzamino protokole paspaudus „📨 Siųsti protokolą Federacijai“, čia atsiranda viso protokolo kopija: dalyviai su numeriais, balai, egzaminatoriai, rezultatai. Pakartotinai išsiuntus - kopija atnaujinama.') ?></p>
+    <?php if (!fed_protocols_ready()): ?><p class="muted"><?= te('Veiks, kai bus atnaujinta duomenų bazė (Šiandien → „Atnaujinkite duomenų bazę“).') ?></p>
+    <?php elseif (!$prots): ?><p class="muted"><?= te('Protokolų dar nėra.') ?></p><?php endif; ?>
+    <?php if ($prots): ?>
+      <table class="table cards fed-prots">
+        <thead><tr><th><?= te('Data') ?></th><th><?= te('Egzaminas') ?></th><th><?= te('Dalyvių') ?></th><th><?= te('Išlaikė') ?></th><th><?= te('Išsiųsta') ?></th><th></th></tr></thead>
+        <tbody>
+        <?php foreach ($prots as $pr): ?>
+          <tr><td data-l="<?= te('Data') ?>"><b><?= e(fmt_date((string) $pr['exam_date'], true)) ?></b></td>
+            <td data-l="<?= te('Egzaminas') ?>"><a href="?protokolas=<?= (int) $pr['event_id'] ?>"><?= e((string) $pr['title']) ?></a></td>
+            <td data-l="<?= te('Dalyvių') ?>"><?= (int) $pr['people'] ?></td>
+            <td data-l="<?= te('Išlaikė') ?>"><?= (int) $pr['passed'] ?></td>
+            <td data-l="<?= te('Išsiųsta') ?>" class="small"><?= e(fmt_date(substr((string) $pr['sent_at'], 0, 10))) ?><?= $pr['sent_by'] ? ' · ' . e($pr['sent_by']) : '' ?><?= (int) $pr['sent_count'] > 1 ? ' · ' . te('atnaujinta {n} k.', ['n' => (int) $pr['sent_count'] - 1]) : '' ?></td>
+            <td><a class="btn btn-ghost btn-sm" href="?protokolas=<?= (int) $pr['event_id'] ?>"><?= te('Atidaryti') ?></a></td></tr>
+        <?php endforeach; ?>
+        </tbody>
+      </table>
+    <?php endif; ?>
+  </div>
+<?php page_end(); exit; endif; ?>
 <?php if ($tab === 'klubai'):   // #160: klubų registras (LTKF svetainė rodo iš čia)
     $clubs = ltkf_clubs(); $editC = (int) get('c'); ?>
   <div class="panel card">
@@ -316,7 +415,7 @@ page_start(t('Federacijos registras'), ['admin' => true]);
               <li><b><?= e(fmt_date((string) $h['exam_date'])) ?></b> · <?= e((string) $h['title']) ?> · <?= e((string) $h['kyu']) ?> kyu ·
                 <?= $h['result'] === 'passed' ? te('Išlaikė') : ($h['result'] === 'failed' ? te('Neišlaikė') : '—') ?>
                 <?php if ($sc): ?><span class="muted"> · <?= e(implode(', ', array_map(function ($k, $v) { return $k . ' ' . ($v === '' ? '–' : $v); }, array_keys($sc), $sc))) ?></span><?php endif; ?>
-                · <a href="<?= url('admin/egzamino-protokolas.php?id=' . (int) $h['event_id']) ?>"><?= te('Protokolas') ?></a></li>
+                · <a href="<?= isset($sentProts[(int) $h['event_id']]) ? url('admin/federacija.php?protokolas=' . (int) $h['event_id'] . '&r=' . (int) $h['row_id'] . '#r' . (int) $h['row_id']) : url('admin/egzamino-protokolas.php?id=' . (int) $h['event_id']) ?>"><?= te('Protokolas') ?></a></li>
             <?php endforeach; ?>
           </ul></td></tr>
         <?php endif; ?>

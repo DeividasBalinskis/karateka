@@ -43,6 +43,23 @@ if (is_post() && get('save')) {
         exit(json_encode(['ok' => true]));
     }
     $row = q_one('SELECT * FROM exam_protocol_rows WHERE id = ? AND event_id = ?', [(int) ($in['row'] ?? 0), $id]);
+    // v2.16 (Denis): kiekvienas egzaminatorius vertina atskirai - protokole jų balų vidurkis
+    if ($row && in_array($field, exam_score_keys($p), true) && ($exs = exam_examiners($event, $p))) {
+        $ids = array_map('intval', array_column($exs, 'id'));
+        $xid = (int) ($in['ex'] ?? 0);
+        if (!in_array($xid, $ids, true)) {
+            if (count($ids) > 1) {   // keli egzaminatoriai - būtina žinoti, kieno balas
+                http_response_code(400);
+                exit(json_encode(['ok' => false]));
+            }
+            $xid = $ids[0];
+        }
+        $v = mb_substr(trim((string) ($in['value'] ?? '')), 0, 20);
+        exam_score_set((int) $row['id'], $xid, $field, $v === '' ? null : $v);
+        $avg = exam_avg_update((int) $row['id'], $p);
+        q('UPDATE exam_protocols SET updated_at = NOW() WHERE event_id = ?', [$id]);
+        exit(json_encode(['ok' => true, 'avg' => $avg[$field] ?? '']));
+    }
     if ($row && preg_match('/^x\d{1,3}$/', $field)) {   // papildomas stulpelis
         exam_set_extra($row, $field, mb_substr(trim((string) ($in['value'] ?? '')), 0, 60));
         q('UPDATE exam_protocols SET updated_at = NOW() WHERE event_id = ?', [$id]);
@@ -80,11 +97,30 @@ if (is_post()) {
     csrf_check();
     switch (post('action')) {
         case 'meta':
+            $exList = [];
+            if (isset($_POST['ex_id']) && ($exs = exam_examiners($event, $p))) {   // v2.16: visi egzaminatoriai (pirmasis - ir protokolo antraštėje)
+                $known = array_map('intval', array_column($exs, 'id'));
+                foreach ((array) $_POST['ex_id'] as $i => $xid) {
+                    $xid = (int) $xid;
+                    $nm = mb_substr(trim((string) ($_POST['ex_name'][$i] ?? '')), 0, 120);
+                    $lc = mb_substr(trim((string) ($_POST['ex_license'][$i] ?? '')), 0, 60);
+                    if (in_array($xid, $known, true)) {
+                        q('UPDATE exam_examiners SET name = ?, license = ? WHERE id = ? AND event_id = ?', [$nm ?: null, $lc ?: null, $xid, $id]);
+                        $exList[] = [$nm, $lc];
+                    }
+                }
+                $exName = $exList[0][0] ?? '';
+                $exLic = $exList[0][1] ?? '';
+            } else {
+                $exName = mb_substr(post('examiner_name'), 0, 120);
+                $exLic = mb_substr(post('examiner_license'), 0, 60);
+                $exList = [[$exName, $exLic]];
+            }
             q('UPDATE exam_protocols SET org_name = ?, kyu_label = ?, place_text = ?, examiner_name = ?, examiner_license = ?, updated_at = NOW() WHERE event_id = ?',
                 [mb_substr(post('org_name') ?: EXAM_ORG_DEFAULT, 0, 190), mb_substr(post('kyu_label'), 0, 60) ?: null, mb_substr(post('place_text'), 0, 190) ?: null,
-                 mb_substr(post('examiner_name'), 0, 120) ?: null, mb_substr(post('examiner_license'), 0, 60) ?: null, $id]);
-            // Kitam protokolui - ta pati organizacija ir egzaminatorius
-            set_site_setting('exam_protocol_defaults', json_encode(['org' => post('org_name') ?: EXAM_ORG_DEFAULT, 'examiner' => post('examiner_name'), 'license' => post('examiner_license')], JSON_UNESCAPED_UNICODE));
+                 $exName ?: null, $exLic ?: null, $id]);
+            // Kitam protokolui - ta pati organizacija ir egzaminatoriai
+            set_site_setting('exam_protocol_defaults', json_encode(['org' => post('org_name') ?: EXAM_ORG_DEFAULT, 'examiner' => $exName, 'license' => $exLic, 'examiners' => $exList], JSON_UNESCAPED_UNICODE));
             if (exam_v40_ready() && is_numeric(str_replace(',', '.', (string) post('score_base')))) {
                 q('UPDATE exam_protocols SET score_base = ? WHERE event_id = ?', [max(0, min(10, round((float) str_replace(',', '.', (string) post('score_base')), 1))), $id]);
             }
@@ -112,6 +148,22 @@ if (is_post()) {
                 $cols[] = ['x' . $n, mb_substr(trim(post('col_new')), 0, 40)];
             }
             flash($cols && exam_cols_save($id, $cols) ? 'ok' : 'err', $cols ? t('Stulpeliai išsaugoti.') : t('Turi likti bent vienas įvertinimo stulpelis.'));
+            break;
+        case 'add_examiner':   // v2.16: dar vienas egzaminatorius - visiems dalyviams iš karto pradiniai balai
+            if (!exam_examiners_ready()) {
+                flash('err', t('Atnaujinkite duomenų bazę (Šiandien → „Atnaujinkite duomenų bazę“).'));
+                break;
+            }
+            if (trim(post('ex_name')) === '') {
+                flash('err', t('Įrašykite egzaminatoriaus vardą ir pavardę.'));
+                break;
+            }
+            $xid = exam_examiner_add($event, post('ex_name'), post('ex_license'));
+            flash('ok', t('Egzaminatorius pridėtas. Jis vertina atskirai, protokole rodomas visų egzaminatorių balų vidurkis.'));
+            redirect('admin/egzamino-protokolas.php?id=' . $id . '&ex=' . $xid);
+        case 'remove_examiner':
+            $okRm = exam_examiner_remove($event, (int) post('ex'));
+            flash($okRm ? 'ok' : 'err', $okRm ? t('Egzaminatorius ir jo balai išimti, vidurkis perskaičiuotas.') : t('Pirmojo egzaminatoriaus išimti negalima - jį galima pervadinti.'));
             break;
         case 'fed_send':
             if (!fed_ready()) {
@@ -223,6 +275,14 @@ $passed = count(array_filter($rows, function ($r) { return $r['result'] === 'pas
 $failed = count(array_filter($rows, function ($r) { return $r['result'] === 'failed'; }));
 $signed = count(array_filter($suList, function ($x) { return $x['signed_at']; }));
 $fmtBase = rtrim(rtrim(number_format($base, 1, '.', ''), '0'), '.');
+// v2.16: egzaminatoriai - kiekvienas vertina atskirai (pirmą kartą: protokolo egzaminatorius tampa „1“, esami balai - jo)
+$examiners = exam_examiners($event, $p);
+$multi = count($examiners) > 1;
+$exScores = $examiners ? exam_scores_for_event($id) : [];
+$exJs = [];
+foreach ($examiners as $i => $x) {
+    $exJs[] = ['id' => (int) $x['id'], 'n' => ($i + 1) . ' · ' . ((string) $x['name'] ?: t('Egzaminatorius'))];
+}
 page_start(t('Egzamino protokolas') . ': ' . $event['title'], ['admin' => true, 'wide' => true, 'native' => true]);   // planšetėje - savas vaizdas su dideliais mygtukais
 ?>
 <div class="no-print prot-crumbs small">
@@ -261,6 +321,24 @@ page_start(t('Egzamino protokolas') . ': ' . $event['title'], ['admin' => true, 
     <a class="btn btn-ghost btn-sm" href="#daugiau" data-open-more><?= te('⚙ Daugiau') ?></a>
   </div>
   <p class="no-print small muted prot-hint"><?= te('Balai: − / + keičia po 0,1 (ar rodyklės ↑ ↓), galima ir įrašyti. Tuščias langelis prasideda nuo {b}. Viskas išsaugoma iš karto.', ['b' => $fmtBase]) ?></p>
+  <?php if ($examiners): /* v2.16 (Denis): keli egzaminatoriai - kiekvienas vertina atskirai, protokole - vidurkis */ ?>
+    <div class="prot-ex no-print" id="protEx" role="group" aria-label="<?= te('Kas vertina') ?>">
+      <span class="prot-ex-l"><?= $multi ? te('Vertina:') : te('Egzaminatorius:') ?></span>
+      <?php if ($multi): ?><button type="button" class="ex-chip ex-avg" data-ex="avg" title="<?= te('Bendras rezultatas - visų egzaminatorių balų vidurkis') ?>"><?= te('Σ Vidurkis') ?></button><?php endif; ?>
+      <?php foreach ($exJs as $x): ?><button type="button" class="ex-chip" data-ex="<?= $x['id'] ?>"><?= e($x['n']) ?></button><?php endforeach; ?>
+      <details class="prot-ex-add">
+        <summary class="btn btn-ghost btn-sm"><?= te('+ Egzaminatorius') ?></summary>
+        <form method="post" class="prot-ex-form">
+          <?= csrf_field() ?><input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="action" value="add_examiner">
+          <input type="text" name="ex_name" placeholder="<?= te('Vardas Pavardė') ?>" maxlength="120" required aria-label="<?= te('Vardas Pavardė') ?>">
+          <input type="text" name="ex_license" placeholder="<?= te('Licencijos Nr.') ?>" maxlength="60" aria-label="<?= te('Licencijos Nr.') ?>">
+          <button class="btn btn-primary btn-sm" type="submit"><?= te('Pridėti') ?></button>
+          <p class="small muted"><?= te('Kiekvienas egzaminatorius vertina atskirai (pasirenka save viršuje). Protokole rodomas visų egzaminatorių balų vidurkis.') ?></p>
+        </form>
+      </details>
+      <?php if ($multi): ?><span class="small muted prot-ex-hint" id="protExHint"></span><?php endif; ?>
+    </div>
+  <?php endif; ?>
 
   <div class="table-scroll prot-wrap">
   <?php $steppers = count(array_filter($cols, function ($c) { return $c[0] !== 'test'; })); ?>
@@ -300,7 +378,7 @@ page_start(t('Egzamino protokolas') . ': ' . $event['title'], ['admin' => true, 
           <?php $cv = str_replace(',', '.', exam_cell($r, $f)); $low = $f !== 'test' && is_numeric($cv) && (float) $cv <= EXAM_LOW_SCORE; ?>
           <td data-l="<?= e($l) ?>" class="<?= $f === 'test' ? 'sc-test' : 'sc' . ($low ? ' low' : '') ?>"><?php if ($f === 'test'): ?>
             <input class="pi pi-s" data-f="test" value="<?= e(exam_cell($r, $f)) ?>" aria-label="<?= e($l) ?>">
-          <?php else: ?><div class="sc-box"><button type="button" class="sc-b no-print" data-d="-1" tabindex="-1" aria-label="<?= e($l) ?> −0,1">−</button><input class="pi pi-score" data-f="<?= e($f) ?>" value="<?= e(exam_cell($r, $f)) ?>" inputmode="decimal" aria-label="<?= e($l) ?>"><button type="button" class="sc-b no-print" data-d="1" tabindex="-1" aria-label="<?= e($l) ?> +0,1">+</button></div><?php endif; ?></td>
+          <?php else: ?><div class="sc-box"><button type="button" class="sc-b no-print" data-d="-1" tabindex="-1" aria-label="<?= e($l) ?> −0,1">−</button><input class="pi pi-score" data-f="<?= e($f) ?>" value="<?= e(exam_cell($r, $f)) ?>" data-avg="<?= e(exam_cell($r, $f)) ?>" inputmode="decimal" aria-label="<?= e($l) ?>"><button type="button" class="sc-b no-print" data-d="1" tabindex="-1" aria-label="<?= e($l) ?> +0,1">+</button></div><?php endif; ?></td>
         <?php endforeach; ?>
         <td class="col-p" data-p="seminars"><?= e((string) $r['seminars']) ?></td>
         <td class="prot-note" data-l="<?= te('Komentaras') ?>"><textarea class="pi" data-f="notes" rows="1" placeholder="<?= te('komentaras…') ?>" aria-label="<?= te('Komentaras') ?>"><?= e((string) $r['notes']) ?></textarea></td>
@@ -326,11 +404,14 @@ page_start(t('Egzamino protokolas') . ': ' . $event['title'], ['admin' => true, 
   </div>
   <datalist id="kyuList"><?php foreach (exam_grades() as $l => $b): ?><option value="<?= e($b[0]) ?>"><?php endforeach; ?></datalist>
 
-  <div class="prot-sign">
-    <div><?= te('Egzaminatorius') ?>: <b><?= e((string) $p['examiner_name'] ?: '______________________') ?></b> <span class="muted">(<?= te('vardas, pavardė') ?>)</span></div>
-    <div><?= te('Licencijos Nr.') ?>: <b><?= e((string) $p['examiner_license'] ?: '__________') ?></b></div>
-    <div><?= te('Egzaminatoriaus parašas') ?>: ______________________</div>
-  </div>
+  <?php foreach ($examiners ?: [['name' => $p['examiner_name'], 'license' => $p['examiner_license']]] as $xi => $x): ?>
+    <div class="prot-sign">
+      <div><?= $multi ? ($xi + 1) . '. ' : '' ?><?= te('Egzaminatorius') ?>: <b><?= e((string) $x['name'] ?: '______________________') ?></b> <span class="muted">(<?= te('vardas, pavardė') ?>)</span></div>
+      <div><?= te('Licencijos Nr.') ?>: <b><?= e((string) $x['license'] ?: '__________') ?></b></div>
+      <div><?= te('Egzaminatoriaus parašas') ?>: ______________________</div>
+    </div>
+  <?php endforeach; ?>
+  <?php if ($multi): ?><p class="small muted prot-avg-note"><?= te('Balai protokole - visų egzaminatorių balų vidurkis.') ?></p><?php endif; ?>
   <p class="small muted no-print" id="protSum"><?= te('Išlaikė') ?>: <b id="sumPassed"><?= $passed ?></b> · <?= te('Neišlaikė') ?>: <b id="sumFailed"><?= $failed ?></b> · <?= te('iš viso') ?> <span id="sumAll"><?= count($rows) ?></span></p>
 
   <?php if ($rows): ?>
@@ -343,7 +424,7 @@ page_start(t('Egzamino protokolas') . ': ' . $event['title'], ['admin' => true, 
       <?php endif; ?>
       <button class="btn btn-ghost btn-sm" type="button" disabled title="<?= te('Reikia sertifikato šablono') ?>"><?= te('📜 Sertifikatai išlaikiusiems') ?></button><span class="need-info"><?= te('reikia info') ?></span>
     </div>
-    <p class="small muted no-print"><?= !empty($p['fed_sent_at']) ? te('Federacijai išsiųsta') . ' ' . e(fmt_date(substr((string) $p['fed_sent_at'], 0, 10))) . '. ' : '' ?><?= te('Visi laikę įrašomi į Federacijos registrą; kiekvienas gauna nuolatinį numerį (pvz. 26.11.15-1).') ?> <a href="<?= url('admin/federacija.php') ?>"><?= te('📒 Federacijos registras') ?></a></p>
+    <p class="small muted no-print"><?= !empty($p['fed_sent_at']) ? te('Federacijai išsiųsta') . ' ' . e(fmt_date(substr((string) $p['fed_sent_at'], 0, 10))) . '. ' : '' ?><?= te('Visi laikę įrašomi į Federacijos registrą; kiekvienas gauna nuolatinį numerį (pvz. 26.11.15-1). Federacija gauna ir viso protokolo kopiją.') ?> <a href="<?= url('admin/federacija.php') ?>"><?= te('📒 Federacijos registras') ?></a><?php if (!empty($p['fed_sent_at']) && fed_protocol_get($id)): ?> · <a href="<?= url('admin/federacija.php?protokolas=' . $id) ?>"><?= te('📄 Išsiųstas protokolas') ?></a><?php endif; ?></p>
   <?php endif; ?>
 
   <!-- ⚙ Daugiau: antraštė, stulpeliai, registracija per nuorodą, siuntimas el. paštu, neatvykę -->
@@ -406,12 +487,27 @@ page_start(t('Egzamino protokolas') . ': ' . $event['title'], ['admin' => true, 
             <?php if ($v40): ?><label><?= te('Pradinis balas (− / +)') ?><input type="text" inputmode="decimal" name="score_base" value="<?= e($fmtBase) ?>" maxlength="4"></label><?php endif; ?>
           </div>
           <label><?= te('Egzamino data ir vieta') ?> <input type="text" name="place_text" value="<?= e((string) $p['place_text']) ?>" maxlength="190"></label>
-          <div class="form-row">
-            <label><?= te('Egzaminatorius (vardas, pavardė)') ?> <input type="text" name="examiner_name" value="<?= e((string) $p['examiner_name']) ?>" maxlength="120"></label>
-            <label><?= te('Licencijos Nr.') ?> <input type="text" name="examiner_license" value="<?= e((string) $p['examiner_license']) ?>" maxlength="60"></label>
-          </div>
-          <div><button class="btn btn-primary btn-sm" type="submit"><?= te('Išsaugoti') ?></button> <span class="small muted"><?= te('Organizacija ir egzaminatorius bus įrašyti ir kitame protokole.') ?></span></div>
+          <?php if ($examiners): ?>
+            <?php foreach ($examiners as $xi => $x): ?>
+              <div class="form-row prot-ex-row">
+                <input type="hidden" name="ex_id[<?= $xi ?>]" value="<?= (int) $x['id'] ?>">
+                <label><?= ($xi + 1) . '. ' . te('Egzaminatorius (vardas, pavardė)') ?> <input type="text" name="ex_name[<?= $xi ?>]" value="<?= e((string) $x['name']) ?>" maxlength="120"></label>
+                <label><?= te('Licencijos Nr.') ?> <input type="text" name="ex_license[<?= $xi ?>]" value="<?= e((string) $x['license']) ?>" maxlength="60"></label>
+                <?php if ($xi > 0): ?><button class="btn btn-ghost btn-sm danger-text" type="submit" form="rmEx<?= (int) $x['id'] ?>" title="<?= te('Išimti egzaminatorių ir jo balus') ?>"><?= icon('trash') ?> <span><?= te('Išimti') ?></span></button><?php endif; ?>
+              </div>
+            <?php endforeach; ?>
+          <?php else: ?>
+            <div class="form-row">
+              <label><?= te('Egzaminatorius (vardas, pavardė)') ?> <input type="text" name="examiner_name" value="<?= e((string) $p['examiner_name']) ?>" maxlength="120"></label>
+              <label><?= te('Licencijos Nr.') ?> <input type="text" name="examiner_license" value="<?= e((string) $p['examiner_license']) ?>" maxlength="60"></label>
+            </div>
+          <?php endif; ?>
+          <div><button class="btn btn-primary btn-sm" type="submit"><?= te('Išsaugoti') ?></button> <span class="small muted"><?= te('Organizacija ir egzaminatoriai bus įrašyti ir kitame protokole.') ?></span></div>
         </form>
+        <?php foreach (array_slice($examiners, 1) as $x): ?>
+          <form method="post" id="rmEx<?= (int) $x['id'] ?>" hidden onsubmit="return confirm(this.dataset.q)" data-q="<?= e(t('Išimti egzaminatorių {n}? Jo balai bus ištrinti, vidurkis perskaičiuotas.', ['n' => (string) $x['name']])) ?>">
+            <?= csrf_field() ?><input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="action" value="remove_examiner"><input type="hidden" name="ex" value="<?= (int) $x['id'] ?>"></form>
+        <?php endforeach; ?>
       </section>
 
       <section class="panel card prot-cols">
@@ -457,12 +553,13 @@ page_start(t('Egzamino protokolas') . ': ' . $event['title'], ['admin' => true, 
 (function () {
   // Keičiama išsaugoma iš karto: laukelis - pakeitus, balai - po − / + (truputį palaukus), „Išlaikė / Neišlaikė“ ir „€“ - paspaudus
   var api = <?= json_encode(url('admin/egzamino-protokolas.php?id=' . $id . '&save=1')) ?>, csrf = <?= json_encode(csrf_token()) ?>, st = document.getElementById('protSaved');
-  var prices = <?= json_encode($priceByKyu, JSON_UNESCAPED_UNICODE) ?>, T = { saving: <?= json_encode(t('Saugoma…')) ?>, saved: <?= json_encode(t('Išsaugota ✓')) ?>, fail: <?= json_encode(t('Neišsaugota!')) ?>, offline: <?= json_encode(t('Nėra ryšio - neišsaugota!')) ?>, add: <?= json_encode(t('+ gimimo data, telefonas')) ?> };
-  function send(row, field, value) {
+  var prices = <?= json_encode($priceByKyu, JSON_UNESCAPED_UNICODE) ?>, T = { saving: <?= json_encode(t('Saugoma…')) ?>, saved: <?= json_encode(t('Išsaugota ✓')) ?>, fail: <?= json_encode(t('Neišsaugota!')) ?>, offline: <?= json_encode(t('Nėra ryšio - neišsaugota!')) ?>, add: <?= json_encode(t('+ gimimo data, telefonas')) ?>,
+    exAvg: <?= json_encode(t('Rodomas vidurkis (po skaičiumi - kiekvieno egzaminatoriaus balai). Norėdami vertinti, pasirinkite save.')) ?>, exOne: <?= json_encode(t('Vertina {n}: balai įrašomi tik šiam egzaminatoriui.')) ?> };
+  function send(row, field, value, ex) {
     st.textContent = T.saving;
     return fetch(api, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf, Accept: 'application/json' },
-      body: JSON.stringify({ row: row, field: field, value: value }) }).then(function (r) { return r.json(); })
-      .then(function (d) { st.textContent = d.ok ? T.saved : T.fail; })
+      body: JSON.stringify({ row: row, field: field, value: value, ex: ex || 0 }) }).then(function (r) { return r.json(); })
+      .then(function (d) { st.textContent = d.ok ? T.saved : T.fail; return d; })
       .catch(function () { st.textContent = T.offline; });
   }
   // Pradžios laikas (antraštėje) - išsaugomas iš karto, kaip ir lentelė
@@ -476,6 +573,54 @@ page_start(t('Egzamino protokolas') . ': ' . $event['title'], ['admin' => true, 
   // #133: balas 6,3 ar mažesnis - langelis raudonas (neišlaikius - raudona visa eilutė)
   function markLow(inp) { if (inp.dataset.f === 'test') return; var v = num(inp.value), td = inp.closest('td'); if (td) td.classList.toggle('low', v !== null && v <= <?= json_encode(EXAM_LOW_SCORE) ?>); }   // „Testas“ - be raudonos taisyklės
   function fmt(n) { return (Math.round(n * 100) / 100).toString(); }
+  // v2.16 (Denis): keli egzaminatoriai - kiekvienas vertina atskirai (pasirenka save), „Σ Vidurkis“ - bendras rezultatas protokole
+  var EX = { list: <?= json_encode($exJs, JSON_UNESCAPED_UNICODE) ?>, scores: <?= json_encode($exScores ?: new stdClass(), JSON_UNESCAPED_UNICODE | JSON_FORCE_OBJECT) ?>, key: <?= json_encode('prot-ex-' . $id) ?> };
+  var exBar = document.getElementById('protEx'), multi = EX.list.length > 1, mode = null;
+  function exRead() { try { return localStorage.getItem(EX.key); } catch (x) { return null; } }
+  function exStore(v) { try { localStorage.setItem(EX.key, v); } catch (x) {} }
+  function exValid(m) { return m === 'avg' ? multi : EX.list.some(function (x) { return String(x.id) === String(m); }); }
+  function curEx() { return mode && mode !== 'avg' ? parseInt(mode, 10) : (EX.list[0] ? EX.list[0].id : 0); }
+  function scoreOf(row, ex, f) { var r = EX.scores[row]; return r && r[ex] && r[ex][f] != null ? String(r[ex][f]) : ''; }
+  function eachText(row, f) { return EX.list.map(function (x) { return scoreOf(row, x.id, f) || '–'; }).join(' · '); }
+  function setMode(m, keep) {
+    if (!EX.list.length) return;
+    if (!exValid(m)) m = multi ? 'avg' : String(EX.list[0].id);
+    mode = String(m);
+    if (!keep) exStore(mode);
+    var avg = mode === 'avg';
+    t.classList.toggle('ex-avg', avg);
+    exBar.querySelectorAll('.ex-chip').forEach(function (b) { var on = b.dataset.ex === mode; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+    t.querySelectorAll('tr[data-row]').forEach(function (tr) {
+      tr.querySelectorAll('.pi-score').forEach(function (inp) {
+        inp.value = avg ? (inp.dataset.avg || '') : scoreOf(tr.dataset.row, mode, inp.dataset.f);
+        inp.readOnly = avg;
+        if (multi) {
+          var td = inp.closest('td'), s = td.querySelector('.sc-each');
+          if (!s) { s = document.createElement('small'); s.className = 'sc-each no-print'; td.appendChild(s); }
+          s.textContent = eachText(tr.dataset.row, inp.dataset.f);
+          s.hidden = !avg;
+        }
+        markLow(inp);
+      });
+    });
+    var h = document.getElementById('protExHint');
+    if (h) h.textContent = avg ? T.exAvg : T.exOne.replace('{n}', (EX.list.filter(function (x) { return String(x.id) === mode; })[0] || {}).n || '');
+  }
+  // Balas išsaugomas pasirinktam egzaminatoriui; atsakyme - naujas vidurkis
+  function sendScore(inp, ex, val) {
+    var tr = inp.closest('tr[data-row]'), row = tr.dataset.row, f = inp.dataset.f, v = (val != null ? val : inp.value).replace(',', '.');
+    if (!EX.list.length) { send(row, f, v); return; }
+    ex = ex || curEx();
+    EX.scores[row] = EX.scores[row] || {};
+    EX.scores[row][ex] = EX.scores[row][ex] || {};
+    if (v === '') delete EX.scores[row][ex][f]; else EX.scores[row][ex][f] = v;
+    send(row, f, v, ex).then(function (d) {
+      if (!d || !d.ok) return;
+      inp.dataset.avg = d.avg;
+      if (mode === 'avg') { inp.value = d.avg; markLow(inp); }
+      var s = inp.closest('td').querySelector('.sc-each'); if (s) s.textContent = eachText(row, f);
+    });
+  }
   // Pavardės eilutė apačioje: gimimo data · telefonas · klubas (+ spausdinimui - atskiri stulpeliai)
   function sub(tr) {
     var parts = [];
@@ -485,7 +630,12 @@ page_start(t('Egzamino protokolas') . ': ' . $event['title'], ['admin' => true, 
   }
   t.addEventListener('change', function (e) {
     var f = e.target.dataset.f, tr = e.target.closest('tr[data-row]'); if (!f || !tr) return;
-    if (e.target.classList.contains('pi-score')) { var v = num(e.target.value); if (v !== null) e.target.value = fmt(v); markLow(e.target); }
+    if (e.target.classList.contains('pi-score')) {
+      if (mode === 'avg') return;
+      var v = num(e.target.value); if (v !== null) e.target.value = fmt(v); markLow(e.target);
+      sendScore(e.target);
+      return;
+    }
     if (e.target.closest('.prot-subedit')) sub(tr);
     if (f === 'kyu') { var ps = tr.querySelector('.pay-sum'); if (ps) ps.textContent = prices[e.target.value.trim().toLowerCase()] || '€'; }
     send(tr.dataset.row, f, e.target.value.replace(',', '.'));
@@ -493,13 +643,14 @@ page_start(t('Egzamino protokolas') . ': ' . $event['title'], ['admin' => true, 
   // − / +: po 0,1; tuščias - pradinis balas; ribos 0-10
   var timers = {};
   function bump(inp, d) {
+    if (mode === 'avg') return;   // vidurkis - tik rodomas
     var v = num(inp.value), tr = inp.closest('tr[data-row]');
     v = v === null ? base : Math.min(10, Math.max(0, Math.round((v + d * 0.1) * 10) / 10));
     inp.value = fmt(v); markLow(inp);
     inp.classList.remove('bump'); void inp.offsetWidth; inp.classList.add('bump');
-    var key = tr.dataset.row + inp.dataset.f;
+    var key = tr.dataset.row + inp.dataset.f + (mode || ''), ex = curEx();
     clearTimeout(timers[key]);
-    timers[key] = setTimeout(function () { send(tr.dataset.row, inp.dataset.f, String(v)); }, 450);
+    timers[key] = setTimeout(function () { sendScore(inp, ex, String(v)); }, 450);
   }
   t.addEventListener('click', function (e) {
     var sb = e.target.closest('.sc-b');
@@ -535,6 +686,17 @@ page_start(t('Egzamino protokolas') . ': ' . $event['title'], ['admin' => true, 
     if (e.target.tagName === 'TEXTAREA') { e.target.style.height = 'auto'; e.target.style.height = e.target.scrollHeight + 'px'; }
   });
   t.querySelectorAll('textarea.pi').forEach(function (x) { if (x.value) { x.style.height = x.scrollHeight + 'px'; } });
+  // Egzaminatoriaus pasirinkimas: įsimenamas šiame įrenginyje (kiekvienas egzaminatorius - savo planšetėje)
+  if (exBar && EX.list.length) {
+    exBar.addEventListener('click', function (e) { var b = e.target.closest('.ex-chip'); if (b) setMode(b.dataset.ex); });
+    var qs = new URLSearchParams(location.search), qx = qs.get('ex');
+    setMode(qx || exRead() || (multi ? 'avg' : EX.list[0].id), false);
+    if (qx && history.replaceState) { qs.delete('ex'); history.replaceState(null, '', location.pathname + '?' + qs.toString() + location.hash); }
+    // Spausdinant - visada vidurkis
+    var before = null;
+    window.addEventListener('beforeprint', function () { if (multi && mode !== 'avg') { before = mode; setMode('avg', true); } });
+    window.addEventListener('afterprint', function () { if (before) { setMode(before, true); before = null; } });
+  }
   // Kopijuoti (registracijos ir asmeninės nuorodos)
   document.querySelectorAll('[data-copy]').forEach(function (b) {
     b.addEventListener('click', function () {
