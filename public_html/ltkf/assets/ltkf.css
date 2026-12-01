@@ -148,7 +148,8 @@ th, td { padding: 10px 14px; border-bottom: 1px solid var(--line); text-align: l
 th { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
 tr:last-child td { border-bottom: 0; }
 .medals td:nth-child(n+3), .medals th:nth-child(n+3) { text-align: center; }
-.m-gold { color: #9A7400 !important; } .m-silver { color: #6E7882 !important; } .m-bronze { color: #9A5B2E !important; }
+/* Medalių stulpelių antraštės ant tamsiai mėlyno fono (.medals thead): šviesūs atspalviai - anksčiau bronza ir sidabras buvo 2,7:1 ir 3,2:1 */
+.m-gold { color: #F2C94C !important; } .m-silver { color: #D3DAE3 !important; } .m-bronze { color: #E0A878 !important; }
 .cat-results { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .cat-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; display: grid; gap: 8px; }
 .cat-card h3 { font-size: 1.15rem; }

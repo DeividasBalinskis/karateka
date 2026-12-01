@@ -623,8 +623,8 @@ function home_render_block(array $b): string
                 . '<div class="panel registration-grid reveal"><div class="registration-panel">' . hb_t('heading', $d['heading'], 'h3', 'registration-title') . hb_t('text', $d['text'], 'p') . '</div>'
                 . '<div class="registration-panel"><form class="contact-form" id="registrationForm">' . ($edit ? '' : trial_form_guard())
                 . '<input type="text" name="vardas" placeholder="' . e(t('Mokinio vardas, pavardė')) . '" required><input type="email" name="email" placeholder="' . e(t('El. paštas')) . '" required>'
-                . ('<input type="tel" name="telefonas" placeholder="' . e(t('Telefono numeris')) . '" required><select name="lokacija" required><option value="" disabled selected>' . t('Pasirinkite lokaciją') . '</option>')
-                . render_trial_location_options() . ('</select><select name="gimimo_metai" id="gimimoMetai" class="is-empty"><option value="" disabled selected>' . t('Gimimo metai') . '</option></select>')
+                . ('<input type="tel" name="telefonas" placeholder="' . e(t('Telefono numeris')) . '" required><select name="lokacija" required aria-label="' . e(t('Pasirinkite lokaciją')) . '"><option value="" disabled selected>' . t('Pasirinkite lokaciją') . '</option>')
+                . render_trial_location_options() . ('</select><select name="gimimo_metai" id="gimimoMetai" class="is-empty" aria-label="' . e(t('Gimimo metai')) . '"><option value="" disabled selected>' . t('Gimimo metai') . '</option></select>')
                 . '<textarea name="zinute" rows="3" placeholder="' . e(t('Žinutė (nebūtina)')) . '"></textarea>'
                 . ($edit ? '<div class="btn btn-primary">' . hb_t('button', $d['button']) . '</div>' : '<button type="submit" class="btn btn-primary">' . e($d['button']) . '</button>')
                 . '<p class="form-note">' . te('Duomenis naudosime tik tam, kad susisiektume dėl treniruotės. Plačiau -') . ' <a href="' . e(url('privatumas.php')) . '" target="_blank">' . te('privatumo politikoje') . '</a>.</p>'

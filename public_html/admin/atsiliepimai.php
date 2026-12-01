@@ -223,7 +223,7 @@ $tabs['visi'] = [t('Visi'), array_sum(array_map('intval', $counts))];
   <?= csrf_field() ?><input type="hidden" name="action" value="mode">
   <div class="kicker"><?= te('Kam rodomas mygtukas „Atsiliepimas“') ?></div>
   <div class="row" style="gap:8px; flex-wrap:wrap; align-items:center;">
-    <select name="mode"><?php foreach (FEEDBACK_SHOW as $k => $label): ?><option value="<?= $k ?>"<?= $k === feedback_mode() ? ' selected' : '' ?>><?= e(t($label)) ?></option><?php endforeach; ?></select>
+    <select name="mode" aria-label="<?= te('Kam rodomas mygtukas „Atsiliepimas“') ?>"><?php foreach (FEEDBACK_SHOW as $k => $label): ?><option value="<?= $k ?>"<?= $k === feedback_mode() ? ' selected' : '' ?>><?= e(t($label)) ?></option><?php endforeach; ?></select>
     <button class="btn btn-ghost btn-sm" type="submit"><?= te('Išsaugoti') ?></button>
   </div>
   <p class="small muted" style="margin:8px 0 0;"><?= te('Test svetainėje numatyta - visiems, oficialioje - tik prisijungusiems.') ?></p>

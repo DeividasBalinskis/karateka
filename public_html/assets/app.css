@@ -572,7 +572,7 @@ legend{font-family:'Space Grotesk',sans-serif; font-weight:700; padding:0 6px;}
 @keyframes beltPulse{50%{box-shadow:0 0 0 4px #fff, 0 0 0 9px rgba(230,132,43,0.35);}}
 .belt-name{font-family:'JetBrains Mono',monospace; font-size:0.68rem; color:var(--muted); white-space:nowrap;}
 .belt-tag{font-size:0.66rem; font-weight:700; padding:2px 7px; border-radius:10px; background:var(--accent); color:#fff;}
-.belt-tag.next{background:#E6842B;}
+.belt-tag.next{background:#B35F12;}   /* buvo #E6842B - baltas tekstas 2,7:1, dabar 4,6:1 */
 .belt-path-card.kid .belt-dot{width:36px; height:36px;}
 
 .exam-card{border:2px solid rgba(230,132,43,0.45);}

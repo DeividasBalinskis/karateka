@@ -5,7 +5,7 @@
 .hb-toolbar .small{opacity:0.75;}
 .hb-toolbar-btns{display:flex; gap:8px; margin-left:auto; flex-wrap:wrap;}
 .hb-toolbar .btn{padding:8px 14px; font-size:0.82rem; border-radius:10px; font-weight:700; cursor:pointer; border:none; font-family:inherit;}
-.hb-toolbar .btn-primary{background:#E9749E; color:#fff;}
+.hb-toolbar .btn-primary{background:#C2457A; color:#fff;}   /* buvo #E9749E - baltas tekstas per blankus (2,8:1), dabar 4,7:1 */
 .hb-toolbar .btn-ghost{background:rgba(247,244,236,0.14); color:#F7F4EC;}
 .hb-toolbar .btn-ghost:hover{background:rgba(247,244,236,0.24);}
 .hb-status{flex-basis:100%; font-size:0.82rem; min-height:0;}

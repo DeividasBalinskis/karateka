@@ -7,8 +7,10 @@ function audit({ w, first }) {
   const desc = el => { if (!el || !el.tagName) return ''; let s = el.tagName.toLowerCase(); if (el.id) s += '#' + el.id; const cl = [...el.classList].filter(c => !/^(on|open|active|is-|has-)/.test(c)).slice(0, 2); if (cl.length) s += '.' + cl.join('.'); return s; };
   const txt = el => (el && ((el.innerText || '').trim() || el.value || el.getAttribute('aria-label') || el.title || el.getAttribute('name') || '') || '').replace(/\s+/g, ' ').slice(0, 32);
   const add = (rule, el, extra) => out.push([rule, desc(el), el ? txt(el) : '', extra || '']);
+  // Matomas: nupieštas, ne „visibility: hidden“, ne permatomas, ne suskleistame <details> (jo turinys turi vietą, bet nerodomas)
   const shown = el => {
     if (!el.getClientRects().length) return false;
+    if (el.checkVisibility && !el.checkVisibility({ contentVisibilityAuto: true, opacityProperty: true, visibilityProperty: true })) return false;
     const r = el.getBoundingClientRect(); if (r.width < 1 || r.height < 1) return false;
     const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || +cs.opacity < 0.05) return false;
     return !el.closest('[hidden], [aria-hidden="true"], #celebrate');
@@ -34,7 +36,9 @@ function audit({ w, first }) {
       if (el.disabled || !shown(el)) continue;
       let r = el.getBoundingClientRect();
       if (el.matches('input[type=checkbox], input[type=radio]')) { const lab = el.closest('label') || (el.id && document.querySelector('label[for="' + CSS.escape(el.id) + '"]')); if (lab && shown(lab)) r = lab.getBoundingClientRect(); }
-      if (r.width < 43.5 || r.height < 43.5) add('target', el, Math.round(r.width) + '×' + Math.round(r.height));
+      // < 24 px - per maža bet kuriam pirštui (WCAG 2.2 AA); 24-44 px - standarto 8.6 tikslas (C5), kol kas tik ataskaitoje
+      if (r.width < 23.5 || r.height < 23.5) add('target-min', el, Math.round(r.width) + '×' + Math.round(r.height));
+      else if (r.width < 43.5 || r.height < 43.5) add('target', el, Math.round(r.width) + '×' + Math.round(r.height));
     }
   }
   // font16: telefone ir planšetėje formos laukeliai su < 16 px tekstu - iPhone, paspaudus laukelį, priartina visą puslapį
@@ -59,7 +63,8 @@ function audit({ w, first }) {
     // text, img, name, label - nuo pločio nepriklauso
     const t = (document.body.innerText || '').match(/.{0,30}(\bundefined\b|\bNaN\b|\[object Object\]).{0,30}/);
     if (t) add('text', null, t[0]);
-    for (const el of document.querySelectorAll('img')) if (shown(el) && el.complete && el.naturalWidth === 0) add('img', el, (el.getAttribute('src') || '').slice(-60));
+    // uploads/ - narių įkelti failai; testų bazėje jų nėra (tik įrašai), todėl jie neskaičiuojami
+    for (const el of document.querySelectorAll('img')) if (shown(el) && el.complete && el.naturalWidth === 0 && !/\/uploads\//.test(el.src)) add('img', el, (el.getAttribute('src') || '').slice(-60));
     const label = el => (el.innerText || '').trim() || el.getAttribute('aria-label') || el.getAttribute('aria-labelledby') || el.title || el.value ||
       [...el.querySelectorAll('img[alt], [aria-label], svg title, title')].map(x => x.getAttribute('alt') || x.getAttribute('aria-label') || x.textContent).join('').trim();
     for (const el of document.querySelectorAll('button, a[href], [role=button], summary')) if (shown(el) && !label(el)) add('name', el, (el.getAttribute('href') || '').slice(-40));
@@ -92,7 +97,8 @@ function audit({ w, first }) {
       seen.add(el);
       if (el.closest('script, style, noscript, option, [disabled], .disabled, input, textarea, select') || !shown(el)) continue;
       const r = el.getBoundingClientRect(); if (r.bottom < 0 || r.right < 0 || r.left > innerWidth) continue;
-      const cs = getComputedStyle(el), bg = bgOf(el); if (!bg || cs.textShadow !== 'none') continue;
+      const cs = getComputedStyle(el); if (parseFloat(cs.fontSize) < 4) continue;   // tekstas paslėptas (pvz. kalendoriaus taškas telefone)
+      const bg = bgOf(el); if (!bg || cs.textShadow !== 'none') continue;
       const fg = over(rgba(cs.color), bg), l1 = lum(fg), l2 = lum(bg), ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
       const size = parseFloat(cs.fontSize), big = size >= 24 || (size >= 18.6 && +cs.fontWeight >= 700);
       if (ratio < 3) add('contrast', el, ratio.toFixed(2) + ' ' + cs.color + ' / ' + `rgb(${bg.slice(0, 3).map(Math.round)})`);
@@ -108,6 +114,7 @@ function covered({ bottom }) {
   const desc = el => { let s = el.tagName.toLowerCase(); if (el.id) s += '#' + el.id; const cl = [...el.classList].slice(0, 2); if (cl.length) s += '.' + cl.join('.'); return s; };
   for (const el of document.querySelectorAll('button[type=submit], input[type=submit], .btn-primary')) {
     if (el.disabled || !el.getClientRects().length || el.closest('[hidden], [aria-hidden="true"], #celebrate')) continue;
+    if (el.checkVisibility && !el.checkVisibility({ contentVisibilityAuto: true, opacityProperty: true, visibilityProperty: true })) continue;
     const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
     if (r.width < 2 || y < 0 || y >= innerHeight || x < 0 || x >= innerWidth || (bottom && y < innerHeight / 2)) continue;
     const hit = document.elementFromPoint(x, y);

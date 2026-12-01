@@ -190,14 +190,14 @@ page_start(t('Aktyvumo taškai'), ['admin' => true]);
           <tbody>
             <?php foreach ($list as $c): ?>
               <tr>
-                <td><input type="text" name="name[<?= (int) $c['id'] ?>]" value="<?= e($c['name']) ?>" <?= can('xp_settings') ? '' : 'disabled' ?>>
+                <td><input type="text" name="name[<?= (int) $c['id'] ?>]" aria-label="<?= te('Kategorija') ?>" value="<?= e($c['name']) ?>" <?= can('xp_settings') ? '' : 'disabled' ?>>
                   <?php if ($isAuto): ?><div class="hint xp-when"><?= e(t(XP_AUTO_RULES[$c['code']])) ?></div><?php endif; ?></td>
                 <?php if ($c['code'] === 'skill'): ?>
                   <td><input type="hidden" name="points[<?= (int) $c['id'] ?>]" value="0"><a class="small" href="<?= url('admin/programa.php') ?>" title="<?= te('Kiekvienas programos punktas turi savo aktyvumo taškus') ?>"><?= te('prie punkto') ?></a></td>
                 <?php else: ?>
-                  <td><input type="number" name="points[<?= (int) $c['id'] ?>]" value="<?= (int) $c['points'] ?>" <?= can('xp_settings') ? '' : 'disabled' ?>></td>
+                  <td><input type="number" name="points[<?= (int) $c['id'] ?>]" aria-label="<?= e(t('Taškai') . ': ' . $c['name']) ?>" value="<?= (int) $c['points'] ?>" <?= can('xp_settings') ? '' : 'disabled' ?>></td>
                 <?php endif; ?>
-                <td><input type="checkbox" name="active[<?= (int) $c['id'] ?>]" value="1" <?= $c['is_active'] ? 'checked' : '' ?> <?= can('xp_settings') ? '' : 'disabled' ?>></td>
+                <td><input type="checkbox" name="active[<?= (int) $c['id'] ?>]" aria-label="<?= e(t('Aktyvi') . ': ' . $c['name']) ?>" value="1" <?= $c['is_active'] ? 'checked' : '' ?> <?= can('xp_settings') ? '' : 'disabled' ?>></td>
               </tr>
             <?php endforeach; ?>
           </tbody>
