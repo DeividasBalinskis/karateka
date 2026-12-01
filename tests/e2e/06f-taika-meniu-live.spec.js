@@ -182,6 +182,9 @@ test('live schedule: fixed time, rename, participants; simple bout view; detache
 
   // Atkabinti: atskiras langas su ta rungtimi, tvarkaraštyje ji pilka
   const ctx = a.context();
+  // #99: „Grupė baigta“ kortelė plačiame ekrane plaukioja dešinėje ir gali uždengti grupės mygtukus (atsitiktiniai duomenys - grupė gali būti baigta).
+  // Žmogus ją suskleidžia „▾“; kaip kortelė turėtų elgtis - klausimas handoff.md (Pending asks)
+  if (await a.locator('#run-done.rd-float:not(.rd-min) [data-rd-min]').isVisible()) await a.click('#run-done [data-rd-min]');
   const [pop] = await Promise.all([ctx.waitForEvent('page'), a.click('#run-detach')]);
   await pop.waitForURL(/langas=1/);
   await pop.waitForSelector('#run:not([hidden])');
