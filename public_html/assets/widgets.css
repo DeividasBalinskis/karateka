@@ -24,7 +24,7 @@ body:has(.chat-fab) .tr-save{padding-right:80px;}   /* lipni „Išsaugoti verti
   background:#fff; color:#17140F; font:14px/1.45 'Inter',sans-serif; box-shadow:0 14px 36px rgba(23,20,15,0.2); animation:chatIn .35s ease-out;
 }
 .chat-hint[hidden]{display:none;}
-.chat-hint-x{flex-shrink:0; border:none; background:none; font-size:20px; line-height:1; color:#4A453A; cursor:pointer; padding:0 2px;}
+.chat-hint-x{flex-shrink:0; min-width:32px; min-height:32px; border:none; background:none; font-size:20px; line-height:1; color:#4A453A; cursor:pointer; padding:0 2px;}
 .chat-panel{
   position:fixed; right:max(18px, env(safe-area-inset-right)); bottom:calc(max(18px, env(safe-area-inset-bottom)) + 64px); z-index:960;
   width:min(390px, calc(100vw - 36px)); height:min(600px, calc(100vh - 110px)); display:flex; flex-direction:column;

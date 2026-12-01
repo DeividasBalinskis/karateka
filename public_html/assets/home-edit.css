@@ -65,6 +65,7 @@
 [data-list] .sortable-ghost{opacity:0.35;}
 .hb-opt{display:inline-flex; align-items:center; gap:6px; font-size:0.78rem; font-family:'Inter',sans-serif; color:#4A453A; margin-top:6px;}
 .hb-opt input[type=text], .hb-opt select{font:inherit; padding:4px 8px; border-radius:8px; border:1px solid rgba(23,20,15,0.15); background:#fff;}
+@media (max-width:1099px){ .hb-bar input, .hb-opt input[type=text], .hb-opt select{font-size:16px;} }   /* std 8.6: telefone 16 px */
 .hb-opts{margin-top:10px;}
 .value-item .hb-opt{position:absolute; bottom:-18px; left:64px; opacity:0;}
 .value-item.l .hb-opt{left:auto; right:64px;}

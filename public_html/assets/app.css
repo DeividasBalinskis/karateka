@@ -1085,7 +1085,8 @@ h1 .ls-icon{font-size:1.5rem; vertical-align:middle; margin-right:4px;}
 .xp-chip{display:inline-block; font-family:'JetBrains Mono',monospace; font-weight:700; font-size:0.68rem; padding:2px 7px; border-radius:8px; background:rgba(240,203,78,0.24); color:#7A5B08; white-space:nowrap; vertical-align:1px;}
 .xp-chip.earned{background:rgba(47,107,90,0.14); color:var(--accent-dark);}
 .form label.xp-setting, .xp-setting{display:flex; align-items:center; gap:8px; margin:4px 0 14px; font-weight:600; font-size:0.9rem;}
-.form label.xp-setting input:not([type=checkbox]):not([type=radio]):not([type=file]){width:96px; padding:8px 10px; font-size:14px;}
+.form label.xp-setting input:not([type=checkbox]):not([type=radio]):not([type=file]){width:96px; padding:8px 10px; font-size:16px;}
+.xp-rules input[type=checkbox]{width:24px; height:24px; accent-color:var(--accent);}   /* std 8.6: varnelė ne mažesnė nei 24 px */
 .req-title{display:flex; flex-wrap:wrap; gap:4px 8px; align-items:baseline;}
 .req-list li.done .req-title strong{text-decoration:line-through; text-decoration-color:rgba(47,107,90,0.5);}
 span.req-check{display:inline-flex; align-items:center; justify-content:center; cursor:default;}
@@ -1527,7 +1528,7 @@ tr.res-failed td{background:rgba(192,57,43,0.06);}
 .seg-links a.active{background:#fff; box-shadow:0 1px 3px rgba(23,20,15,0.14);}
 .ev-ics{font-weight:600;}
 .ev-cal{padding:16px;}
-.ev-cal-head{display:flex; align-items:center; gap:10px; margin-bottom:12px;}
+.ev-cal-head{display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-bottom:12px;}   /* telefone „Šiandien“ - kitoje eilutėje, ne už ekrano */
 .ev-cal-head h2{margin:0; font-size:1.25rem; min-width:180px; text-align:center;}
 .ev-grid{display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); gap:4px;}
 .ev-wd{font:700 0.72rem/1 'Inter', sans-serif; letter-spacing:0.06em; text-transform:uppercase; color:var(--muted, #6B6458); text-align:center; padding:4px 0 6px;}
@@ -2163,7 +2164,7 @@ a.kid-mini:hover{border-color:var(--accent);}
 @media (max-width:700px){
   .filters.form{display:grid; grid-template-columns:1fr 1fr; gap:8px; padding:12px;}
   .filters.form > label{font-size:0; gap:0; margin:0;}
-  .filters.form > label > input, .filters.form > label > select{font-size:15px; min-height:44px;}
+  .filters.form > label > input, .filters.form > label > select{font-size:16px; min-height:44px;}   /* 16 px - iPhone nepriartina */
   .filters.form > label:first-child{grid-column:1 / -1;}
   .filters.form > button{grid-column:1 / -1; min-height:40px;}
 }
