@@ -331,10 +331,13 @@ function invoice_pdf(array $inv): string
         pdf_page($p);
         $y = 40;
     }
-    pdf_text($p, $L, $y, 'Sąskaitą išrašė: ' . ((string) ($s['issuer'] ?? '')), 9.5, false, 'L', 0, $ink);
-    pdf_line($p, $L + 28, $y + 1.2, $L + 82, $y + 1.2, 0.2, [150, 144, 132]);
-    pdf_text($p, 110, $y, 'Sąskaitą priėmė:', 9.5, false, 'L', 0, $ink);
-    pdf_line($p, 138, $y + 1.2, $R, $y + 1.2, 0.2, [150, 144, 132]);
+    // Parašų linijos prasideda po užrašu (šrifto plotis skiriasi - skaičiuojama)
+    $lab1 = 'Sąskaitą išrašė: ';
+    $lab2 = 'Sąskaitą priėmė: ';
+    pdf_text($p, $L, $y, $lab1 . ((string) ($s['issuer'] ?? '')), 9.5, false, 'L', 0, $ink);
+    pdf_line($p, $L + pdf_width($lab1, 9.5) + 0.5, $y + 1.2, $L + 82, $y + 1.2, 0.2, [150, 144, 132]);
+    pdf_text($p, 110, $y, $lab2, 9.5, false, 'L', 0, $ink);
+    pdf_line($p, 110 + pdf_width($lab2, 9.5) + 0.5, $y + 1.2, $R, $y + 1.2, 0.2, [150, 144, 132]);
     if (trim((string) ($s['footer'] ?? '')) !== '') {
         foreach (pdf_wrap((string) $s['footer'], $R - $L, 8.5) as $k => $ln) {
             pdf_text($p, $L, 284 + $k * 4.2, $ln, 8.5, false, 'L', 0, $muted);
