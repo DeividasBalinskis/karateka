@@ -392,7 +392,9 @@ Updated: 2026-12-01 · version v2.16 · main
     LTKF medal headers); aria-labels (taškai, grupės, atsiliepimai, trial form); settings map shows text places as text (2 links led nowhere) +
     EN/RU; 07zn now flags links that are not pages (the PHP test server answers 200 there). Screenshots of every page:
     `tests/ekranai/visi-puslapiai.spec.js` (ekranai.yml timeout 45 min). Plan table fixed (C1, C3, D1, D3 done; C5, C6, D2 partly).
-    Game design proposal: `docs/zaidimo-dizainas.md` + `tools/zaidimo-stilius/`. Project report published as a claude.ai artifact.
+    Game design proposal: `docs/zaidimo-dizainas.md` + `tools/zaidimo-stilius/`. Project report: https://claude.ai/artifact/EJDkrpFKVbkSERRrWswSfa (private; 201 pages with pictures and facts, open items, game plan).
+    CI on the branch: full suite 205 passed, 1 failed (06f:147 - the „Grupė baigta“ card covered „Naujame lange ↗“; the test now folds the card,
+    the card itself is a question in Pending asks). Not deployed to test yet (needs „į main“ first).
 ## Open
 - 07zu report-only items wait for decisions: touch targets 24-44 px (~90 components, mostly 40 px buttons), header height on phones (member 180 px, LTKF 187-248 px), 3 floating buttons in Valdymas on phones.
 - C5 CSS cleanup: header.css done (v2.11), next app.css (one file per session). D4 same group on two tablets, D5 Budo live polish, D7 arena left hand UI, D8 pixel characters (PC + LibreSprite).
