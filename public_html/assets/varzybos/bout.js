@@ -54,6 +54,9 @@ export function droppedIdx(c, arr) {
   return [hi, lo];
 }
 function teamMembers(id) { return S.teams[id] ? S.teams[id].members.filter(function (x) { return S.people[x]; }) : []; }
+// #187 (Denis): komandinio kumite susitikime - 3 kovos (komandoje gali būti iki 4: ketvirtas - atsarginis, „Kovoja“ sąraše jį galima įstatyti)
+var TEAM_BOUTS = 3;
+function teamBouts() { return Math.min(TEAM_BOUTS, Math.max(B.ma.length, B.mb.length, 1)); }
 
 export var boutEl = document.createElement('div');
 boutEl.className = 'bout'; boutEl.id = 'bout'; boutEl.hidden = true;
@@ -236,7 +239,7 @@ function renderBout() {
   if (mode === 'score2') {
     body = partsTable();
   } else {
-    var mid = '<div class="bt-mid">' + (mode === 'team' ? '<div class="bt-round">Kova ' + (B.i + 1) + ' / ' + Math.max(B.ma.length, B.mb.length, 1) + '</div>' : '') +
+    var mid = '<div class="bt-mid">' + (mode === 'team' ? '<div class="bt-round">Kova ' + (B.i + 1) + ' / ' + teamBouts() + '</div>' : '') +
       '<button type="button" class="bt-timer" id="bt-timer" title="Paspauskite ir įrašykite laiką (pvz. 1:30)"></button><div class="bt-tbtns"><button type="button" class="btn btn-primary" id="bt-start"></button><button type="button" class="btn" id="bt-reset" title="Iš naujo">↺ ' + fmtTime(B.timer.total) + '</button></div>' +
       // B3: ±10 s, laiko šablonai ir gongas - viename skyriuje; telefone suskleistas (pora ir balai lieka ekrane)
       '<details class="bt-more"' + (boutMoreOpen() ? ' open' : '') + '><summary>⏱ ' + (B.timer.preset ? esc(B.timer.preset) + ' · ' : '') + 'laikas ir gongas</summary>' +
@@ -252,7 +255,7 @@ function renderBout() {
     body = '<div class="bt-sides">' + sideHtml('a') + mid + sideHtml('b') + '</div>';
   }
   var tie = mode === 'score2' ? (function () { var a = judgeTotal(c, B.parts.a.k), b = judgeTotal(c, B.parts.a.p), x = judgeTotal(c, B.parts.b.k), y = judgeTotal(c, B.parts.b.p); return a !== null && b !== null && x !== null && y !== null && a + b === x + y; })() : B.sa === B.sb;
-  var lastTeamBout = mode !== 'team' || B.i >= Math.max(B.ma.length, B.mb.length, 1) - 1;
+  var lastTeamBout = mode !== 'team' || B.i >= teamBouts() - 1;
   var foot = '<div class="bt-foot">' + (mode === 'team' && !lastTeamBout ? '<button type="button" class="btn btn-primary" id="bt-next">Kita kova →</button>' : '') +
     (lastTeamBout ? '<button type="button" class="btn btn-primary" id="bt-finish">✓ Baigti kovą</button>' : '') +
     '<span class="spacer"></span><span class="muted small">' + (tie ? 'Lygiosios - nugalėtoją pasirinkite:' : 'Arba sprendimu (hantei):') + '</span><button type="button" class="btn" data-win="a">Laimėjo AKA</button><button type="button" class="btn" data-win="b">Laimėjo SHIRO</button></div>';
@@ -410,7 +413,7 @@ function liveState(area) {
     aka: { name: pubName(B.a), club: (person(c, B.a) || {}).club || '' }, shiro: { name: pubName(B.b), club: (person(c, B.b) || {}).club || '' },
     sa: B.sa, sb: B.sb, winner: B.winner, at: Date.now(),
     timer: { total: B.timer.total, remaining: timeLeft(), running: B.timer.running, up: B.timer.up || undefined } };
-  if (B.mode === 'team') { st.bout = (B.i + 1) + ' / ' + Math.max(B.ma.length, B.mb.length, 1); st.akaNow = pubName(B.ma[B.i]); st.shiroNow = pubName(B.mb[B.i]); }
+  if (B.mode === 'team') { st.bout = (B.i + 1) + ' / ' + teamBouts(); st.akaNow = pubName(B.ma[B.i]); st.shiroNow = pubName(B.mb[B.i]); }
   if (B.mode === 'sumo') st.to = cfg(c).sumoTo;
   if (B.mode === 'score2') {
     st.parts = {};

@@ -18,6 +18,8 @@ Jei svetainėje matai senesnį numerį nei čia viršuje - naujausia versija dar
 - **🧾 Sąskaitos faktūros** (Valdymas → Sąskaitos): juodraštis → „✓ Patvirtinti ir siųsti“ - suteikiamas kitas numeris serijoje (be tarpų),
   sąskaitos keisti nebegalima, pirkėjui siunčiamas PDF. Patvirtintą galima tik anuliuoti (numeris lieka). Rekvizitai - „Rekvizitai“ skiltyje
   (tušti laukai - iš pagrindinio puslapio „Kontaktai“). Iš parduotuvės užsakymo - „🧾 Išrašyti sąskaitą“ (Denis).
+- **Komandinis kumite - 3 kovos** (#187; Budo → grupė su „Komandinė“ ir kumite): komandoje gali būti iki 4 narių, bet susitikime 3 kovos -
+  ketvirtas atsarginis, jį galima įstatyti sąraše „Kovoja“. Balai sumuojasi, nugalėtojas - po 3 kovos (anksčiau kovų būdavo tiek, kiek narių) (Denis).
 - Pataisyta: protokolo dalyviai, įrašyti ne per protokolą, egzaminatoriaus vaizde turėjo tuščius balus. Nauji tekstai - ir anglų, rusų k.
 - Telefone (375 px) parduotuvės forma ir sąskaitos eilutės telpa, „Užsakyti“ juosta neuždengia užsakymo formos.
 - Teisės: parduotuvę ir sąskaitas tvarko tik administratorius.
