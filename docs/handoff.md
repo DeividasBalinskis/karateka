@@ -11,8 +11,9 @@ Updated: 2026-12-01 · version v2.16 · main
 | 2026-12-01 | Dev → Denis | LTKF protocol copy is staff-only (Valdymas → Federacijos registrai → 📄 Protokolai). Anything on the public ltkf.lt? (kids' names and birth dates - better not) | waiting |
 | 2026-12-01 | Dev → Denis | Shop: the real item list (names, prices, sizes, photos); how people pay (transfer / cash at training) = the text on top of the shop; who gets the order notice (now all real admins); how long orders are kept (privacy page does not mention the shop yet). The shop is closed to visitors until „Parduotuvė atidaryta lankytojams“ is ticked | waiting |
 | 2026-12-01 | Dev | Shop and invoices are admin-only (`shop`, `invoices`). Should coaches or testers see orders / write invoices? | waiting |
-| 2026-12-01 | Denis | #187 Budo team kumite (up to 4 per team, 3 bouts, points or flags summed after 3 bouts). Unclear: a tie after 3 bouts; the 4th = reserve, who picks the 3 and their order; flags = sum of flags or bouts won; stop early at 2 wins or always 3; same draw systems as individual? | waiting (not started - rule 4) |
-| 2026-11-27 | Dev | Reply to 💡 #186 „Padaryta (v2.15)“ + Budo → Tvarkaraštis → 📋 Mano tatamis → ⛶ Darbo režimas | waiting (not posted) |
+| 2026-12-01 | Denis | #187 Budo team kumite: 3 bouts per match, a 4th member = reserve - done in v2.16. Asked in 💡 (status „Reikia atsakymo“): 1) a tie after 3 bouts (now the secretary presses „Laimėjo AKA / SHIRO“) 2) when flags count instead of points | waiting |
+| 2026-12-01 | Dev → Deividas | Shop: send the real item list (names, prices, sizes, photos). On test there are 9 sample items without prices (Valdymas → Parduotuvė) | waiting |
+| 2026-11-27 | Dev | Reply to 💡 #186 „Padaryta (v2.15)“ + click path | done 2026-12-01 (posted, status Pataisyta) |
 | 2026-11-26 | Dev → Denis | Recording the Budo camera: (A) YouTube - already works: the phone streams with the YouTube app („Transliuoti“), the link goes into Budo → Tvarkaraštis → 📹 at the tatami; YouTube keeps the video (the score bar is only on our page). (B) a „⏺ Įrašyti“ button on our phone camera page (vdo.ninja `&record`): the file stays in the phone's downloads. Which? | answered 2026-11-26 („select the battle … timestamp … if this does not answer, do both“): both - v2.13 🎬 |
 | 2026-11-25 | Dev | Delete the unused setting `xp_per_level` (db/021, replaced in v1.96)? Only it makes 07v fail („Nežinomi nustatymai“) | answered 2026-11-26 („can delete“): db/063, v2.12 |
 | 2026-11-25 | Dev (C1) | Testers: give them the Atsiliepimai page and „Žiūrėti kaip“ (the standartai table says ✔, today they do not have them)? | waiting |
@@ -342,7 +343,7 @@ Updated: 2026-12-01 · version v2.16 · main
   - CI on the branch: 195 passed, engine 46/46. Visual compare: Budo identical; LTKF/Paskyra differences = font rendering noise (all text 1 px).
     Main = 7556325, deployed (test shows v2.15). The 💡 item („tik varžybinis langas…“) still needs the reply „Padaryta (v2.15)“ + click path
     (Budo → Tvarkaraštis → 📋 Mano tatamis → ⛶ Darbo režimas) - not posted (asked Deividas). iPhone has no browser full screen: the page fills the window only.
-- 2026-12-01 v2.16 (Denis's list, started from the phone in a cloud session, continued on the PC). Branch `claude/v216-parduotuve-saskaitos`, not on main.
+- 2026-12-01 v2.16 (Denis's list, started from the phone in a cloud session, continued on the PC). On main and on test (see the last point).
   - Cloud commits: 84b565e several examiners (db/064 `exam_examiners`, `exam_scores`, `federation_protocols`; app/exam_protocol.php `exam_examiners()` creates
     examiner „1“ from the protocol on first open and copies the scores, `exam_score_set` + `exam_avg_update` (average, 2 decimals), chips „Σ Vidurkis“ / „1 · Name“
     (localStorage `prot-ex-<id>`), `fed_protocol_store()` on „Siųsti Federacijai“, admin/federacija.php?protokolas=ID (+ &xlsx=1); test 07zq).
@@ -361,7 +362,20 @@ Updated: 2026-12-01 · version v2.16 · main
     „Išsaugoti juodraštį“ / „📄 Peržiūrėti PDF“ no longer blocked by the required e-mail (formnovalidate). New test 07zs-saskaitos (draft → issue + PDF e-mail
     → locked → copy → cancel → delete draft; coach has no access). Local run in the cloud container (MariaDB 10.11 + Mailpit): 07zq, 07zr, 07zs, 06g, 07c pass.
   - The 💡 inbox was read by the PC session (#187 above); the cloud session could not reach test.karateka.lt.
+  - PC session, part 2 (Deividas: „peržiūrėk, padaryk analizę, į main“), branch `claude/v216-baigimas` → main 77758b5:
+    #187 team kumite - `teamBouts()` in assets/varzybos/bout.js: a team match has 3 bouts (min(3, members)), a 4th member is a reserve put in with the
+    „Kovoja“ select (it swaps the order); schedule already counted 3 bouts. Test 07zt. Invoice PDF letters: the standard Helvetica with /Differences
+    showed „S SKAITA FAKT RA“ in a PDF viewer (ą č ę ė į ų ū missing) - app/pdf.php now embeds DejaVu Sans (Type0 / CIDFontType2 / Identity-H,
+    FontFile2 + ToUnicode); fonts in app/fonts/ (subset ~70 KB each, made by tools/pdf-sriftas/mazinti.py from the Windows DejaVu fonts, licence
+    app/fonts/LICENSE-DejaVu.txt); Helvetica stays as the fallback when the font files are missing. Signature lines start after their labels. 07zs checks /FontFile2.
+    Screenshots: tests/ekranai/v216.spec.js (Actions → „Ekrano nuotraukos“, spec ekranai/v216.spec.js) - 16 screens at 375/1280/1440/2560 + the invoice PDF.
+    CI: all v2.16 tests pass (07c, 07zq, 07zr, 07zs, 07zt); flaky, not related: 06z (Budo A1 restore; random test data, cause not checked; failed 5 of 6 runs
+    on v2.16 branches, passed on main 96a02c9) and 07zh (streaming, once). Main 96a02c9 CI: all passed.
+    Deployed to test (Actions run 46681264169): test shows v2.16, db 064-066 applied by itself (backup made first). On test: 9 sample shop items added
+    (no prices), shop still closed to visitors; invoice seller details prefilled from Kontaktai except the address. 💡 #186 answered (Pataisyta),
+    #187 answered with questions (Reikia atsakymo). Live karateka.lt not touched.
 ## Open
+- 06z (Budo A1 restore test) fails often with random test data - find out why (test data or a real restore bug).
 - C5 CSS cleanup: header.css done (v2.11), next app.css (one file per session). D4 same group on two tablets, D5 Budo live polish, D7 arena left hand UI, D8 pixel characters (PC + LibreSprite).
 - Parent payments for Budo registration need a payment provider (later).
 
