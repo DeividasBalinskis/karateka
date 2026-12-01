@@ -131,9 +131,19 @@ test('Budo: centred on a wide screen; phone score cards keep the view in place',
   await p.evaluate(() => { const w = document.querySelector('#draw-view .bracket-wrap'); if (w) w.scrollLeft = 60; });
   const before = await p.evaluate(() => [document.querySelector('#draw-view .bracket-wrap').scrollLeft, Math.round(scrollY)]);
   await p.locator('[data-win="a"]').first().click();
-  await p.waitForTimeout(800);
-  const after = await p.evaluate(() => [document.querySelector('#draw-view .bracket-wrap').scrollLeft, Math.round(scrollY)]);
-  check('AKA won: bracket does not jump to the start', after[0] === before[0] && Math.abs(after[1] - before[1]) < 120, `${before} -> ${after}`);
+  await p.waitForTimeout(1200);   // #185: jei kita kova už ekrano - lentelė sklandžiai nuslenka prie jos
+  const after = await p.evaluate(() => {
+    const w = document.querySelector('#draw-view .bracket-wrap'), cur = document.querySelector('#draw-view .match.is-cur');
+    let seen = null;
+    if (cur && cur.offsetParent) {
+      const r = cur.getBoundingClientRect(), wr = w.getBoundingClientRect();
+      seen = r.left >= wr.left - 2 && r.right <= wr.right + 2 && r.top >= 0 && r.bottom <= innerHeight;
+    }
+    return [w.scrollLeft, Math.round(scrollY), seen];
+  });
+  // Iki v2.15 lentelė turėjo nejudėti. #185 (Denis): pažymėjus nugalėtoją ji nuslenka prie kitos kovos, jei ta nematoma - todėl tikrinama,
+  // kad kita kova matoma; jei kitos kovos nėra (grupė baigta) - vaizdas lieka vietoje
+  check('AKA won: the next bout is in view, or the view stays', after[2] === true || (after[2] === null && after[0] === before[0] && Math.abs(after[1] - before[1]) < 120), `${before} -> ${after}`);
   sql(`DELETE FROM tournaments WHERE id = ${tid}`);
   noJsErrors(a, p);
 });
