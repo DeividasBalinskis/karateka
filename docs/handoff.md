@@ -4,6 +4,9 @@ Updated: 2026-12-01 · version v2.16 · main
 ## Pending asks (answer these first)
 | Asked | By | What | Status |
 |---|---|---|---|
+| 2026-12-01 | Dev → Deividas | „į main“ for branch `claude/ux-testai` (UX fixes + new tests, see Last session) | waiting |
+| 2026-12-01 | Dev → Deividas | Game style: A Tušas / B Gi linija (recommended, with A effects for legendary) / C Karpinys / D Šešėlis - `docs/zaidimo-dizainas.md`, `tools/zaidimo-stilius/variantai.html`, project report „Žaidimas“. Replaces the pixel-art decision when picked | waiting |
+| 2026-12-01 | Dev → Deividas | Touch targets: standard says 44 px, most buttons are 40 px (07zu reports ~90 components). Make all 44 px on phones (visible change)? And Valdymas shows 3 floating buttons on a phone (💡, 🔔, 💬) - B4 agreed one: which stay? | waiting |
 | 2026-12-01 | Dev → Deividas | v2.16 (examiners, shop, invoices) was started in a cloud session from the phone; its transcript is not visible on the PC. Did Denis's list have more items? | answered by the cloud session: the list had 4 items (examiners average, protocol to LTKF, shop, invoices) - all done in v2.16 |
 | 2026-12-01 | Dev → Denis | Invoices are written without VAT („Sąskaita faktūra“). Is the club a VAT payer (then „PVM sąskaita faktūra“ with VAT lines)? Also: address for the invoice, series (now „KA“), first number, payment term (now 14 d.) - Valdymas → Sąskaitos → Rekvizitai | waiting |
 | 2026-12-01 | Dev → Denis | Exam average: shown with 2 decimals (6.45) - or round to 0.1? Red ≤ 6.3 is checked on the average; „Išlaikė / Neišlaikė“ stays a manual click. A new examiner starts at 6.4 for everyone (#166); a cleared cell is left out of the average. OK? | waiting |
@@ -377,9 +380,20 @@ Updated: 2026-12-01 · version v2.16 · main
   - 06z (Budo A1 restore) checked: the restore works, the test was wrong. Test tournaments fill bracket results without flag scores; when the first
     flag chip was for the side that had already won, only the score changed („2:1“), but the test compared winners only → about half the runs failed.
     Now it compares winners and scores and checks that the server ends with exactly the copy kept on the device. CI, A1 ×12: old test 6 of 12 failed
-    (run 46698343635), new 12 of 12 passed (run 46698351861). Fix on branch `claude/06z-tyrimas` (test file only), not in main yet.
+    (run 46698343635), new 12 of 12 passed (run 46698351861). In main 951af82.
+  - PC session, part 3 („peržiūrėk visus testus, pridėk, UX ir dizainas; visa projekto ataskaita; žaidimo dizaino planas“), branch `claude/ux-testai`
+    (not in main): 06y test follows #185 (next bout in view after a winner); 07zh was a real bug - on ≥1100 px the „Grupė baigta“ card (z 60)
+    covered the open „↺ Atstatyti“ menu: `.tool-menu-body` z-index 65, 06f no longer folds the card and checks the menu is on top.
+    New 07zu UX standard test (`tests/e2e/ux-audit.js`): every page each role finds × 375/768/1280/1440/2560; hard rules: sideways scroll,
+    hidden shown, floating button over a main button, field text < 16 px under 1100 px, contrast < 3, names for buttons/fields, broken images,
+    „undefined“, targets < 24 px; report-only: targets 24-44 px, contrast < 4.5, header > 160 px, several floating buttons. Fixes from it:
+    tokens.css 16 px fields under 1100 px; widgets.css `body:has(.chat-fab)` 80 px bottom room; colours (home editor save, „kitas“ belt tag,
+    LTKF medal headers); aria-labels (taškai, grupės, atsiliepimai, trial form); settings map shows text places as text (2 links led nowhere) +
+    EN/RU; 07zn now flags links that are not pages (the PHP test server answers 200 there). Screenshots of every page:
+    `tests/ekranai/visi-puslapiai.spec.js` (ekranai.yml timeout 45 min). Plan table fixed (C1, C3, D1, D3 done; C5, C6, D2 partly).
+    Game design proposal: `docs/zaidimo-dizainas.md` + `tools/zaidimo-stilius/`. Project report published as a claude.ai artifact.
 ## Open
-- Flaky on main too, not checked yet: 06y:93 (Budo centred on a wide screen / phone score cards) and 07zh (streaming, 2 min timeout).
+- 07zu report-only items wait for decisions: touch targets 24-44 px (~90 components, mostly 40 px buttons), header height on phones (member 180 px, LTKF 187-248 px), 3 floating buttons in Valdymas on phones.
 - C5 CSS cleanup: header.css done (v2.11), next app.css (one file per session). D4 same group on two tablets, D5 Budo live polish, D7 arena left hand UI, D8 pixel characters (PC + LibreSprite).
 - Parent payments for Budo registration need a payment provider (later).
 

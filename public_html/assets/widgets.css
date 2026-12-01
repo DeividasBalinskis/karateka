@@ -11,6 +11,8 @@
 }
 /* Std 8.8: pokalbio mygtukas neuždengia paskutinių puslapio mygtukų - po turiniu paliekama vietos (mygtukas 52-54 px + 18 px nuo krašto) */
 body:has(.chat-fab){padding-bottom:80px;}
+body:has(.chat-fab) .tr-save{padding-right:80px;}   /* lipni „Išsaugoti vertimus“ juosta dešinėje - mygtukas kairiau pokalbio mygtuko */
+@media (max-width:700px){ body:has(.chat-fab) .shop-cartbar{margin-right:72px;} }
 .chat-fab:hover{transform:translateY(-2px); box-shadow:0 14px 34px rgba(23,20,15,0.32); color:#F7F4EC;}
 .chat-fab:focus-visible{outline:3px solid #A85C7E; outline-offset:3px;}
 .chat-fab .count-badge, .chat-person .count-badge{display:inline-flex; align-items:center; justify-content:center; min-width:20px; height:20px; padding:0 6px; border-radius:10px; background:#D9534F; color:#fff; font:700 12px 'Inter',sans-serif;}

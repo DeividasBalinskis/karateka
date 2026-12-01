@@ -187,7 +187,7 @@ $tabs['visi'] = [t('Visi'), array_sum(array_map('intval', $counts))];
     <div class="fb-card-body"><?= $f['body'] !== '' ? nl2br(e($f['body'])) : '<span class="muted">' . te('(tik nuotraukos)') . '</span>' ?></div>
     <?php if (!empty($f['answer'])): ?><div class="fb-card-answer"><b><?= te('Autoriaus atsakymas į klausimą:') ?></b> <?= nl2br(e((string) $f['answer'])) ?></div><?php endif; ?>
     <?php $imgs = feedback_images((int) $f['id']); if ($imgs): ?>
-      <div class="fb-card-imgs"><?php foreach ($imgs as $im): ?><a href="<?= e(feedback_image_url($im)) ?>" target="_blank" rel="noopener"><img src="<?= e(feedback_image_url($im, true)) ?>" alt="" loading="lazy"></a><?php endforeach; ?></div>
+      <div class="fb-card-imgs"><?php foreach ($imgs as $im): ?><a href="<?= e(feedback_image_url($im)) ?>" target="_blank" rel="noopener" aria-label="<?= te('Paveikslėlis') ?>"><img src="<?= e(feedback_image_url($im, true)) ?>" alt="" loading="lazy"></a><?php endforeach; ?></div>
     <?php endif; ?>
     <div class="fb-card-edit">
       <label class="fb-status"><span class="small muted"><?= te('Būsena') ?></span>

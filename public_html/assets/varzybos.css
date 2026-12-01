@@ -1881,3 +1881,8 @@ body.vz-focus #draw-view .sv-meta, body.vz-focus #draw-view .sv, body.vz-focus #
 .lk-form{display:inline; margin:0;}
 .lk-meta{margin:0;}
 .hist-by{white-space:nowrap;}
+
+/* Std 8.6: formos laukelių tekstas telefone ir planšetėje - 16 px (Budo puslapiai tokens.css neįkelia; ta pati taisyklė kaip ten) */
+@media (max-width: 1099px) {
+  :root :is(input:not([type=checkbox], [type=radio], [type=range], [type=color], [type=file], [type=hidden], [type=submit], [type=button], [type=image]), select, textarea) { font-size: 16px; }
+}

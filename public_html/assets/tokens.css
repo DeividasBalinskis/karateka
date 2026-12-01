@@ -40,7 +40,7 @@
 }
 
 /* Std 8.6: formos laukelių tekstas telefone ir planšetėje - 16 px (mažesnį tekstą iPhone, paspaudus laukelį, priartina - pasislenka visas puslapis).
-   :is() duoda klasės svorį, todėl galioja ir laukeliams su sava klase (.sel, .sl-start ...) - be !important */
+   :root :is() duoda dviejų klasių svorį, todėl galioja ir laukeliams su sava klase (.sel, .sl-start, .x input ...) - be !important */
 @media (max-width: 1099px) {
-  body :is(input:not([type=checkbox], [type=radio], [type=range], [type=color], [type=file], [type=hidden], [type=submit], [type=button], [type=image]), select, textarea) { font-size: 16px; }
+  :root :is(input:not([type=checkbox], [type=radio], [type=range], [type=color], [type=file], [type=hidden], [type=submit], [type=button], [type=image]), select, textarea) { font-size: 16px; }
 }

@@ -293,7 +293,7 @@ Kinds (`LINK_KINDS`): `sekr`, `awards`, `live`, `reg`, `demo`, `cam`, `exam_sign
 1. Every fix comes with a test that fails without it.
 2. Each spec creates its own data and does not depend on another spec.
 3. A flow test reloads the page after its first action and checks that the data is still there.
-4. Every page has width checks at 375 / 768 / 1280 / 1440 / 2560: no sideways scroll, nothing `hidden` visible, no fixed element over the main button, touch targets ≥ 44 px.
+4. Every page has width checks at 375 / 768 / 1280 / 1440 / 2560: no sideways scroll, nothing `hidden` visible, no fixed element over the main button, touch targets ≥ 44 px. Done by `tests/e2e/07zu-ux-standartas.spec.js` (check: `tests/e2e/ux-audit.js`); touch targets 24-44 px are reported, not failed, until the 44 px decision.
 5. Every secret link kind: valid, wrong, switched off, replaced, expired.
 6. Every e-mail: who gets it, subject, where the link leads (through Mailpit).
 7. The Budo engine (draw, bracket, round robin, scores) has small tests that run without a browser.

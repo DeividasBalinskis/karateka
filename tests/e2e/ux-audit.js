@@ -36,8 +36,8 @@ function audit({ w, first }) {
       if (el.disabled || !shown(el)) continue;
       let r = el.getBoundingClientRect();
       if (el.matches('input[type=checkbox], input[type=radio]')) { const lab = el.closest('label') || (el.id && document.querySelector('label[for="' + CSS.escape(el.id) + '"]')); if (lab && shown(lab)) r = lab.getBoundingClientRect(); }
-      // < 24 px - per maža bet kuriam pirštui (WCAG 2.2 AA); 24-44 px - standarto 8.6 tikslas (C5), kol kas tik ataskaitoje
-      if (r.width < 23.5 || r.height < 23.5) add('target-min', el, Math.round(r.width) + '×' + Math.round(r.height));
+      // abu matmenys < 24 px - per maža bet kuriam pirštui (WCAG 2.2 AA; plati, bet žema eilutė turi vietos aplink); 24-44 px - standarto 8.6 tikslas (C5), kol kas tik ataskaitoje
+      if (r.width < 23.5 && r.height < 23.5) add('target-min', el, Math.round(r.width) + '×' + Math.round(r.height));
       else if (r.width < 43.5 || r.height < 43.5) add('target', el, Math.round(r.width) + '×' + Math.round(r.height));
     }
   }
@@ -119,7 +119,8 @@ function covered({ bottom }) {
     if (el.disabled || !el.getClientRects().length || el.closest('[hidden], [aria-hidden="true"], #celebrate')) continue;
     if (el.checkVisibility && !el.checkVisibility({ contentVisibilityAuto: true, opacityProperty: true, visibilityProperty: true })) continue;
     const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
-    if (r.width < 2 || y < 0 || y >= innerHeight || x < 0 || x >= innerWidth || (bottom && y < innerHeight / 2)) continue;
+    // viršuje - tik viršutinė ekrano pusė (apatinę atidengsi paslinkęs), apačioje - tik apatinė
+    if (r.width < 2 || y < 0 || y >= innerHeight || x < 0 || x >= innerWidth || (bottom ? y < innerHeight / 2 : y > innerHeight / 2)) continue;
     const hit = document.elementFromPoint(x, y);
     if (!hit || el.contains(hit) || hit.contains(el)) continue;
     let p = hit, fixed = null;

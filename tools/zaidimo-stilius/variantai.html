@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="lt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dojo stiliaus variantai</title>
+<!-- Atidaryti naršyklėje (dukart spustelėti failą). Vienas skeletas, keturi piešimo būdai - žr. docs/zaidimo-dizainas.md -->
+<style>
+  body { margin: 0; padding: 16px; background: #F7F4EC; color: #17140F; font: 15px/1.5 system-ui, 'Segoe UI', sans-serif; }
+  h1 { font-size: 1.4rem; margin: 0 0 12px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr)); gap: 16px; }
+  .v { background: #fff; border: 1px solid rgba(23,20,15,.12); border-radius: 14px; padding: 14px; }
+  .v h2 { font-size: 1.05rem; margin: 0 0 10px; }
+  .figs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  canvas { width: 100%; height: auto; aspect-ratio: 240 / 280; border-radius: 10px; display: block; }
+  figure { margin: 0; } figcaption { font-size: .8rem; color: #5A5448; text-align: center; margin-top: 4px; }
+</style>
+</head>
+<body>
+<h1>Dojo stiliaus variantai: paprastas ir legendinis</h1>
+<div class="grid">
+  <section class="v"><h2>A · Tušas (sumi-e)</h2><div class="figs"><figure><canvas data-stick="ink" data-tier="norm"></canvas><figcaption>Paprastas</figcaption></figure><figure><canvas data-stick="ink" data-tier="leg"></canvas><figcaption>Legendinis</figcaption></figure></div></section>
+  <section class="v"><h2>B · Gi linija (rekomenduojama)</h2><div class="figs"><figure><canvas data-stick="gi" data-tier="norm"></canvas><figcaption>Paprastas</figcaption></figure><figure><canvas data-stick="gi" data-tier="leg"></canvas><figcaption>Legendinis</figcaption></figure></div></section>
+  <section class="v"><h2>C · Popieriaus karpinys</h2><div class="figs"><figure><canvas data-stick="paper" data-tier="norm"></canvas><figcaption>Paprastas</figcaption></figure><figure><canvas data-stick="paper" data-tier="leg"></canvas><figcaption>Legendinis</figcaption></figure></div></section>
+  <section class="v"><h2>D · Šešėlis su diržu</h2><div class="figs"><figure><canvas data-stick="shadow" data-tier="norm"></canvas><figcaption>Paprastas</figcaption></figure><figure><canvas data-stick="shadow" data-tier="leg"></canvas><figcaption>Legendinis</figcaption></figure></div></section>
+</div>
+<script src="stick.js"></script>
+</body>
+</html>

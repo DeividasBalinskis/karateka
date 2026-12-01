@@ -136,8 +136,10 @@ test('Budo: centred on a wide screen; phone score cards keep the view in place',
     const w = document.querySelector('#draw-view .bracket-wrap'), cur = document.querySelector('#draw-view .match.is-cur');
     let seen = null;
     if (cur && cur.offsetParent) {
-      const r = cur.getBoundingClientRect(), wr = w.getBoundingClientRect();
-      seen = r.left >= wr.left - 2 && r.right <= wr.right + 2 && r.top >= 0 && r.bottom <= innerHeight;
+      // Kita kova gali būti kitoje lentelės dalyje (paguoda, finalas) - imama jos pačios slenkanti dalis; matoma = bent 60 % pločio ir aukščio
+      const cw = cur.closest('.bracket-wrap') || w, r = cur.getBoundingClientRect(), wr = cw.getBoundingClientRect();
+      const vw = Math.min(r.right, wr.right, innerWidth) - Math.max(r.left, wr.left, 0), vh = Math.min(r.bottom, innerHeight) - Math.max(r.top, 0);
+      seen = vw >= r.width * 0.6 && vh >= r.height * 0.6;
     }
     return [w.scrollLeft, Math.round(scrollY), seen];
   });

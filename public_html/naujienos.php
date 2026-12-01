@@ -35,7 +35,7 @@ if ($id) {
       <?php if ($images): ?>
         <div class="gallery">
           <?php foreach ($images as $m): ?>
-            <a href="<?= e(news_image_url($m['file'])) ?>" target="_blank"><img src="<?= e(news_image_url($m['file'], true)) ?>" alt="" loading="lazy"></a>
+            <a href="<?= e(news_image_url($m['file'])) ?>" target="_blank" aria-label="<?= te('Nuotrauka') ?>"><img src="<?= e(news_image_url($m['file'], true)) ?>" alt="" loading="lazy"></a>
           <?php endforeach; ?>
         </div>
       <?php endif; ?>
@@ -115,7 +115,7 @@ page_start(t('Naujienos ir renginiai'), ['description' => t('VšĮ Karate Ateiti
       $excerpt = mb_strlen($body) > 280 ? mb_substr($body, 0, 280) . '…' : $body;
   ?>
     <article class="panel news-card rise<?= $cover ? '' : ' no-cover' ?>" style="--i:<?= min($i, 8) ?>;">
-      <?php if ($cover): ?><a class="cover" href="<?= $link ?>" style="display:block;"><img src="<?= e($cover) ?>" alt="" loading="lazy"></a><?php endif; ?>
+      <?php if ($cover): ?><a class="cover" href="<?= $link ?>" style="display:block;"><img src="<?= e($cover) ?>" alt="<?= e(tr_text($n['title'])) ?>" loading="lazy"></a><?php endif; ?>
       <div class="body">
         <div class="news-meta"><?= e(fmt_date($n['published_at'], true)) ?><?= members_only_badge($n) ?><?= staff_link('admin/naujienos.php?edit=' . (int) $n['id']) ?></div>
         <h2><a href="<?= $link ?>"><?= e(tr_text($n['title'])) ?></a></h2>

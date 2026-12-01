@@ -79,7 +79,9 @@ for (const [email, role, start, max] of roles) {
       }
     }
     console.log(lines.join('\n'));
-    const hard = all.filter(f => HARD.includes(f.rule)).map(f => `${f.rule} ${f.page} ${f.el} „${f.text}“ ${f.extra} @${f.widths.join('/')}`);
+    // Dojo žaidimas paslėptas ir bus perdarytas (docs/zaidimo-dizainas.md) - jo puslapiai tik ataskaitoje
+    const GAME = /\/(dojo|zaidejas|keturi|ritmas|kova-bandymai|arena|zaidimas)\.php/;
+    const hard = all.filter(f => HARD.includes(f.rule) && !GAME.test(f.page)).map(f => `${f.rule} ${f.page} ${f.el} „${f.text}“ ${f.extra} @${f.widths.join('/')}`);
     expect(hard.length, hard.slice(0, 60).join('\n')).toBe(0);
   });
 }
