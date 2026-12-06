@@ -144,7 +144,7 @@ test('competition: kumite bout panel, live link and screen, club registration, D
   await v.waitForSelector('.gv-glist button');
   check('viewer lists all groups, current marked', await v.locator('.gv-glist li.cur').count() >= 1);
   await v.locator('.gv-glist button').first().click();
-  await v.waitForSelector('.gv-sheet:not([hidden]) .gv-sheet-body p');
+  await v.waitForSelector('.gv-sheet:not([hidden]) .gv-sheet-body');
   await v.waitForFunction(() => /dalyv\./.test(document.querySelector('.gv-sheet-body').innerText), null, { timeout: 8000 }).catch(() => {});   // grupė įkeliama atskirai
   check('viewer opens group', /dalyv\./.test(await v.locator('.gv-sheet-body').innerText()));
   await scr.waitForSelector('.scr-stage .scr-area');
