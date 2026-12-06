@@ -393,7 +393,7 @@ Updated: 2026-12-06 · version v2.17 · main
   8, 13 (byes), 16 (finished, bronze) and 3 people, kata, round robin, dark theme. Screenshots before/after at 375 and 1440 sent in chat.
   CI (runs 47596885089, 47658813820): first run 200 passed, 2 failed - 06d waited for a <p> in the group window (the tree has none; test fixed)
     and 06y:93 (known flaky on main; the fix is on branch `claude/ux-testai`); second run 202 of 202 passed. „Vaizdo palyginimas“ differs only on
-    paskyra-tevai @768/@1440 (not touched; the new CSS loads only on the spectators page). On main, not deployed to test yet.
+    paskyra-tevai @768/@1440 (not touched; the new CSS loads only on the spectators page). On main dabc3e5; deployed to test (run 47661080919, 2nd try - the 1st had an FTP timeout): test shows v2.17, no db files. Live karateka.lt not touched.
 ## Open
 - Flaky on main too, not checked yet: 06y:93 (Budo centred on a wide screen / phone score cards) and 07zh (streaming, 2 min timeout).
 - C5 CSS cleanup: header.css done (v2.11), next app.css (one file per session). D4 same group on two tablets, D5 Budo live polish, D7 arena left hand UI, D8 pixel characters (PC + LibreSprite).
