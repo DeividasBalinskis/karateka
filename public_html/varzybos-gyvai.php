@@ -97,7 +97,9 @@ if (get('json')) {
         if (empty($c['count'])) {
             continue;
         }
+        // v2.17: count ir tatami - kategorijų sąrašui (skirtukas „Kategorijos“) ir skaičiams viršuje
         $cats[] = ['id' => (string) ($c['id'] ?? ''), 'name' => $c['name'], 'disc' => $c['discipline'], 'done' => (int) $c['done'], 'total' => (int) $c['total'], 'finished' => !empty($c['finished']),
+                   'count' => (int) $c['count'], 'tatami' => (string) ($c['tatami'] ?? ''),
                    'group' => (string) ($c['group'] ?? ''), 'groupName' => (string) ($c['groupName'] ?? $c['name']),
                    'places' => array_map(function ($p) { return ['place' => (int) $p['place'], 'name' => varz_public_name($p), 'club' => $p['club']]; }, (array) ($c['places'] ?? []))];
     }
@@ -128,7 +130,8 @@ if (get('json')) {
         }
     }
     exit(json_encode(['ok' => true, 'now' => (int) round(microtime(true) * 1000), 'title' => $t['title'], 'areas' => $areas, 'cams' => $extra,
-        'live' => (object) tournament_live_get((int) $t['id']), 'medals' => $r['medals'] ?? [], 'cats' => $cats], JSON_UNESCAPED_UNICODE));
+        'live' => (object) tournament_live_get((int) $t['id']), 'medals' => $r['medals'] ?? [], 'cats' => $cats,
+        'people' => (int) ($r['people'] ?? 0), 'clubs' => (int) ($r['clubs'] ?? 0)], JSON_UNESCAPED_UNICODE));
 }
 
 $screen = (bool) get('ekranas');
@@ -168,7 +171,8 @@ $dates = fmt_date($t['starts_on'], true) . ($t['ends_on'] ? ' – ' . fmt_date($
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="<?= e(asset_url('assets/varzybos.css')) ?>">
-<?php if (!$screen): ?><link rel="stylesheet" href="<?= e(asset_url('assets/widgets.css')) ?>"><?php endif; ?>
+<?php if (!$screen): ?><link rel="stylesheet" href="<?= e(asset_url('assets/widgets.css')) ?>">
+<link rel="stylesheet" href="<?= e(asset_url('assets/varzybos-gyvai.css')) ?>"><?php endif; ?>
 <?= $screen ? '' : tl_script() ?>
 </head>
 <body<?= $screen ? ' class="vz scr"' : theme_body_attrs(varz_ui()['theme'], 'vz vz-public gyvai') ?>>
@@ -186,6 +190,22 @@ $dates = fmt_date($t['starts_on'], true) . ($t['ends_on'] ? ' – ' . fmt_date($
 <?php endif; ?>
 <?php if (!$screen):
     $stream = tournament_stream($t); ?>
+<?php /* v2.17 (Denis: „pažiūrėk kaip pas juos“ - kumitetechnology, tg-app): skaičiai viršuje, „Rask save“ su ☆ (Mano sąrašas šiame telefone),
+         trys skirtukai - Dabar (tatamiai), Kategorijos (visos, su paieška), Rezultatai; grupė atsidaro per visą ekraną su medžiu ir linijomis */ ?>
+<main class="gv-main">
+<div id="gv-stats" class="gv-stats"></div>
+<section class="panel gv-find">
+  <label class="gv-find-l" for="gv-q">🔎 Rask save</label>
+  <input type="search" class="sel" id="gv-q" placeholder="Vardas, pavardė arba klubas" autocomplete="off" aria-label="Ieškoti dalyvio">
+  <div id="gv-found" aria-live="polite"></div>
+  <div id="gv-my"></div>
+</section>
+<nav class="gv-tabs" id="gv-tabs" aria-label="Skiltys">
+  <button type="button" class="on" data-tab="now" aria-pressed="true">📡 Dabar</button>
+  <button type="button" data-tab="cats" aria-pressed="false">📋 Kategorijos</button>
+  <button type="button" data-tab="res" aria-pressed="false">🏅 Rezultatai</button>
+</nav>
+<div class="gv-pane" data-pane="now">
 <?php if ($stream): ?>
 <section class="panel gv-stream" id="gv-stream">
   <h2>🎥 Transliacija<?php if ($stream['at']): ?> <span class="muted small"><?= $stream['soon'] ? 'prasidės ' : '' ?><?= e(fmt_date(date('Y-m-d', $stream['at']))) ?> <?= e(date('H:i', $stream['at'])) ?></span><?php endif; ?></h2>
@@ -197,13 +217,14 @@ $dates = fmt_date($t['starts_on'], true) . ($t['ends_on'] ? ' – ' . fmt_date($
   <p><a class="btn" href="<?= e($stream['url']) ?>" target="_blank" rel="noopener">▶ Žiūrėti YouTube ↗</a></p>
 </section>
 <?php endif; ?>
-<section class="panel gv-find">
-  <label class="gv-find-l" for="gv-q">🔎 Rask save</label>
-  <input type="search" class="sel" id="gv-q" placeholder="Vardas, pavardė arba klubas" autocomplete="off" aria-label="Ieškoti dalyvio">
-  <div id="gv-found" aria-live="polite"></div>
-</section>
-<?php endif; ?>
+<div id="gyvai"><p class="muted">Kraunama…</p></div>
+</div>
+<div class="gv-pane" data-pane="cats" hidden><div id="gv-cats"></div></div>
+<div class="gv-pane" data-pane="res" hidden><div id="gv-res"></div></div>
+</main>
+<?php else: ?>
 <main id="gyvai" aria-live="polite"><p class="muted">Kraunama…</p></main>
+<?php endif; ?>
 <script>window.GYVAI = <?= json_encode($cfg, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>;</script>
 <script src="<?= e(asset_url('assets/varzybos-gyvai.js')) ?>"></script>
 <?php if (!$screen): /* v2.12: 💡 ir žiūrovų puslapyje (Denis) */ ?><?= feedback_widget_html() ?><script src="<?= e(asset_url('assets/site.js')) ?>" defer></script><?php endif; ?>

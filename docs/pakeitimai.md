@@ -4,6 +4,21 @@ Versija rodoma šalia logotipo (tik test svetainėje ir kompiuteryje, oficialioj
 Numeris saugomas faile `public_html/app/VERSION`. Kiekvienas įkėlimas į test = nauja versija.
 Jei svetainėje matai senesnį numerį nei čia viršuje - naujausia versija dar neįkelta.
 
+## v2.17 - 2026-12-06 (Budo žiūrovų puslapis: skirtukai, „Mano“, lentelė su linijomis)
+- **Žiūrovų puslapis perdarytas** (Budo → varžybos → „🔗 Nuoroda žiūrovams“; idėjos iš kumitetechnology.com ir tg-app.pl, Denis):
+  viršuje skaičiai - kategorijos, dalyviai, klubai, tatamiai, kovos (kiek baigta, su juosta); paspaudus atsidaro atitinkamas skirtukas.
+- **Skirtukai „📡 Dabar | 📋 Kategorijos | 🏅 Rezultatai“** (lipnūs, telefone - po nykščiu). „Dabar“ - kaip buvo: kas ant tatamio ir kas toliau.
+  „Kategorijos“ - visos grupės pagal tatamį su laiku, dalyvių skaičiumi ir būsena (laukia, 3/7, dabar, baigta, apdovanota), paieška ir tatamių mygtukai.
+  „Rezultatai“ - klubų medaliai ir prizininkai. Atidarytas skirtukas išlieka perkrovus puslapį.
+- **⭐ Mano** (šiame telefone, be paskyros): ☆ prie grupės ar „☆ Sekti“ prie rasto dalyvio - viršuje atsiranda „Mano“ sąrašas su tų grupių būsena,
+  o pasibaigus - su dalyvio vieta 🥇🥈🥉.
+- **Grupė atsidaro per visą telefono ekraną** (kompiuteryje - didelis langas): olimpinė lentelė - medis su linijomis tarp ratų, kovų numeriais
+  ir nugalėtoju gale; laimėjusieji paryškinti, linija nuspalvinama. „− / + / ⤢ visa lentelė ekrane“ (mastelis įsimenamas). Prizininkai - pakyloje 2-1-3,
+  kata - balų lentelė (#, dalyvis, kata, balai). „🔗“ - nuoroda į šią grupę (telefone - „Dalintis“); atidarius tokią nuorodą grupė atsidaro iš karto.
+  Telefone „atgal“ uždaro grupę, kompiuteryje - ✕ arba Esc.
+- Tatamio ekranas (&ekranas=1) ir juosta transliacijai nepasikeitė. Nauji tekstai - ir anglų, rusų k.
+- Duomenų bazės pakeitimų nėra.
+
 ## v2.16 - 2026-12-01 (keli egzaminatoriai, klubo parduotuvė, sąskaitos faktūros)
 - **Keli egzaminatoriai viename protokole** (Egzaminai → protokolas → „+ Egzaminatorius“): kiekvienas vertina atskirai - viršuje pasirenka save
   (pasirinkimas įsimenamas planšetėje). „Σ Vidurkis“ rodo bendrą rezultatą - visų egzaminatorių balų vidurkį, po skaičiumi - kiekvieno balai.

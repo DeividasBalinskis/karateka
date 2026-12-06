@@ -1,0 +1,173 @@
+/* v2.17 Žiūrovų puslapis (varzybos-gyvai.php), Denis: „pažiūrėk kaip pas juos“ (kumitetechnology, tg-app).
+   Skaičiai viršuje, „Rask save“ + „Mano“, skirtukai Dabar / Kategorijos / Rezultatai, grupės langas su medžiu ir linijomis.
+   Įkeliamas tik žiūrovų puslapyje (ne tatamio ekrane ir ne juostoje). */
+
+.gv-main { padding-top: 14px; }
+.gv-main > .gv-find { margin-top: 12px; }
+
+/* Skaičiai */
+.gv-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 10px; }
+.gv-stats:empty { display: none; }
+.gv-stat { all: unset; box-sizing: border-box; position: relative; overflow: hidden; display: grid; gap: 2px; padding: 10px 14px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); }
+button.gv-stat { cursor: pointer; }
+button.gv-stat:hover, button.gv-stat:focus-visible { border-color: var(--ink); }
+.gv-stat b { font-size: 1.5rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.gv-stat b small { font-size: .9rem; color: var(--muted); font-weight: 600; }
+.gv-stat span { font-size: .8rem; color: var(--muted); font-weight: 600; }
+.gv-stat-prog i { position: absolute; left: 0; bottom: 0; height: 4px; background: var(--green); border-radius: 0 4px 0 0; }
+
+/* Rask save + Mano */
+#gv-found:empty, #gv-my:empty { display: none; }
+.gf-who { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; }
+.gv-follow { border: 1px solid var(--line-2); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 6px 12px; min-height: 36px; font: inherit; font-size: .86rem; font-weight: 700; cursor: pointer; }
+.gv-follow.on { background: #FFF6DA; border-color: #E6C35C; color: #7A5A00; }
+.gv-my { border-top: 1px solid var(--line); padding-top: 10px; display: grid; gap: 8px; }
+.gv-my-h { font-weight: 800; font-size: 1.02rem; }
+.gv-my-h .muted { font-weight: 500; }
+.gv-my-people { display: flex; flex-wrap: wrap; gap: 6px; }
+.gv-person { display: inline-flex; align-items: center; gap: 6px; padding: 4px 4px 4px 12px; border-radius: 999px; background: #FFF6DA; border: 1px solid #E6C35C; color: #3D2E00; font-weight: 700; font-size: .88rem; }
+.gv-person small { font-weight: 500; opacity: .75; }
+.gv-person button { all: unset; cursor: pointer; display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; }
+.gv-person button:hover, .gv-person button:focus-visible { background: rgba(0, 0, 0, .08); }
+
+/* Skirtukai (kaip kumitetechnology: lygūs mygtukai per visą plotį), lieka viršuje slenkant */
+.gv-tabs { position: sticky; top: 0; z-index: 40; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin: 14px 0 12px; padding: 4px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); }
+.gv-tabs button { all: unset; box-sizing: border-box; cursor: pointer; text-align: center; min-height: 44px; padding: 8px 6px; border-radius: 10px; font-weight: 700; font-size: .95rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gv-tabs button:hover { color: var(--ink); }
+.gv-tabs button.on { background: var(--ink); color: var(--bg); }
+.gv-tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.gv-pane[hidden] { display: none; }
+/* 2 tatamiai - per visą plotį (anksčiau trečdalis likdavo tuščias) */
+.gv-main .gv-areas { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
+.gv-pane > .gv-stream { margin-top: 0; margin-bottom: 14px; }
+
+/* Kategorijų sąrašas */
+.gv-catbox { padding: 12px 14px 14px; }
+.gv-cat-tools { display: grid; gap: 8px; margin-bottom: 4px; }
+.gv-cat-tools .sel { width: 100%; font-size: 16px; padding: 10px 12px; }
+.gv-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.gv-chips:empty { display: none; }
+.gv-chip { border: 1px solid var(--line-2); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 6px 12px; min-height: 36px; font: inherit; font-size: .86rem; font-weight: 600; cursor: pointer; }
+.gv-chip.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.gv-carea { margin: 14px 0 6px; font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.gv-clist { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.gv-crow { display: grid; grid-template-columns: 40px minmax(0, 1fr); align-items: stretch; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.gv-crow.cur { border-color: #E6C35C; box-shadow: inset 0 0 0 1px #E6C35C; background: #FFFBEB; }
+.gv-crow.done { background: var(--surface-2); }
+.gv-star { all: unset; box-sizing: border-box; display: grid; place-items: center; width: 40px; min-height: 44px; font-size: 1.2rem; color: var(--muted); cursor: pointer; border-radius: 12px 0 0 12px; }
+.gv-crow.nostar { grid-template-columns: minmax(0, 1fr); }
+.gv-crow.nostar .gv-copen { padding-left: 10px; border-radius: 12px; }
+.gv-star.on { color: #C99A06; }
+.gv-star:hover, .gv-star:focus-visible { background: var(--surface-2); color: #C99A06; }
+.gv-copen { all: unset; box-sizing: border-box; cursor: pointer; display: grid; grid-template-columns: 46px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 8px 12px 8px 2px; min-height: 44px; border-radius: 0 12px 12px 0; }
+.gv-copen:hover .gv-cname, .gv-copen:focus-visible .gv-cname { text-decoration: underline; }
+.gv-copen:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.gv-ctime { font-variant-numeric: tabular-nums; font-weight: 700; font-size: .9rem; }
+.gv-cname { font-weight: 700; font-size: .92rem; min-width: 0; }
+.gv-cname small { display: block; font-weight: 500; font-size: .78rem; color: var(--muted); margin-top: 1px; }
+.gv-st { font-size: .78rem; font-weight: 700; color: var(--muted); white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; }
+.gv-st.ok { color: var(--green); }
+.gv-st.aw { color: var(--amber); }
+.gv-st.now { color: #B42318; }
+.gv-st .live-dot { width: 7px; height: 7px; box-shadow: 0 0 0 3px rgba(229, 72, 77, .22); }
+.gv-copen .medal + .medal { margin-left: 3px; }
+
+/* Grupės langas: telefone per visą ekraną, kompiuteryje - didelis langas */
+.gv-sheet { align-items: stretch; }
+.gv-sheet .gv-sheet-card { width: 100%; max-width: none; height: 100%; max-height: none; border-radius: 0; display: flex; flex-direction: column; overflow: auto; }
+@media (min-width: 760px) {
+  .gv-sheet { align-items: center; padding: 3vh 2vw; }
+  .gv-sheet .gv-sheet-card { width: min(1320px, 100%); height: auto; max-height: 94vh; border-radius: 18px; }
+}
+.gv-sheet-top { z-index: 3; }
+.gv-sheet-t { min-width: 0; font-size: 1.02rem; }
+.gv-sheet-t .disc { vertical-align: 1px; }
+.gv-sheet-acts { display: inline-flex; gap: 6px; flex: 0 0 auto; }
+.gv-sheet-acts .btn { min-width: 44px; min-height: 40px; display: inline-grid; place-items: center; }
+.gv-cv-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-size: .86rem; color: var(--muted); margin: 0 0 10px; }
+.gv-cv-meta > span:not(.gv-st) { font-weight: 600; }
+
+/* Pakyla */
+.gv-podium { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 8px; max-width: 560px; margin: 4px auto 18px; }
+.pd { display: grid; gap: 6px; text-align: center; min-width: 0; }
+.pd-who { display: grid; gap: 4px; }
+.pd-n b { display: block; font-size: .92rem; overflow-wrap: anywhere; }
+.pd-n small { display: block; font-size: .76rem; color: var(--muted); }
+.pd-step { display: grid; place-items: start center; padding-top: 8px; border-radius: 10px 10px 0 0; background: var(--surface-2); border: 1px solid var(--line); border-bottom: 0; }
+.pd1 .pd-step { height: 86px; background: linear-gradient(180deg, #FFF3C4, var(--surface-2)); }
+.pd2 .pd-step { height: 62px; }
+.pd3 .pd-step { height: 46px; }
+.pd1 .pd-n b { font-size: 1.02rem; }
+.pd-step .medal { width: 30px; height: 30px; font-size: .9rem; }
+
+/* Kata balais */
+.gv-stable-w { overflow-x: auto; }
+.gv-stable { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.gv-stable th { text-align: left; font-size: .74rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); padding: 6px 8px; border-bottom: 1px solid var(--line); }
+.gv-stable td { padding: 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.gv-stable .num { text-align: right; font-variant-numeric: tabular-nums; width: 1%; white-space: nowrap; }
+.gv-stable tr.wait td { color: var(--muted); }
+.gv-stable tbody tr:nth-child(-n+3):not(.wait) td:first-child { font-weight: 800; }
+
+/* Medis su linijomis (olimpinė lentelė) */
+.bt { margin: 4px 0 8px; }
+.bt-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.bt-legend { font-size: .8rem; color: var(--muted); display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.bt-legend .lg.shiro, .bt-legend .lg-no { margin-left: 8px; }
+.bt-legend .lg { display: inline-block; width: 4px; height: 14px; border-radius: 2px; }
+.bt-legend .lg.aka { background: #D62D20; } .bt-legend .lg.shiro { background: #C9C4B6; }
+.bt-zoom { display: inline-flex; align-items: center; gap: 4px; padding: 3px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); }
+.bt-zoom .btn { min-width: 40px; min-height: 36px; padding: 4px 8px; font-size: 1rem; }
+.bt-zv { min-width: 46px; text-align: center; font-size: .82rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+/* Tik į šonus - aukštyn ir žemyn slenka visas langas (be dvigubos slinkties) */
+.bt-wrap { overflow-x: auto; overflow-y: hidden; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-2); -webkit-overflow-scrolling: touch; }
+.bt-canvas { position: relative; }
+.bt-lines { position: absolute; left: 0; top: 0; pointer-events: none; }
+.bt-lines path { fill: none; stroke: var(--line-2); stroke-width: 2; }
+.bt-lines path.on { stroke: var(--ink); stroke-width: 2.5; }
+.bt-h { position: absolute; top: 6px; height: 20px; font-size: .72rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bt-m { position: absolute; box-sizing: border-box; display: grid; grid-template-rows: 1fr 1fr; gap: 1px; background: var(--line); border: 1px solid var(--line-2); border-radius: 10px; overflow: hidden; box-shadow: 0 1px 2px rgba(16, 24, 40, .06); }
+.bt-m.done { border-color: var(--ink); }
+.bt-p { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px; padding: 0 8px 0 9px; background: var(--surface); border-left: 4px solid transparent; min-width: 0; }
+.bt-p.aka { border-left-color: #D62D20; }
+.bt-p.shiro { border-left-color: #C9C4B6; }
+.bt-n { min-width: 0; display: grid; line-height: 1.15; }
+.bt-n b { font-size: .84rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bt-n small { font-size: .7rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bt-p.tbd b { color: var(--muted); font-weight: 600; }
+.bt-p.won b { font-weight: 800; }
+.bt-p.lost { background: var(--surface-2); }
+.bt-p.lost .bt-n { opacity: .5; }
+.bt-s { font-weight: 800; font-size: .9rem; font-variant-numeric: tabular-nums; color: var(--muted); }
+.bt-p.won .bt-s { color: var(--green); }
+.bt-sx { position: absolute; right: 6px; bottom: -1px; transform: translateY(100%); font-size: .7rem; font-weight: 700; color: var(--muted); }
+.bt-vid { position: absolute; right: 4px; top: 2px; font-size: .8rem; }
+.bt-vid .gv-mv { display: inline; }
+.bt-no { position: absolute; z-index: 2; display: inline-grid; place-items: center; min-width: 24px; height: 22px; padding: 0 5px; box-sizing: border-box; border-radius: 999px; background: var(--surface); border: 1.5px solid var(--line-2); font-size: .7rem; font-weight: 800; color: var(--muted); font-variant-numeric: tabular-nums; }
+.bt-no.on { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.bt-legend .lg-no { position: static; }
+.bt-champ { position: absolute; box-sizing: border-box; height: 52px; display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 12px; border: 1.5px dashed var(--line-2); background: var(--surface); }
+.bt-champ.on { border: 2px solid #E6C35C; background: #FFF6DA; color: #3D2E00; }
+.bt-champ.on small { color: #6B5410; }
+.bt-cup { font-size: 1.3rem; }
+
+/* Tamsios temos: geltoni langeliai tamsesni */
+body.theme-dark .gv-person, body.theme-dark .gv-follow.on, body.theme-dark .bt-champ.on { background: #3A3014; color: #F7E3A1; border-color: #8A6D1E; }
+body.theme-dark .gv-person small, body.theme-dark .bt-champ.on small { color: #E6CF85; }
+body.theme-dark .gv-crow.cur { background: #2E2712; border-color: #8A6D1E; box-shadow: inset 0 0 0 1px #8A6D1E; }
+body.theme-dark .pd1 .pd-step { background: linear-gradient(180deg, #4A3C12, var(--surface-2)); }
+body.theme-dark .gv-st.now { color: #FF8A93; }
+
+@media (max-width: 600px) {
+  .gv-main { padding-left: 12px; padding-right: 12px; }
+  /* Telefone - viena eilutė; tatamių skaičius matosi „Dabar“ skirtuke */
+  .gv-stats { display: flex; gap: 6px; }
+  .gv-stat { flex: 1 1 0; min-width: 0; padding: 7px 8px; border-radius: 12px; box-shadow: none; }
+  .gv-stat[data-go="now"] { display: none; }
+  .gv-stat b { font-size: 1.08rem; }
+  .gv-stat b small { font-size: .72rem; }
+  .gv-stat span { font-size: .7rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .gv-tabs button { font-size: .88rem; padding: 8px 4px; }
+  .gv-sheet-body { padding: 12px 12px 20px; }
+  .gv-copen { grid-template-columns: 42px minmax(0, 1fr) auto; }
+}

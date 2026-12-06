@@ -97,7 +97,7 @@ test('Taika: Draws tab and for spectators, diplomas printable and from an Excel 
   await v.locator('.gv-glist button').first().click();
   await v.waitForSelector('.gv-sheet:not([hidden]) .gv-sheet-body');
   await v.waitForFunction(() => /dalyv\./.test(document.querySelector('.gv-sheet-body').innerText), null, { timeout: 8000 }).catch(() => {});
-  check('a group opens with who fights whom', await v.locator('.gv-sheet .tk-m, .gv-sheet .gv-m, .gv-sheet .gv-score li, .gv-sheet .gv-people li').count() > 0);
+  check('a group opens with who fights whom', await v.locator('.gv-sheet .bt-m, .gv-sheet .tk-m, .gv-sheet .gv-m, .gv-sheet .gv-stable tbody tr, .gv-sheet .gv-people li').count() > 0);   // v2.17: medis .bt-m, kata balais - lentelė
 
   // Diplomai be šablono - paprasti spausdinami
   sql("DELETE FROM site_settings WHERE name = 'taika_diploma'");

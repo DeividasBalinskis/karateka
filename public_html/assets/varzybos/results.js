@@ -98,7 +98,12 @@ export function catBracket(c, full) {
     out.groups.push({ t: 'Ratų sistema', matches: rrMatches(c).map(function (m) { return mm(m, m.round + ' ratas'); }) });
   } else {
     var b = bracket(c);
-    b.rounds.forEach(function (rd, r) { var ms = rd.filter(function (m) { return m.no; }); if (ms.length) out.groups.push({ t: roundName(r, b.R), round: r, matches: ms.map(function (m) { return mm(m, matchTitle(c, m)); }) }); });
+    // v2.17: i - kovos vieta rate (laisvi ratai praleidžiami), slots - kiek vietų rate; žiūrovų medis su linijomis iš jų sudeda kovas į vietas
+    b.rounds.forEach(function (rd, r) {
+      var ms = [];
+      rd.forEach(function (m, i) { if (m.no) { var o = mm(m, matchTitle(c, m)); o.i = i; ms.push(o); } });
+      if (ms.length) out.groups.push({ t: roundName(r, b.R), round: r, slots: rd.length, matches: ms });
+    });
     b.rep.forEach(function (g) { if (g.matches.length) out.groups.push({ t: g.title, matches: g.matches.map(function (m) { return mm(m, g.title); }) }); });
   }
   catPlaces(c).forEach(function (pl) { pl[1].forEach(function (id) { if (pl[0] <= 3) out.places.push({ p: pl[0], n: pubName(id), c: club(id) }); }); });
