@@ -1,10 +1,11 @@
 # Handoff
-Updated: 2026-12-01 · version v2.16 · main
+Updated: 2026-12-06 · version v2.17 · main
 
 ## Pending asks (answer these first)
 | Asked | By | What | Status |
 |---|---|---|---|
 | 2026-12-01 | Dev → Deividas | v2.16 (examiners, shop, invoices) was started in a cloud session from the phone; its transcript is not visible on the PC. Did Denis's list have more items? | answered by the cloud session: the list had 4 items (examiners average, protocol to LTKF, shop, invoices) - all done in v2.16 |
+| 2026-12-06 | Dev → Denis | v2.17 Budo spectators page redone after kumitetechnology / tg-app (numbers on top, tabs Dabar / Kategorijos / Rezultatai, ⭐ Mano on the phone, group full screen with a bracket tree and lines, 🔗 link to one group). Try it on a phone at the next competition: what is missing or in the way? Video replay with score marks (Kumite Technology) is still a separate decision (Next) | waiting |
 | 2026-12-01 | Dev → Denis | Invoices are written without VAT („Sąskaita faktūra“). Is the club a VAT payer (then „PVM sąskaita faktūra“ with VAT lines)? Also: address for the invoice, series (now „KA“), first number, payment term (now 14 d.) - Valdymas → Sąskaitos → Rekvizitai | waiting |
 | 2026-12-01 | Dev → Denis | Exam average: shown with 2 decimals (6.45) - or round to 0.1? Red ≤ 6.3 is checked on the average; „Išlaikė / Neišlaikė“ stays a manual click. A new examiner starts at 6.4 for everyone (#166); a cleared cell is left out of the average. OK? | waiting |
 | 2026-12-01 | Dev → Denis | Examiners from other clubs (no account): a secret tablet link to score (like the secretariat link)? Today only logged-in staff score | waiting |
@@ -378,6 +379,21 @@ Updated: 2026-12-01 · version v2.16 · main
     flag chip was for the side that had already won, only the score changed („2:1“), but the test compared winners only → about half the runs failed.
     Now it compares winners and scores and checks that the server ends with exactly the copy kept on the device. CI, A1 ×12: old test 6 of 12 failed
     (run 46698343635), new 12 of 12 passed (run 46698351861). Fix on branch `claude/06z-tyrimas` (test file only), not in main yet.
+- 2026-12-06 v2.17 (Denis: kumitetechnology.com draw + tg-app.pl „pažiūrėk kaip pas juos, galima patogiau pamaketuot puslapį“;
+  Deividas: „jeigu pats nuspręsi - į main“). Branch `claude/budo-ziurovai` → main. Budo spectators page (varzybos-gyvai.php, viewer only;
+  the tatami screen `&ekranas=1` and the OBS bar `&juosta=1` unchanged):
+  numbers on top (#gv-stats; JSON now has `people`, `clubs` and per category `count`, `tatami`), sticky tabs Dabar / Kategorijos / Rezultatai
+  (sessionStorage `gv-tab-<id>`), Kategorijos = all groups by tatami with search, tatami chips, time, count, status and ☆;
+  ⭐ Mano in localStorage `gv-my-<id>` (starred groups + people followed from „Rask save“, place shown when finished).
+  Group window: full screen on a phone (#g=<id>, „back“ closes; ≥760 px a 1320 px window, ✕ / Esc), elimination = a tree with SVG lines,
+  bout numbers, winner box, zoom −/+/fit (localStorage `gv-zoom`), podium 2-1-3, kata = score table, 🔗 share (navigator.share on touch, else clipboard).
+  results.js: round matches carry their slot `i` and the round `slots` (the tree needs them; a summary saved before v2.17 shows the old columns
+  until the secretary's device saves again). New CSS assets/varzybos-gyvai.css (viewer page only). 30 texts EN/RU (taika.tsv → build.py).
+  New test 07zv-budo-ziurovai; 06l selector and 06d wait updated. Checked in a mock harness in the built-in browser (no PHP on this PC):
+  8, 13 (byes), 16 (finished, bronze) and 3 people, kata, round robin, dark theme. Screenshots before/after at 375 and 1440 sent in chat.
+  CI (runs 47596885089, 47658813820): first run 200 passed, 2 failed - 06d waited for a <p> in the group window (the tree has none; test fixed)
+    and 06y:93 (known flaky on main; the fix is on branch `claude/ux-testai`); second run 202 of 202 passed. „Vaizdo palyginimas“ differs only on
+    paskyra-tevai @768/@1440 (not touched; the new CSS loads only on the spectators page). On main, not deployed to test yet.
 ## Open
 - Flaky on main too, not checked yet: 06y:93 (Budo centred on a wide screen / phone score cards) and 07zh (streaming, 2 min timeout).
 - C5 CSS cleanup: header.css done (v2.11), next app.css (one file per session). D4 same group on two tablets, D5 Budo live polish, D7 arena left hand UI, D8 pixel characters (PC + LibreSprite).
