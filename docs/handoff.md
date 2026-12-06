@@ -1,9 +1,12 @@
 # Handoff
-Updated: 2026-12-06 · version v2.17 · main
+Updated: 2026-12-06 · version v2.18 · main
 
 ## Pending asks (answer these first)
 | Asked | By | What | Status |
 |---|---|---|---|
+| 2026-12-06 | Dev → Deividas | Domains (he got the ltkf.lt login): steps in docs/domenai.md - 1) Budo subdomain `varzybos.karateka.lt` (name OK?) own folder, AutoSSL; 2) does ltkf.lt have e-mail (MX) or a site now? 3) add ltkf.lt as an extra domain (own folder); switch DNS only after D6 part 4 (LTKF still depends on karateka config, login, paths). His earlier message about the login was not in this chat | waiting |
+| 2026-12-06 | Dev → Denis | v2.18 Budo follow: on the spectators link „Rask save“ → „☆ Sekti“ (one or several kids), or type a club → „☆ Sekti visus“ (coach). ⭐ Mano shows for each person: next start, tatami, opponent, bouts left („Kovų iki starto: 3“ / „Ruoškis - tavo kova kita!“ / „Dabar ant tatamio!“). „🔗 Siųsti sąrašą“ moves the list to another phone. Try it on a phone: is it clear, what is missing? | waiting |
+| 2026-12-06 | Dev → Deividas | Accounts for participants: recommend no (public data; other clubs' parents would not register before a bout; the list stays on the phone and moves by link; no passwords, e-mail or GDPR work). Possible later without accounts: a phone notice „your bout soon“ (web push; iPhone only when the page is added to the home screen). Members with a karateka.lt account could see their own starts in Paskyra. Notice now or after the first real competition? | waiting |
 | 2026-12-01 | Dev → Deividas | v2.16 (examiners, shop, invoices) was started in a cloud session from the phone; its transcript is not visible on the PC. Did Denis's list have more items? | answered by the cloud session: the list had 4 items (examiners average, protocol to LTKF, shop, invoices) - all done in v2.16 |
 | 2026-12-06 | Dev → Denis | v2.17 Budo spectators page redone after kumitetechnology / tg-app (numbers on top, tabs Dabar / Kategorijos / Rezultatai, ⭐ Mano on the phone, group full screen with a bracket tree and lines, 🔗 link to one group). Try it on a phone at the next competition: what is missing or in the way? Video replay with score marks (Kumite Technology) is still a separate decision (Next) | waiting |
 | 2026-12-01 | Dev → Denis | Invoices are written without VAT („Sąskaita faktūra“). Is the club a VAT payer (then „PVM sąskaita faktūra“ with VAT lines)? Also: address for the invoice, series (now „KA“), first number, payment term (now 14 d.) - Valdymas → Sąskaitos → Rekvizitai | waiting |
@@ -394,12 +397,26 @@ Updated: 2026-12-06 · version v2.17 · main
   CI (runs 47596885089, 47658813820): first run 200 passed, 2 failed - 06d waited for a <p> in the group window (the tree has none; test fixed)
     and 06y:93 (known flaky on main; the fix is on branch `claude/ux-testai`); second run 202 of 202 passed. „Vaizdo palyginimas“ differs only on
     paskyra-tevai @768/@1440 (not touched; the new CSS loads only on the spectators page). On main dabc3e5; deployed to test (run 47661080919, 2nd try - the 1st had an FTP timeout): test shows v2.17, no db files. Live karateka.lt not touched.
+- 2026-12-06 v2.18 (Denis, voice: a participant sees when and on which tatami the starts are, or a follow page - find by name, surname or
+  club; every user type its own place without too much; Deividas: several participants at once for parents and coaches, think about accounts;
+  „į main“ + report). varzybos-gyvai.php `&follow=[[name,club],...]` (max 40; names compared without case and Lithuanian letters) → per
+  category: tatami, time, next bout (round, number, AKA/SHIRO, opponent), last 4 results (score from the person's side), kata score, place.
+  ⭐ Mano = one card per person, most urgent first: „Dabar ant tatamio!“ / „Ruoškis - tavo kova kita!“ / „Kovų iki starto: N“ (from the
+  tatami's next 6 bouts) / „Pradžia ~HH:MM“ / „✓ Visi startai baigti“; more than 2 people → groups fold, finished people one line at the end.
+  Search: „☆ Sekti visus (N)“ for a club; „🔗 Siųsti sąrašą“ = a link (`#d=`) that adds the list on another phone. Hint under „Rask save“;
+  one line under Valdymas → Budo → „🔗 Nuoroda žiūrovams“. Roles unchanged: secretariat link → Tvarkaraštis → „📋 Mano tatamis“;
+  admin → Administracija. No accounts (recommendation in Pending asks). 23 texts EN/RU. 07zv extended (follow, follow all, list link on a
+  2nd phone). Mock harness at 390 and 1440, no console errors. Report: claude.ai artifact „Karateka projekto būsena“ (same link), top redone.
+  CI run 47677286286: 202 of 202 passed (07zv included); „Vaizdo palyginimas“ differs only on paskyra-tevai dark-open@2560
+  (height 16 px, page not touched - same as v2.17). On main a510f00; deployed to test (run 47679522533): v2.18, no db files.
+  Live karateka.lt not touched. Deividas asked mid-session for domain steps: docs/domenai.md (Budo subdomain, ltkf.lt as an extra domain).
 ## Open
 - Flaky on main too, not checked yet: 06y:93 (Budo centred on a wide screen / phone score cards) and 07zh (streaming, 2 min timeout).
 - C5 CSS cleanup: header.css done (v2.11), next app.css (one file per session). D4 same group on two tablets, D5 Budo live polish, D7 arena left hand UI, D8 pixel characters (PC + LibreSprite).
 - Parent payments for Budo registration need a payment provider (later).
 
 ## Next
+- After Deividas creates the domains (docs/domenai.md): D6 part 4 (ltkf.lt on its own domain) and the Budo subdomain (start page, deploy, FTP) - plan first.
 - Apply the picked variants (A, B, C). Kumite Technology style (video replay + marking scores on the video) only after a pick: it needs a streaming server or phone-to-browser upload (costs, plan first).
 - B8: confirm that Nustatymai is enough as the „Paskyra“ page. Then C4 design tokens (plan first) or D5 Budo live page.
 
