@@ -87,6 +87,87 @@ if (get('json')) {
         $out = array_map(function ($f) { $f['cats'] = array_values($f['cats']); return $f; }, array_slice(array_values($found), 0, 30));
         exit(json_encode(['ok' => true, 'found' => $out], JSON_UNESCAPED_UNICODE));
     }
+    // v2.18 Sekami dalyviai (Denis: „randi dalyvį ir seki, kada jam startai“): kiekvienam - jo grupės, kita kova (numeris, ratas,
+    // priešininkas), sužaistos kovos ir vieta. Kiek kovų liko iki jo ir „Dabar“ - telefone, iš tatamio eilės. ?follow=[["Vardas P.","Klubas"],…]
+    if (get('follow') !== '') {
+        $fold = function (string $x): string {
+            return strtr(mb_strtolower(trim($x)), ['ą' => 'a', 'č' => 'c', 'ę' => 'e', 'ė' => 'e', 'į' => 'i', 'š' => 's', 'ų' => 'u', 'ū' => 'u', 'ž' => 'z']);
+        };
+        $where = [];
+        foreach ((array) ($r['areas'] ?? []) as $a) {
+            foreach ((array) ($a['cats'] ?? []) as $c) {
+                $where[(string) ($c['id'] ?? '')] = ['area' => (string) ($a['name'] ?? ''), 'areaId' => (int) ($a['id'] ?? 0), 'start' => (string) ($c['start'] ?? '')];
+            }
+        }
+        $want = json_decode((string) get('follow'), true);
+        $out = [];
+        foreach (array_slice(is_array($want) ? $want : [], 0, 40) as $w) {
+            if (!is_array($w) || !isset($w[0]) || trim((string) $w[0]) === '') {
+                continue;
+            }
+            $n = (string) $w[0];
+            $club = (string) ($w[1] ?? '');
+            $fn = $fold($n);
+            $fc = $fold($club);
+            $is = function ($x, $y) use ($fold, $fn, $fc) { return $fold((string) $x) === $fn && $fold((string) $y) === $fc; };
+            $cats = [];
+            foreach ((array) ($r['categories'] ?? []) as $c) {
+                $b = $r['brackets'][(string) ($c['id'] ?? '')] ?? null;
+                if (!$b) {
+                    continue;
+                }
+                $in = false;
+                $next = null;
+                $hist = [];
+                $kata = null;
+                foreach ((array) ($b['people'] ?? []) as $p) {
+                    $in = $in || $is($p['n'] ?? '', $p['c'] ?? '');
+                }
+                foreach ((array) ($b['groups'] ?? []) as $g) {
+                    foreach ((array) ($g['rows'] ?? []) as $p) {
+                        if ($is($p['n'] ?? '', $p['c'] ?? '')) {
+                            $in = true;
+                            $kata = $kata ?? ['t' => (string) ($g['t'] ?? ''), 's' => (string) ($p['s'] ?? ''), 'k' => (string) ($p['k'] ?? '')];
+                        }
+                    }
+                    foreach ((array) ($g['matches'] ?? []) as $m) {
+                        $side = $is($m['a'] ?? '', $m['ac'] ?? '') ? 'a' : ($is($m['b'] ?? '', $m['bc'] ?? '') ? 'b' : '');
+                        if ($side === '') {
+                            continue;
+                        }
+                        $in = true;
+                        $o = $side === 'a' ? 'b' : 'a';
+                        $opp = ['opp' => (string) ($m[$o] ?? ''), 'oppc' => (string) ($m[$o . 'c'] ?? '')];
+                        if ((string) ($m['w'] ?? '') === '') {
+                            $next = $next ?? ['no' => (string) ($m['no'] ?? ''), 't' => (string) ($m['t'] ?? ''), 'aka' => $side === 'a'] + $opp;
+                        } else {
+                            // Balai - dalyvio pusės pirmi („3:1“ laimėjus, nors jis SHIRO)
+                            $sc = (string) ($m['s'] ?? '');
+                            if ($side === 'b' && preg_match('/^(\S+?)\s*([:–-])\s*(\S+)$/u', $sc, $mm)) {
+                                $sc = $mm[3] . $mm[2] . $mm[1];
+                            }
+                            $hist[] = ['t' => (string) ($m['t'] ?? ''), 'won' => $m['w'] === $side, 's' => $sc] + $opp;
+                        }
+                    }
+                }
+                if (!$in) {
+                    continue;
+                }
+                $place = 0;
+                foreach ((array) ($b['places'] ?? []) as $pl) {
+                    if ($is($pl['n'] ?? '', $pl['c'] ?? '')) {
+                        $place = (int) ($pl['p'] ?? 0);
+                    }
+                }
+                $wh = $where[(string) $c['id']] ?? ['area' => (string) ($c['tatami'] ?? ''), 'areaId' => 0, 'start' => ''];
+                $cats[] = ['id' => (string) $c['id'], 'name' => (string) $c['name'], 'disc' => (string) ($c['discipline'] ?? ''), 'area' => $wh['area'], 'areaId' => $wh['areaId'],
+                    'start' => $wh['start'], 'finished' => !empty($c['finished']), 'drawn' => !empty($b['groups']), 'place' => $place, 'next' => $next,
+                    'hist' => array_slice($hist, -4), 'kata' => $kata];
+            }
+            $out[] = ['n' => $n, 'c' => $club, 'cats' => $cats];
+        }
+        exit(json_encode(['ok' => true, 'people' => $out], JSON_UNESCAPED_UNICODE));
+    }
     // Viena grupė (atidarius iš sąrašo): kovos pagal ratus ir vietos
     if (get('cat') !== '') {
         $b = $r['brackets'][(string) get('cat')] ?? null;
@@ -197,6 +278,7 @@ $dates = fmt_date($t['starts_on'], true) . ($t['ends_on'] ? ' – ' . fmt_date($
 <section class="panel gv-find">
   <label class="gv-find-l" for="gv-q">🔎 Rask save</label>
   <input type="search" class="sel" id="gv-q" placeholder="Vardas, pavardė arba klubas" autocomplete="off" aria-label="Ieškoti dalyvio">
+  <p class="muted small gv-find-hint" id="gv-find-hint">Surask save ar savo vaiką ir spausk „☆ Sekti“ - čia matysi, kada ir ant kurio tatamio kova, su kuo ir kiek kovų liko iki jos.</p>
   <div id="gv-found" aria-live="polite"></div>
   <div id="gv-my"></div>
 </section>

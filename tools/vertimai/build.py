@@ -25,6 +25,7 @@ rules = [
   ('Test varžybos', 'Test competition', 'Тестовые соревнования'), ('pavyzdys', 'example', 'пример'), ('Vilnius', 'Vilnius', 'Вильнюс'),
   ('Sporto centras Viršuliškės', 'Viršuliškės sports centre', 'спортивный центр Виршулишкес'), ('klubai su medaliais', 'clubs with medals', 'клубы с медалями'),
   ('Vaikai', 'Children', 'Дети'), ('kyu', 'kyu', 'кю'), ('Mix', 'Mix', 'Смеш.'),
+  ('kova', 'bout', 'бой'), ('✓ laimėjo prieš', '✓ won vs', '✓ победа над'), ('✗ pralaimėjo prieš', '✗ lost to', '✗ поражение от'),
 ]
 for li, lang in ((1, 'en'), (2, 'ru')):
     exact, pat = {}, {}

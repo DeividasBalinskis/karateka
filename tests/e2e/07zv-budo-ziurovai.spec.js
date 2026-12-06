@@ -1,10 +1,10 @@
 // v2.17 Budo žiūrovų puslapis (Denis: „pažiūrėk kaip pas juos“ - kumitetechnology, tg-app):
 // skaičiai viršuje, skirtukai Dabar / Kategorijos / Rezultatai, ☆ - „Mano“ (šiame telefone), grupė per visą ekraną su medžiu ir linijomis,
-// nuoroda į grupę (#g=), „atgal“ uždaro.
+// nuoroda į grupę (#g=), „atgal“ uždaro. v2.18: sekami dalyviai - kortelė „kitas startas“, „☆ Sekti visus“, sąrašo nuoroda (#d=).
 const { test } = require('@playwright/test');
 const { sql, linkToken, login, nav, check, noJsErrors } = require('./helpers');
 
-test('Budo spectators v2.17: numbers, tabs, Mine, bracket tree with lines, group link', async ({ browser }) => {
+test('Budo spectators v2.17-v2.18: numbers, tabs, Mine, bracket tree, group link, followed participants', async ({ browser }) => {
   const a = await login(browser, 'info@karateka.lt', 1300, 900);
   await a.goto('admin/varzybos.php');
   await nav(a, () => a.click('text=🎲 Sukurti test varžybas'));
@@ -27,6 +27,7 @@ test('Budo spectators v2.17: numbers, tabs, Mine, bracket tree with lines, group
   await v.goto(`varzybos-gyvai.php?k=${share}`);
   await v.waitForSelector('#gv-stats .gv-stat');
   check('numbers on top', /Kategorijos/.test(await v.locator('#gv-stats').innerText()) && await v.locator('#gv-stats .gv-stat').count() >= 3);
+  check('hint shown while nobody is followed', await v.locator('#gv-find-hint').isVisible());
   check('Now tab open by default', await v.locator('.gv-pane[data-pane="now"]').isVisible() && await v.locator('.gv-pane[data-pane="cats"]').isHidden());
   await v.click('#gv-tabs [data-tab="cats"]');
   await v.waitForSelector('#gv-clist .gv-crow');
@@ -68,15 +69,54 @@ test('Budo spectators v2.17: numbers, tabs, Mine, bracket tree with lines, group
   await d.keyboard.press('Escape');
   check('Esc closes, address cleaned', await d.locator('.gv-sheet').isHidden() && !new URL(d.url()).hash);
 
-  // „Rask save“ → ☆ Sekti → dalyvis „Mano“
-  const who = (cat.groups.find(g => g.round === 0) || cat.groups[0]).matches.find(m => m.a).a;
+  // v2.18 „Rask save“ → ☆ Sekti → dalyvio kortelė: kitas startas (tatamis, kova, priešininkas, kiek kovų liko) arba „baigė“
+  const first = (cat.groups.find(g => g.round === 0) || cat.groups[0]).matches.find(m => m.a);
+  const who = first.a, whoClub = first.ac;
   await v.fill('#gv-q', who.split(' ')[0]);
   await v.waitForSelector('#gv-found [data-follow]');
   await v.locator('#gv-found li', { hasText: who }).first().locator('[data-follow]').click();
-  check('followed person in Mine', await v.locator('#gv-my .gv-person', { hasText: who }).count() === 1);
-  await v.locator('#gv-my .gv-person', { hasText: who }).locator('[data-unfollow]').click();
-  check('unfollow', await v.locator('#gv-my .gv-person').count() === 0);
+  const card = v.locator('#gv-my .gv-pc', { hasText: who });
+  check('followed person has a card', await card.count() === 1);
+  await v.waitForFunction(n => [...document.querySelectorAll('#gv-my .gv-pc')].some(a => a.innerText.includes(n) && !/Kraunama/.test(a.innerText)), who, { timeout: 8000 }).catch(() => {});
+  const cardText = await card.innerText();
+  check('card says when: now, next, bouts before, start time or finished',
+    /Dabar ant tatamio|Ruoškis|Kovų iki starto|Pradžia ~|Vėliau šioje grupėje|Visi startai baigti|Grupė dar ruošiama/.test(cardText), cardText);
+  check('card names the tatami and the group', cardText.includes(cat.name) || /✓ Visi startai baigti/.test(cardText), cardText);
+  check('hint hidden once someone is followed', await v.locator('#gv-find-hint').isHidden());
+  // Serveris: jo grupės, kita kova arba sužaistos kovos
+  const fj = await v.evaluate(async ([k, n, c]) => (await fetch('varzybos-gyvai.php?k=' + k + '&json=1&follow=' + encodeURIComponent(JSON.stringify([[n, c]])))).json(), [share, who, whoClub]);
+  const fc = ((fj.people || [])[0] || { cats: [] }).cats.find(x => x.id === cat.id);
+  check('follow data: the group of the person', !!fc, JSON.stringify(fj).slice(0, 300));
+  check('follow data: next bout or played bouts', !!fc && !!(fc.next || fc.hist.length || fc.place));
+  const inArea = (res.areas || []).some(x => (x.cats || []).some(c => c.id === cat.id));
+  if (inArea) check('follow data: tatami and time', !!fc && fc.area !== '' && /\d:\d\d/.test(fc.start), JSON.stringify(fc));
+  await card.locator('[data-unfollow]').click();
+  check('unfollow', await v.locator('#gv-my .gv-pc').count() === 0);
+
+  // Treneris: visas klubas vienu paspaudimu („☆ Sekti visus“), arčiausia kova - viršuje, baigę - apačioje
+  const clubs = {};
+  for (const b of Object.values(res.brackets || {})) for (const g of b.groups || []) for (const m of g.matches || []) { if (m.ac) clubs[m.ac] = (clubs[m.ac] || 0) + 1; if (m.bc) clubs[m.bc] = (clubs[m.bc] || 0) + 1; }
+  const club = Object.keys(clubs).sort((x, y) => clubs[y] - clubs[x])[0];
+  await v.fill('#gv-q', club);
+  await v.waitForSelector('#gv-found [data-follow-all]');
+  const nAll = +(/\((\d+)\)/.exec(await v.locator('#gv-found [data-follow-all]').innerText()) || [0, 0])[1];
+  await v.click('#gv-found [data-follow-all]');
+  check('follow all: one card per person', nAll >= 2 && await v.locator('#gv-my .gv-pc').count() === nAll, String(nAll));
+  check('follow all: button turns to unfollow all', /Nebesekti visų/.test(await v.locator('#gv-found [data-follow-all]').innerText()));
+  await v.waitForTimeout(1500);
+  check('soonest start first, finished last', await v.evaluate(() => {
+    const cs = [...document.querySelectorAll('#gv-my .gv-pc')].map(a => a.classList.contains('short'));
+    return cs.indexOf(true) < 0 || cs.slice(cs.indexOf(true)).every(Boolean);
+  }));
+  await v.fill('#gv-q', '');
+
+  // 🔗 Sąrašo nuoroda (#d=[[vardas, klubas]]): kitame telefone tie patys dalyviai sekami iš karto
+  const d2 = await login(browser, null, 390, 844);
+  await d2.goto(`varzybos-gyvai.php?k=${share}#d=` + encodeURIComponent(JSON.stringify([[who, whoClub]])));
+  await d2.waitForSelector('#gv-my .gv-pc');
+  check('list link: person followed on the other phone', await d2.locator('#gv-my .gv-pc', { hasText: who }).count() === 1);
+  check('list link: address cleaned', !new URL(d2.url()).hash);
 
   sql(`DELETE FROM tournaments WHERE id = ${tid}`);
-  noJsErrors(a, v, d);
+  noJsErrors(a, v, d, d2);
 });

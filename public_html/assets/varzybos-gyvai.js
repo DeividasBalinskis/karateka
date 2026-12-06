@@ -276,34 +276,165 @@
   }
 
   // ---------- „Mano“: sekami dalyviai ir kategorijos (☆), saugoma tik šiame telefone ----------
-  var MYK = 'gv-my-' + CFG.id;
+  // v2.18 (Denis: „randi dalyvį ir seki, kada jam startai, kuriam tatamyje“): kiekvienam sekamam dalyviui - kortelė „Kitas startas“
+  // (Dabar / Ruoškis / Kovų iki starto: N / grupės pradžia), tatamis, kova, priešininkas; jo grupės su paskutiniu rezultatu ir vieta; 🔗 nuoroda jam sekti.
+  var MYK = 'gv-my-' + CFG.id, MAXF = 40, fol = {}, folAt = 0, folSeq = 0, folKey = '';
   function myGet() { try { var x = JSON.parse(localStorage.getItem(MYK) || '{}') || {}; return { p: x.p || [], c: x.c || [] }; } catch (e) { return { p: [], c: [] }; } }
-  function mySet(m) { try { localStorage.setItem(MYK, JSON.stringify(m)); } catch (e) {} renderMy(); renderCats(); markFollowed(); }
-  function placeOf(x, p) { var r = ((x && x.places) || []).filter(function (pl) { return pl.name === p.n && (pl.club || '') === (p.c || ''); })[0]; return r ? r.place : 0; }
-  function renderMy() {
-    var el = document.getElementById('gv-my'); if (!el) return;
-    var my = myGet(), m = data ? catMap() : {}, rows = {};
-    my.p.forEach(function (p) { (p.cats || []).forEach(function (c) { var r = rows[c.id] = rows[c.id] || { id: c.id, name: c.name, who: [], star: false }; r.who.push(p); }); });
-    my.c.forEach(function (c) { var r = rows[c.id] = rows[c.id] || { id: c.id, name: c.name, who: [], star: false }; r.star = true; });
-    var ids = Object.keys(rows);
-    if (!ids.length) { setHtml(el, ''); return; }
-    var ord = function (id) { return m[id] && m[id].order != null ? m[id].order : 1e9; };
-    ids.sort(function (a, b) { return ord(a) - ord(b); });
-    var html = '<div class="gv-my"><div class="gv-my-h">⭐ Mano <span class="muted small">šiame telefone</span></div>' +
-      (my.p.length ? '<div class="gv-my-people">' + my.p.map(function (p, i) { return '<span class="gv-person">' + esc(p.n) + (p.c ? ' <small>' + esc(p.c) + '</small>' : '') + '<button type="button" data-unfollow="' + i + '" title="Nebesekti" aria-label="Nebesekti">✕</button></span>'; }).join('') + '</div>' : '') +
-      '<ul class="gv-clist gv-my-list">' + ids.map(function (id) {
-        var r = rows[id], x = m[id] || { id: id, name: r.name, disc: '', count: 0, places: [] };
-        var medals = r.who.map(function (p) { var pl = placeOf(x, p); return pl ? '<span class="medal ' + ['', 'g', 's', 'b'][pl] + '" title="' + pl + ' vieta">' + pl + '</span>' : ''; }).join('');
-        var who = r.who.map(function (p) { return p.n; }).join(', ');
-        return '<li class="gv-crow' + (r.star ? '' : ' nostar') + (x.cur ? ' cur' : '') + (catDone(x) ? ' done' : '') + '">' +
-          (r.star ? '<button type="button" class="gv-star on" data-star="' + esc(id) + '" data-title="' + esc(x.name) + '" aria-pressed="true" title="Išimti iš „Mano“" aria-label="Išimti iš „Mano“">★</button>' : '') +
-          '<button type="button" class="gv-copen" data-cat="' + esc(id) + '" data-title="' + esc(x.name) + '"><span class="gv-ctime">' + esc(x.start || '') + '</span>' +
-          '<span class="gv-cname"><span class="disc d-' + esc(x.disc) + '"></span>' + esc(x.name) + '<small>' + (who ? esc(who) + ' · ' : '') + (x.areaName ? esc(x.areaName) : '') + '</small></span>' + (medals || statusHtml(x)) + '</button></li>';
-      }).join('') + '</ul></div>';
-    setHtml(el, html);
-  }
+  function mySet(m) { try { localStorage.setItem(MYK, JSON.stringify(m)); } catch (e) {} renderMy(); renderCats(); markFollowed(); loadFollow(true); }
   function followKey(p) { return p.n + '|' + (p.c || ''); }
   function isFollowed(p) { return myGet().p.some(function (x) { return followKey(x) === followKey(p); }); }
+  // Serveris: sekamų dalyvių grupės, kita kova, sužaistos kovos, vieta (kas 8 s, kol puslapis matomas)
+  function loadFollow(force) {
+    var my = myGet(), key = JSON.stringify(my.p.map(function (p) { return [p.n, p.c || '']; }));
+    if (!my.p.length) { fol = {}; folKey = key; return; }
+    if (!force && key === folKey && Date.now() - folAt < 8000) return;
+    folAt = Date.now(); folKey = key;
+    var seq = ++folSeq;
+    fetch(CFG.json + '&follow=' + encodeURIComponent(key), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
+      if (seq !== folSeq) return;
+      fol = {};
+      (d.people || []).forEach(function (p) { fol[followKey(p)] = p; });
+      renderMy();
+    }).catch(function () {});
+  }
+  function toMin(s) { var m = /^(\d{1,2}):(\d{2})/.exec(s || ''); return m ? +m[1] * 60 + +m[2] : 9999; }
+  // Kur dalyvio kova tatamio eilėje: dabar / kita / po N kovų / vėliau (už 6 artimiausių kovų)
+  function queueInfo(c, who) {
+    var a = area(c.areaId); if (!a) return { st: 'later' };
+    var pick = liveFor(a.id), d = pick && pick.d, running = !!(d && !d.winner), nx = c.next;
+    var mine = function (cat, no, x, y) { return cat === c.id && (nx && nx.no && no ? String(no) === String(nx.no) : x === who || y === who); };
+    if (running && mine(d.catId, d.bout, d.aka && d.aka.name, d.shiro && d.shiro.name)) return { st: 'now' };
+    var list = upNext(a), idx = -1;
+    list.forEach(function (m, i) { if (idx < 0 && mine(m.catId, m.no, m.a, m.b)) idx = i; });
+    if (idx < 0) return { st: 'later' };
+    if (!running && idx === 0) return { st: 'now' };   // puslapyje ji rodoma kaip „Dabar“
+    var before = idx + (running ? 1 : 0);
+    return before <= 1 ? { st: 'next', before: 1 } : { st: 'queue', before: before };
+  }
+  // Dalyvio grupės su būsena; „kitas startas“ - arčiausiai esanti jo kova
+  function personPlan(p) {
+    var f = fol[followKey(p)], m = data ? catMap() : {};
+    var cats = f ? f.cats : (p.cats || []).map(function (c) { return { id: c.id, name: c.name, drawn: true }; });
+    var items = cats.map(function (c) {
+      var x = m[c.id] || {}, fin = !!(c.finished || (x.id && catDone(x)));
+      var pending = !fin && (!!c.next || !!(c.kata && c.kata.s === '') || !c.drawn || !f);
+      var it = { c: c, x: x, fin: fin, pending: pending, q: null };
+      if (pending && f && (c.next || c.kata)) it.q = queueInfo(Object.assign({}, c, { areaId: x.areaId || c.areaId }), p.n);
+      it.rank = !pending ? 1e9 : !it.q || it.q.st === 'later' ? 100000 + toMin(x.start || c.start) : it.q.st === 'now' ? 0 : it.q.before;
+      return it;
+    });
+    var best = items.filter(function (it) { return it.pending; }).sort(function (a, b) { return a.rank - b.rank; })[0] || null;
+    items.sort(function (a, b) { return toMin(a.x.start || a.c.start) - toMin(b.x.start || b.c.start); });
+    return { f: f, items: items, best: best };
+  }
+  var MEDALS = ['', 'g', 's', 'b'];
+  function medalHtml(pl) { return '<span class="medal ' + MEDALS[pl] + '" title="' + pl + ' vieta">' + pl + '</span>'; }
+  function boutHtml(c) {
+    var nx = c.next;
+    if (nx) return '<span class="gv-pc-bout">' + esc(nx.t) + (nx.no ? ' · kova ' + esc(nx.no) : '') + ' · <span class="' + (nx.aka ? 'aka-t' : 'shiro-t') + '">' + (nx.aka ? 'AKA' : 'SHIRO') + '</span> · ' +
+      (nx.opp ? '<span>prieš</span> <b>' + esc(nx.opp) + '</b>' + (nx.oppc ? ' <small>' + esc(nx.oppc) + '</small>' : '') : '<span class="muted">priešininkas dar nežinomas</span>') + '</span>';
+    if (c.kata) return '<span class="gv-pc-bout">' + esc(c.kata.t) + (c.kata.k ? ' · ' + esc(c.kata.k) : '') + '</span>';
+    return '';
+  }
+  function nextHtml(plan) {
+    var it = plan.best;
+    if (!plan.f) return '<div class="gv-pc-next wait"><span class="gv-pc-big">Kraunama…</span></div>';
+    if (!plan.items.length) return '<div class="gv-pc-next wait"><span class="gv-pc-big">Grupių nerasta</span><span class="gv-pc-where">Gal pasikeitė vardas ar klubas - surask dar kartą.</span></div>';
+    if (!it) {
+      var med = plan.items.filter(function (i) { return i.c.place; }).map(function (i) { return medalHtml(i.c.place); }).join('');
+      return '<div class="gv-pc-next done"><span class="gv-pc-big">✓ Visi startai baigti ' + med + '</span></div>';
+    }
+    var c = it.c, x = it.x, q = it.q, big, cls;
+    if (q && q.st === 'now') { big = '<span class="live-dot"></span> Dabar ant tatamio!'; cls = 'now'; }
+    else if (q && q.st === 'next') { big = 'Ruoškis - tavo kova kita!'; cls = 'soon'; }
+    else if (q && q.st === 'queue') { big = 'Kovų iki starto: ' + q.before; cls = q.before <= 3 ? 'soon' : 'later'; }
+    else if (!c.drawn) { big = 'Grupė dar ruošiama' + (x.start ? ' · ~' + esc(x.start) : ''); cls = 'later'; }
+    else if (x.cur || x.done) { big = 'Vėliau šioje grupėje'; cls = 'later'; }
+    else { big = 'Pradžia ~' + esc(x.start || c.start || '?'); cls = 'later'; }
+    return '<button type="button" class="gv-pc-next ' + cls + '" data-cat="' + esc(c.id) + '" data-title="' + esc(c.name) + '"><span class="gv-pc-big">' + big + '</span>' +
+      '<span class="gv-pc-where"><b>' + esc(x.areaName || c.area || '') + '</b>' + (x.areaName || c.area ? ' · ' : '') + '<span class="disc d-' + esc(c.disc || x.disc) + '"></span>' + esc(c.name) + '</span>' + boutHtml(c) +
+      (plan.items.length === 1 && lastRes(c) ? '<span class="gv-pc-last">' + lastRes(c) + '</span>' : '') + '</button>';
+  }
+  function lastRes(c) {
+    var h = (c.hist || [])[(c.hist || []).length - 1];
+    return h ? (h.won ? '✓ laimėjo prieš ' : '✗ pralaimėjo prieš ') + esc(h.opp || '?') + (h.s ? ' ' + esc(h.s) : '') : c.kata && c.kata.s ? 'Balai: ' + esc(c.kata.s) : '';
+  }
+  function catLine(it) {
+    var c = it.c, x = it.x, st;
+    if (c.place) st = medalHtml(c.place);
+    else if (it.pending && c.next) st = '<span class="gv-st now">▶ <span>' + esc(c.next.t) + '</span></span>';
+    else if (it.pending) st = x.id ? statusHtml(x) : '';
+    else st = '<span class="gv-st ok">✓ ' + (it.fin ? 'baigta' : 'kovos baigtos') + '</span>';
+    var last = lastRes(c);
+    return '<li class="gv-crow nostar' + (x.cur ? ' cur' : '') + (it.fin ? ' done' : '') + '"><button type="button" class="gv-copen" data-cat="' + esc(c.id) + '" data-title="' + esc(c.name) + '">' +
+      '<span class="gv-ctime">' + esc(x.start || c.start || '') + '</span><span class="gv-cname"><span class="disc d-' + esc(c.disc || x.disc) + '"></span>' + esc(c.name) +
+      '<small>' + esc(x.areaName || c.area || '') + (last ? ' · ' + last : '') + '</small></span>' + st + '</button></li>';
+  }
+  // v2.18: keli dalyviai (tėvai - keli vaikai, treneris - visas klubas): kortelės surikiuotos - kieno kova arčiausiai, tas viršuje;
+  // daugiau nei 2 - grupės suskleistos. „🔗 Siųsti sąrašą“ - tie patys dalyviai kitame telefone.
+  var pcOpen = {};
+  function planRank(pl) { return pl.best ? pl.best.rank : pl.f ? 2e9 : 1.5e9; }
+  function renderMy() {
+    var el = document.getElementById('gv-my'); if (!el) return;
+    var my = myGet(), m = data ? catMap() : {};
+    var hint = document.getElementById('gv-find-hint');
+    if (hint) hint.hidden = !!(my.p.length || my.c.length);
+    if (!my.p.length && !my.c.length) { setHtml(el, ''); return; }
+    var ord = function (id) { return m[id] && m[id].order != null ? m[id].order : 1e9; };
+    var stars = my.c.slice().sort(function (a, b) { return ord(a.id) - ord(b.id); });
+    var many = my.p.length > 2;
+    var list = my.p.map(function (p, i) { return { p: p, i: i, plan: personPlan(p) }; });
+    list.sort(function (a, b) { return planRank(a.plan) - planRank(b.plan) || a.i - b.i; });
+    var html = '<div class="gv-my"><div class="gv-my-h">⭐ Mano <span class="muted small">' + (my.p.length > 1 ? my.p.length + ' dalyv. · ' : '') + 'šiame telefone</span>' +
+      (my.p.length ? '<button type="button" class="btn gv-my-share" data-plink title="Nuoroda šiam sąrašui: atidarius kitame telefone, bus sekami tie patys dalyviai">🔗 Siųsti sąrašą</button>' : '') + '</div>' +
+      list.map(function (r) {
+        var p = r.p, plan = r.plan, k = followKey(p), cats = plan.items.length > 1 || (plan.items.length && !plan.best) ? '<ul class="gv-clist gv-pc-cats">' + plan.items.map(catLine).join('') + '</ul>' : '';
+        if (cats && many) {
+          var med = plan.items.filter(function (it) { return it.c.place; }).map(function (it) { return medalHtml(it.c.place); }).join('');
+          cats = '<details class="gv-pc-more" data-k="' + esc(k) + '"' + (pcOpen[k] ? ' open' : '') + '><summary>Grupės: ' + plan.items.length + ' ' + med + '</summary>' + cats + '</details>';
+        }
+        // Daug sekamų: baigęs - viena eilutė (vardas, medaliai, ✓), be didelio bloko
+        var short = many && plan.f && plan.items.length && !plan.best;
+        if (short && plan.items.length === 1) cats = '';   // viena grupė - medalis jau eilutėje
+        var meds = short ? plan.items.filter(function (it) { return it.c.place; }).map(function (it) { return medalHtml(it.c.place); }).join('') : '';
+        return '<article class="gv-pc' + (short ? ' short' : '') + '"><div class="gv-pc-h"><b>' + esc(p.n) + '</b>' + (p.c ? '<small>' + esc(p.c) + '</small>' : '') +
+          (short ? '<span class="gv-pc-fin">' + meds + ' <span class="gv-st ok">✓ baigė</span></span>' : '') + '<span class="gv-pc-acts">' +
+          '<button type="button" class="btn" data-unfollow="' + r.i + '" title="Nebesekti" aria-label="Nebesekti: ' + esc(p.n) + '">✕</button></span></div>' + (short ? '' : nextHtml(plan)) + cats + '</article>';
+      }).join('') +
+      (stars.length ? '<ul class="gv-clist gv-my-list">' + stars.map(function (s) {
+        var x = m[s.id] || { id: s.id, name: s.name, disc: '', count: 0 };
+        return '<li class="gv-crow' + (x.cur ? ' cur' : '') + (catDone(x) ? ' done' : '') + '">' +
+          '<button type="button" class="gv-star on" data-star="' + esc(s.id) + '" data-title="' + esc(x.name) + '" aria-pressed="true" title="Išimti iš „Mano“" aria-label="Išimti iš „Mano“">★</button>' +
+          '<button type="button" class="gv-copen" data-cat="' + esc(s.id) + '" data-title="' + esc(x.name) + '"><span class="gv-ctime">' + esc(x.start || '') + '</span>' +
+          '<span class="gv-cname"><span class="disc d-' + esc(x.disc) + '"></span>' + esc(x.name) + '<small>' + esc(x.areaName || '') + '</small></span>' + statusHtml(x) + '</button></li>';
+      }).join('') + '</ul>' : '') + '</div>';
+    setHtml(el, html);
+  }
+  var myBox = document.getElementById('gv-my');
+  if (myBox) myBox.addEventListener('toggle', function (e) { var d = e.target; if (d.dataset && d.dataset.k) pcOpen[d.dataset.k] = d.open; }, true);
+  // Nuoroda sekamų sąrašui (#d=[["Vardas P.","Klubas"],…]): atidarius - tie dalyviai atsiranda „Mano“ (šiame telefone)
+  function hashFollow() {
+    var m = /(?:^#|&)d=([^&]+)/.exec(location.hash || ''), v = '', list = [];
+    try { v = m ? decodeURIComponent(m[1]) : ''; } catch (e) { v = ''; }
+    if (!v) return;
+    try { list = v.charAt(0) === '[' ? JSON.parse(v) : [[v.slice(0, v.lastIndexOf('|') >= 0 ? v.lastIndexOf('|') : v.length), v.lastIndexOf('|') >= 0 ? v.slice(v.lastIndexOf('|') + 1) : '']]; } catch (e) { list = []; }
+    var my = myGet(), added = false;
+    (Array.isArray(list) ? list : []).slice(0, MAXF).forEach(function (w) {
+      var p = { n: String((w && w[0]) || ''), c: String((w && w[1]) || ''), cats: [] };
+      if (p.n && my.p.length < MAXF && !my.p.some(function (x) { return followKey(x) === followKey(p); })) { my.p.push(p); added = true; }
+    });
+    if (added) mySet(my);
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+    var box = document.getElementById('gv-my');
+    if (box) box.scrollIntoView({ block: 'start' });
+  }
+  function shareLink(btn, url, title) {
+    var mark = btn.textContent;
+    var ok = function () { btn.textContent = '✓ Nukopijuota'; setTimeout(function () { btn.textContent = mark; }, 1800); };
+    if (navigator.share && window.matchMedia && matchMedia('(pointer: coarse)').matches) { navigator.share({ title: title || '', url: url }).catch(function () {}); return; }
+    var old = function () { var i = document.createElement('textarea'); i.value = url; i.style.position = 'fixed'; i.style.opacity = '0'; document.body.appendChild(i); i.select(); try { document.execCommand('copy'); ok(); } catch (e) {} i.remove(); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(ok, old); else old();
+  }
   document.addEventListener('click', function (e) {
     var s = e.target.closest('[data-star]');
     if (s) {
@@ -313,7 +444,12 @@
       return;
     }
     var u = e.target.closest('[data-unfollow]');
-    if (u) { var my2 = myGet(); my2.p.splice(+u.dataset.unfollow, 1); mySet(my2); }
+    if (u) { var my2 = myGet(); my2.p.splice(+u.dataset.unfollow, 1); mySet(my2); return; }
+    var l = e.target.closest('[data-plink]');
+    if (l) {
+      var ps = myGet().p.map(function (p) { return [p.n, p.c || '']; });
+      if (ps.length) shareLink(l, location.href.split('#')[0] + '#d=' + encodeURIComponent(JSON.stringify(ps)), (data && data.title) || '');
+    }
   });
 
   // ---------- Grupės atidarymas: kovos pagal ratus ir vietos ----------
@@ -556,13 +692,32 @@
     var on = isFollowed({ n: f.name, c: f.club });
     return '<button type="button" class="gv-follow' + (on ? ' on' : '') + '" data-follow="' + i + '" aria-pressed="' + on + '">' + (on ? '★ Sekama' : '☆ Sekti') + '</button>';
   }
-  function markFollowed() { if (fbox) fbox.querySelectorAll('[data-follow]').forEach(function (b) { var f = found[+b.dataset.follow]; if (f) b.outerHTML = followBtn(f, +b.dataset.follow); }); }
+  // v2.18: „☆ Sekti visus“ - visi rasti (pvz. visas klubas treneriui); jau visi sekami - „★ Nebesekti visų“
+  function allBtn() {
+    var all = found.length && found.every(function (f) { return isFollowed({ n: f.name, c: f.club }); });
+    return '<button type="button" class="gv-follow gv-follow-all' + (all ? ' on' : '') + '" data-follow-all aria-pressed="' + all + '">' + (all ? '★ Nebesekti visų (' + found.length + ')' : '☆ Sekti visus (' + found.length + ')') + '</button>';
+  }
+  function markFollowed() {
+    if (!fbox) return;
+    fbox.querySelectorAll('[data-follow]').forEach(function (b) { var f = found[+b.dataset.follow]; if (f) b.outerHTML = followBtn(f, +b.dataset.follow); });
+    var ab = fbox.querySelector('[data-follow-all]'); if (ab) ab.outerHTML = allBtn();
+  }
   if (fq) {
     fbox.addEventListener('click', function (e) {
+      if (e.target.closest('[data-follow-all]')) {
+        var my0 = myGet(), all = found.every(function (f) { return isFollowed({ n: f.name, c: f.club }); });
+        found.forEach(function (f) {
+          var p0 = { n: f.name, c: f.club, cats: f.cats.map(function (c) { return { id: c.id, name: c.name }; }) }, had = my0.p.some(function (x) { return followKey(x) === followKey(p0); });
+          if (all) my0.p = my0.p.filter(function (x) { return followKey(x) !== followKey(p0); });
+          else if (!had && my0.p.length < MAXF) my0.p.push(p0);
+        });
+        mySet(my0);
+        return;
+      }
       var b = e.target.closest('[data-follow]'); if (!b) return;
       var f = found[+b.dataset.follow]; if (!f) return;
       var my = myGet(), p = { n: f.name, c: f.club, cats: f.cats.map(function (c) { return { id: c.id, name: c.name }; }) };
-      my.p = isFollowed(p) ? my.p.filter(function (x) { return followKey(x) !== followKey(p); }) : my.p.concat([p]);
+      my.p = isFollowed(p) ? my.p.filter(function (x) { return followKey(x) !== followKey(p); }) : my.p.length < MAXF ? my.p.concat([p]) : my.p;
       mySet(my);
     });
     fq.addEventListener('input', function () {
@@ -574,7 +729,7 @@
         fetch(CFG.json + '&find=' + encodeURIComponent(q), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
           if (my !== fSeq) return;
           var list = found = d.found || [];
-          fbox.innerHTML = list.length ? '<ul class="gv-found">' + list.map(function (f, i) {
+          fbox.innerHTML = list.length ? (list.length > 1 ? '<div class="gv-found-all">' + allBtn() + '</div>' : '') + '<ul class="gv-found">' + list.map(function (f, i) {
             return '<li><div class="gf-who"><span><b>' + esc(f.name) + '</b> <span class="muted small">' + esc(f.club) + '</span></span>' + followBtn(f, i) + '</div>' + f.cats.map(function (c) {
               return '<button type="button" class="gf-cat" data-cat="' + esc(c.id) + '" data-title="' + esc(c.name) + '"><span class="disc d-' + esc(c.disc) + '"></span>' + esc(c.name) +
                 '<span class="gf-where">' + (c.finished ? '✓ baigta' : (c.area ? esc(c.area) : '') + (c.start ? ' · ~' + esc(c.start) : '')) + '</span></button>';
@@ -700,7 +855,8 @@
     else {
       renderViewer(); renderVideos();
       // v2.17: atidaryta su #g=<grupė> (nusiųsta nuoroda) - grupė atsidaro iš karto
-      if (!hashDone && data) { hashDone = true; var h0 = hashCat(); if (h0) openSheet(h0, '', true); }
+      if (!hashDone && data) { hashDone = true; var h0 = hashCat(); if (h0) openSheet(h0, '', true); hashFollow(); }
+      loadFollow();
     }
   }
   // Laikrodis tiksi tarp atnaujinimų

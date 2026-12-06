@@ -22,13 +22,35 @@ button.gv-stat:hover, button.gv-stat:focus-visible { border-color: var(--ink); }
 .gv-follow { border: 1px solid var(--line-2); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 6px 12px; min-height: 36px; font: inherit; font-size: .86rem; font-weight: 700; cursor: pointer; }
 .gv-follow.on { background: #FFF6DA; border-color: #E6C35C; color: #7A5A00; }
 .gv-my { border-top: 1px solid var(--line); padding-top: 10px; display: grid; gap: 8px; }
-.gv-my-h { font-weight: 800; font-size: 1.02rem; }
+.gv-my-h { font-weight: 800; font-size: 1.02rem; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .gv-my-h .muted { font-weight: 500; }
-.gv-my-people { display: flex; flex-wrap: wrap; gap: 6px; }
-.gv-person { display: inline-flex; align-items: center; gap: 6px; padding: 4px 4px 4px 12px; border-radius: 999px; background: #FFF6DA; border: 1px solid #E6C35C; color: #3D2E00; font-weight: 700; font-size: .88rem; }
-.gv-person small { font-weight: 500; opacity: .75; }
-.gv-person button { all: unset; cursor: pointer; display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; }
-.gv-person button:hover, .gv-person button:focus-visible { background: rgba(0, 0, 0, .08); }
+.gv-find-hint { margin: 2px 0 0; }
+/* v2.18 Sekamo dalyvio kortelė: kitas startas (didelis), jo grupės su paskutiniu rezultatu ir vieta */
+.gv-pc { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); overflow: hidden; }
+.gv-pc-h { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 12px; }
+.gv-pc-h b { font-size: 1.05rem; }
+.gv-pc-h small { color: var(--muted); font-size: .84rem; }
+.gv-pc-acts { margin-left: auto; display: flex; gap: 6px; }
+.gv-pc-acts .btn { min-width: 40px; min-height: 40px; padding: 0 10px; }
+.gv-pc-next { all: unset; box-sizing: border-box; display: grid; gap: 3px; width: 100%; padding: 10px 12px; cursor: pointer; border-top: 1px solid var(--line); background: var(--surface-2); }
+.gv-pc-next:focus-visible { outline: 3px solid var(--focus, #2F6FEB); outline-offset: -3px; }
+.gv-pc-big { font-weight: 800; font-size: 1.12rem; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.gv-pc-where { font-size: .92rem; }
+.gv-pc-where .disc { margin-right: 4px; }
+.gv-pc-bout { font-size: .88rem; color: var(--ink-2, var(--ink)); }
+.gv-pc-bout small { color: var(--muted); }
+.gv-pc-next.now { background: #FDE8EA; box-shadow: inset 4px 0 0 #D72638; }
+.gv-pc-next.now .gv-pc-big { color: #B0182A; }
+.gv-pc-next.soon { background: #FFF6DA; box-shadow: inset 4px 0 0 #E0A800; }
+.gv-pc-next.soon .gv-pc-big { color: #7A5A00; }
+.gv-pc-next.later { box-shadow: inset 4px 0 0 var(--line-2); }
+.gv-pc-next.done { background: #E8F6EE; box-shadow: inset 4px 0 0 #1F9D57; }
+.gv-pc-next.done .gv-pc-big { color: #17663A; }
+.gv-pc-next.wait .gv-pc-big { color: var(--muted); font-weight: 600; font-size: .98rem; }
+.gv-pc-cats { margin: 0; border-top: 1px solid var(--line); }
+.gv-pc-cats .gv-crow { border-radius: 0; border-width: 0 0 1px; }
+.gv-pc-cats .gv-crow:last-child { border-bottom: 0; }
+.shiro-t { color: var(--muted); font-weight: 700; }
 
 /* Skirtukai (kaip kumitetechnology: lygūs mygtukai per visą plotį), lieka viršuje slenkant */
 .gv-tabs { position: sticky; top: 0; z-index: 40; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin: 14px 0 12px; padding: 4px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); }
@@ -152,8 +174,8 @@ button.gv-stat:hover, button.gv-stat:focus-visible { border-color: var(--ink); }
 .bt-cup { font-size: 1.3rem; }
 
 /* Tamsios temos: geltoni langeliai tamsesni */
-body.theme-dark .gv-person, body.theme-dark .gv-follow.on, body.theme-dark .bt-champ.on { background: #3A3014; color: #F7E3A1; border-color: #8A6D1E; }
-body.theme-dark .gv-person small, body.theme-dark .bt-champ.on small { color: #E6CF85; }
+body.theme-dark .gv-follow.on, body.theme-dark .bt-champ.on { background: #3A3014; color: #F7E3A1; border-color: #8A6D1E; }
+body.theme-dark .bt-champ.on small { color: #E6CF85; }
 body.theme-dark .gv-crow.cur { background: #2E2712; border-color: #8A6D1E; box-shadow: inset 0 0 0 1px #8A6D1E; }
 body.theme-dark .pd1 .pd-step { background: linear-gradient(180deg, #4A3C12, var(--surface-2)); }
 body.theme-dark .gv-st.now { color: #FF8A93; }
@@ -171,3 +193,19 @@ body.theme-dark .gv-st.now { color: #FF8A93; }
   .gv-sheet-body { padding: 12px 12px 20px; }
   .gv-copen { grid-template-columns: 42px minmax(0, 1fr) auto; }
 }
+body.theme-dark .gv-pc-next.now { background: #3A1519; }
+body.theme-dark .gv-pc-next.now .gv-pc-big { color: #FF8A93; }
+body.theme-dark .gv-pc-next.soon { background: #3A3014; }
+body.theme-dark .gv-pc-next.soon .gv-pc-big { color: #F7E3A1; }
+body.theme-dark .gv-pc-next.done { background: #143322; }
+body.theme-dark .gv-pc-next.done .gv-pc-big { color: #8FE0B0; }
+.gv-pc-cats .gv-crow.nostar .gv-copen { border-radius: 0; }
+.gv-my-share { margin-left: auto; min-height: 40px; font-size: .86rem; }
+.gv-found-all { display: flex; justify-content: flex-end; margin: 6px 0; }
+.gv-pc-more { border-top: 1px solid var(--line); }
+.gv-pc-more > summary { cursor: pointer; padding: 10px 12px; min-height: 44px; box-sizing: border-box; display: flex; align-items: center; gap: 6px; font-size: .9rem; color: var(--muted); font-weight: 600; }
+.gv-pc-more[open] > summary { border-bottom: 1px solid var(--line); }
+.gv-pc-more .gv-pc-cats { border-top: 0; }
+.gv-pc-last { font-size: .84rem; color: var(--muted); }
+.gv-pc-fin { display: inline-flex; align-items: center; gap: 4px; margin-left: 4px; }
+.gv-pc.short .gv-pc-h { padding-top: 4px; padding-bottom: 4px; }

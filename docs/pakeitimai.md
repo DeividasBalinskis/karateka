@@ -4,6 +4,17 @@ Versija rodoma šalia logotipo (tik test svetainėje ir kompiuteryje, oficialioj
 Numeris saugomas faile `public_html/app/VERSION`. Kiekvienas įkėlimas į test = nauja versija.
 Jei svetainėje matai senesnį numerį nei čia viršuje - naujausia versija dar neįkelta.
 
+## v2.18 - 2026-12-06 (Budo: sekami dalyviai - kada ir kur startuoja)
+- **Sekimas be paskyros** (žiūrovų nuoroda → „🔎 Rask save“ → „☆ Sekti“; Denis): kiekvienam sekamam dalyviui - kortelė su kitu startu:
+  „Dabar ant tatamio!“, „Ruoškis - tavo kova kita!“, „Kovų iki starto: N“ arba „Pradžia ~10:20“; tatamis, grupė, ratas, kovos numeris,
+  AKA ar SHIRO ir priešininkas. Žemiau - jo grupės su paskutiniu rezultatu („✓ laimėjo prieš … 3:1“) ir vieta 🥇🥈🥉.
+- **Keli dalyviai** (tėvai - keli vaikai, treneris - visas klubas): įrašius klubą - „☆ Sekti visus (N)“. Kortelės surikiuotos - kieno kova
+  arčiausiai, tas viršuje; baigę - apačioje, viena eilute. Daugiau nei 2 sekamų - grupės suskleistos („Grupės: N“). Iki 40 dalyvių.
+- **„🔗 Siųsti sąrašą“** - nuoroda su sekamais dalyviais: atidarius kitame telefone (kitas tėvas, antras treneris) jie sekami iš karto.
+  Sąrašas saugomas tik telefone - prisijungti nereikia.
+- Budo → „🔗 Nuoroda žiūrovams“ - paaiškinimas, kad dalyviai ir treneriai gali sekti. Nauji tekstai - ir anglų, rusų k.
+- Duomenų bazės pakeitimų nėra.
+
 ## v2.17 - 2026-12-06 (Budo žiūrovų puslapis: skirtukai, „Mano“, lentelė su linijomis)
 - **Žiūrovų puslapis perdarytas** (Budo → varžybos → „🔗 Nuoroda žiūrovams“; idėjos iš kumitetechnology.com ir tg-app.pl, Denis):
   viršuje skaičiai - kategorijos, dalyviai, klubai, tatamiai, kovos (kiek baigta, su juosta); paspaudus atsidaro atitinkamas skirtukas.

@@ -407,6 +407,7 @@ $dates = fmt_date($t['starts_on'], true) . ($t['ends_on'] ? ' – ' . fmt_date($
   <div class="sp-block">
     <b>🔗 Nuoroda žiūrovams</b>
     <p class="muted small">Tėvai ir kiti klubai telefone mato, kas vyksta ant kiekvieno tatamio, kas eina toliau ir rezultatus.</p>
+    <p class="muted small">Dalyviai ir tėvai susiranda save ar kelis vaikus („☆ Sekti“), treneris - visą klubą („☆ Sekti visus“): mato, kada ir ant kurio tatamio kova ir kiek kovų liko iki jos.</p>
     <?= link_box('live', (int) $t['id'], ['open' => true, 'id' => 'share-url', 'back' => '/admin/varzybu-sistema.php?id=' . (int) $t['id'] . '&share=1']) ?>
   </div>
   <div class="sp-block">
