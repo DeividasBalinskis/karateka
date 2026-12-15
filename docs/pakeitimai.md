@@ -17,6 +17,7 @@ Jei svetainėje matai senesnį numerį nei čia viršuje - naujausia versija dar
   Su draugu visuose trijuose žaidimuose matomas 45 s laikmatis: laikui pasibaigus parenkama už nesirenkantį, todėl dingęs draugas žaidimo nebesustabdo.
 - **Budo:** vietoj melsvos juostos - šviesi, su ikonomis: Tvarkaraštis, Rezultatai, Administracija; visa kita - „Daugiau“. Telefone skirtukai apačioje.
 - Pataisyta: kovotojo nebuvo galima pakeisti, jei žaista nuo senos versijos. Kalbos, temos, šrifto ir varpelio mygtukai - vienodo dydžio.
+- Įeinant į Dojo fonas nebeįslenka iš šono, o paspaudimai iškart atsidarius puslapiui nebedingsta.
 - Redagavimo režimas: telefone „📷 Keisti“ nebelenda po grupių skirtukais, LTKF skilties įrankiai nebedengia nuorodų.
 - Ištrinti nenaudojami failai: `game-tusas.js`, senų daiktų paveikslėliai `pirstines-*`, `kojos-*`.
 - Nauja patikra (`tests/e2e/07zx-temos.spec.js`, taisyklės `uneven`, `cards`, `over`): tekstas virš piešinio visose temose, vienodi mygtukai, vienodo aukščio kortelės, uždengtas tekstas. Dojo puslapiams dabar galioja tos pačios taisyklės.

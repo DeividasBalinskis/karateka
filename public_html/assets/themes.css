@@ -14,17 +14,11 @@ body::before{content:""; position:fixed; inset:0; z-index:-1; pointer-events:non
   linear-gradient(90deg, color-mix(in srgb, var(--paper) var(--sydas-k), transparent), color-mix(in srgb, var(--paper) var(--sydas), transparent) 13%, color-mix(in srgb, var(--paper) var(--sydas), transparent) 87%, color-mix(in srgb, var(--paper) var(--sydas-k), transparent)),
   var(--fonas) center 78% / cover no-repeat;}
 @media (orientation:portrait){ body{--fonas:var(--p-imgs); --sydas-k:var(--sydas);} body.scena{--zeme-sp:var(--p-zeme); background:var(--p-zeme);} }   /* žemiau piešinio - ta pati žemė */
-body.scena::before{inset:0 auto auto 50%; width:var(--sc-w); height:var(--sc-h); background:linear-gradient(transparent 86%, var(--zeme-sp, transparent)), var(--fonas) center / 100% 100% no-repeat; transform:translate(-50%, var(--sc-y)); transition:transform .5s cubic-bezier(.2,.7,.2,1), width .5s, height .5s;}
-@media (prefers-reduced-motion:reduce){ body.scena::before{transition:none;} }
+body.scena::before{inset:0 auto auto 50%; width:var(--sc-w); height:var(--sc-h); background:linear-gradient(transparent 86%, var(--zeme-sp, transparent)), var(--fonas) center / 100% 100% no-repeat; transform:translate(-50%, var(--sc-y));}
+body.scena-juda::before{transition:transform .5s cubic-bezier(.2,.7,.2,1), width .5s, height .5s;}   /* juda tik prasidėjus žaidimui; įeinant fonas stovi vietoje */
+@media (prefers-reduced-motion:reduce){ body.scena-juda::before{transition:none;} }
 @media print{ body::before{display:none;} }
-/* Perėjimas į kitą puslapį: viršus ir piešinys stovi vietoje, susikeičia tik turinys */
-@media (prefers-reduced-motion:no-preference){
-  @view-transition{navigation:auto;}
-  .site-header{view-transition-name:virsus;}
-  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*){animation-duration:.22s;}
-  ::view-transition-old(virsus){animation:none; opacity:0;}
-  ::view-transition-new(virsus){animation:none;}
-}
+/* Tarp puslapių animacijos nėra tyčia: naršyklė laiko seną vaizdą, kol nupiešia naują, todėl viršus ir piešinys stovi vietoje. Su @view-transition pirmi 0,2 s paspaudimai dingdavo */
 body :is(.eyebrow, .crumbs a, .nr-h > a, .ev-ics > summary){color:color-mix(in srgb, var(--accent) 55%, var(--ink));}   /* smulkus tekstas tiesiai ant piešinio - tamsesnis */
 
 /* ---------- Viršutinė juosta: to paties popieriaus, persišviečia slenkant ---------- */

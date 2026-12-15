@@ -196,8 +196,10 @@
 
   // ---------- Vieta: tas pats temos piešinys, kaip visoje svetainėje. Kalvos viršus piešinyje: gulsčiame - .80, stačiame (telefonui) - .67 aukščio ----------
   var scene = null;
+  var born = 0;
   A.scena = function (o) {
-    scene = o; var b = document.body, st = b.style; if (!o) { b.classList.remove('scena'); return 0; }
+    scene = o; var b = document.body, st = b.style; if (!o) { b.classList.remove('scena', 'scena-juda'); return 0; }
+    if (!born) born = performance.now(); b.classList.toggle('scena-juda', performance.now() - born > 800);   // pirmą kartą - iškart į vietą
     var W = innerWidth, H = innerHeight, tall = W <= H, ratio = tall ? 2 / 3 : 3 / 2, crest = tall ? (b.dataset.theme === 'dunes' ? .735 : .67) : .80, y = Math.round(o.y), end = o.bottom || H;
     var h = Math.ceil(Math.max(y / crest, tall ? 0 : (end - y) / (1 - crest), W / ratio));   // telefone žemiau piešinio tęsiasi žemės spalva (themes.css)
     st.setProperty('--sc-h', h + 'px'); st.setProperty('--sc-w', Math.ceil(h * ratio) + 'px'); st.setProperty('--sc-y', Math.round(y - crest * h) + 'px'); st.setProperty('--zeme', y + 'px'); b.classList.add('scena');
