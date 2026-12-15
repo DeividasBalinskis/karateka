@@ -121,6 +121,7 @@ function audit({ w, first }) {
     const bgOf = el => {
       let acc = [0, 0, 0, 0];
       for (let e = el; e; e = e.parentElement) {
+        if (e === document.body && e.classList.contains('scena')) return null;   // Dojo: tekstas ant piešinio ir rūko - kontrastą pagal taškus matuoja overPicture() (07zx)
         const cs = getComputedStyle(e);
         if (cs.backgroundImage !== 'none' || +cs.opacity < 0.95 || cs.filter !== 'none' || cs.mixBlendMode !== 'normal') return null;
         const c = rgba(cs.backgroundColor);
