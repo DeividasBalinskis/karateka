@@ -261,7 +261,15 @@ Kinds (`LINK_KINDS`): `sekr`, `awards`, `live`, `reg`, `demo`, `cam`, `exam_sign
     - Downloads: `.btn.btn-ghost` with `icon('download')`; copy buttons: `data-copy="<id of the text>"`.
     - Text inside a `.btn` goes in one `<span>` (otherwise the flex gap splits "Ištrinti (3)" into pieces).
 
-**Game art (target, step D8)**
+15. **Buttons standing in one row are the same size; cards standing in one row are the same height; no text is covered by another element** (v2.20). Text on a picture keeps real contrast (4.5:1 measured on the pixels, not on the CSS colour).
+
+**Game art: ink (the look in use since v2.19, `game_style` = `tusas`)**
+- Theme pictures `img/temos/vieta-<theme>{,-s,-m}.webp`: nature around, an empty standing place in the middle, the ground's crest at .80 of the height (phone .67). Vivid colours, every theme different.
+- Fighters: black ink on white with one accent colour, 8 poses in one sheet, the belt on its own layer. Pets: 2 poses. Feet stand on the ground in every theme.
+- In the Dojo lobby the frames are branches, flowers and falling petals of the theme, not boxes. Long reading (inventory, rules) is on plain paper.
+- Cut by `tools/fonas/vietos.py`, `tools/fonas/remai.py`, `tools/zaidimo-stilius/lapai.py`.
+
+**Game art: pixels (old style, `game_style` = `pikseliai`)**
 - One grid per kind: characters one fixed size, pets 32×32, items 24×24, icons 18×18, scenes 320×180. Whole-number scaling, sharp pixels.
 - One outline colour and one shadow colour for all. Colours grouped by part (fur, kimono, belt) so they can be recoloured.
 - File names: `<key>.png`; frames `<key>_<idle|attack|block|hit>_<n>.png`.
@@ -295,7 +303,8 @@ Kinds (`LINK_KINDS`): `sekr`, `awards`, `live`, `reg`, `demo`, `cam`, `exam_sign
 1. Every fix comes with a test that fails without it.
 2. Each spec creates its own data and does not depend on another spec.
 3. A flow test reloads the page after its first action and checks that the data is still there.
-4. Every page has width checks at 375 / 768 / 1280 / 1440 / 2560: no sideways scroll, nothing `hidden` visible, no fixed element over the main button, touch targets ≥ 44 px. Done by `tests/e2e/07zu-ux-standartas.spec.js` (check: `tests/e2e/ux-audit.js`); touch targets 24-44 px are reported, not failed, until the 44 px decision.
+4. Every page has width checks at 375 / 768 / 1280 / 1440 / 2560: no sideways scroll, nothing `hidden` visible, no fixed element over the main button, touch targets ≥ 44 px. Done by `tests/e2e/07zu-ux-standartas.spec.js` (check: `tests/e2e/ux-audit.js`); touch targets 24-44 px are reported, not failed, until the 44 px decision. No page is left out because it "will be redone" - the Dojo was, and its faults got through (v2.19).
+   A window, a menu or a game is checked in every state it has (opened, chosen, won, lost), not only as it loads. Themes: `07zx-temos.spec.js`.
 5. Every secret link kind: valid, wrong, switched off, replaced, expired.
 6. Every e-mail: who gets it, subject, where the link leads (through Mailpit).
 7. The Budo engine (draw, bracket, round robin, scores) has small tests that run without a browser.

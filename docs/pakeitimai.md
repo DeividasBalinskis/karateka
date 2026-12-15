@@ -4,6 +4,24 @@ Versija rodoma šalia logotipo (tik test svetainėje ir kompiuteryje, oficialioj
 Numeris saugomas faile `public_html/app/VERSION`. Kiekvienas įkėlimas į test = nauja versija.
 Jei svetainėje matai senesnį numerį nei čia viršuje - naujausia versija dar neįkelta.
 
+## v2.20 - 2026-12-15 (ryškios temos su vieta veikėjui, Dojo svetainės viduje, aiški kova, paprastas „Budo“ viršus)
+- **13 temų nupieštos iš naujo:** ryškios ir visos skirtingos (sakura, jūra, kopos, dojo terasa, kosmosas…). Per vidurį - vieta stovėti, aplink - gamta.
+  Telefonui - atskiras stačias piešinys. Puslapiuose ant piešinio - lengvas popieriaus šydas, kad tekstas būtų įskaitomas.
+- **Dojo - paprastas svetainės puslapis:** viršus, meniu ir fonas lieka vietoje, keičiasi tik turinys. Veikėjas su gyvūnu atsiranda ant tos pačios temos kalvos ir juda.
+  Vietoj dėžių - gamta: mygtukai ir ženkliukai apipinti temos augalais (sakuros žiedai, kriauklės, klevo lapai, kristalai…), krenta žiedlapiai.
+- **Vienas „Inventorius“** vietoj kelių meniu ir knygos: kovotojai, daiktai, kortos, gyvūnai. Užvedus (telefone - paspaudus) matosi, ką duoda.
+- **21 kovotojas ir 15 gyvūnų perpiešti vienu stiliumi** (tušas su spalva). Kovotojai turi 8 pozas: tikri mawashi geri, yoko geri, gyaku zuki, pašluostymas, blokas.
+  Gyvūnai didesni, šoka panaudodami galią.
+- **Kova aiški:** pirma parodomas tavo smūgis, tada priešininko. Smūgis pasiekia, vieta apvedama teptuku ir palaikoma, virš galvos - „−26 Pilvas“ arba „Blokas!“. Laikmatis - viršuje per vidurį.
+- **Keturi iš eilės:** gyvūnas stovi šalia savo kovotojo, jo galios mygtukas - gyvūno spalvos. **Kortos:** sąlygos parašytos su „jei“, kortelės vienodo aukščio, parodyta, kuris elementas kurį nugali.
+  Su draugu visuose trijuose žaidimuose matomas 45 s laikmatis: laikui pasibaigus parenkama už nesirenkantį, todėl dingęs draugas žaidimo nebesustabdo.
+- **Budo:** vietoj melsvos juostos - šviesi, su ikonomis: Tvarkaraštis, Rezultatai, Administracija; visa kita - „Daugiau“. Telefone skirtukai apačioje.
+- Pataisyta: kovotojo nebuvo galima pakeisti, jei žaista nuo senos versijos. Kalbos, temos, šrifto ir varpelio mygtukai - vienodo dydžio.
+- Redagavimo režimas: telefone „📷 Keisti“ nebelenda po grupių skirtukais, LTKF skilties įrankiai nebedengia nuorodų.
+- Ištrinti nenaudojami failai: `game-tusas.js`, senų daiktų paveikslėliai `pirstines-*`, `kojos-*`.
+- Nauja patikra (`tests/e2e/07zx-temos.spec.js`, taisyklės `uneven`, `cards`, `over`): tekstas virš piešinio visose temose, vienodi mygtukai, vienodo aukščio kortelės, uždengtas tekstas. Dojo puslapiams dabar galioja tos pačios taisyklės.
+- Duomenų bazės pakeitimų nėra.
+
 ## v2.19 - 2026-12-15 (nauja išvaizda visur, „Budo“ meniu ir adresas, prisijungimas, naujas Dojo)
 - **Viena išvaizda visose 13 temų:** svetainė, Valdymas ir „Budo“ naudoja tas pačias spalvas, kiekviena tema turi savo tušu pieštą peizažą.
   Grupių ir diržų plytelės lygios, be blizgesio. Tamsiose temose tekstas visur įskaitomas.

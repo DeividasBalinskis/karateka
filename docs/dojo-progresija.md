@@ -58,7 +58,7 @@ Skaičiuota pagal tikras dovanų taisykles. Vaikas po 1 / 2 / 3 metų turi:
 | 3 k. ir renginiai | 27 / 39 / 48 | 6 / 8 / 10 | 10 / 14 / 15 | 33 / 68 / 100 | 18 / 20 / 20 |
 
 Išvada: 21 kovotojo, 15 gyvūnėlių, 100 kortų ir 20 daiktų paleidimui užtenka. Uoliausiems vaikams gyvūnėliai ir kortos baigiasi trečiais metais - iki tol pridėti 5 gyvūnėlius.
-Pirmą kovotoją vaikas renkasi iš 9 - iš 100 vaikų tą patį turi apie 11. Kiti kovotojai - dovanose.
+Pirmą kovotoją vaikas renkasi iš 9 - iš 100 vaikų tą patį turi apie 11. Tuos 9 pradinius galima keisti bet kada (v2.20), kiti 12 - dovanose.
 
 ## Knyga
 Keturi skyriai: kovotojai (30 vietų), gyvūnėliai (20), kortos (100), daiktai (20). Turimi - spalvoti, dar negauti - šešėliai, dar nenupiešti - paslapties ženklas.

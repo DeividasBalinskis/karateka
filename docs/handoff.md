@@ -1,14 +1,16 @@
 # Handoff
-Updated: 2026-12-15 · version v2.19 · main
+Updated: 2026-12-15 · version v2.20 · main
 
 ## Pending asks (answer these first)
 | Asked | By | What | Status |
 |---|---|---|---|
-| 2026-12-15 | Dev → Deividas | v2.19: look at the private page „Dojo sistema“ (21 fighters, 15 pets: „Patinka“ / „Perpiešti“) and „Svetainės peržiūra“ (before / after, notes). Links are in his chat; answers are saved in those pages (`balsai`, `pastabos`) | waiting |
+| 2026-12-15 | Dev → Deividas | v2.20: try the Dojo, the three games and the new Budo bar on the test site (phone and computer) and write what is wrong in 💡 | waiting |
+| 2026-12-15 | Dev → Deividas | v2.19: the private pages „Dojo sistema“ and „Svetainės peržiūra“ | closed: he answered in the chat instead; all his points went into v2.20 (the pages show the older pictures) |
 | 2026-12-15 | Dev → Deividas | Voice recording with the 39 answers: it is in the session „LTKF domeno perkėlimas“, not transcribed yet (that session waits for his click). When the text is there, apply the answers | waiting |
 | 2026-12-15 | Dev → Deividas | Turn on the Budo address: `docs/domenai.md` → „Įjungti Budo šiuo adresu“ (two small files, one field in Nustatymai) | waiting |
 | 2026-12-15 | Dev → Deividas | Launch questions: `docs/paleidimo-patikra.md` part D (copy the test database or start empty; Dojo, SMS and 💡 on launch day; old site's database; @ltkf.lt mail; only approved competitions on LTKF) | waiting |
-| 2026-12-15 | Dev → Deividas | OK to delete unused files? `assets/game-tusas.js`, `img/zaidimas/daiktai/pirstines-*` and `kojos-*` (not in git), old theme pictures `img/temos/*.svg` that only the old pixel style uses | waiting |
+| 2026-12-15 | Dev → Deividas | OK to delete unused files? `assets/game-tusas.js`, `pirstines-*`, `kojos-*` | answered 2026-12-15 („gali istrint nenaudojamus failus“) - deleted in v2.20 |
+| 2026-12-15 | Dev → Deividas | More files that nothing uses after v2.20 - delete too? `img/temos/kalva-*.webp` (6) and `tusas-*.webp` (7), the old 3-pose fighters `img/zaidimas/veikejai/<key>-1\|2\|3(-d).webp` (126 files), `img/temos/*.svg` that only the old pixel style uses, old cutting tools `tools/fonas/kalva.py`, `peizazai.py`, `tools/zaidimo-stilius/kirpti.py`, `i-svetaine.py`. The pixel style itself (`game_style` = `pikseliai`): keep or remove? | waiting |
 | 2026-12-15 | Dev → Deividas | `docs/privatumo-papildymai.md`: what the privacy page does not say yet (shop, invoices, exam link, LTKF registers, stream). Only facts; the „Neaišku“ column needs the club | waiting |
 | 2026-12-14 | Dev → Deividas | Drawing style: of 10 stickman dragons (`tools/zaidimo-stilius/drakonas.html`) he chose to focus on **ink brush**. Now 8 ink dragons and 12 ink animals / creatures, moving: `tools/zaidimo-stilius/tusas.html`, still picture `tusas-20.png`. Pick favourites and what to change. This is style A (Tušas) of the 2026-12-01 question, drawn much better. Nothing in the game changed | waiting |
 | 2026-12-14 | Dev → Deividas | Golden legendary fox, pixel art: pick 1 of 5 foxes and 1 of 5 backgrounds - `tools/pikseliai/auksine-lape/out/` (`apzvalga-lapes.png`, `apzvalga-fonai.png`, `langas-*.png`). 7 tails = the 7 belt colours in `app/belts.php`. Nothing in the game changed. This is pixel art, so it also bears on the game style question (2026-12-01) | waiting |
@@ -55,10 +57,18 @@ Updated: 2026-12-15 · version v2.19 · main
 | 2026-11-21 | Dev | Answers for not-started steps | answered 2026-11-21 (see decisions.md); waiting: Varžybos code on branch `varzybos-kodas` (D1), LibreSprite on PC (D8) |
 
 ## Last session
-- 2026-12-15 (PC), **v2.19**. On main 17a68ea, all 212 tests green on GitHub, deployed to test (run 49562033386). Live site not touched. What changed, by place: `docs/pakeitimai.md` v2.19. For the next developer:
+- 2026-12-15 (PC), **v2.20** (his second look at v2.19: backgrounds too alike, Dojo must be a page like any other, clear fight, simpler Budo bar, UI bugs). What changed, by place: `docs/pakeitimai.md` v2.20; decisions: `docs/decisions.md`. For the next developer:
+  - Theme pictures: `img/temos/vieta-<theme>{,-s,-m}.webp` (wide, phone, small), cut by `tools/fonas/vietos.py`. One geometry for all 13: the ground's crest is at .80 of the height (phone .67, dunes .735); the CSS puts it at the same place on every page, `GameArt.scena()` moves it only for a duel.
+    Nature frames for the Dojo (`remas-`, `vainikas-`, `dalele-<theme>.webp`): `tools/fonas/remai.py`. All are variables in `assets/temos.css`.
+  - Fighters: one sheet with 8 poses per fighter (`img/zaidimas/veikejai/<key>.webp`, belt layer `-d`, small `-m`), pets 2 poses; cut by `tools/zaidimo-stilius/lapai.py`. Movement, hit marks, reach: `assets/game-ink.js` (`act`, `mark`, `reach`, `petAct`).
+  - Dojo page: normal header and menu (`dojo.php`, `app/game_ui.php`), window `assets/game-langas.js|css`, one „Inventorius“ with four parts; duels `assets/game-dvikovos.js|css`. Page changes use view transitions (`@view-transition` in `themes.css`): the header and the picture stand still.
+  - Changing the fighter: `game_chars_owned()` forgot the starting fighters for accounts that had played the old version. Test: 07zw „changing the fighter works“.
+  - Budo bar: `assets/varzybos-virsus.js`, `assets/varzybos/chrome.js`, drawer „Daugiau“ (`#vz-more`). Tests open it with `budoMore(page, selector)` from `helpers.js`.
+  - **Look checks now also cover the Dojo** (they used to skip it - that is how the v2.19 faults got through): `ux-audit.js` rules `uneven` (buttons in one row of different size), `cards` (cards in one row of different height), `over` (covered text), `overPicture()` (real contrast of text on a picture); 07zx = 13 themes x 4 pages x 2 widths.
+  - New translations: `python tools/vertimai/ideti.py <file.json> [--budo]`, then `python tools/vertimai/build.py` for Budo texts.
+- 2026-12-15 (PC), **v2.19**. On main 90c8ceb, all 212 tests green on GitHub, deployed to test (run 49562033386). Live site not touched. What changed, by place: `docs/pakeitimai.md` v2.19. For the next developer:
   - Theme colours: only `assets/temos.css` (rule: `docs/standartai.md` 8.1). It loads before `tokens.css` and before `varzybos.css`. No `body.theme-dark` exceptions in other files.
-    Theme landscapes: `img/temos/kalva-*.webp`, `tusas-*.webp`; the Dojo picks the same one (`BY_THEME` in `game-ink.js`).
-  - Game numbers and rules: `docs/dojo-progresija.md`. New fighter / pet pictures: `tools/zaidimo-stilius/kirpti.py`, items: `daiktai.py`. `pirstines-*` and `kojos-*` pictures are left over from the 5-slot version.
+  - Game numbers and rules: `docs/dojo-progresija.md`. Items: `tools/zaidimo-stilius/daiktai.py`.
   - Budo address: `app/budo_host.php` + `deploy/budo/`. LTKF address and draft switch: `ltkf/inc/adresai.php`.
   - Game: `app/game_types.php` (5 types, items, cards, gifts, fight on the server), `app/game_duels.php` (board and cards),
     `assets/game-langas.js|css` (the window, sheets, tutorial), `game-dvikovos.js`, `game-ink.js|css`. Active when `gt_on()` (`game_style` = `tusas`).
@@ -67,7 +77,6 @@ Updated: 2026-12-15 · version v2.19 · main
   - Budo #185: after „Laimėjo“ the bracket could stop half way (a redraw cuts the smooth scroll); `goNext()` checks once more after 0.9 s.
   - Local failures that pass on GitHub: 06d:57, 06j:63, 06l:73, 07f:23, 07h:5, 07t:7, 07zd:6, 07ze:11, 07ze:21, 07zn:28, 07zs:13 (they failed the same way before v2.19; e.g. the PC has no `unzip`).
   - `site_setting()` used to cache the first caller's default; fixed (a missing setting is now cached as null).
-  - Backgrounds: `img/temos/kalva-*.webp`, built by `tools/fonas/`. The old `gamta.svg`, `sakura.svg`, `ruduo.svg`, `ziema.svg` are unused - delete only after Deividas's OK.
   - Menu signs: `SIGN_ICONS` in `app/icons.php` maps an emoji to a line icon; an emoji without a pair stays an emoji.
   - Bell 🔔: in the header on phones (≤768), bottom right elsewhere (`notify-popup.js` `place()`).
 - v1.52: the 43 answers applied (Šiandien start page, to-do red number, 1-year retention, exam page privacy, 10 kyu, secretariat 2 days,
