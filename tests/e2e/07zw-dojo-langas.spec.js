@@ -91,7 +91,7 @@ test('Dojo: changing the fighter works, also for an account that played the old 
 });
 
 test('Dojo window: deck, secret combo and all three games against the computer', async ({ browser }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(300_000);
   const p = await login(browser, 'info@karateka.lt', 1440, 900);
   await p.goto('dojo.php');
   await skipTut(p);
@@ -136,9 +136,11 @@ test('Dojo window: deck, secret combo and all three games against the computer',
 
   await p.evaluate(() => DL.start('keturi', 'easy'));
   await p.waitForSelector('.kt-c');
-  for (let i = 0; i < 45 && !await p.locator('.gl-end').count(); i++) {
-    const c = p.locator('.kt-c[role="button"]');
-    if (await c.count()) await c.nth([3, 2, 4, 1, 5, 0, 6][i % 7]).click({ timeout: 2000 }).catch(() => {});
+  for (let i = 0; i < 45; i++) {   // partija gali būti ilga: laukiama savo ėjimo, o ne skaičiuojami bandymai
+    await p.waitForFunction(() => document.querySelector('.gl-end') || (!document.querySelector('.dl-game.busy') && document.querySelector('.kt-c[role="button"]')), null, { timeout: 15_000 });
+    if (await p.locator('.gl-end').count()) break;
+    const c = p.locator('.kt-c[role="button"]'), n = await c.count();
+    if (n) await c.nth([3, 2, 4, 1, 5, 0, 6][i % 7] % n).click({ timeout: 2000 }).catch(() => {});
     await p.waitForTimeout(350);
   }
   await p.waitForSelector('.gl-end h2');
@@ -147,7 +149,7 @@ test('Dojo window: deck, secret combo and all three games against the computer',
 
   await p.evaluate(() => DL.start('kortos', 'easy'));
   await p.waitForSelector('.kd-hand [data-play]:not([disabled])');
-  for (let i = 0; i < 30 && !await p.locator('.gl-end').count(); i++) {
+  for (let i = 0; i < 45 && !await p.locator('.gl-end').count(); i++) {
     const c = p.locator('[data-play]:not([disabled])');
     if (i === 0) check('what beats what is on the screen and conditions say \"jei\"', await p.locator('.kd-ring').isVisible() && (await p.locator('.kd-hand [data-play]').allInnerTexts()).every(t => /jei/.test(t)));
     if (await c.count()) { await c.first().click({ timeout: 2000 }).catch(() => {}); await p.locator('[data-put]').click({ timeout: 2000 }).catch(() => {}); }

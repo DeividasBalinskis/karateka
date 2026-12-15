@@ -136,6 +136,9 @@ function audit({ w, first }) {
       if (el.closest('script, style, noscript, option, [disabled], .disabled, input, textarea, select') || !shown(el)) continue;
       const r = el.getBoundingClientRect(); if (r.bottom < 0 || r.right < 0 || r.left > innerWidth) continue;
       const cs = getComputedStyle(el); if (parseFloat(cs.fontSize) < 4) continue;   // tekstas paslėptas (pvz. kalendoriaus taškas telefone)
+      // Mygtukas su piešiniu po tekstu (teptuko potėpis): fono spalvos čia nėra - tikrą kontrastą pagal taškus matuoja overPicture() (07zx)
+      const host = el.closest('button, a'), mx = r.left + r.width / 2, my = r.top + r.height / 2;
+      if (host && [...host.querySelectorAll(':scope > svg, :scope > img, :scope > canvas')].some(x => { const q = x.getBoundingClientRect(); return getComputedStyle(x).position === 'absolute' && q.left <= mx && q.right >= mx && q.top <= my && q.bottom >= my; })) continue;
       const bg = bgOf(el); if (!bg || cs.textShadow !== 'none') continue;
       const fg = over(rgba(cs.color), bg), l1 = lum(fg), l2 = lum(bg), ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
       const size = parseFloat(cs.fontSize), big = size >= 24 || (size >= 18.6 && +cs.fontWeight >= 700);

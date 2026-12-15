@@ -45,6 +45,7 @@ for (const [email, role, start, max] of roles) {
       if (new URL(page.url()).origin !== new URL(base).origin) continue;
       visited++;
       await page.waitForTimeout(150);
+      await page.waitForFunction(() => !document.querySelector('.dl.enter'), null, { timeout: 5000 }).catch(() => {});   // Dojo: kol veikėjas ateina, mygtukai dar permatomi - jų nepamatuotų
       const links = await page.$$eval('a[href]', as => as.map(a => a.href));
       for (const [w, h] of WIDTHS) {
         if (w !== 375) await page.setViewportSize({ width: w, height: h });

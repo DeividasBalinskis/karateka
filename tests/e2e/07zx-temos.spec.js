@@ -1,6 +1,6 @@
 // Visos temos (app/themes.php): kiekviena turi savo piešinį, tekstas ant jo įskaitomas, antraštės mygtukai vienodo dydžio, nieko nereikia slinkti į šoną.
 // Atsirado po v2.19: patikra nematė blankaus teksto ant piešinio, nevienodų ženkliukų ir uždengto teksto.
-const { test } = require('@playwright/test');
+const { test, expect } = require('@playwright/test');
 const { sql, login, check, noJsErrors, gameStyle } = require('./helpers');
 const { audit, overPicture } = require('./ux-audit');
 
@@ -38,3 +38,19 @@ for (const [w, h] of [[1440, 900], [375, 812]]) {
     await p.context().close();
   });
 }
+
+test('changing pages: a click right away reaches the new page, and the picture stands still when the Dojo opens', async ({ browser }) => {
+  const p = await login(browser, 'info@karateka.lt', 1440, 900);
+  for (let i = 0; i < 3; i++) {
+    await p.goto('naujienos.php'); await p.waitForTimeout(300);
+    await p.evaluate(() => { location.href = 'pamokos.php'; });
+    await p.waitForURL('**/pamokos.php'); await p.waitForLoadState('domcontentloaded');
+    await p.evaluate(() => addEventListener('click', (e) => { e.preventDefault(); window.__hit = e.target.tagName; }, true));
+    await p.mouse.click(700, 500);
+    expect(await p.evaluate(() => window.__hit), 'the click is not lost in a page transition').not.toBe('HTML');
+  }
+  await p.goto('dojo.php'); await p.waitForFunction(() => document.body.classList.contains('scena'));
+  const left = () => p.evaluate(() => { const c = getComputedStyle(document.body, '::before'), w = parseFloat(c.width), x = new DOMMatrix(c.transform).m41; return Math.round(innerWidth / 2 + x); });
+  const first = await left(); await p.waitForTimeout(700);
+  expect(first, 'the landscape does not slide in').toBe(await left());
+});
