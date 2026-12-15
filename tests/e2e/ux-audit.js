@@ -11,7 +11,7 @@ function audit({ w, first }) {
   const shown = el => {
     if (!el.getClientRects().length) return false;
     if (el.checkVisibility && !el.checkVisibility({ contentVisibilityAuto: true, opacityProperty: true, visibilityProperty: true })) return false;
-    const r = el.getBoundingClientRect(); if (r.width < 1 || r.height < 1) return false;
+    const r = el.getBoundingClientRect(); if (r.width <= 1 || r.height <= 1) return false;   // 1 px - tekstas tik ekrano skaitytuvui
     const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || +cs.opacity < 0.05) return false;
     return !el.closest('[hidden], [aria-hidden="true"], #celebrate');
   };
@@ -58,6 +58,41 @@ function audit({ w, first }) {
   if (w === 375 && scrollY === 0) {
     const h = document.querySelector('body > header, .site-header, .vz-top');
     if (h && shown(h)) { const b = h.getBoundingClientRect().bottom; if (b > 160) add('header', h, Math.round(b) + 'px'); }
+  }
+  // uneven: greta esantys mygtukai su ženkliuku (ar 1-2 raidėmis) nevienodo dydžio; cards: kortelės vienoje tinklelio eilutėje nevienodo aukščio (.p-col - dalyvių sąrašai greta, jų ilgis natūraliai skiriasi)
+  const boxed = el => { const cs = getComputedStyle(el); return cs.borderTopWidth !== '0px' || cs.boxShadow !== 'none' || !/rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor) || cs.backgroundImage !== 'none'; };
+  const rowOf = list => { const rows = []; for (const el of list) { const r = el.getBoundingClientRect(), row = rows.find(q => Math.abs(q.mid - (r.top + r.height / 2)) < 6 || Math.abs(q.top - r.top) < 3); if (row) row.els.push([el, r]); else rows.push({ mid: r.top + r.height / 2, top: r.top, els: [[el, r]] }); } return rows.filter(q => q.els.length > 1); };
+  for (const box of document.querySelectorAll('body *')) {
+    if (box.children.length < 2 || box.children.length > 40 || box.closest('svg, table, [hidden]')) continue;
+    const cs = getComputedStyle(box); if (cs.display !== 'flex' && cs.display !== 'grid' && cs.display !== 'inline-flex') continue;
+    const kids = [...box.children].filter(shown);
+    const btn = kids.map(k => k.matches('button, a, summary') ? k : k.querySelector(':scope > summary, :scope > button, :scope > a')).filter(b => b && shown(b) && boxed(b) && (b.innerText || '').trim().length <= 2);
+    for (const { els } of rowOf(btn)) { const h = els.map(e => e[1].height), g = els.map(e => e[1].width); if (Math.max(...h) - Math.min(...h) > 2 || Math.max(...g) - Math.min(...g) > 6) add('uneven', els.find(e => e[1].height === Math.min(...h))[0], els.map(e => Math.round(e[1].width) + '×' + Math.round(e[1].height)).join(', ')); }
+    if (cs.display === 'grid' && kids.length > 1 && new Set(kids.map(k => k.className.toString().split(' ')[0] + k.tagName)).size === 1 && boxed(kids[0])) {
+      if (!kids[0].matches('.p-col')) for (const { els } of rowOf(kids)) { const h = els.map(e => e[1].height), g = els.map(e => e[1].width); if (Math.max(...g) - Math.min(...g) < 4 && Math.max(...h) - Math.min(...h) > 3) add('cards', els[0][0], h.map(Math.round).join(', ')); }
+    }
+  }
+  // over: tekstą uždengia kitas to paties puslapio elementas (ženkliukas ant skaičiaus, juosta ant antraštės); slenkančių vietų kraštai ir plaukiojantys mygtukai neskaičiuojami
+  {
+    const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), done = new Set();
+    for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+      const el = n.parentElement; if (!el || done.has(el) || n.textContent.trim().length < 1 || el.closest('script, style, noscript, option, svg, [aria-hidden="true"]') || !shown(el)) continue;
+      done.add(el); const own = el.getBoundingClientRect(); if (own.width < 3 || own.height < 3 || getComputedStyle(el).clipPath !== 'none') continue;   // tik ekrano skaitytuvui
+      const g = document.createRange(); g.selectNodeContents(n);
+      for (const r of [...g.getClientRects()].slice(0, 2)) {
+        if (r.width < 4 || r.height < 4 || r.top < 0 || r.left < 0 || r.bottom > innerHeight || r.right > innerWidth) continue;
+        let bad = 0, who = null; const pts = [[.12, .5], [.5, .5], [.88, .5]];
+        for (const [fx, fy] of pts) {
+          const t = document.elementFromPoint(r.left + r.width * fx, r.top + r.height * fy); if (!t || t === el || el.contains(t) || t.contains(el)) continue;
+          let q = t, fix = false; while (q && q !== document.body) { const p = getComputedStyle(q).position; if (p === 'fixed' || p === 'sticky') { fix = true; break; } q = q.parentElement; }
+          let sc = el, cut = false; while (sc && sc !== document.body) { const o = getComputedStyle(sc); if (o.overflow !== 'visible') { const b = sc.getBoundingClientRect(); if (r.left + r.width * fx > b.right || r.left + r.width * fx < b.left || r.top + r.height * fy > b.bottom || r.top + r.height * fy < b.top) { cut = true; break; } } sc = sc.parentElement; }
+          let paints = false;   // permatoma nuoroda per visą kortelę teksto neuždengia
+          for (let z = t; z && !z.contains(el); z = z.parentElement) { const o = getComputedStyle(z); if (z.matches('img, svg, canvas, video, svg *') || o.backgroundImage !== 'none' || !/^(rgba\(.*, 0\)|.*\/ 0\)|transparent)$/.test(o.backgroundColor) || [...z.childNodes].some(k => k.nodeType === 3 && k.textContent.trim())) { paints = true; break; } }
+          if (fix || cut || !paints || getComputedStyle(t).opacity === '0') continue; bad++; who = t;
+        }
+        if (bad) { add('over', el, 'po ' + desc(who)); break; }
+      }
+    }
   }
   // floats: plaukiojantys mygtukai ekrane (8.8 - ne daugiau vieno; B4 - telefone vienas)
   const fl = [...document.querySelectorAll('body *')].filter(el => { const cs = getComputedStyle(el); if (cs.position !== 'fixed') return false; const r = el.getBoundingClientRect(); return r.width > 20 && r.width <= 200 && r.height > 20 && r.height <= 120 && r.bottom > 0 && r.top < innerHeight && el.matches('button, a, [role=button]') && shown(el); });
@@ -130,6 +165,38 @@ function covered({ bottom }) {
   return out;
 }
 
+// over-picture: tikras teksto kontrastas virš piešinio - tekstas paslepiamas, nufotografuojama, kas po juo, ir palyginama su teksto spalva.
+// Grąžina ['2.1 „tekstas“', …] - mažiau už min (didelis tekstas - 3). Netikrinamas nukirptas („…“), uždengtas ir animuojamas tekstas.
+async function overPicture(page, min = 4) {
+  const list = await page.evaluate(() => {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 1; const cx = cv.getContext('2d', { willReadFrequently: true });
+    const rgba = c => { cx.clearRect(0, 0, 1, 1); cx.fillStyle = c; cx.fillRect(0, 0, 1, 1); const d = cx.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; };
+    const out = [], walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+      const text = n.nodeValue.trim(), el = n.parentElement; if (text.length < 2 || !el || el.closest('svg, [aria-hidden="true"], [disabled]')) continue;
+      const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || +cs.opacity < .1 || cs.webkitTextFillColor === 'rgba(0, 0, 0, 0)' || cs.textShadow !== 'none') continue;
+      const g = document.createRange(); g.selectNodeContents(n); const r = g.getClientRects()[0]; if (!r || r.width < 4 || r.height < 4 || r.top < 0 || r.left < 0 || r.bottom > innerHeight || r.right > innerWidth) continue;
+      const open = [.06, .5, .94].every(f => { const t = document.elementFromPoint(r.left + r.width * f, r.top + r.height / 2); return t && (t === el || el.contains(t) || t.contains(el)); }); if (!open) continue;
+      if (el.scrollWidth > el.clientWidth + 1 && cs.overflowX !== 'visible') continue;
+      out.push({ text: text.slice(0, 40), x: r.left, y: r.top, w: r.width, h: r.height, c: rgba(cs.color), big: parseFloat(cs.fontSize) >= 24 || (parseFloat(cs.fontSize) >= 18.6 && +cs.fontWeight >= 700) });
+    }
+    const st = document.createElement('style'); st.id = 'ux-hide'; st.textContent = '*{color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important;transition:none!important}'; document.head.append(st);
+    return out;
+  });
+  const png = (await page.screenshot()).toString('base64');
+  return page.evaluate(async ([png, list, min]) => {
+    document.getElementById('ux-hide').remove();
+    const im = new Image(); im.src = 'data:image/png;base64,' + png; await im.decode(); const k = im.width / innerWidth, c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0);
+    const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }, L = (r, g, b) => .2126 * f(r) + .7152 * f(g) + .0722 * f(b), bad = [];
+    for (const t of list) {
+      const d = x.getImageData(Math.round(t.x * k), Math.round(t.y * k), Math.max(1, Math.round(t.w * k)), Math.max(1, Math.round(t.h * k))).data, a = t.c[3], rs = [];
+      for (let i = 0; i < d.length; i += 28) { const bg = L(d[i], d[i + 1], d[i + 2]), fg = L(t.c[0] * a + d[i] * (1 - a), t.c[1] * a + d[i + 1] * (1 - a), t.c[2] * a + d[i + 2] * (1 - a)); rs.push((Math.max(bg, fg) + .05) / (Math.min(bg, fg) + .05)); }
+      rs.sort((p, q) => p - q); const v = rs[Math.floor(rs.length * .08)]; if (v < (t.big ? 3 : min)) bad.push(v.toFixed(1) + ' „' + t.text + '“');
+    }
+    return bad;
+  }, [png, list, min]);
+}
+
 function shape(u) {
   const x = new URL(u);
   const q = [...x.searchParams.entries()].map(([k, v]) => k + '=' + (/^\d+$/.test(v) ? 'N' : v)).sort().join('&');
@@ -138,4 +205,4 @@ function shape(u) {
 
 const SKIP = /atsijungti|logout|trinti|istrinti|delete|download|atsisiusti|eksport|export|\.zip|\.xlsx|\.csv|\.pdf|\.docx|\.ics|\.png|\.jpe?g|\.webp|\.svg|\.mp4|\.json|uploads\/|[?&](k|c|token|key|raktas|lang|kalba|tema|theme|action|veiksmas|zymeti|as|pdf)=|-api\.php|pulsas\.php|arena\.php|kodas\.php\?|varzybos-sso\.php|kalba\.php|testas\.php/i;
 
-module.exports = { audit, covered, shape, SKIP };
+module.exports = { audit, covered, overPicture, shape, SKIP };

@@ -1,7 +1,7 @@
 // v1.29: dalyvių vietų keitimas tempiant (pele ir pirštu, „⇄ Keisti vietas“), pasirodymo eilė balų sistemoje tempiant;
 // kategorijos langelis prisegamas ekrane (📌 ar nutempus kortelę už tatamių), tempiamas, išlieka perkrovus; Taika telefone neišeina už ekrano.
 const { test } = require('@playwright/test');
-const { sql, login, check, noJsErrors, openDone } = require('./helpers');
+const { budoMore, sql, login, check, noJsErrors, openDone } = require('./helpers');
 
 async function newTest(a) {
   await a.goto('admin/varzybos.php');
@@ -123,15 +123,15 @@ test('Taika and LTKF in English and Russian; switch back to Lithuanian in one cl
   const a = await login(browser, 'info@karateka.lt', 1300, 900);
   const tid = await newTest(a);
   await a.goto(`admin/varzybu-sistema.php?id=${tid}`);
-  await a.click('.vz-top .lang-dd > summary');
-  await a.click('.vz-top .lang-switch a[lang=en]');
+  await budoMore(a, '.lang-dd > summary');
+  await a.click('.lang-dd .lang-switch a[lang=en]');
   await a.waitForTimeout(400);
   check('Taika tabs in English', /Participants/.test(await a.textContent('#tab-dalyviai')) && /Schedule/.test(await a.textContent('#tab-live')));
   await a.click('#tab-live');
   await a.waitForTimeout(300);
   check('JS-made texts translated too', !/Visas tvarkaraštis|Paskirstyti tolygiai/.test(await a.textContent('#v-live')));
-  await a.click('.vz-top .lang-dd > summary');
-  await a.click('.vz-top .lang-switch a[lang=ru]');
+  await budoMore(a, '.lang-dd > summary');
+  await a.click('.lang-dd .lang-switch a[lang=ru]');
   await a.waitForTimeout(400);
   check('Taika in Russian', /Участники/.test(await a.textContent('#tab-dalyviai')));
   await a.goto('ltkf/index.php');

@@ -1,0 +1,40 @@
+// Visos temos (app/themes.php): kiekviena turi savo piešinį, tekstas ant jo įskaitomas, antraštės mygtukai vienodo dydžio, nieko nereikia slinkti į šoną.
+// Atsirado po v2.19: patikra nematė blankaus teksto ant piešinio, nevienodų ženkliukų ir uždengto teksto.
+const { test } = require('@playwright/test');
+const { sql, login, check, noJsErrors, gameStyle } = require('./helpers');
+const { audit, overPicture } = require('./ux-audit');
+
+const PAGES = ['naujienos.php', 'renginiai.php', 'paskyra.php', 'dojo.php'];
+
+for (const [w, h] of [[1440, 900], [375, 812]]) {
+  test(`every theme is readable over its picture (${w} px)`, async ({ browser }) => {
+    test.setTimeout(6 * 60 * 1000);
+    gameStyle('tusas');
+    sql("INSERT INTO site_settings (name, value) VALUES ('game_access', 'all') ON DUPLICATE KEY UPDATE value = 'all'");
+    const p = await login(browser, 'narys@karateka.test', w, h);
+    for (const u of PAGES) {
+      await p.goto(u);
+      await p.waitForTimeout(900);
+      const themes = await p.evaluate(() => [...new Set([...document.querySelectorAll('[data-theme-id]')].map(b => b.dataset.themeId))].map(id => [id, (document.querySelector(`[data-theme-id="${id}"]`) || {}).dataset.dark === '1']));
+      if (u === PAGES[0]) check('thirteen themes to choose from', themes.length >= 13, themes.map(t => t[0]).join(' '));
+      const pics = new Set(), bad = [];
+      for (const [t, dark] of themes) {
+        const pic = await p.evaluate(async ([t, dark]) => {
+          document.body.dataset.theme = t; document.body.classList.toggle('theme-dark', dark);
+          const m = getComputedStyle(document.body, '::before').backgroundImage.match(/url\("([^"]+)"\)/); if (!m) return '';
+          const i = new Image(); i.src = m[1]; await i.decode().catch(() => {}); return i.naturalWidth ? m[1] : '';
+        }, [t, dark]);
+        if (!pic) bad.push(t + ': nėra piešinio'); pics.add(pic);
+        await p.waitForTimeout(350);
+        let low = await overPicture(p, 3.6); if (low.length) { await p.waitForTimeout(500); low = await overPicture(p, 3.6); }   // spalva galėjo dar keistis
+        for (const b of low) bad.push(t + ': ' + b);
+      }
+      check(`${u}: a picture of its own for every theme`, pics.size === themes.length, String(pics.size));
+      check(`${u}: text can be read in every theme`, !bad.length, bad.slice(0, 12).join(' | '));
+      const rows = (await p.evaluate(audit, { w, first: true })).filter(r => ['scroll', 'uneven', 'cards', 'over', 'clip'].includes(r[0]));
+      check(`${u}: even buttons, nothing covered, nothing cut off`, !rows.length, rows.slice(0, 8).map(r => r.join(' ')).join(' | '));
+    }
+    noJsErrors(p);
+    await p.context().close();
+  });
+}

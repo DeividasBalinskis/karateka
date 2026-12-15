@@ -135,4 +135,11 @@ async function openDone(page) {
   while (await page.locator('[data-done-toggle][aria-expanded="false"]').count()) await page.locator('[data-done-toggle][aria-expanded="false"]').first().click();
 }
 
-module.exports = { openDone, gameStyle, openFeedback, closeCelebrate, xpLevel, sql, linkToken, linkNew, day, ids, login, nav, check, noJsErrors, flashes, PASSWORD, DEMO_PASSWORD, BASE_URL };
+/** Budo „Daugiau“ stalčius (nuorodos, istorija, tema, kalba, įrankiai): atidaro, jei uždarytas, ir paspaudžia, jei nurodyta */
+async function budoMore(page, sel) {
+  if (await page.locator('#vz-more').isHidden()) await page.click('#more-toggle');
+  await page.waitForSelector('#vz-more', { state: 'visible' });
+  if (sel) await page.click(sel);
+}
+
+module.exports = { budoMore, openDone, gameStyle, openFeedback, closeCelebrate, xpLevel, sql, linkToken, linkNew, day, ids, login, nav, check, noJsErrors, flashes, PASSWORD, DEMO_PASSWORD, BASE_URL };

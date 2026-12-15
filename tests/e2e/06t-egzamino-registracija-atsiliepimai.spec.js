@@ -1,7 +1,7 @@
 // v1.41: registracija į egzaminą per nuorodą (be paskyros) ir kvietimai, „Egzaminavimas“ treneriams, „Registruotis“ / „Registracija uždaryta“
 // prie renginių, mokestis pagal lankomumą, testas iš visų klausimų, prisijungimo tekstas; Budo: „Rask save“ ir YouTube transliacija žiūrovams.
 const { test } = require('@playwright/test');
-const { sql, linkToken, day, login, nav, check, noJsErrors } = require('./helpers');
+const { budoMore, sql, linkToken, day, login, nav, check, noJsErrors } = require('./helpers');
 
 test('exam signup link for people without an account, invitations, exam list for staff, register buttons', async ({ browser }) => {
   sql("DELETE FROM events WHERE title LIKE 'E2E egzaminas%' OR title = 'E2E uždaryta registracija'");
@@ -177,7 +177,7 @@ test('Budo spectators: find yourself in the schedule, YouTube stream with start 
   await a.waitForTimeout(1500);   // santrauka išsaugoma serveryje
 
   // Transliacija: YouTube nuoroda ir data
-  await a.click('#share-toggle');
+  await budoMore(a, '#share-toggle');
   await a.fill('#stream-url', 'https://www.youtube.com/watch?v=abcDEF12345');
   await a.fill('#stream-at', '2027-02-06T10:00');
   await a.click('#stream-save');

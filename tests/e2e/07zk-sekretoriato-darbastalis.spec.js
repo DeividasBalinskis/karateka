@@ -2,7 +2,7 @@
 // dešinėje visos to tatamio grupės su laikais; paspausta grupė išsiskleidžia čia pat (vardas - laimėjo, „✎ Keisti“ - sukeisti tempiant),
 // grupių eilė - tempiant už ⠿; sekretoriato nuoroda tatamiui (&t=N) atidaro jo darbastalį; telefone - be slinkimo į šoną.
 const { test } = require('@playwright/test');
-const { sql, login, nav, check, noJsErrors, BASE_URL } = require('./helpers');
+const { budoMore, sql, login, nav, check, noJsErrors, BASE_URL } = require('./helpers');
 
 const blank = (r) => r.fulfill({ contentType: 'text/html', body: '<html><body style="background:#000"></body></html>' });
 async function drag(p, from, to, dy = 0) {
@@ -107,7 +107,7 @@ test('secretariat desk: my tatami, groups open in place, winner by name, swap an
   check('no camera in the secretariat menu', await a.locator('.desk-side [data-dk="live"], #live-cam, #live-win').count() === 0);
 
   // Adminas: „🧑‍💼 Sekretoriatas“ → darbastalis kitam tatamiui ir nuorodos tatamiams
-  await a.click('#sekr-toggle');
+  await budoMore(a, '#sekr-toggle');
   await nav(a, () => a.click('#sekr-panel [data-lk="new"], #sekr-panel [data-lk="renew"]'));
   await a.waitForSelector('#sekr-panel:not([hidden]) #sekr-links [data-copy]');   // po sukūrimo skydelis atidarytas (&sekr=1)
   const copies = await a.$$eval('#sekr-links [data-copy]', bs => bs.map(b => b.dataset.copy));

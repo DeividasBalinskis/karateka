@@ -3,7 +3,7 @@
 // v2.12: ± (pavyzdinė kova) ir sekretoriato vaizdas („📹 Vaizdas“, „📹 Live kova“) ištrinti; juosta be kovos skydelio - kas kovoja dabar.
 // #182 - rungtis užsirakina pati, kai baigiasi; #185 - kita kova paryškinta raudonai.
 const { test } = require('@playwright/test');
-const { sql, linkToken, login, nav, check, noJsErrors } = require('./helpers');
+const { budoMore, sql, linkToken, login, nav, check, noJsErrors } = require('./helpers');
 
 const blank = (r) => r.fulfill({ contentType: 'text/html', body: '<html><body style="background:#000"></body></html>' });
 
@@ -16,7 +16,7 @@ test('Budo streaming with phones only: one QR, assign to a tatami, viewers watch
   sql('DELETE FROM stream_phones');
 
   // Budo → 📡 → „🎥 Prijungti telefonus →“ (OBS bloko nebėra)
-  await a.click('#share-toggle');
+  await budoMore(a, '#share-toggle');
   check('phones link in the share panel, no OBS', await a.locator(`#share-panel a[href*="varzybu-transliacija.php?id=${tid}"]`).count() === 1 && !/OBS/.test(await a.locator('#share-panel').innerText()));
 
   // Transliacijos puslapis: vienas QR, tatamių kortelės su vaizdu ir juosta

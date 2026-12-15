@@ -1,4 +1,4 @@
-// Dojo langas (tušo stilius): mokymas, kuprinė, kaladė, trys žaidimai tame pačiame lange, kvietimas draugui, savaitės dovana.
+// Dojo (tušo stilius) - svetainės puslapis: viršus lieka, mokymas, vienas inventorius, kovotojo keitimas, kaladė, trys žaidimai tame pačiame lange, kvietimas draugui, savaitės dovana.
 const { test, expect } = require('@playwright/test');
 const { sql, login, check, noJsErrors, gameStyle } = require('./helpers');
 
@@ -6,7 +6,8 @@ const heroOf = email => +sql(`SELECT h.id FROM game_heroes h LEFT JOIN account_m
 const api = (p, data) => p.evaluate(d => DL.api(d), data);
 const tip = p => p.evaluate(() => { const t = document.querySelector('.dl-tut'); return t.hidden ? '' : t.querySelector('p').textContent || '…'; });
 // Naujas vaikas pirma renkasi kovotoją; testuose - pasirinktas čia
-async function pickHero(p, k = 'kitsune') { if (await p.locator('[data-start]').count()) { await p.click(`[data-start="${k}"]`); await p.click('[data-startok]'); await expect(p.locator('.dl-over')).toBeHidden(); } }
+const ready = p => p.waitForFunction(() => window.DL && DL.hero && DL.hero() && document.querySelector('.dl-hero canvas'));   // renkantis pirmą kovotoją jis dar paslėptas
+async function pickHero(p, k = 'kitsune') { await ready(p); if (await p.evaluate(() => !GameArt.inkId(DL.hero().species))) { await p.click(`[data-start="${k}"]`); await p.click('[data-startok]'); await expect(p.locator('.dl-over')).toBeHidden(); } }
 async function skipTut(p) { await pickHero(p); await p.waitForTimeout(900); if (await p.locator('.dl-skip').isVisible()) await p.click('.dl-skip'); }
 
 test.beforeAll(() => gameStyle('tusas'));
@@ -23,28 +24,24 @@ test('Dojo window: a new child learns by doing, on a phone', async ({ browser })
   await pickHero(p, 'scat');
   check('the chosen one is theirs', await p.evaluate(() => DL.hero().species === 'scat' && DL.hero().chars.includes('scat')));
   const again = await api(p, { action: 'gt', data: { start: 'oni' } });
-  check('the first choice is made once', again.hero.species === 'scat' && !again.hero.chars.includes('oni'));
+  check('the first choice is made once', again.hero.species === 'scat');
   await p.waitForSelector('.dl-hero canvas');
-  check('no site header or footer, the window fills the screen', await p.locator('.site-header, .site-footer').count() === 0);
+  check('Dojo is a page of the site: the same header stays', await p.locator('.site-header').isVisible());
   await expect.poll(() => tip(p)).toContain('kovotoją');
-  await p.click('.dl-hero');
-  if (await p.locator('.dl-gift').isVisible()) {
+  await p.click('.dl-hero .dl-hit');
+  if (/dovana/.test(await tip(p))) {
     await expect.poll(() => tip(p)).toContain('dovana');
-    await p.click('.dl-gift');
+    await p.click('.dl-tools [data-s="gift"]');
     await p.click('[data-openbox]');
     await p.click('[data-nextgift]');
   }
-  await expect.poll(() => tip(p)).toContain('kuprinę');
-  await p.click('.dl-dock [data-s="bag"]');
-  await expect.poll(() => tip(p)).toContain('Užsidėk');
-  await p.locator('.it:not(.on):not(.no)').first().click();
-  await expect.poll(() => tip(p)).toContain('uždaryk');
-  check('worn item gives a type point', await p.locator('.pw li').count() >= 1);
-  await p.click('.dl-sheet .dl-x');
-  if (!await p.evaluate(() => DL.hero().pets.length)) {
-    await p.click('.dl-dock [data-s="pets"]');
-    check('first friend: one of each type', await p.locator('.pt [data-buddy]').count() === 5);
+  await expect.poll(() => tip(p)).toContain('viskas, ką turi');
+  await p.click('.dl-bag');
+  if (!await p.evaluate(() => DL.hero().pets.length)) {   // pirmas draugas - renkasi pats
+    check('first friend: one of each type', await p.locator('.pt [data-first]').count() === 5);
+    await p.click('[data-first="foxcub"]');
     await p.click('[data-buddy="foxcub"]');
+    await expect.poll(() => p.evaluate(() => DL.hero().pets.length)).toBe(1);
   }
   await expect.poll(() => tip(p)).toContain('Žaisti');
   await p.click('.dl-play');
@@ -57,15 +54,39 @@ test('Dojo window: a new child learns by doing, on a phone', async ({ browser })
   await p.evaluate(() => DL.open('help'));
   await p.click('[data-replay]');
   await expect.poll(() => tip(p)).toContain('kovotoją');
-  // Knyga: keturi skyriai, turimi - spalvoti, kiti - šešėliai, dar nenupiešti - paslaptis
+  // Inventorius: viena vieta viskam. Turimi - spalvoti, kiti - šešėliai, dar nenupiešti - paslaptis
   if (await p.locator('.dl-skip').isVisible()) await p.click('.dl-skip');
-  await p.evaluate(() => DL.open('chars'));
-  check('book has four chapters', await p.locator('.bk-t [role="tab"]').count() === 4);
-  check('drawn fighters and mystery places add up to the size of the chapter', await p.evaluate(() => document.querySelectorAll('.bk-r [data-pick], .bk-r .mys').length === DL.C.book.chars));
-  await p.locator('.bk-r .no').first().click();
-  check('a fighter not yet earned has no name and no button', await p.locator('.bk-d button').count() === 0 && (await p.textContent('.bk-d h3')).trim() === '?');
-  for (const c of ['pets', 'kcards', 'items']) { await p.click(`.bk-t [data-s="${c}"]`); check(c + ' chapter opens', await p.locator('.bk-r [data-pick]').count() >= 15); check(c + ': no sideways scroll', await p.evaluate(() => document.documentElement.scrollWidth) <= 375); }
+  await p.evaluate(() => DL.close());
+  await p.click('.dl-bag');
+  check('one inventory with four parts', await p.locator('.iv-t [role="tab"]').count() === 4);
+  await p.click('.iv-t [data-s="chars"]');
+  await p.locator('.iv-r [data-pick].no').first().click();
+  check('a fighter not yet earned cannot be used', await p.locator('.iv-l [data-use]').count() === 0);
+  for (const c of ['pets', 'cards', 'items', 'chars']) { await p.click(`.iv-t [data-s="${c}"]`); check(c + ' opens', await p.locator('.iv-r [data-pick]').count() >= 15); check(c + ': no sideways scroll', await p.evaluate(() => document.documentElement.scrollWidth) <= 375); }
   await expect.poll(() => p.evaluate(() => [...document.querySelectorAll('.dl img')].filter(i => i.complete && !i.naturalWidth).length)).toBe(0);
+  noJsErrors(p);
+});
+
+test('Dojo: changing the fighter works, also for an account that played the old version', async ({ browser }) => {
+  const p = await login(browser, 'info@karateka.lt', 1440, 900);
+  await p.goto('dojo.php');
+  await skipTut(p);
+  const hid = await p.evaluate(() => DL.hero().id);
+  const mine = await p.evaluate(() => DL.hero().chars.length);
+  check('there is something to choose from', mine >= 2, String(mine));
+  await p.click('.dl-bag');
+  await p.click('.iv-t [data-s="chars"]');
+  const now = await p.evaluate(() => DL.hero().species), next = await p.locator('.iv-r [data-pick]:not(.no):not(.on)').first().getAttribute('data-pick');
+  await p.click(`.iv-r [data-pick="${next}"]`);
+  await p.click(`.iv-l [data-use="${next}"]`);
+  await expect.poll(() => p.evaluate(() => DL.hero().species)).toBe(next);
+  check('the server keeps it', sql(`SELECT species FROM game_heroes WHERE id = ${hid}`) === next, now + ' -> ' + next);
+  await p.reload();
+  await p.waitForSelector('.dl-hero canvas');
+  check('the new fighter stands in the Dojo after a reload', await p.locator('.dl-hero canvas').getAttribute('data-ink') === next);
+  // Užvedus ant savęs - kas užsidėta ir ką tai duoda
+  await p.hover('.dl-hero .dl-hit');
+  await expect(p.locator('.dl-info-w')).toBeVisible();
   noJsErrors(p);
 });
 
@@ -73,7 +94,6 @@ test('Dojo window: deck, secret combo and all three games against the computer',
   test.setTimeout(180_000);
   const p = await login(browser, 'info@karateka.lt', 1440, 900);
   await p.goto('dojo.php');
-  await p.waitForSelector('.dl-hero canvas');
   await skipTut(p);
   const hid = await p.evaluate(() => DL.hero().id);
   await api(p, { action: 'test', all_items: 1 });
@@ -93,7 +113,7 @@ test('Dojo window: deck, secret combo and all three games against the computer',
   await p.evaluate(() => DL.start('kortos', 'easy'));
   await p.waitForSelector('[data-play]');
   await p.click('[data-g="quit"]');
-  await p.click('[data-g="quit"]');
+  await p.click('[data-g="sure"]');
   await expect.poll(() => p.evaluate(() => DL.hero().gt.week[0])).toBe(0);
 
   await p.evaluate(() => { DL.close(); DL.open('play'); });
@@ -109,7 +129,7 @@ test('Dojo window: deck, secret combo and all three games against the computer',
     await p.locator('[data-def]').nth((i + 1) % 4).click({ timeout: 3000 }).catch(() => {});
     await p.locator('[data-go]').click({ timeout: 3000 }).catch(() => {});
     await p.waitForTimeout(500);
-    if (i === 1) check('the fight is told in words', (await p.locator('.kv-log p, .kv-log li').count()) >= 2);
+    if (i === 1) check('both strikes of the last turn stay on the screen, the story can be opened', await p.locator('.kv-last section > *').count() >= 2 && await p.locator('.kv-log').count() === 1);
   }
   await p.waitForSelector('.gl-end h2');
   await p.click('[data-g="leave"]');
@@ -126,9 +146,11 @@ test('Dojo window: deck, secret combo and all three games against the computer',
   await p.click('[data-g="leave"]');
 
   await p.evaluate(() => DL.start('kortos', 'easy'));
-  for (let i = 0; i < 12 && !await p.locator('.gl-end').count(); i++) {
+  await p.waitForSelector('.kd-hand [data-play]:not([disabled])');
+  for (let i = 0; i < 30 && !await p.locator('.gl-end').count(); i++) {
     const c = p.locator('[data-play]:not([disabled])');
-    if (await c.count()) await c.first().click({ timeout: 2000 }).catch(() => {});
+    if (i === 0) check('what beats what is on the screen and conditions say \"jei\"', await p.locator('.kd-ring').isVisible() && (await p.locator('.kd-hand [data-play]').allInnerTexts()).every(t => /jei/.test(t)));
+    if (await c.count()) { await c.first().click({ timeout: 2000 }).catch(() => {}); await p.locator('[data-put]').click({ timeout: 2000 }).catch(() => {}); }
     await p.waitForTimeout(900);
   }
   await p.waitForSelector('.gl-end h2');
@@ -141,7 +163,7 @@ test('Dojo window: deck, secret combo and all three games against the computer',
 test('Dojo window: inviting a friend - both see the same game', async ({ browser }) => {
   const a = await login(browser, 'info@karateka.lt', 1440, 900);
   const b = await login(browser, 'jaunuolis@karateka.test', 375, 812);
-  for (const p of [a, b]) { await p.goto('dojo.php'); await p.waitForSelector('.dl-hero canvas'); await skipTut(p); for (const t of ['kova', 'keturi', 'kortos']) await api(p, { action: 'gt', data: { tut: t } }); }
+  for (const p of [a, b]) { await p.goto('dojo.php'); await skipTut(p); for (const t of ['kova', 'keturi', 'kortos']) await api(p, { action: 'gt', data: { tut: t } }); }
   const hb = await b.evaluate(() => DL.hero().id);
   sql(`UPDATE game_matches SET status = 'cancelled' WHERE status IN ('invited', 'active')`);
   await a.evaluate(() => DL.open('play'));
@@ -150,17 +172,31 @@ test('Dojo window: inviting a friend - both see the same game', async ({ browser
   await b.waitForSelector('[data-acc]', { timeout: 15_000 });
   await b.click('[data-acc]');
   await a.waitForSelector('[data-play]:not([disabled])', { timeout: 10_000 });
-  await a.locator('[data-play]').first().click();
-  await b.locator('[data-play]:not([disabled])').last().click();
-  await expect.poll(() => b.locator('.kd-mid .sum').count(), { timeout: 10_000 }).toBe(2);
+  await a.locator('[data-play]').first().click(); await a.click('[data-put]');
+  await b.locator('[data-play]:not([disabled])').last().click(); await b.click('[data-put]');
+  await expect.poll(() => b.locator('.kd-eq .tot:not(.nx)').count(), { timeout: 15_000 }).toBe(2);
   check('the other player\'s cards are never sent', await b.evaluate(async () => { const d = await DL.api({ match: new URLSearchParams(location.search).get('m') }); return !d.match.state.sides.a.deck; }));
+  noJsErrors(a); noJsErrors(b);
+});
+
+test('Four in a row with a friend: the clock is on the screen and an absent friend does not stop the game', async ({ browser }) => {
+  const a = await login(browser, 'info@karateka.lt', 1440, 900);
+  const b = await login(browser, 'jaunuolis@karateka.test', 375, 812);
+  for (const p of [a, b]) { await p.goto('dojo.php'); await ready(p); await api(p, { action: 'gt', data: { tut: 'keturi' } }); }
+  sql(`UPDATE game_matches SET status = 'cancelled' WHERE status IN ('invited', 'active')`);
+  const { id } = await api(a, { action: 'invite', to: await b.evaluate(() => DL.hero().id), game: 'keturi' });
+  await api(b, { action: 'accept', id });
+  for (const p of [a, b]) { await p.goto('dojo.php?m=' + id); await p.waitForSelector('.gl-t', { timeout: 10_000 }); }
+  sql(`UPDATE game_matches SET state = JSON_SET(state, '$.deadline', UNIX_TIMESTAMP() - 1) WHERE id = ${id}`);
+  await expect.poll(() => b.evaluate(async (m) => (await DL.api({ match: m })).match.state.turn, id), { timeout: 10_000 }).toBe('b');
+  await b.waitForSelector('.kt-c[role=button]', { timeout: 10_000 });
   noJsErrors(a); noJsErrors(b);
 });
 
 test('Dojo window: two moves at the same moment are both kept', async ({ browser }) => {
   const a = await login(browser, 'info@karateka.lt', 1440, 900);
   const b = await login(browser, 'jaunuolis@karateka.test', 375, 812);
-  for (const p of [a, b]) { await p.goto('dojo.php'); await p.waitForSelector('.dl-hero canvas'); }
+  for (const p of [a, b]) { await p.goto('dojo.php'); await ready(p); }
   const hb = await b.evaluate(() => DL.hero().id);
   let lost = 0, sent = 0;
   for (let game = 0; game < 4; game++) {
@@ -184,13 +220,12 @@ test('Dojo window: two moves at the same moment are both kept', async ({ browser
 test('Dojo window: an administrator can start again as a new child', async ({ browser }) => {
   const p = await login(browser, 'info@karateka.lt', 1440, 900);
   await p.goto('dojo.php');
-  await p.waitForSelector('.dl-hero canvas');
   await skipTut(p);
   await p.evaluate(() => DL.open('test'));
   await p.click('[data-test="reset"]');
   await p.waitForSelector('[data-start]');
   check('asked to choose a fighter again', await p.locator('[data-start]').count() === 9);
   await pickHero(p, 'kitsune');
-  check('only the beginning is left', await p.evaluate(() => DL.hero().chars.length === 1 && !DL.hero().pets.length && Object.keys(DL.hero().gt.owned).filter(k => k.startsWith('i_')).length <= 3));
+  check('only the beginning is left', await p.evaluate(() => DL.hero().chars.length === 9 && !DL.hero().pets.length && Object.keys(DL.hero().gt.owned).filter(k => k.startsWith('i_')).length <= 3));
   noJsErrors(p);
 });

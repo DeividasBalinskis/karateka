@@ -2,7 +2,7 @@
 // LTKF - tik tikri klubai ir teisėjai iš Karatekos; testai - forma neišsitrina, Enter į kitą laukelį, įkėlimas iš teksto,
 // kelių klausimų trynimas, nuoroda be paskyros; renginio priedas (reglamentas); vaikų tvarkaraštis telefone.
 const { test } = require('@playwright/test');
-const { sql, linkToken, login, nav, check, noJsErrors, flashes, ids } = require('./helpers');
+const { budoMore, sql, linkToken, login, nav, check, noJsErrors, flashes, ids } = require('./helpers');
 
 test('Taika: club contacts, 6 judges, Enter through scores; registration for Karateka with one row; LTKF clubs and judges', async ({ browser }) => {
   const a = await login(browser, 'info@karateka.lt', 1400, 900);
@@ -52,7 +52,7 @@ test('Taika: club contacts, 6 judges, Enter through scores; registration for Kar
   check('scores saved', /"7.5"|7\.5/.test(sql(`SELECT state FROM tournaments WHERE id = ${tid}`)));
 
   // Registracija: Karateka sąraše, iš pradžių viena eilutė, „+ Pridėti dar vieną“ ir ×
-  await a.click('#share-toggle');
+  await budoMore(a, '#share-toggle');
   await a.check('#reg-open');
   await a.waitForTimeout(500);
   const reg = linkToken('reg', tid);

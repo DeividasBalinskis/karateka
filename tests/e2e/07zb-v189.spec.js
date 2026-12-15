@@ -2,7 +2,7 @@
 // protokolo balai 6.4, Budo: aprašymai išimti, pavadinimas atidaro valdymą, kitos sistemos antraštėje, juosta (v1.99 - be OBS); LTKF meniu redagavimas.
 const { test } = require('@playwright/test');
 const { execFileSync } = require('child_process');
-const { sql, day, login, nav, check, noJsErrors, openFeedback } = require('./helpers');
+const { budoMore, sql, day, login, nav, check, noJsErrors, openFeedback } = require('./helpers');
 
 test('feedback: bigger box, one latest own item, author likes or asks to undo; API sees it', async ({ browser }) => {
   sql("REPLACE INTO site_settings (name, value) VALUES ('feedback_button', 'staff')");
@@ -99,7 +99,7 @@ test('Budo: no long descriptions, group name opens control, other systems menu, 
   sql("DELETE FROM access_links WHERE token_hash = SHA2('abcdefabcdefabcdefab0789', 256)");   // C3: sena nuoroda perkeliama iš naujo
   sql(`UPDATE tournaments SET share_token = 'abcdefabcdefabcdefab0789' WHERE id = ${tid}`);
   await a.goto(`admin/varzybu-sistema.php?id=${tid}`);
-  await a.click('#share-toggle');
+  await budoMore(a, '#share-toggle');
   check('no OBS block any more, phones link instead', await a.locator('#sp-bars').count() === 0 && await a.locator(`#share-panel a[href*="varzybu-transliacija.php?id=${tid}"]`).count() === 1);
   const v = await login(browser, null, 1920, 1080);
   await v.goto(`varzybos-gyvai.php?k=abcdefabcdefabcdefab0789&juosta=1&tatami=${areaId}`);

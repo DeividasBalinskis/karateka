@@ -2,7 +2,7 @@
 // Kiekviena rūšis: veikia, neteisinga, išjungta, pakeista nauja, pasibaigusi. Senos nuorodos (iki C3) veikia toliau.
 // Rašančios nuorodos klausia vardo, o vardas įrašomas su pakeitimais (Budo istorija, apdovanojimai).
 const { test } = require('@playwright/test');
-const { sql, linkToken, linkNew, day, login, nav, check, noJsErrors, BASE_URL } = require('./helpers');
+const { budoMore, sql, linkToken, linkNew, day, login, nav, check, noJsErrors, BASE_URL } = require('./helpers');
 
 const DEAD = /Nuoroda neveikia/;
 const hashOf = tok => `SHA2('${tok}', 256)`;
@@ -207,12 +207,13 @@ test('write links ask for a name; the name is saved with each change (Budo histo
   await a.goto(`admin/varzybu-sistema.php?id=${tid}`);
   const saved = await a.evaluate(async tid => (await fetch(`varzybu-sistema.php?id=${tid}&history=1`, { credentials: 'same-origin' }).then(r => r.json())).list.map(x => x.by), tid);
   check('history API gives the name', saved.some(b => /Tomas Sekretorius/.test(b)), JSON.stringify(saved));
-  await a.click('#hist-toggle');
+  await budoMore(a, '#hist-toggle');
   await a.waitForSelector('#hist-list .hist-table');
   check('history shows a name next to the saved version', /👤 Tomas Sekretorius/.test(await a.locator('#hist-list').innerText()));
 
   // „Baigti darbą“ - šio įrenginio prieiga baigiasi, nuoroda veikia toliau
   await s.goto(`admin/varzybu-sistema.php?id=${tid}`);
+  await budoMore(s);
   await nav(s, () => s.click('#sekr-end'));
   check('work finished page', /Darbas baigtas/.test(await s.textContent('main')));
   await s.goto(`admin/varzybu-sistema.php?id=${tid}`);

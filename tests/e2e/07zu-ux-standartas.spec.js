@@ -9,13 +9,15 @@
 //   text     - ekrane „undefined“, „NaN“, „[object Object]“
 //   contrast - teksto kontrastas < 3:1 (sunku perskaityti); contrast-soft - < 4,5:1 (WCAG AA mažam tekstui, tik ataskaitai)
 //   header   - antraštė telefone aukštesnė nei 160 px (8.4)
+//   uneven   - greta esantys ženkliukų mygtukai nevienodo dydžio     cards - vienos eilutės kortelės nevienodo aukščio
+//   over     - tekstą uždengia kitas elementas (pvz. ženkliukas ant skaičiaus). Tekstas virš piešinio visose temose - 07zx.
 // HARD - taisyklės, dėl kurių testas krenta; kitos - tik ataskaitoje (CI žurnale, sugrupuotos pagal komponentą).
 const { test, expect } = require('@playwright/test');
 const { login } = require('./helpers');
 const { audit, covered, shape, SKIP } = require('./ux-audit');
 
 // target (24-44 px), contrast-soft ir header - tik ataskaitoje: jiems reikia dizaino sprendimo (dauguma mygtukų dabar 40 px; LTKF antraštė su logotipu)
-const HARD = ['scroll', 'hidden', 'img', 'text', 'cover', 'clip', 'name', 'label', 'font16', 'contrast', 'target-min'];
+const HARD = ['scroll', 'hidden', 'img', 'text', 'cover', 'clip', 'name', 'label', 'font16', 'contrast', 'target-min', 'uneven', 'cards', 'over'];
 const WIDTHS = [[375, 812], [768, 1024], [1280, 800], [1440, 900], [2560, 1440]];
 const roles = [
   ['info@karateka.lt', 'admin', ['index.php', 'admin/', 'admin/nustatymai.php', 'admin/varzybos.php', 'paskyra.php', 'ltkf/', 'parduotuve.php', 'admin/parduotuve.php', 'admin/saskaitos.php', 'admin/federacija.php'], 260],
@@ -79,9 +81,8 @@ for (const [email, role, start, max] of roles) {
       }
     }
     console.log(lines.join('\n'));
-    // Dojo žaidimas paslėptas ir bus perdarytas (docs/zaidimo-dizainas.md) - jo puslapiai tik ataskaitoje
-    const GAME = /\/(dojo|zaidejas|keturi|ritmas|kova-bandymai|arena|zaidimas)\.php/;
-    const hard = all.filter(f => HARD.includes(f.rule) && !GAME.test(f.page)).map(f => `${f.rule} ${f.page} ${f.el} „${f.text}“ ${f.extra} @${f.widths.join('/')}`);
+    // Dojo - pagal tas pačias taisykles, kaip ir visa svetainė
+    const hard = all.filter(f => HARD.includes(f.rule)).map(f => `${f.rule} ${f.page} ${f.el} „${f.text}“ ${f.extra} @${f.widths.join('/')}`);
     expect(hard.length, hard.slice(0, 60).join('\n')).toBe(0);
   });
 }

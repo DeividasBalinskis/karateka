@@ -2,7 +2,7 @@
 // meniu (Klubai, Komandos, Dalyviai, Kategorijos | Live tvarkaraštis, Rezultatai), Live tvarkaraštis: dabartinė rungtis,
 // vėlavimas varžybų dieną, rungties valdymas su „Toliau →“; testas be paskyros - el. paštas nebūtinas.
 const { test } = require('@playwright/test');
-const { sql, login, nav, check, noJsErrors, day } = require('./helpers');
+const { budoMore, sql, login, nav, check, noJsErrors, day } = require('./helpers');
 
 test('Taika home, switcher, menu order, live schedule with current category and run panel', async ({ browser }) => {
   const a = await login(browser, 'info@karateka.lt', 1400, 900);
@@ -24,7 +24,7 @@ test('Taika home, switcher, menu order, live schedule with current category and 
   const sub = await a.$$eval('#tabs-sub [role=tab]', bs => bs.map(b => b.id.replace('tab-', '')).join(','));
   check('administration sub-tabs', sub === 'klubai,komandos,dalyviai,kategorijos,tinklai', sub);
   check('opens on the schedule', await a.locator('#v-live').isVisible() && !(await a.locator('#tabs-sub').isVisible()));
-  check('switcher lists competitions', await a.locator('#t-switch option').count() >= 2);
+  check('switcher lists competitions', await a.locator('#t-switch .vz-menu-list a').count() >= 2);
 
   // Live tvarkaraštis: dabartinė rungtis, varžybų dieną - ar tatamis vėluoja
   await a.click('#tab-live');
@@ -216,7 +216,7 @@ test('history restore, category reset from a round, themes and menu customizatio
   await a.click('[data-ov-new="kata"]');
   await a.waitForTimeout(1500);
   check('change saved', state().categories.length === n0 + 1);
-  await a.click('#hist-toggle');
+  await budoMore(a, '#hist-toggle');
   await a.waitForSelector('#hist-list tr');
   await a.click('[data-hist-ago="5"]');
   await a.waitForTimeout(1500);
@@ -245,12 +245,12 @@ test('history restore, category reset from a round, themes and menu customizatio
   check('reset options', opts.some(o => /Visą rungtį/.test(o)), opts.join(' | '));
 
   // Tema ir meniu (bendri visoms varžyboms)
-  await a.click('.theme-pick .tp-btn');
+  await budoMore(a, '.theme-pick .tp-btn');
   await a.check('.theme-pick .tp-all-chk');   // be varnelės - tik savo paskyrai; su ja - ir viešiems Budo puslapiams
   await a.click('.theme-pick [data-theme-id="volcano"]');
   await a.waitForTimeout(600);
   check('theme saved', JSON.parse(sql("SELECT value FROM site_settings WHERE name = 'taika_ui'")).theme === 'volcano');
-  await a.click('#menu-cfg');
+  await budoMore(a, '#menu-cfg');
   await a.fill('[data-menu-name="live"]', 'Varžybų diena');
   await a.locator('[data-menu-up]').nth(1).click();   // Rezultatai ↑ - pirmi
   await a.click('#menu-save');

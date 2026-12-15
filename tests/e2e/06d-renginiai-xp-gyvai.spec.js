@@ -1,7 +1,7 @@
 // v1.19: renginio lankomumas Treniruotės puslapyje, XP keliems ir „+XP“, varžybų kovos skydelis (kumite balai, laikrodis),
 // transliacija (žiūrovų nuoroda, ekranas), kitų klubų registracija per nuorodą, DB atnaujinimas vienu mygtuku.
 const { test } = require('@playwright/test');
-const { sql, linkToken, login, nav, check, noJsErrors, flashes, day, openDone } = require('./helpers');
+const { budoMore, sql, linkToken, login, nav, check, noJsErrors, flashes, day, openDone } = require('./helpers');
 
 test('past event attendance on the training page, XP for several, +XP', async ({ browser }) => {
   sql(`INSERT INTO events (type, title, starts_on, start_time, registration) VALUES ('other', 'Rinktinės treniruotė (testas)', '${day(-1)}', '18:00', 1)`);
@@ -97,7 +97,7 @@ test('competition: kumite bout panel, live link and screen, club registration, D
   check('wrong live token 404', res.status() === 404);
 
   // Registracija kitiems klubams
-  await a.click('#share-toggle');
+  await budoMore(a, '#share-toggle');
   await a.check('#reg-open');
   await a.waitForTimeout(500);
   const reg = linkToken('reg', tid);

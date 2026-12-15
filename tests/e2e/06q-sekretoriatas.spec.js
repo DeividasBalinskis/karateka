@@ -1,7 +1,7 @@
 // v1.35: sekretoriato nuoroda varžyboms (be paskyros): vardas ir pavardė, tik šios varžybos, be klubo narių duomenų;
 // adminas gali peržiūrėti, kaip mato sekretoriatas; išjungus nuorodą prieiga baigiasi.
 const { test } = require('@playwright/test');
-const { sql, login, check, noJsErrors } = require('./helpers');
+const { budoMore, sql, login, check, noJsErrors } = require('./helpers');
 
 const BASE_URL = process.env.BASE_URL || 'http://127.0.0.1:8088/';
 
@@ -14,7 +14,7 @@ test('secretariat link: name only, only this competition, no member data; admin 
   await a.goto(`admin/varzybu-sistema.php?id=${tid}`);
 
   // Adminas sukuria nuorodą
-  await a.click('#sekr-toggle');
+  await budoMore(a, '#sekr-toggle');
   await Promise.all([a.waitForNavigation(), a.click('#sekr-panel [data-lk="new"], #sekr-panel [data-lk="renew"]')]);
   const link = await a.inputValue('#sekr-url');
   check('link created', /varzybos-sekretoriatas\.php\?k=[0-9a-f]{64}$/.test(link), link);
