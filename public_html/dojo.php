@@ -1,6 +1,6 @@
 <?php
-// „🎮 Žaidimas“ - pagrindinis vaikų puslapis (viršutinėje juostoje, šalia „Pamokos“): langas, kuriame gyvena personažas su gyvūnėliais,
-// namu ir gamta (viską galima keisti), ir dideli mygtukai į žaidimus: karate kova, greita kova, „Keturi iš eilės“, kata ritmas.
+// „Dojo“ - vaikų žaidimas: įprastas svetainės puslapis su tuo pačiu meniu, o po antrašte - scena su kovotoju ir gyvūnėliu,
+// inventorius ir trys žaidimai: karate kova, „Keturi iš eilės“, kortų dvikova. Pikselių stiliuje - senasis puslapis (game_dojo_html).
 // ?h=ID - kurio herojaus pasaulis (tėvams - vaikų, treneriui - savo ir vaikų).
 require __DIR__ . '/app/bootstrap.php';
 require_once APP_DIR . '/game_ui.php';
@@ -18,7 +18,7 @@ foreach ($mine as $h) {
     }
 }
 
-if (game_style() === 'tusas') {   // tušo stilius: visas langas - tavo dojo, žaidimai tame pačiame lange (?m=ID - žaidimas, ?z=kova|keturi|kortos - pasirinkti priešininką)
+if (game_style() === 'tusas') {   // tušo stilius: žaidimai tame pačiame puslapyje (?m=ID - žaidimas, ?z=kova|keturi|kortos - pasirinkti priešininką)
     $open = [];
     if ((int) get('m')) {
         require_once APP_DIR . '/game_fight.php';
@@ -32,7 +32,7 @@ if (game_style() === 'tusas') {   // tušo stilius: visas langas - tavo dojo, ž
     } elseif (in_array(get('z'), ['kova', 'keturi', 'kortos'], true)) {
         $open = ['open' => 'play', 'game' => get('z')];
     }
-    page_start(t('Dojo'), ['noindex' => true, 'app' => true, 'native' => true, 'section' => 'zaidimas', 'body' => 'ink ink-dojo dl-page']);
+    page_start(t('Dojo'), ['noindex' => true, 'app' => true, 'native' => true, 'section' => 'zaidimas', 'body' => 'dl-page']);
     echo game_window_html($hero, $mine, $open);
     page_end();
     exit;

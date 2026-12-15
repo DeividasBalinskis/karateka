@@ -57,7 +57,7 @@ if (stateCh) stateCh.onmessage = function (ev) {
   var d = ev.data || {}; if (!d.state || d.v <= version || dirty || saving) return;
   var sel = S.selected;
   CFG.state = d.state; load(); S.selected = sel; version = d.v; markSaved(stateObj());
-  setStatus('Išsaugota ✓', 'ok'); render();
+  setStatus('Išsaugota', 'ok'); render();
 };
 export function flush(keepalive) {
   if (!dirty || saving || conflict || !CFG.api) return;
@@ -74,7 +74,7 @@ export function flush(keepalive) {
       if (!x.d.ok) { dirty = true; setStatus('Neišsaugota: ' + (x.d.error || 'klaida'), 'err'); return; }
       version = x.d.version;
       markSaved(JSON.parse(body).state);
-      setStatus('Išsaugota ✓', 'ok');
+      setStatus('Išsaugota', 'ok');
       // Baigtos rungtys automatiškai pažymimos „apdovanojama“ (#122) - būsena atnaujinama iš karto
       if (x.d.awards && !Array.isArray(x.d.awards) && JSON.stringify(x.d.awards) !== JSON.stringify(AW)) {
         AW = x.d.awards;

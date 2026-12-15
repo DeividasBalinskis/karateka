@@ -6,13 +6,15 @@
 // Tipai visur tie patys. Retumas keičia tik išvaizdą, stiprumą - žvaigždutės (vienodi daiktai susideda patys).
 // Veikia, kai piešimo stilius - tušas (game_style). Senieji daiktai, ginklai ir pikselių sistema lieka duomenyse ir grįžta perjungus stilių.
 
-const GT_TYPES = [   // raktas => [pavadinimas, spalva popieriuje (kontrastas ≥ 5:1), ką daro kovoje - vaikui]
-    'ugnis'  => ['Ugnis', '#AD352C', 'Smūgiuoju stipriau'],
-    'zeme'   => ['Žemė', '#80552C', 'Užblokavęs atsakau smūgiu'],
-    'vanduo' => ['Vanduo', '#205784', 'Turiu daugiau gyvybių'],
-    'vejas'  => ['Vėjas', '#1B705F', 'Išsisuku nuo smūgio'],
-    'zaibas' => ['Žaibas', '#815A00', 'Pataikau itin stipriai'],
+const GT_TYPES = [   // raktas => [pavadinimas, spalva popieriuje (kontrastas ≥ 5:1), ką daro kovoje - vaikui, galininkas („Ugnis įveikia Vėją“)]
+    'ugnis'  => ['Ugnis', '#AD352C', 'Smūgiuoju stipriau', 'Ugnį'],
+    'zeme'   => ['Žemė', '#80552C', 'Užblokavęs atsakau smūgiu', 'Žemę'],
+    'vanduo' => ['Vanduo', '#205784', 'Turiu daugiau gyvybių', 'Vandenį'],
+    'vejas'  => ['Vėjas', '#1B705F', 'Išsisuku nuo smūgio', 'Vėją'],
+    'zaibas' => ['Žaibas', '#815A00', 'Pataikau itin stipriai', 'Žaibą'],
 ];
+const GT_TURN_SEC = 45;            // tiek laiko vienam pasirinkimui; prieš kompiuterį tą patį laiką skaičiuoja naršyklė („Keturi iš eilės“ - tik su draugu)
+const GT_SHOW_SEC = 5;             // tiek trunka parodyti praėjusį ėjimą - pridedama prie laiko, kad rinktis liktų visas
 const GT_SLOTS = ['ginklas' => 'Ginklas', 'raistis' => 'Raištis', 'kimono' => 'Kimono', 'amuletas' => 'Medalionas'];
 const GT_ITEM_NAMES = [   // eilė kaip GT_TYPES
     'ginklas'   => ['Liepsnos nunčakai', 'Uolų tonfos', 'Upės lazda', 'Vėjo vėduoklė', 'Griaustinio sai'],
@@ -28,7 +30,8 @@ const GT_STARS = [1, 3, 6];        // kiek vienodų reikia 1, 2 ir 3 žvaigždut
 // visi rinkiniai prieš visus laimi 45-55 %.
 const GT_ZONES = ['galva' => 'Galva', 'krutine' => 'Krūtinė', 'pilvas' => 'Pilvas', 'kojos' => 'Kojos'];   // eilė svarbi: blokas dengia gretimas
 const GT_AT = ['galva' => 'į galvą', 'krutine' => 'į krūtinę', 'pilvas' => 'į pilvą', 'kojos' => 'į kojas'];
-const GT_ATTACKS = ['kizami' => 'galva', 'gyaku' => 'krutine', 'maegeri' => 'pilvas', 'barai' => 'kojos'];   // technika => kur
+const GT_ATTACKS = ['kizami' => 'galva', 'gyaku' => 'krutine', 'maegeri' => 'pilvas', 'barai' => 'kojos'];   // smūgio raktas => kur
+const GT_ATTACK_NAMES = ['kizami' => 'Mawashi geri', 'gyaku' => 'Gyaku zuki', 'maegeri' => 'Yoko geri', 'barai' => 'Ashi barai'];   // ką daro kovotojas (raktai - seni, kad tiktų vykstančios kovos)
 const GT_BLOCKS = ['galva' => ['galva', 'krutine'], 'krutine' => ['krutine', 'pilvas'], 'pilvas' => ['pilvas', 'kojos'], 'kojos' => ['kojos', 'galva']];
 const GT_HP = 100;
 const GT_HIT = [20, 26];
@@ -59,12 +62,12 @@ const GT_PET_START = ['foxcub', 'puppy', 'pandacub', 'bunny', 'owlet'];   // pir
 
 // ---------- Kortos: 5 tipai × 20 piešinių = 100 ----------
 const GT_BEATS = ['ugnis' => 'vejas', 'vejas' => 'zeme', 'zeme' => 'zaibas', 'zaibas' => 'vanduo', 'vanduo' => 'ugnis'];
-const GT_CARD_RULES = [   // sąlyga, kada korta gauna +2
-    'ugnis'  => 'laimėjai praeitą raundą',
-    'zeme'   => 'priešininko korta 4 arba 5',
-    'vanduo' => 'pralaimėjai praeitą raundą',
-    'vejas'  => 'tavo skaičius mažesnis',
-    'zaibas' => 'rezultatas lygus',
+const GT_CARD_RULES = [   // sąlyga, kada korta gauna +2 (rodoma po „+2,“); tikrina gt_card_value
+    'ugnis'  => 'jei laimėjai praeitą raundą',
+    'zeme'   => 'jei priešininko korta 4 arba 5',
+    'vanduo' => 'jei pralaimėjai praeitą raundą',
+    'vejas'  => 'jei tavo skaičius mažesnis',
+    'zaibas' => 'jei rezultatas lygus (nuo 2 raundo)',
 ];
 const GT_CHARS = ['turtle', 'frog', 'weasel', 'stone', 'moth', 'scat', 'swolf', 'crane', 'ram', 'shark', 'kitsune', 'oni', 'ghost', 'tree', 'wdragon', 'phoenix', 'moonwolf', 'kitsune9', 'lava', 'gdragon'];   // kortos rakto dalis (c_<tipas>_<…>); pavadinimai ir piešiniai - GT_CARD_NAMES
 const GT_CARD_NAMES = [   // eilė - kaip paveikslėlių: img/zaidimas/kortos/<tipas>-<1..20>.webp; nuo paprastų iki legendinių
@@ -187,7 +190,8 @@ function gt_side(array $kit, array $more): array
 
 function gt_fight_side(array $hero, bool $loan): array
 {
-    return gt_side(gt_kit($hero, $loan), ['hero' => (int) $hero['id'], 'name' => game_public_name($hero), 'level' => game_level($hero),
+    $buddy = $hero['pet_id'] ? (string) q_value('SELECT species FROM game_pets WHERE id = ?', [(int) $hero['pet_id']]) : '';   // kovoje nepadeda - tik stovi šalia
+    return gt_side(gt_kit($hero, $loan), ['hero' => (int) $hero['id'], 'name' => game_public_name($hero), 'level' => game_level($hero), 'buddy' => isset(GT_PETS[$buddy]) ? $buddy : '',
         'art' => ['species' => $hero['species'], 'belt' => game_belt($hero), 'name' => $hero['name']]]);
 }
 
@@ -199,7 +203,7 @@ function gt_fight_bot(string $lvl): array
     $wear = ['easy' => [], 'normal' => ['ginklas' => [$types[0], 1], 'raistis' => [$types[1], 1]],
              'hard' => ['ginklas' => [$types[0], 3], 'raistis' => [$types[0], 2], 'kimono' => [$types[1], 3], 'amuletas' => [$types[1], 2]]][$lvl];
     $art = gt_bot_art($lvl);
-    $s = gt_side(gt_kit_of($wear), ['hero' => 0, 'bot' => $lvl, 'name' => $art['name'], 'level' => 0, 'art' => $art]);
+    $s = gt_side(gt_kit_of($wear), ['hero' => 0, 'bot' => $lvl, 'name' => $art['name'], 'level' => 0, 'buddy' => ['easy' => 'owlet', 'normal' => 'puppy', 'hard' => 'dragonling'][$lvl], 'art' => $art]);
     $s['pow']['hp'] -= $lvl === 'easy' ? 20 : 0;
     return $s;
 }
@@ -216,7 +220,7 @@ function gt_fight_state(array $a, array $b): array
     return ['v' => 2, 'mode' => 'fair', 'turn' => 1, 'sides' => ['a' => $a, 'b' => $b], 'hp' => ['a' => $a['pow']['hp'], 'b' => $b['pow']['hp']],
             'max' => ['a' => $a['pow']['hp'], 'b' => $b['pow']['hp']], 'picks' => ['a' => null, 'b' => null], 'cards' => ['a' => [], 'b' => []], 'ki' => ['a' => 0, 'b' => 0],
             'mem' => ['a' => [], 'b' => []], 'hist' => ['a' => [], 'b' => []], 'log' => [], 'last' => null, 'reactions' => [],
-            'deadline' => time() + FIGHT_TURN_SEC, 'end' => null];
+            'deadline' => time() + GT_TURN_SEC, 'end' => null];
 }
 
 /** Žaidėjo pasirinkimas iš naršyklės: smūgis, blokas, ar Kiai. null - netinkamas */
@@ -338,7 +342,7 @@ function gt_fight_resolve(array $st, bool $quiet = false): array
     }
     $st['picks'] = ['a' => null, 'b' => null];
     $st['turn']++;
-    $st['deadline'] = time() + FIGHT_TURN_SEC;
+    $st['deadline'] = time() + GT_TURN_SEC + GT_SHOW_SEC;
     if ($raw['a'] <= 0 || $raw['b'] <= 0 || $st['turn'] > GT_TURNS) {
         $w = $raw['a'] === $raw['b'] ? 0 : ($raw['a'] > $raw['b'] ? 1 : 2);
         $st['end'] = ['winner' => $w];
@@ -615,7 +619,7 @@ function gt_catalog(): array
 {
     $types = [];
     foreach (GT_TYPES as $k => $x) {
-        $types[$k] = ['n' => t($x[0]), 'c' => $x[1], 'say' => t($x[2]), 'per' => GT_PER_POINT[$k], 'beats' => GT_BEATS[$k], 'rule' => t(GT_CARD_RULES[$k])];
+        $types[$k] = ['n' => t($x[0]), 'c' => $x[1], 'say' => t($x[2]), 'acc' => t($x[3]), 'per' => GT_PER_POINT[$k], 'beats' => GT_BEATS[$k], 'rule' => t(GT_CARD_RULES[$k])];
     }
     $items = [];
     foreach (gt_items() as $k => $it) {
@@ -625,7 +629,7 @@ function gt_catalog(): array
     foreach (gt_cards() as $k => $c) {
         $cards[$k] = [t($c['n']), $c['type'], $c['num'], $c['r'], $c['img']];
     }
-    return ['types' => $types, 'slots' => array_map('t', GT_SLOTS), 'items' => $items, 
-            'combos' => array_map(function ($f) { return [t($f[0]), t($f[1]), $f[2]]; }, GT_COMBOS), 'rar' => [1 => t('Paprasta korta'), t('Reta korta'), t('Ypatinga korta'), t('Legendinė korta')], 'cards' => $cards, 'stars' => GT_STARS, 'pets' => GT_PETS, 'petStart' => GT_PET_START, 'book' => GT_BOOK, 'charStart' => GAME_INK_START, 'styles' => array_map('t', GAME_INK_STYLES),
+    return ['types' => $types, 'slots' => array_map('t', GT_SLOTS), 'items' => $items, 'att' => GT_ATTACK_NAMES, 'sec' => GT_TURN_SEC,
+            'combos' => array_map(function ($f) { return [t($f[0]), t($f[1]), $f[2]]; }, GT_COMBOS), 'rar' => [1 => t('Paprasta korta'), t('Reta korta'), t('Ypatinga korta'), t('Legendinė korta')], 'cards' => $cards, 'stars' => GT_STARS, 'pets' => GT_PETS, 'petStart' => GT_PET_START, 'book' => GT_BOOK, 'charStart' => GAME_INK_START,
             'petDo' => array_map(function ($c) { return [t($c[0]), t($c[1])]; }, GT_POWERS), 'img' => url('img/zaidimas/daiktai/')];
 }

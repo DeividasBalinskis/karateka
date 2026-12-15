@@ -312,7 +312,6 @@ Visi klubai	All clubs	Все клубы
 Visi klubai (mišri komanda)	All clubs (mixed team)	Все клубы (смешанная команда)
 Visi su visais. Kovoje - kiek vėliavėlių prieš kiek (ar kumite balai).	Everyone vs everyone. In a bout - flags against flags (or kumite points).	Все со всеми. В бою - сколько флажков против скольких (или баллы кумитэ).
 Visi tatamiai (vyr. sekretoriatas)	All tatamis (chief secretariat)	Все татами (главный секретариат)
-Visos varžybos	All competitions	Все соревнования
 Visos varžybos vienoje vietoje: klubai, komandos, dalyviai, kategorijos, live tvarkaraštis ir rezultatai.	All competitions in one place: clubs, teams, participants, categories, live schedule and results.	Все соревнования в одном месте: клубы, команды, участники, категории, живое расписание и результаты.
 Visą rungtį (visi rezultatai)	Whole category (all results)	Всю категорию (все результаты)
 Visų klubų kontaktai - Excel failas	All clubs' contacts - Excel file	Контакты всех клубов - файл Excel
@@ -1043,7 +1042,6 @@ Išeiti iš darbo režimo (Esc)	Leave work mode (Esc)	Выйти из рабоч
 Išeiti iš darbo režimo	Leave work mode	Выйти из рабочего режима
 Tik šio tatamio grupės per visą ekraną: lentelė telpa, nieko nereikalingo (išeiti - ✕ arba Esc)	Only this tatami's groups, full screen: the bracket fits, nothing extra (leave - ✕ or Esc)	Только группы этого татами на весь экран: сетка помещается, ничего лишнего (выйти - ✕ или Esc)
 Sistema, medaliai, burtai, užrakinimas, spausdinimas, prisegimas	System, medals, draw, locking, printing, pinning	Система, медали, жеребьёвка, блокировка, печать, закрепление
-Daugiau	More	Ещё
 Mažiau	Less	Меньше
 📡 Dabar	📡 Now	📡 Сейчас
 📋 Kategorijos	📋 Categories	📋 Категории
@@ -1110,3 +1108,36 @@ Slėpti	Hide	Скрыть
 Rask dalyvį, klubą ar kategoriją	Find a competitor, club or category	Найти участника, клуб или категорию
 Tatamiai ir kovų trukmė	Tatamis and bout length	Татами и длительность боёв
 Visos grupės iš naujo padalijamos tatamiams. Nepatiko - „Istorija“	All groups are divided between the tatamis again. Changed your mind - “History”	Все группы заново распределяются по татами. Не понравилось - «История»
+Įrankiai	Tools	Инструменты
+Nuostatos	Preferences	Настройки
+Šis įrenginys	This device	Это устройство
+Pasirinkite varžybas	Choose a competition	Выберите соревнования
+Vyksta dabar	Happening now	Идёт сейчас
+Atgal	Back	Назад
+Atsidaro naujame lange	Opens in a new window	Откроется в новом окне
+Išsaugota	Saved	Сохранено
+Admin kodas galioja iki	Admin code is valid until	Код администратора действует до
+Administratoriaus kodas: šiame įrenginyje įjungti visą valdymą	Administrator code: turn on full management on this device	Код администратора: включить полное управление на этом устройстве
+Šis įrenginys prisijungęs su administratoriaus kodu (Nustatymai → Kodas kitam įrenginiui)	This device is signed in with an administrator code (Settings → Code for another device)	Это устройство вошло по коду администратора (Настройки → Код для другого устройства)
+Daugiau	More	Ещё
+Pradėkite nuo „Sukurti test varžybas“ - bus išgalvoti dalyviai ir dalis kovų. Pastebėjimus rašykite per	Start with “Create test competition” - it adds made-up participants and some bouts. Write your remarks via	Начните с «Создать тестовые соревнования» - появятся вымышленные участники и часть боёв. Замечания пишите через
+Šviesi	Light	Светлая
+Gamta	Nature	Природа
+Kalnai	Mountains	Горы
+Jūra	Sea	Море
+Sakura	Sakura	Сакура
+Ruduo	Autumn	Осень
+Žiema	Winter	Зима
+Tamsi	Dark	Тёмная
+Kosmosas	Space	Космос
+Vulkanas	Volcano	Вулкан
+Mano tema (išsaugoma paskyrai)	My theme (saved to my account)	Моя тема (сохраняется в учётной записи)
+Tema šiame įrenginyje	Theme on this device	Тема на этом устройстве
+Ir numatytoji viešiems Budo puslapiams	And the default for public Budo pages	И по умолчанию для публичных страниц Budo
+Į Karateka valdymą	To Karateka admin	В управление Karateka
+Temos išsaugoti nepavyko. Patikrinkite ryšį ir pasirinkite dar kartą.	The theme could not be saved. Check the connection and choose again.	Не удалось сохранить тему. Проверьте соединение и выберите ещё раз.
+Saugoma…	Saving…	Сохраняется…
+Nėra ryšio - bandysime dar kartą	No connection - we will try again	Нет связи - попробуем ещё раз
+Kitas žmogus pakeitė varžybas - perkraukite puslapį	Someone else changed the competition - reload the page	Другой человек изменил соревнования - перезагрузите страницу
+Atkurti neišsaugoti pakeitimai - saugoma…	Unsaved changes restored - saving…	Несохранённые изменения восстановлены - сохраняется…
+Visos varžybos	All competitions	Все соревнования

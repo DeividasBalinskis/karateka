@@ -45,6 +45,7 @@
 .hb-img-tools{position:absolute; top:10px; left:10px; z-index:12; display:flex; gap:4px;}
 .hb-img-tools button{font:inherit; font-size:0.76rem; font-weight:700; border:none; border-radius:8px; padding:6px 10px; cursor:pointer; background:color-mix(in srgb, var(--card) 92%, transparent); color:var(--ink); box-shadow:0 3px 10px rgba(0,0,0,0.25);}
 .hb-img-tools button:hover{background:var(--fill); color:#fff;}
+@media (max-width:768px){ .group-photo-panel .hb-img-tools{top:72px;} }   /* po grupių skirtukais */
 .avatar .hb-img-tools, .partner-logo .hb-img-tools{top:auto; bottom:-6px; left:50%; transform:translateX(-50%);}
 .avatar .hb-img-tools button{padding:3px 6px; font-size:0.68rem;}
 .instructor-card .avatar{overflow:visible;}

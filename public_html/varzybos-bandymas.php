@@ -35,9 +35,9 @@ varz_html_head('Išbandyti', 'vz-public vz-demo-start');
 ?>
 <header class="vz-top">
   <div class="vz-top-row">
-    <span class="vz-brand"><span class="vz-logo" aria-hidden="true"></span><?= e(VARZ_NAME) ?></span>
+    <div class="vz-prod"><span class="vz-brand"><span class="vz-logo" aria-hidden="true"></span><span class="vz-word"><?= e(VARZ_NAME) ?></span></span></div>
     <div class="vz-title"><h1>Varžybų sistemos bandymas</h1><div class="sub">Karateka · <?= e(VARZ_NAME) ?></div></div>
-  <div class="vz-top-right"><?= render_lang_switch(tl_lang()) ?></div>
+    <div class="vz-top-right"><?= render_lang_switch(tl_lang()) ?></div>
   </div>
 </header>
 <main class="vzh demo-start">
@@ -54,6 +54,6 @@ varz_html_head('Išbandyti', 'vz-public vz-demo-start');
     </form>
   <?php endif; ?>
 </main>
-<?= feedback_widget_html() /* v2.12: 💡 ir Budo puslapiuose be paskyros (Denis) */ ?><script src="<?= e(asset_url('assets/site.js')) ?>" defer></script>
+<?= feedback_widget_html() /* v2.12: 💡 ir Budo puslapiuose be paskyros (Denis) */ ?><script src="<?= e(asset_url('assets/varzybos-virsus.js')) ?>" defer></script><script src="<?= e(asset_url('assets/site.js')) ?>" defer></script>
 </body>
 </html>

@@ -98,19 +98,19 @@ varz_html_head('Apdovanojimai · ' . $t['title'], 'vz-public apd');
 ?>
 <header class="vz-top">
   <div class="vz-top-row">
-    <span class="vz-brand"><span class="vz-logo" aria-hidden="true"></span><?= e(VARZ_NAME) ?></span>
+    <div class="vz-prod"><span class="vz-brand"><span class="vz-logo" aria-hidden="true"></span><span class="vz-word"><?= e(VARZ_NAME) ?></span></span></div>
     <div class="vz-title">
-      <h1>🏅 Apdovanojimai</h1>
+      <h1>Apdovanojimai</h1>
       <div class="sub"><?= e($t['title']) ?> · <?= e(fmt_date($t['starts_on'], true)) ?></div>
     </div>
-  <div class="vz-top-right"><span class="vz-link" title="Kas apdovanoja">👤 <?= e($who) ?></span>
-    <?php if (!($me && can('budo', $me))): ?><form method="post" class="inline-form"><?= csrf_field() ?><button class="vz-link" type="submit" name="action" value="end" id="apd-end">Baigti darbą</button></form><?php endif; ?>
+    <div class="vz-top-right"><span class="vz-who" title="Kas apdovanoja"><?= icon('person') ?><span><?= e($who) ?></span></span>
+    <?php if (!($me && can('budo', $me))): ?><form method="post" class="inline-form"><?= csrf_field() ?><button class="vz-link" type="submit" name="action" value="end" id="apd-end" title="Baigti darbą"><?= icon('logout') ?><span>Baigti darbą</span></button></form><?php endif; ?>
     <?= render_lang_switch(tl_lang()) ?></div>
   </div>
 </header>
 <main id="apd" aria-live="polite"><p class="muted">Kraunama…</p></main>
 <script>window.APD = <?= json_encode($cfg, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>;</script>
 <script src="<?= e(asset_url('assets/varzybos-apdovanojimai.js')) ?>"></script>
-<?= feedback_widget_html() /* v2.12: 💡 ir Budo puslapiuose be paskyros (Denis) */ ?><script src="<?= e(asset_url('assets/site.js')) ?>" defer></script>
+<?= feedback_widget_html() /* v2.12: 💡 ir Budo puslapiuose be paskyros (Denis) */ ?><script src="<?= e(asset_url('assets/varzybos-virsus.js')) ?>" defer></script><script src="<?= e(asset_url('assets/site.js')) ?>" defer></script>
 </body>
 </html>

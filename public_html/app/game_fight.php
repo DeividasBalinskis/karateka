@@ -415,7 +415,10 @@ function fight_turn(array $m, string $side, array $pick): array
     if ($m['status'] !== 'active' || $st['end'] || !empty($st['picks'][$side])) {
         return $m;
     }
-    if (($st['v'] ?? 1) === 2) {   // „5 tipų“ kova: penkios vietos, blokas dengia dvi
+    if (($st['v'] ?? 1) === 2) {   // „5 tipų“ kova: keturios vietos, blokas dengia dvi
+        if (isset($pick['n']) && (int) $pick['n'] !== (int) $st['turn']) {   // pasirinkta jau praėjusiam ėjimui (laikas ką tik baigėsi)
+            return $m;
+        }
         if (!($mine = gt_fight_choice($st, $side, $pick))) {
             return $m;
         }
@@ -441,14 +444,14 @@ function fight_turn(array $m, string $side, array $pick): array
     return fight_tick($m);
 }
 
-/** Laikas baigėsi - už nepasirinkusį pasirenkama atsitiktinai; abu pasirinkę - ėjimas skaičiuojamas */
+/** Laikas baigėsi - už nepasirinkusį pasirenkama atsitiktinai (prieš kompiuterį laiką skaičiuoja naršyklė); abu pasirinkę - ėjimas skaičiuojamas */
 function fight_tick(array $m): array
 {
     $st = $m['state'];
     if ($m['status'] !== 'active' || !empty($st['end'])) {
         return $m;
     }
-    if ((empty($st['picks']['a']) || empty($st['picks']['b'])) && time() > (int) $st['deadline']) {
+    if ((empty($st['picks']['a']) || empty($st['picks']['b'])) && time() > (int) $st['deadline'] && !(($st['v'] ?? 1) === 2 && !empty($st['bot']))) {
         foreach (['a', 'b'] as $x) {
             if (empty($st['picks'][$x])) {
                 $st['picks'][$x] = fight_auto_pick($st, $x, false);
@@ -528,6 +531,7 @@ function fight_view(array $m, ?string $side): array
     if (function_exists('gt_view_filter')) {
         $st = gt_view_filter($st, (string) $m['game'], $side);
     }
+    $out['left'] = isset($st['deadline']) ? max(0, (int) $st['deadline'] - time()) : null;   // likęs laikas sekundėmis - naršyklės laikrodžiu netikima
     $out['state'] = $st;
     return $out;
 }

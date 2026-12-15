@@ -1,0 +1,500 @@
+/* Dojo dvikovos: kova, „Keturi iš eilės“, kortos (assets/game-dvikovos.js). Langas, inventorius ir mygtukai - game-langas.css.
+   Viena centruota stulpelio linija (--col): viršuje juosta, viduryje kovotojai ant kalvos, apačioje pasirinkimai. Dydžius ir vietas (--gy, --k, --x, --p …) įrašo lay().
+   Spalvos: smūgis - raudona (--seal), blokas - žalsvai mėlyna (--bl), tipo dalykai - tipo spalva (--t). */
+
+/* ---------- Korta: piešinys, pavadinimas (2 eilutės), sąlyga (3 eilutės) - visų vienodas karkasas. Kuo retesnė, tuo puošnesnis rėmas ---------- */
+.kc{position:relative; display:grid; grid-template-rows:minmax(0, 1fr) auto; box-sizing:border-box; width:100%; aspect-ratio:2 / 3; overflow:hidden; background:var(--card); border:2px solid var(--t, var(--ink)); border-radius:10px; text-align:center; color:var(--ink); container-type:inline-size;}
+.kc > img{grid-area:1 / 1; width:100%; height:100%; min-height:0; object-fit:cover; object-position:50% 38%;}
+.kc .kn{position:absolute; z-index:1; left:0; top:0; display:grid; place-items:center; width:max(26px, 27cqw); height:max(28px, 30cqw); background:var(--card); border-radius:0 0 12px 0; font:700 clamp(1.125rem, 21cqw, 2.125rem)/1 var(--font-head); color:var(--t);}
+.kc > .sg{position:absolute; z-index:1; right:0; top:0; box-sizing:border-box; width:max(24px, 24cqw); height:max(24px, 24cqw); padding:max(3px, 4cqw); background:var(--card); border-radius:0 0 0 12px;}
+.kc .kx{grid-area:2 / 1; display:grid; gap:1px; padding:clamp(3px, 3cqw, 7px) 4px clamp(4px, 4cqw, 9px); background:var(--card); border-top:2px solid var(--t);}
+.kc .cn{display:grid; align-content:center; height:2.2em; font-weight:700; font-size:clamp(.75rem, 10cqw, 1.125rem); line-height:1.1;}
+.dl-game .kc .kr{font-size:clamp(.8125rem, 8.4cqw, .9375rem);}
+.kc .kr{height:3.54em; font-size:clamp(.6875rem, 8.2cqw, .9375rem); line-height:1.18; color:var(--muted);}
+.kc .kr b{color:var(--t);}
+.kc .kr b::after{content:","; color:var(--muted); font-weight:400;}
+.kc .st{grid-area:1 / 1; z-index:1; align-self:end; justify-self:center; margin-bottom:4px; padding:2px 5px; background:var(--card); border-radius:8px;}
+.kc .st i{width:12px; height:12px;}
+.kc.r2{border-width:3px;}
+.kc.r3{border-width:4px; box-shadow:inset 0 0 0 1px var(--card);}
+.kc.r4{border:4px solid #B98A2C; outline:1.5px solid var(--ink); outline-offset:-1.5px;}
+.kc.r4 .kx{border-top-color:#B98A2C;}
+.kc.mini .kx{display:none;}
+.kc.no{place-items:center; border:2px dashed var(--border); background:none; color:var(--muted); font:700 1.5rem var(--font-head);}
+.kc.no .kn{color:var(--muted);}
+/* Nugarėlė: bangos ir antspaudas */
+.kc.back{--b:color-mix(in srgb, var(--ink) 34%, var(--card)); place-items:center; border-color:var(--ink); background-color:var(--card); background-size:28px 14px;
+  background-image:radial-gradient(circle at 100% 150%, var(--card) 24%, var(--b) 25% 28%, var(--card) 29% 36%, var(--b) 37% 40%, transparent 41%), radial-gradient(circle at 0 150%, var(--card) 24%, var(--b) 25% 28%, var(--card) 29% 36%, var(--b) 37% 40%, transparent 41%), radial-gradient(circle at 50% 100%, var(--b) 10%, var(--card) 11% 23%, var(--b) 24% 30%, var(--card) 31% 43%, var(--b) 44% 50%, var(--card) 51% 57%, var(--b) 58% 63%, transparent 64%);}
+.kc.back::before{content:""; position:absolute; inset:5px; border:1.5px solid var(--ink); border-radius:6px;}
+.kc.back b{grid-area:1 / 1 / 3 / 2; display:grid; place-items:center; width:44cqw; height:44cqw; background:var(--seal); border:3px solid var(--card); border-radius:50%; box-shadow:0 0 0 1.5px var(--ink); color:#fff; font:700 26cqw/1 var(--font-head);}
+.gf-it .kc{width:170px; margin:0 auto;}
+
+/* ---------- Bendra: juosta viršuje, kovotojai, užrašai ---------- */
+.dl.in-game .dl-home{visibility:hidden;}
+body.dl-page:has(.dl.in-game) .fb-fab{width:48px; padding:0; justify-content:center;}   /* kad neužlįstų ant pasirinkimų */
+body.dl-page:has(.dl.in-game) .fb-fab-label{display:none;}
+.dl-game{--col:min(1100px, 100% - 24px); --bl:#0B7A72; --bl-t:#0B6B64; position:absolute; inset:0; overflow:hidden; overflow:clip;}   /* clip: židinys negali nuslinkti scenos į šoną */
+body.theme-dark .dl-game{--bl-t:#74D6CA;}
+.gl-wait{position:absolute; left:50%; top:40%; transform:translate(-50%, -50%); display:grid; justify-items:center; gap:16px; box-sizing:border-box; width:min(380px, calc(100% - 24px)); padding:24px 20px; background:var(--card); border:1.5px solid var(--border); border-radius:var(--radius); font:700 1.125rem/1.35 var(--font-head); text-align:center;}
+.gl-top{position:absolute; z-index:8; left:50%; top:10px; transform:translateX(-50%); box-sizing:border-box; width:var(--col); display:grid; grid-template-columns:44px minmax(0, 1fr) auto minmax(0, 1fr) 44px; align-items:center; gap:6px 20px; min-height:68px; padding:8px 12px; background:var(--card); border:1.5px solid var(--border); border-radius:14px;}
+.gl-top.fr{grid-template-columns:96px minmax(0, 1fr) auto minmax(0, 1fr) 96px;}
+.dl .gl-i{display:grid; place-items:center; box-sizing:border-box; width:44px; height:44px; background:var(--card); border:1.5px solid var(--border); border-radius:var(--radius-md); color:var(--ink); font:700 1.25rem/1 var(--font-head); cursor:pointer; list-style:none;}
+.dl .gl-i:hover{border-color:var(--ink); background:var(--paper);}
+.gl-e{display:flex; justify-content:flex-end; gap:8px;}
+.gl-re{position:relative;}
+.gl-re summary::-webkit-details-marker{display:none;}
+.gl-re > div{position:absolute; z-index:3; right:0; top:52px; display:flex; gap:6px; padding:8px; background:var(--card); border:1.5px solid var(--border); border-radius:var(--radius-md); box-shadow:var(--shadow-lg);}
+.gl-c{display:flex; align-items:center; justify-content:center; gap:14px; min-width:150px;}
+.gl-c:has(.gl-t){min-height:56px;}
+.gl-mid{font:700 1.0625rem/1.2 var(--font-head); white-space:nowrap;}
+.gl-t{position:relative; display:grid; place-items:center; flex:none; width:56px; height:56px; --tc:var(--c-green);}
+.gl-t.mid{--tc:var(--c-amber);}
+.gl-t.end{--tc:var(--c-red); animation:gl-beat 1s ease-in-out infinite;}
+.gl-t.off{display:none;}
+.gl-t svg{position:absolute; inset:0; width:100%; height:100%; transform:rotate(-90deg);}
+.gl-t circle{fill:none; stroke:var(--border); stroke-width:5;}
+.gl-t .t{stroke:var(--tc); stroke-linecap:round; stroke-dasharray:100; transition:stroke-dashoffset .4s linear, stroke .3s;}
+.gl-t b{font:700 1.375rem/1 var(--font-head); font-variant-numeric:tabular-nums; color:var(--tc);}
+@keyframes gl-beat{0%, 100%{transform:scale(1);} 25%{transform:scale(1.1);}}
+.gl-s{min-width:0; display:grid; gap:5px;}
+.gl-n{display:flex; align-items:center; gap:8px; min-width:0;}
+.gl-n > b{min-width:0; font:700 1.0625rem/1.15 var(--font-head); overflow-wrap:break-word;}
+.op .gl-n{flex-direction:row-reverse; text-align:right;}
+/* Kovotojas stovi ant --gy; šešėlį po kojomis piešia variklis */
+.gl-f{position:absolute; top:calc(var(--gy, 60%) - var(--k, 200px) * .95); width:var(--k, 200px); height:var(--k, 200px); pointer-events:none;}
+.gl-f.my{left:var(--x, 0);}
+.gl-f.op{right:var(--x, 0);}
+.gl-f.op canvas{transform:scaleX(-1);}
+.gl-h{display:block; width:100%; pointer-events:none;}
+.dl .gl-h{border-radius:50%;}
+.gl-h canvas{position:relative; pointer-events:auto;}
+.gl-p{position:absolute; z-index:3; top:calc(var(--k) * .95 - var(--p) * .95); width:var(--p);}
+.gl-f.my .gl-p{left:calc(var(--px, 0px) - var(--x));}
+.gl-f.op .gl-p{right:calc(var(--px, 0px) - var(--x));}
+.gl-lb{position:absolute; z-index:6; left:43%; bottom:85%; display:grid; justify-items:center; gap:2px; transform:translateX(-50%); animation:gl-up var(--ms, 1400ms) ease-out both; white-space:nowrap; text-align:center;}
+.gl-f.op .gl-lb{left:57%;}
+.gl-lb > b{padding:4px 16px 5px; background:var(--card); border:2px solid var(--ink); border-radius:12px; font:700 1.75rem/1.1 var(--font-head); color:var(--ink);}
+.gl-lb > span{padding:1px 10px 2px; background:var(--card); border-radius:8px; font-weight:700; font-size:.9375rem; color:var(--ink);}
+.gl-lb.hit > b, .gl-lb.crit > b{background:#A9262D; border-color:#A9262D; color:#fff; font-size:2.25rem;}
+.gl-lb.crit > b{font-size:2.75rem; border-color:var(--ink);}
+.gl-lb.block > b{background:var(--bl); border-color:var(--bl); color:#fff;}
+.gl-lb.em{font-size:2.5rem; line-height:1.1;}
+.gl-lb.kiai{padding:4px 18px; background:var(--ink); border-radius:12px; color:var(--card); font:700 2rem/1.2 var(--font-head);}
+.gl-lb.fx{z-index:7; bottom:62%; grid-auto-flow:column; align-items:center; gap:6px; padding:6px 12px; background:var(--card); border:2px solid var(--ink); border-radius:12px;}
+.gl-lb.fx > b{padding:0; border:0; font-size:1.125rem;}
+.gl-lb .sg{width:24px; height:24px;}
+@keyframes gl-up{0%{opacity:0; translate:0 16px; scale:.8;} 10%{opacity:1; translate:0 0; scale:1.08;} 16%, 86%{opacity:1; translate:0 0; scale:1;} 100%{opacity:0; translate:0 -12px;}}
+.gl-say{box-sizing:border-box; width:fit-content; max-width:100%; margin:0 auto; padding:8px 18px; background:var(--card); border:1.5px solid var(--border); border-radius:var(--radius-md); font:700 1.125rem/1.25 var(--font-head); text-align:center;}
+.gl-say:empty{visibility:hidden;}
+.gl-say:empty::before{content:"\00a0";}
+.gl-ask{position:absolute; z-index:20; inset:0; display:grid; place-items:center; padding:16px; background:rgba(22, 19, 15, .5);}
+.gl-ask > div, .gl-end{display:grid; justify-items:center; gap:10px; box-sizing:border-box; width:min(420px, 100%); padding:20px; background:var(--card); border:1.5px solid var(--border); border-radius:14px; box-shadow:var(--shadow-lg); text-align:center;}
+.gl-ask b{font:700 1.375rem/1.2 var(--font-head);}
+.gl-bt{display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0, 1fr); gap:10px; width:100%; margin-top:6px;}
+.dl .gl-bt .dl-b{width:100%; padding:0 10px; white-space:normal; line-height:1.2;}
+.gl-end{position:absolute; z-index:9; left:50%; bottom:20px; width:min(420px, calc(100% - 16px)); transform:translateX(-50%); animation:gl-in .3s ease-out;}
+.gl-end h2{font-size:1.75rem;}
+.gl-end.win h2{color:var(--accent);}
+@keyframes gl-in{from{opacity:0; translate:0 24px;}}
+@media (min-width:1000px) and (max-height:800px){   /* žemas ekranas: rezultatas viena eilute */
+  .gl-end{grid-template-columns:minmax(0, 1fr) minmax(0, 1.1fr); gap:2px 20px; align-items:center; width:760px; padding:14px 20px; justify-items:start; text-align:left;}
+  .gl-end .gl-bt{grid-area:1 / 2 / 3 / 3; margin:0;}
+}
+.dl-game.ended :is(.kv, .kv-say, .kt-say, .kd-hand, .kd-bar, .kd-ring, .kd-left){display:none;}
+.ended .kt-foot{visibility:hidden;}   /* vieta lieka - lenta pabaigoje nepasislenka */
+
+.gl-turn{display:none;}
+@media (orientation:landscape) and (max-height:520px){   /* gulsčias telefonas: žaidimas netelpa */
+  .gl-turn{position:absolute; z-index:30; inset:0; display:grid; place-items:center; padding:16px; background:var(--card); font:700 1.25rem/1.35 var(--font-head); text-align:center;}
+}
+
+/* ---------- Karate kova ---------- */
+.hv{display:inline-flex; align-items:center; gap:4px; margin-left:auto; font:700 1.0625rem/1 var(--font-head); font-variant-numeric:tabular-nums;}
+.op .hv{margin:0 auto 0 0;}
+.hv > b{min-width:1.8em; text-align:right;}
+.op .hv > b{text-align:left;}
+.dl .hv .px-ic{width:18px; height:18px; fill:var(--seal); stroke:none;}
+.hb{position:relative; display:block; height:14px; background:var(--border); border-radius:7px; overflow:hidden;}
+.hb > *{position:absolute; top:0; bottom:0; left:0; border-radius:7px;}
+.op .hb > *{left:auto; right:0;}
+.hb u{background:var(--c-amber); opacity:.75; transition:width .7s ease-in .5s;}   /* kiek ką tik neteko */
+.hb i{background:var(--seal); transition:width .35s ease-out;}
+.hb.low i{animation:gl-low 1s ease-in-out infinite;}
+@keyframes gl-low{50%{opacity:.55;}}
+.gl-x{display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:30px;}
+.op .gl-x{flex-direction:row-reverse;}
+.dl .gl-it{position:relative; display:flex; align-items:center; gap:4px; padding:0 2px; border-radius:8px; font-size:.8125rem; color:var(--muted);}
+.dl .gl-it::after{content:""; position:absolute; inset:-7px -4px;}   /* patogiau pataikyti pirštu */
+.gl-it img{display:block; width:30px; height:30px; object-fit:contain;}
+body.theme-dark .gl-it img{background:#F5F0E4; border-radius:6px;}
+.kd{display:inline-flex; align-items:center; gap:5px;}
+.kd i{box-sizing:border-box; width:11px; height:11px; border:2px solid currentColor; border-radius:50%;}
+.kd .on{background:currentColor;}
+.gl-ki .kd{color:var(--seal);}
+.kv-mid{position:absolute; z-index:5; left:50%; top:var(--mt, 120px); width:var(--mw, 440px); transform:translateX(-50%); display:grid; gap:8px;}
+.kv-mid:has(.kv-log[open]){z-index:7;}
+.kv-last{position:relative; display:flex; gap:6px; transition:opacity .2s;}
+.kv-last:empty{display:none;}
+.kv-last.old{opacity:0; pointer-events:none;}
+.kv-last > section{flex:1; display:flex; justify-content:space-around; gap:10px; min-width:0; padding:5px 8px; background:var(--card); border:1.5px solid var(--border); border-radius:var(--radius-md);}
+.kv-last .zm{width:28px; height:44px;}
+.kv-last > section > div{display:flex; align-items:center; gap:8px; min-width:0; line-height:1.2;}
+.kv-last small{display:block;}
+.kv-last b{font-size:.9375rem;}
+.kv-last em{font-style:normal; white-space:nowrap;}
+.kv-last :is(.k-hit, .k-crit) em{color:var(--c-red);}
+.kv-last .k-block em{color:var(--bl-t);}
+.kv-last .k-miss em{color:var(--c-blue);}
+.kv-log{flex:none; display:flex;}
+.dl .kv-log summary{display:flex; align-items:center; gap:6px; box-sizing:border-box; min-width:44px; min-height:44px; padding:0 10px; background:var(--card); border:1.5px solid var(--border); border-radius:var(--radius-md); font-weight:600; font-size:.875rem; cursor:pointer; list-style:none;}
+.kv-log summary::-webkit-details-marker{display:none;}
+.kv-log summary:hover, .kv-log[open] summary{border-color:var(--ink);}
+.kv-log ol{position:absolute; z-index:7; left:0; right:0; top:calc(100% + 6px); max-height:min(300px, 42dvh); overflow:auto; padding:4px 14px; background:var(--card); border:1.5px solid var(--border); border-radius:var(--radius-md); box-shadow:var(--shadow-lg); font-size:.9375rem; line-height:1.35;}
+.kv-log li{display:flex; gap:10px; padding:8px 0;}
+.kv-log li + li{border-top:1px solid var(--border-soft);}
+.kv-log li > b{min-width:1.3em; color:var(--muted); font-family:var(--font-head);}
+.kv-log p + p{margin-top:3px;}
+.kv-log p b{color:var(--c-red);}
+@media (max-width:1100px){
+  .gl-say{font-size:1rem;}
+  .dl .kv-log summary{padding:0 11px;}
+  .kv-log summary span{display:none;}
+}
+/* Žmogutis: baltas su tušo kontūru, pažymėtos vietos - ištisinės spalvos (visose temose vienodas, ant spalvoto mygtuko - su savo lapeliu) */
+.zm{flex:none; box-sizing:border-box; width:33px; height:52px; padding:1px; fill:#FFFEFB; stroke:#17140F; stroke-width:2.2; stroke-linejoin:round; border-radius:6px;}
+body.theme-dark .zm{background:#F5F0E4;}
+.zm .on{fill:#C4222C;}
+.zm.block .on, .kv [data-def] .zm .on{fill:#0E8A80;}
+.zm.miss .on{fill:#3E78B4;}
+.kv{position:absolute; z-index:5; left:50%; bottom:14px; transform:translateX(-50%); box-sizing:border-box; width:var(--col); display:grid; grid-template-columns:minmax(0, 1fr) 128px minmax(0, 1fr); gap:20px; padding:10px 14px 14px; background:var(--card); border:1.5px solid var(--border); border-radius:14px;}
+.kv-att, .kv-def{display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:8px;}
+.dl .kv h3{grid-column:1 / -1; display:flex; align-items:center; gap:8px; margin:0; font-size:1rem; line-height:22px;}
+.dl .kv-att h3{color:var(--c-red);}
+.dl .kv-def h3{color:var(--bl-t);}
+.dl .kv [aria-pressed]{box-sizing:border-box; border:1.5px solid var(--border); border-radius:var(--radius-md); transition:background .15s, border-color .15s, opacity .2s;}
+.dl .kv :is([data-att], [data-def]){display:grid; justify-items:center; align-content:center; gap:5px; min-height:104px; padding:8px 4px; text-align:center; line-height:1.15;}
+.kv button b{display:block; font-size:.9375rem;}
+.kv button small{display:block; margin-top:2px;}
+.kv [aria-pressed="true"] .zm{background:#F5F0E4;}
+.dl .kv [aria-pressed="false"]:not(:disabled):hover{border-color:var(--ink); background:var(--paper);}
+.dl .kv :is([data-att], .kv-ki)[aria-pressed="true"]{background:var(--seal); border-color:var(--seal); color:#fff;}
+.dl .kv [data-def][aria-pressed="true"]{background:var(--bl); border-color:var(--bl); color:#fff;}
+.dl .kv [aria-pressed="true"] small{color:inherit;}
+.kv-c{display:grid; grid-template-rows:1fr 1fr; gap:8px; padding-top:30px;}
+.dl .kv-ki{display:grid; place-items:center; align-content:center; gap:5px; min-height:48px; font:700 1.0625rem/1 var(--font-head);}
+.dl .kv-ki:not(:disabled){border-color:var(--seal); color:var(--c-red);}
+.dl .kv-ki:not(:disabled)[aria-pressed="false"]{animation:gl-kiai 1.6s ease-in-out infinite;}
+@keyframes gl-kiai{50%{box-shadow:0 0 0 4px color-mix(in srgb, var(--seal) 24%, transparent);}}
+.dl .kv-ki:disabled{color:var(--muted); border-style:dashed;}
+.dl .kv-go{width:100%; min-height:48px; padding:0 8px; font:700 1.1875rem/1 var(--font-head);}
+.dl-game :is(.kv-go, .kd-bar .dl-b):not(:disabled){animation:gl-go 1.5s ease-in-out infinite;}   /* viskas pasirinkta - spausk čia */
+@keyframes gl-go{0%, 100%{box-shadow:0 0 0 0 color-mix(in srgb, var(--seal) 55%, transparent);} 60%{box-shadow:0 0 0 7px color-mix(in srgb, var(--seal) 0%, transparent);}}
+.dl .dl-game .dl-b.pri:disabled{background:var(--paper); border-color:var(--border); color:var(--muted);}
+:is(.kv, .kd-hand) button:disabled{pointer-events:none;}   /* bakstelėjimas tenka langui: greičiau rodo ėjimą */
+.dl .kv.off :is([data-att], [data-def]){opacity:.55;}
+.dl .kv.off [aria-pressed="true"]{opacity:1;}
+/* Planšetė stačiai: mygtukai po du, žmogutis šalia pavadinimo */
+@media (min-width:601px) and (max-width:1000px) and (min-height:700px){
+  .kv{grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px 18px;}
+  .kv-att, .kv-def{grid-template-columns:repeat(2, minmax(0, 1fr));}
+  .dl .kv :is([data-att], [data-def]){grid-template-columns:auto minmax(0, 1fr); justify-items:start; align-items:center; gap:12px; min-height:64px; padding:6px 14px; text-align:left;}
+  .kv-c{grid-area:2 / 1 / 3 / 3; grid-template:auto / 1fr 2fr; padding:0;}
+  .dl .kv-ki{grid-auto-flow:column; justify-content:center; gap:12px;}
+}
+
+/* ---------- Keturi iš eilės ---------- */
+.kt{position:absolute; z-index:4; left:50%; top:var(--bt, 90px); transform:translateX(-50%);}
+.kt-b{position:relative; display:grid; grid-template-columns:repeat(7, var(--c, 60px)); padding:12px; background:var(--card-2); border:2px solid var(--ink); border-radius:16px; box-shadow:var(--shadow-lg);}
+.kt-c{position:relative; display:grid; grid-template-rows:repeat(6, var(--c, 60px)); border-radius:10px; overflow:hidden;}
+.kt-c[role="button"]{cursor:pointer;}
+.kt-x{position:relative; display:grid; place-items:center;}
+.kt-x::before{content:""; position:absolute; inset:7%; border-radius:50%; background:color-mix(in srgb, var(--ink) 13%, var(--card-2)); box-shadow:inset 0 2px 5px color-mix(in srgb, var(--ink) 30%, transparent), inset 0 0 0 1px color-mix(in srgb, var(--ink) 22%, transparent);}
+.kt-c:focus-visible{outline-offset:-3px;}
+/* Žetonai: raudonas su teptuko ratu, tamsus su vienu potėpiu (skiriasi ir be spalvų), akmuo */
+.tk{--pot:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath fill-rule='evenodd' d='M66.6 22.4Q64.4 25.8 66.6 28.1Q68.7 30.3 70.5 32.7Q72.2 35.1 73.6 37.7Q74.9 40.4 75.2 43.1Q75.5 45.9 75.8 48.7Q76.1 51.5 75.6 54.2Q75 56.9 73.8 59.3Q72.6 61.7 71 63.9Q69.5 66.1 67.4 67.7Q65.3 69.4 63.3 71Q61.3 72.6 58.8 73.4Q56.3 74.2 53.9 74.4Q51.4 74.6 48.9 74.8Q46.4 75 43.8 74.4Q41.1 73.9 38.7 73Q36.2 72 34 70.5Q31.9 69 30.2 67Q28.6 64.9 27.1 62.4Q25.6 59.9 24.7 57.2Q23.9 54.6 23.9 51.7Q24 48.9 24.1 46Q24.3 43.2 25.3 40.5Q26.2 37.8 27.9 35.2Q29.6 32.6 31.5 30.6Q33.5 28.5 36 26.8Q38.5 25.1 41.4 24.1Q44.2 23 43.6 20.3Q42.9 17.6 39.4 18.5Q35.9 19.3 32.7 21Q29.4 22.7 26.6 25.1Q23.7 27.6 21.3 30.6Q19 33.5 17.2 36.9Q15.3 40.4 14.5 44.2Q13.7 48 13.6 51.9Q13.5 55.9 14.3 59.8Q15 63.8 16.4 67.5Q17.8 71.2 20.2 74.5Q22.7 77.7 25.5 80.8Q28.2 83.9 31.9 85.9Q35.5 87.8 39.6 89.2Q43.6 90.6 47.9 91Q52.2 91.3 56.5 90.7Q60.8 90.2 64.7 88.4Q68.7 86.6 72.4 84.4Q76.1 82.3 78.8 79Q81.6 75.7 83.8 72Q86 68.4 87.1 64.4Q88.2 60.3 88.8 56.1Q89.4 51.9 88.9 47.7Q88.4 43.5 87.1 39.7Q85.7 35.9 83.3 32.3Q81 28.8 78.2 25.9Q75.4 22.9 72.1 21Q68.7 19 66.6 22.4ZM28.4 76.3Q28.5 76.2 27.6 75.2Q26.7 74.3 25.8 73.3Q25 72.3 24.3 71.2Q23.5 70.1 22.9 69Q22.2 67.9 21.6 66.8Q21.1 65.6 20.6 64.4Q20.1 63.2 19.8 62Q19.4 60.8 19.1 59.5Q18.8 58.3 18.6 57Q18.4 55.8 18.3 54.5Q18.3 53.2 18.2 52Q18.1 50.7 18.3 49.4Q18.4 48.2 18.5 46.9Q18.7 45.6 19 44.4Q19.2 43.2 19.6 41.9Q20 40.7 20.4 39.5Q20.8 38.4 21.4 37.2Q21.9 36.1 22.5 34.9Q23.2 33.8 23.8 32.8Q24.5 31.7 25.3 30.7Q26.1 29.7 27 28.8Q27.8 27.8 28.7 26.9Q29.6 26.1 30.6 25.3Q31.6 24.4 32.6 23.7Q33.7 23 34.8 22.3Q35.9 21.7 37 21.1Q38.2 20.6 38.1 20.5Q38.1 20.3 36.9 20.8Q35.7 21.3 34.5 21.8Q33.3 22.4 32.2 23Q31.1 23.7 30 24.5Q28.9 25.2 27.9 26.1Q26.9 26.9 26 27.8Q25 28.8 24.1 29.8Q23.3 30.7 22.5 31.8Q21.7 32.9 21 34.1Q20.3 35.2 19.7 36.4Q19.1 37.6 18.6 38.8Q18.1 40.1 17.7 41.4Q17.3 42.6 17 44Q16.8 45.3 16.6 46.6Q16.4 48 16.4 49.3Q16.3 50.6 16.3 52Q16.3 53.3 16.5 54.7Q16.6 56 16.9 57.3Q17.2 58.7 17.5 59.9Q17.9 61.2 18.4 62.5Q18.8 63.7 19.4 64.9Q20 66.2 20.6 67.3Q21.3 68.5 22 69.6Q22.8 70.7 23.6 71.7Q24.5 72.7 25.4 73.7Q26.3 74.6 27.3 75.5Q28.3 76.4 28.4 76.3ZM21.5 60Q21.6 60 21.4 59.3Q21.3 58.6 21.2 57.9Q21 57.2 21 56.5Q20.9 55.8 20.8 55.1Q20.8 54.5 20.8 53.8Q20.7 53.1 20.8 52.4Q20.8 51.7 20.8 51Q20.8 50.3 20.9 49.6Q20.9 48.9 21 48.2Q21.1 47.5 21.2 46.8Q21.3 46.1 21.5 45.5Q21.7 44.8 21.9 44.1Q22 43.5 22.2 42.8Q22.4 42.1 22.6 41.5Q22.9 40.8 23.1 40.2Q23.4 39.6 23.7 38.9Q24 38.3 24.2 37.7Q24.5 37.1 24.8 36.5Q25.2 35.9 25.5 35.3Q25.9 34.7 26.3 34.1Q26.7 33.5 27 33Q27.4 32.4 27.9 31.9Q28.3 31.3 28.7 30.8Q29.2 30.2 29.7 29.7Q30.1 29.2 30.6 28.7Q31.1 28.2 31.6 27.8Q32.1 27.3 32.1 27.2Q32 27.2 31.5 27.6Q30.9 28 30.3 28.4Q29.8 28.9 29.3 29.3Q28.7 29.8 28.2 30.3Q27.7 30.7 27.2 31.3Q26.7 31.8 26.2 32.3Q25.8 32.9 25.3 33.4Q24.9 34 24.5 34.6Q24.1 35.2 23.7 35.8Q23.3 36.4 23 37Q22.6 37.7 22.3 38.3Q22 39 21.7 39.6Q21.5 40.3 21.2 41Q21 41.7 20.8 42.4Q20.6 43.1 20.4 43.8Q20.2 44.5 20.1 45.2Q20 45.9 19.9 46.6Q19.8 47.3 19.7 48.1Q19.7 48.8 19.7 49.5Q19.6 50.2 19.7 50.9Q19.7 51.7 19.7 52.4Q19.8 53.1 19.9 53.8Q20 54.5 20.1 55.2Q20.2 55.9 20.4 56.6Q20.5 57.3 20.7 58Q20.9 58.7 21.1 59.4Q21.4 60.1 21.5 60Z'/%3E%3C/svg%3E"); --tc:#A9262D; --ts:#8A1C23; position:relative; grid-area:1 / 1; display:block; box-sizing:border-box; width:82%; aspect-ratio:1; border-radius:50%; background:radial-gradient(circle at 36% 30%, color-mix(in srgb, var(--tc) 82%, #fff), var(--tc) 46%, var(--ts)); text-decoration:none;}
+.tk::after{content:""; position:absolute; inset:5%; background:#FFFBF2; -webkit-mask:var(--pot) center / contain no-repeat; mask:var(--pot) center / contain no-repeat;}
+.tk.t2{--pot:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath fill-rule='evenodd' d='M13 60Q13.2 64.1 14.6 64Q16 63.9 17.6 66.4Q19.1 69 20.6 69.1Q22.1 69.2 23.6 69.2Q25.1 69.2 26.5 69.6Q28 69.9 29.6 69.5Q31.1 69.1 32.7 69Q34.2 68.9 35.7 69.3Q37.3 69.7 38.8 69.1Q40.4 68.5 42 68.9Q43.6 69.4 45.1 68.8Q46.6 68.2 48.2 67.8Q49.8 67.4 51.4 66.6Q52.9 65.9 54.3 65.3Q55.7 64.7 57.1 64.2Q58.6 63.8 60 62.9Q61.4 62.1 62.9 61.2Q64.4 60.4 65.8 59.4Q67.2 58.5 68.6 57.8Q70 57.2 71.4 56.2Q72.8 55.2 74.2 54.4Q75.6 53.6 76.8 52.9Q78.1 52.3 79.4 51.3Q80.7 50.3 82.1 49.3Q83.5 48.3 84.8 47.4Q86.1 46.6 87.4 45.7Q88.7 44.8 87 41.2Q85.2 37.5 83.8 37.9Q82.3 38.3 80.7 38.8Q79.1 39.2 77.6 39.6Q76.2 40.1 74.6 40.4Q73 40.8 71.6 40.9Q70.2 41 68.6 41.3Q67 41.7 65.5 42.1Q64.1 42.5 62.7 42.7Q61.4 43 59.9 43.3Q58.4 43.6 57 43.9Q55.6 44.2 54.2 44.1Q52.8 43.9 51.4 44.3Q49.9 44.6 48.5 44.9Q47.1 45.2 45.9 44.9Q44.6 44.6 43.2 44.7Q41.8 44.7 40.6 45.4Q39.4 46 38.1 46.3Q36.8 46.7 35.5 47Q34.2 47.2 32.9 47.5Q31.6 47.8 30.3 48.1Q29 48.4 27.7 48.6Q26.3 48.9 25 48.9Q23.7 49 22.3 49.4Q21 49.9 19.6 50.1Q18.2 50.2 16.9 53.2Q15.7 56.1 14.2 56Q12.8 55.9 13 60ZM53.7 56.1Q53.7 56.2 54.4 56.1Q55 56 55.6 55.8Q56.3 55.7 56.9 55.5Q57.5 55.4 58.1 55.2Q58.8 55.1 59.4 54.9Q60 54.8 60.7 54.6Q61.3 54.4 61.9 54.3Q62.6 54.1 63.2 53.9Q63.8 53.7 64.4 53.4Q65.1 53.2 65.7 53Q66.3 52.9 66.9 52.6Q67.5 52.4 68.2 52.2Q68.8 51.9 69.4 51.7Q70 51.4 70.6 51.2Q71.2 50.9 71.9 50.6Q72.5 50.3 73.1 50Q73.7 49.8 74.3 49.5Q74.9 49.3 75.5 48.9Q76.1 48.6 76.7 48.3Q77.3 48 77.9 47.7Q78.5 47.3 79.1 47Q79.7 46.7 80.3 46.4Q80.9 46.1 81.5 45.7Q82 45.4 82.6 45.1Q83.2 44.8 83.8 44.4Q84.4 44.1 85 43.8Q85.6 43.4 85.5 43.3Q85.5 43.2 84.8 43.4Q84.2 43.6 83.6 43.9Q82.9 44.1 82.3 44.4Q81.6 44.6 81 44.8Q80.4 45 79.8 45.3Q79.1 45.6 78.5 45.8Q77.9 46 77.2 46.2Q76.6 46.5 76 46.7Q75.4 47 74.7 47.2Q74.1 47.5 73.5 47.7Q72.9 47.9 72.3 48.2Q71.7 48.5 71 48.7Q70.4 49 69.8 49.2Q69.2 49.4 68.6 49.7Q68 49.9 67.4 50.2Q66.8 50.4 66.2 50.7Q65.6 51 65 51.2Q64.4 51.5 63.8 51.7Q63.2 52 62.6 52.3Q62 52.5 61.4 52.8Q60.8 53.1 60.2 53.3Q59.6 53.5 59 53.8Q58.4 54 57.8 54.2Q57.2 54.5 56.6 54.8Q56 55 55.4 55.3Q54.9 55.5 54.3 55.7Q53.7 56 53.7 56.1ZM61.8 49.8Q61.9 49.9 62.3 49.8Q62.7 49.7 63.2 49.6Q63.6 49.5 64 49.4Q64.4 49.2 64.9 49.1Q65.3 49 65.7 48.9Q66.2 48.7 66.6 48.6Q67 48.5 67.4 48.4Q67.9 48.2 68.3 48.1Q68.7 47.9 69.1 47.8Q69.5 47.6 70 47.4Q70.4 47.3 70.8 47.2Q71.2 47 71.6 46.8Q72.1 46.7 72.5 46.5Q72.9 46.4 73.3 46.2Q73.7 46 74.1 45.8Q74.5 45.6 74.9 45.4Q75.4 45.2 75.8 45Q76.2 44.8 76.6 44.6Q77 44.4 77.4 44.1Q77.8 43.9 78.2 43.7Q78.6 43.5 79 43.3Q79.4 43.1 79.8 42.9Q80.2 42.7 80.6 42.4Q81 42.2 81.4 42Q81.8 41.7 82.2 41.5Q82.6 41.3 82.9 41.1Q83.3 40.8 83.3 40.7Q83.3 40.6 82.8 40.8Q82.4 40.9 82 41.1Q81.5 41.3 81.1 41.4Q80.7 41.6 80.2 41.7Q79.8 41.9 79.4 42Q79 42.2 78.5 42.3Q78.1 42.5 77.7 42.7Q77.3 42.8 76.8 43Q76.4 43.1 76 43.3Q75.6 43.4 75.1 43.6Q74.7 43.8 74.3 44Q73.9 44.1 73.5 44.3Q73.1 44.5 72.7 44.7Q72.2 44.9 71.8 45Q71.4 45.2 71 45.4Q70.6 45.6 70.2 45.8Q69.8 46 69.4 46.1Q69 46.3 68.6 46.5Q68.2 46.7 67.8 46.8Q67.4 47 67 47.2Q66.6 47.4 66.2 47.6Q65.8 47.8 65.4 48Q65 48.2 64.6 48.4Q64.2 48.6 63.8 48.8Q63.4 49 63 49.2Q62.6 49.4 62.2 49.6Q61.8 49.7 61.8 49.8Z'/%3E%3C/svg%3E"); --tc:#2B2F3A; --ts:#14161D;}
+body.theme-dark .tk.t2{--tc:#EDE7DA; --ts:#C9C1B0;}
+body.theme-dark .tk.t2::after{background:#23262F;}
+.tk.t3{--tc:#8B877E; --ts:#6B675F; border-radius:44% 54% 46% 52%;}
+.tk.t3::after{display:none;}
+.tk.new{animation:kt-drop calc(.16s + var(--r) * .062s) cubic-bezier(.45, 0, .9, .6) both, kt-land .16s ease-out calc(.16s + var(--r) * .062s);}
+.tk.dn{animation:kt-dn .26s cubic-bezier(.45, 0, .9, .6) both;}
+.tk.chg{animation:kt-chg .4s cubic-bezier(.2, 1.4, .5, 1) both;}
+.tk.out{position:absolute; animation:kt-out .3s ease-in forwards;}
+@keyframes kt-drop{from{transform:translateY(calc((var(--r) + 1) * -1 * var(--c)));}}
+@keyframes kt-land{40%{transform:translateY(-7%);}}
+@keyframes kt-dn{from{transform:translateY(calc(var(--c) * -1));}}
+@keyframes kt-chg{from{transform:scale(.2); opacity:0;}}
+@keyframes kt-out{to{transform:scale(.2); opacity:0;}}
+.tk.gh{position:absolute; opacity:0;}
+:is(.kt-c:hover, .kt-c:focus-visible) .gh{opacity:.34;}
+.go .kt-c:hover, .kt-c.sel{background:color-mix(in srgb, var(--ink) 7%, transparent);}
+.tk.at{box-shadow:0 0 0 calc(var(--c) * .03) var(--card-2), 0 0 0 calc(var(--c) * .075) var(--ink);}
+.won .tk:not(.ln){opacity:.34;}
+.won .tk.at{box-shadow:none;}
+.tk.tgt{box-shadow:0 0 0 calc(var(--c) * .03) var(--card), 0 0 0 calc(var(--c) * .085) var(--c-amber); animation:gl-beat 1.1s ease-in-out infinite;}
+.tk.pk{box-shadow:0 0 0 calc(var(--c) * .03) var(--card), 0 0 0 calc(var(--c) * .085) var(--ink);}
+.kt-l{position:absolute; left:12px; top:12px; width:calc(100% - 24px); height:calc(100% - 24px); pointer-events:none;}
+.kt-l line{stroke:var(--c-amber); stroke-width:.11; stroke-linecap:round; stroke-dasharray:1; animation:kt-line .6s ease-out both;}
+.kt-l .u{stroke:var(--card-2); stroke-width:.21;}
+@keyframes kt-line{from{stroke-dashoffset:1;}}
+.kt-c.hint{background:color-mix(in srgb, var(--t-zaibas) 30%, transparent); box-shadow:inset 0 0 0 2.5px var(--t-zaibas);}
+.kt-c.sel{box-shadow:inset 0 0 0 2.5px var(--ink);}
+.kt-c.wall{background:repeating-linear-gradient(-45deg, color-mix(in srgb, var(--t-zeme) 26%, transparent) 0 8px, transparent 8px 16px);}
+.kt-g{position:absolute; z-index:2; top:2px; left:8%; width:84%; pointer-events:none;}
+.kt-say{position:absolute; z-index:5; left:50%; top:var(--sy, 60%); transform:translateX(-50%); width:max-content; max-width:calc(100% - 16px);}
+/* Kieno ėjimas - pažymėta viršuje */
+.g-keturi .gl-s{align-self:stretch; align-content:center; justify-self:start; padding:2px 14px 2px 10px; border:2px solid transparent; border-radius:var(--radius-md); transition:border-color .2s, background .2s;}
+.g-keturi .gl-s.op{justify-self:end; padding:2px 10px 2px 14px;}
+.g-keturi .gl-s.turn{border-color:var(--ink); background:var(--paper);}
+.gl-n .tk{flex:none; width:30px;}
+/* Gyvūnėlio galia - jo tipo spalvos, tiesiai po juo */
+.kt-foot{position:absolute; z-index:5; left:50%; top:var(--fy, 80%); box-sizing:border-box; width:var(--col); transform:translateX(-50%); display:flex; justify-content:space-between; pointer-events:none;}
+.kt-foot > div{display:grid; width:310px; max-width:calc(50% - 120px); pointer-events:auto;}
+.dl :is(.kt-pet, .kt-op){position:relative; box-sizing:border-box; display:flex; align-items:center; gap:12px; width:100%; min-height:68px; padding:8px 14px 8px 10px; background:var(--card); border:1.5px solid var(--border); border-radius:var(--radius); text-align:left; line-height:1.25;}
+.dl .kt-op{flex-direction:row-reverse; padding:8px 10px 8px 14px; text-align:right;}
+.kt-foot i{flex:none; display:grid; place-items:center; width:44px; height:44px; border-radius:50%; background:var(--t);}
+.kt-foot i .sg, .kt-sg .sg{color:var(--card);}
+.kt-foot i .sg{width:26px; height:26px;}
+.kt-foot span{flex:1; min-width:0;}
+.kt-foot b{display:block; font:700 1.0625rem/1.2 var(--font-head);}
+.kt-foot em{font-style:normal; color:var(--t);}
+.kt-foot small{display:block;}
+.dl .kt-pet:not(.used){border:2px solid var(--t); background:color-mix(in srgb, var(--t) 12%, var(--card));}
+.dl .kt-pet:not(.used) b{color:var(--t);}
+.dl .kt-pet:not(.used) small{color:var(--ink);}
+.dl .kt-pet:not(:disabled):hover{background:color-mix(in srgb, var(--t) 22%, var(--card));}
+.dl .kt-pet[aria-pressed="true"]{box-shadow:0 0 0 3px color-mix(in srgb, var(--t) 45%, transparent);}
+.dl .used:is(.kt-pet, .kt-op) :is(b, em){color:var(--muted);}
+.kt-foot .used i, .kt-sg.used{background:var(--muted); opacity:.6;}
+.kt-sg{display:none;}
+
+/* ---------- Kortų dvikova ---------- */
+.kd-g{position:absolute; z-index:4; left:50%; top:var(--gt, 90px); bottom:var(--gf, 14px); transform:translateX(-50%); width:var(--col); display:flex; flex-direction:column; align-items:center; gap:6px; pointer-events:none;}
+.kd-g > *{pointer-events:auto;}
+.dl .kd-g h3{margin:0;}
+.kd-pts{display:flex; gap:6px;}
+.op .kd-pts{justify-content:flex-end;}
+.kd-pts i{box-sizing:border-box; width:20px; height:20px; border:2px solid var(--ink); border-radius:50%;}
+.kd-pts .on{background:var(--seal); border-color:var(--seal);}
+.kd-mid{display:grid; grid-template-columns:var(--tw, 120px) 132px var(--tw, 120px); align-items:center; justify-content:center; gap:14px;}
+.kd-k{display:block; border-radius:12px;}
+.kd-k:has(.win){box-shadow:0 0 0 4px var(--card), 0 0 0 8px var(--seal);}
+.kd-vs{display:flex; align-items:center; justify-content:center; gap:8px; font:700 1.125rem var(--font-head);}
+.kd-vs > i{font-style:normal; color:var(--muted);}
+.kd-vs > i:only-child{padding:4px 12px; background:var(--card); border-radius:8px;}
+.kd-vs:has(.sum) > i{color:var(--ink); padding:0 4px; background:var(--card); border-radius:6px;}
+.sum{display:grid; place-items:center; box-sizing:border-box; min-width:52px; height:52px; background:var(--card); border:2px solid var(--ink); border-radius:12px; font:700 1.75rem/1 var(--font-head);}
+.sum.win{background:var(--seal); border-color:var(--seal); color:#fff; animation:gl-beat .5s ease-out;}
+.flip{animation:kd-flip .45s ease-out;}
+@keyframes kd-flip{from{transform:perspective(700px) rotateY(88deg);}}
+/* Iš ko susideda suma */
+.kd-eq{box-sizing:border-box; width:100%; display:grid; gap:6px; align-self:start; align-content:center; min-height:92px;}
+.dl .kd-eq > p{margin:0; padding:0 14px; font-size:1rem; line-height:1.35; text-align:center;}
+:is(.side, .tab) .ch1{display:none;}   /* tas pats parašyta šalia */
+.kd-eq:has(> p){background:var(--card); border:1.5px solid var(--border); border-radius:var(--radius-md);}
+.kd-r{display:grid; grid-template-columns:fit-content(38%) minmax(0, 1fr) auto; align-items:center; gap:8px; box-sizing:border-box; min-height:52px; padding:3px 10px; background:var(--card); border:1.5px solid var(--border); border-radius:var(--radius-md);}
+.kd-r.win{border-color:var(--seal); box-shadow:inset 0 0 0 1.5px var(--seal);}
+.kd-r .nm{font-size:.875rem; line-height:1.15;}
+.kd-r .kd-p{display:flex; align-items:center; justify-content:flex-end; gap:6px; min-width:0;}
+.kd-r .kd-p > span{display:flex; align-items:center; gap:6px; min-width:0; transition:opacity .25s, transform .25s;}
+.kd-r .nx{opacity:0; transform:scale(.8);}
+.kd-r i{font-style:normal; font-weight:700; color:var(--muted);}
+.kd-r em{display:grid; justify-items:center; font-style:normal; line-height:1.05; text-align:center;}
+.kd-r em b{font:700 1.1875rem/1.1 var(--font-head);}
+.dl .kd-r small{font-size:.75rem; line-height:1.1;}
+.kd-r .tot{display:flex; align-items:center; gap:6px; transition:opacity .25s, transform .25s;}
+.kd-r .tot b{min-width:1.3em; font:700 1.5rem/1 var(--font-head); text-align:center;}
+.kd-bar{display:flex; align-items:center; justify-content:center; gap:10px; width:100%; min-height:50px;}
+.kd-say{margin:0; min-height:48px; display:grid; align-content:center; flex:0 1 auto;}
+.kd-say .nr{display:none;}
+.dl .kd-bar .dl-b{flex:none; min-width:170px; min-height:48px; font:700 1.1875rem/1 var(--font-head);}
+.kd-hand{display:flex; justify-content:center; gap:10px; margin-top:auto; transition:opacity .2s;}
+.dl .kd-hand button{position:relative; width:var(--kw, 120px); height:var(--kh, 180px); border-radius:12px; transition:transform .16s ease-out, box-shadow .16s;}
+.kd-hand .kc{height:100%; aspect-ratio:auto;}
+.kd-hand button:not(.used)::after{content:""; position:absolute; z-index:3; inset:0; background:var(--card); border-radius:10px; opacity:0; pointer-events:none; transition:opacity .2s;}
+.kd-hand.off button:not(.used)::after{opacity:.5;}
+.dl .kd-hand button.on{box-shadow:0 0 0 3px var(--card), 0 0 0 6.5px var(--ink); transform:translateY(-8px);}
+.dl .kd-hand button.used > *{visibility:hidden;}
+.dl .kd-hand button.used::after{content:""; position:absolute; inset:0; border:2px dashed color-mix(in srgb, var(--ink) 38%, transparent); border-radius:10px;}
+.kd-hand:not(.off) .ok .kr{margin:0 -2px; background:color-mix(in srgb, var(--t) 18%, var(--card)); border-radius:5px; color:var(--ink); font-weight:600;}
+.kd-hand .kd-ch{position:absolute; z-index:2; left:50%; top:-9px; display:none; transform:translateX(-50%); padding:2px 8px; background:var(--ink); border-radius:8px; color:var(--card); font-style:normal; font-weight:700; font-size:.75rem; line-height:1.3; white-space:nowrap;}
+.kd-hand:not(.off) .cha .kd-ch{display:block;}
+:is(.kd-ring, .kd-left){box-sizing:border-box; background:var(--card); border:1.5px solid var(--border); border-radius:var(--radius); text-align:center;}
+.dl .kd-left p{display:flex; justify-content:center; gap:4px; margin:0;}
+.kd-left p span{position:relative; display:grid; place-items:center; width:32px; height:32px; font:700 1.1875rem/1 var(--font-head);}
+.kd-left .sg{width:26px; height:26px;}
+.kd-left .kd-x{opacity:.35;}
+.kd-left .kd-x::after{content:""; position:absolute; left:2px; right:2px; top:50%; height:2.5px; background:var(--ink); border-radius:2px; rotate:-32deg;}
+/* Kompiuteryje: ratas kairėje, kas liko - dešinėje, po jais stovi kovotojai */
+.kd-g.side{display:grid; grid-template-columns:236px minmax(0, 1fr) 236px; grid-template-rows:auto auto auto minmax(0, 1fr); gap:12px 20px; justify-items:center;}
+.side .kd-ring{grid-area:1 / 1 / 4 / 2; align-self:start; width:100%; padding:12px 4px 6px;}
+.side .kd-ring .rg{width:min(224px, 29dvh); margin-top:4px;}
+.side .kd-left{grid-area:1 / 3 / 4 / 4; align-self:start; width:100%; padding:12px; display:grid; gap:8px;}
+.side .kd-left small{padding-top:8px; border-top:1px solid var(--border-soft); line-height:1.35;}
+.side .kd-mid{grid-area:1 / 2;}
+.side .kd-eq{grid-area:2 / 2; min-height:110px;}
+.side .kd-bar{grid-area:3 / 2;}
+.side .kd-hand{grid-area:4 / 1 / 5 / 4; align-self:end;}
+/* Planšetė stačiai: viskas viename stulpelyje, ratas ir „liko“ - šalia stalo */
+.kd-g.tab{display:grid; grid-template-columns:minmax(0, 1fr) auto minmax(0, 1fr); grid-template-rows:auto auto auto minmax(0, 1fr); gap:12px; justify-items:center;}
+.tab .kd-ring{grid-area:1 / 1; align-self:stretch; align-content:center; width:100%; padding:8px 2px 4px;}
+.tab .kd-left{grid-area:1 / 3; align-self:stretch; align-content:center; width:100%; padding:10px 6px; display:grid; gap:8px;}
+.tab .kd-ring .rg{width:min(100%, 172px);}
+.tab .kd-ring .rg-t{font-size:.75rem;}
+.tab .kd-ring .rg-t .sg{width:26px; height:26px;}
+.tab .kd-ring .rg em{display:none;}
+.dl .tab .kd-left p{gap:0;}
+.tab .kd-mid{grid-area:1 / 2; grid-template-columns:var(--tw) 140px var(--tw); gap:12px;}
+.tab .kd-eq{grid-area:2 / 1 / 3 / 4; min-height:110px;}
+.tab .kd-bar{grid-area:3 / 1 / 4 / 4;}
+.tab .kd-hand{grid-area:4 / 1 / 5 / 4; align-self:end;}
+
+/* ---------- Telefonas ---------- */
+@media (max-width:1240px){
+  body.dl-page:has(.dl.in-game) .fb{display:none;}
+}
+@media (max-width:768px){
+  .dl-game{--col:calc(100% - 16px);}
+}
+@media (max-width:600px){
+  .gl-top, .gl-top.fr{top:6px; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:4px 14px; min-height:0; padding:6px 8px;}
+  .gl-top > .q{grid-area:1 / 1;}
+  .gl-e{grid-area:1 / 2;}
+  .gl-c{grid-area:1 / 1 / 2 / 3; justify-self:center; gap:10px; min-width:0;}
+  .gl-top > .gl-s{grid-row:2;}
+  .gl-top.fr > .gl-c{justify-self:stretch; margin:0 100px 0 48px;}   /* dešinėje - du mygtukai */
+  .gl-top > .my{grid-column:1;}
+  .gl-top > .op{grid-column:2;}
+  .gl-mid{font-size:1rem;}
+  .gl-t{width:50px; height:50px;}
+  .gl-c:has(.gl-t){min-height:50px;}
+  .gl-n > b{overflow:hidden; font-size:.8125rem; letter-spacing:-.01em; white-space:nowrap; text-overflow:ellipsis;}
+  :is(.g-kova, .g-kortos) .gl-n{gap:6px;}
+  :is(.g-kova, .g-kortos) .gl-n > b{font-size:.75rem;}   /* vardas ir gyvybės - viena eilutė */
+  .gl-lb > b{padding:2px 12px 3px; font-size:1.25rem;}
+  .gl-lb.hit > b{font-size:1.5rem;}
+  .gl-lb.crit > b{font-size:1.75rem;}
+  .gl-lb > span{font-size:.8125rem;}
+  .gl-lb.kiai{padding:2px 12px; font-size:1.375rem;}
+  .gl-lb.fx > b{font-size:.9375rem;}
+  .gl-say{padding:6px 12px; font-size:1rem;}
+  .gl-end{bottom:max(8px, env(safe-area-inset-bottom)); padding:16px 14px;}
+  .gl-end h2{font-size:1.5rem;}
+  .dl .gl-end .dl-b{padding-inline:6px;}
+  /* Kova */
+  .hv{gap:3px; font-size:1rem;}
+  .hv > b{min-width:0;}
+  .dl .hv .px-ic{width:15px; height:15px;}
+  .g-kova .gl-s{grid-row:2 / span 3; grid-template-rows:subgrid; align-items:end;}   /* ilgas vardas nepastumia juostų */
+  .g-kova.low .gl-s{grid-row:2 / span 2;}   /* žemas telefonas: daiktai - kortelėje, Kiai taškai - greta ėjimo */
+  .g-kova.low .gl-x{position:absolute; top:6px; left:62px; height:44px;}
+  .g-kova.low .gl-s.op .gl-x{left:auto; right:62px;}
+  .g-kova.low .gl-it{display:none;}
+  .g-kova.low .kv-mid > *{grid-area:1 / 1;}
+  .g-kova.low:not(.busy) .kv-mid:has(.kv-last:not(.old) section) .kv-say{visibility:hidden;}
+  .g-kova.low .gl-lb{bottom:90%; grid-auto-flow:column; align-items:center; gap:4px;}
+  .g-kova.low .gl-lb > b{font-size:1.25rem;}
+  .hb{height:12px;}
+  .gl-x{min-height:24px;}
+  .gl-it img{width:24px; height:24px;}
+  .kd i{width:9px; height:9px;}
+  .kv-mid{gap:5px;}
+  .kv-last > section{justify-content:space-between; gap:6px;}
+  .kv-last > section > div{gap:5px;}
+  .kv-last small{font-size:.75rem;}
+  .kv-last b{font-size:.875rem;}
+  .kv-last .zm{width:23px; height:36px;}
+  .kv{left:0; bottom:0; width:100%; transform:none; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; padding:6px 8px max(8px, env(safe-area-inset-bottom)); border-width:1.5px 0 0; border-radius:14px 14px 0 0;}
+  .kv-att, .kv-def{grid-template-columns:minmax(0, 1fr); gap:4px;}
+  .dl .kv h3{font-size:.9375rem;}
+  .dl .kv :is([data-att], [data-def]){grid-template-columns:auto minmax(0, 1fr); justify-items:start; align-items:center; gap:9px; min-height:46px; padding:2px 8px; text-align:left;}
+  .kv .zm{width:27px; height:42px;}
+  .kv button b{font-size:.875rem;}
+  .kv button small{margin-top:1px; font-size:.75rem;}
+  .kv-c{grid-column:1 / -1; grid-row:2; grid-template:auto / 1fr 1.6fr; padding:0;}
+  .dl .kv-ki{grid-auto-flow:column; justify-content:center; gap:10px;}
+  /* Keturi iš eilės: viskas vienoje eilutėje viršuje */
+  .g-keturi .gl-top:not(.fr){grid-template-columns:44px auto minmax(0, 1fr) auto; gap:4px;}
+  .g-keturi .gl-top:not(.fr) > *{grid-row:1;}
+  .g-keturi .gl-top:not(.fr) > .q{grid-column:1;}
+  .g-keturi .gl-top:not(.fr) > .my{grid-column:2;}
+  .g-keturi .gl-top:not(.fr) > .op{grid-column:3;}
+  .g-keturi .gl-top:not(.fr) > .gl-e{grid-column:4; gap:4px;}
+  .g-keturi .gl-top:not(.fr) > .gl-c{display:none;}
+  .g-keturi .gl-s, .g-keturi .gl-s.op{padding:2px 6px;}
+  .g-keturi .gl-n{gap:6px;}
+  .gl-n .tk{width:24px;}
+  .kt-b{padding:8px; border-radius:14px;}
+  .kt-l{left:8px; top:8px; width:calc(100% - 16px); height:calc(100% - 16px);}
+  .kt-sg{position:absolute; right:-8px; bottom:-2px; display:grid; place-items:center; width:24px; height:24px; border-radius:50%; background:var(--t); border:2px solid var(--card);}   /* ar priešininko gyvūnėlis dar gali padėti */
+  .gl-f.op .kt-sg{right:auto; left:-8px;}
+  .kt-sg .sg{width:14px; height:14px;}
+  .kt-foot{display:block;}
+  .kt-foot > div{width:auto; max-width:none;}
+  .kt-foot .op{display:none;}
+  .tight .gl-f{display:none;}
+  .dl .kt-pet{min-height:60px;}
+  /* Kortos */
+  .kd-pts{gap:3px;}
+  .kd-pts i{width:14px; height:14px;}
+  .g-kortos .gl-s{grid-template-columns:1fr auto; align-items:center;}
+  .g-kortos .gl-s.op{grid-template-columns:auto 1fr;}
+  .g-kortos .gl-s.op .kd-pts{order:-1;}
+  .kd-mid{grid-template-columns:var(--tw, 84px) 124px var(--tw, 84px); gap:10px;}
+  .sum{min-width:46px; height:46px; font-size:1.5rem;}
+}
+.g-kortos:not(.ended):has(.kd-g.tel) .gl-f{display:none;}
+.tel .kd-mid .kc{aspect-ratio:1 / 1.24;}
+.tel .kd-mid .kx{display:none;}
+.tel .kd-k:has(.win){box-shadow:0 0 0 2px var(--card), 0 0 0 5px var(--seal);}
+.dl .tel .kd-eq > p{justify-self:center; padding:7px 16px; background:var(--card); border:1.5px solid var(--border); border-radius:var(--radius-md);}
+.tel .kd-eq > p + p{display:none;}   /* kiti priedai - mokyme („?“) ir kortoje */
+.tel .kd-eq:has(> p){background:none; border:0;}
+.tel .kd-eq{min-height:84px; gap:4px;}
+.tel .kd-r{grid-template-columns:54px minmax(0, 1fr) auto; gap:4px; min-height:40px; padding:1px 6px;}
+.tel .kd-r .nm{font-size:.75rem;}
+.tel .kd-r .kd-p, .tel .kd-r .kd-p > span, .tel .kd-r .tot{gap:4px;}
+.tel .kd-r em b{font-size:1.0625rem;}
+.dl .tel .kd-r small{font-size:.6875rem;}
+.tel .kd-r .tot b{font-size:1.25rem;}
+.tel .kd-say{flex:1; padding:4px 8px; font-size:.9375rem; line-height:1.2;}
+.tel .kd-bar:has(.dl-b:not(:disabled)) .kd-say{font:600 .875rem/1.25 var(--font-body);}
+.dl .tel .kd-bar .dl-b{width:44%; min-width:0; font-size:1.3125rem;}
+.tel .kd-ring{order:4; width:100%; padding:1px 6px; min-height:30px;}
+.dl .tel .kd-ring h3{display:none;}
+.tel .kd-ring .rg-t b{display:none;}
+.tel .kd-ring .rg-a{margin-bottom:0;}
+.tel .kd-left{order:5; display:flex; align-items:center; justify-content:center; gap:8px; width:100%; min-height:30px; padding:0 6px;}
+.dl .tel .kd-left h3{font:600 .8125rem/1 var(--font-body); white-space:nowrap;}
+.tel .kd-left small{display:none;}
+.dl .tel .kd-left p{gap:0;}
+.tel .kd-left p span{width:21px; height:26px; font-size:1rem;}
+.tel .kd-left .sg{width:18px; height:18px;}
+.tel .kc .kx{padding:3px 2px 4px;}
+.tel .kc .cn{font-size:.8125rem;}
+.tel .kd-hand{order:6; flex-wrap:wrap; gap:8px;}
+.dl .tel .kd-hand button.on{transform:none; box-shadow:0 0 0 2px var(--card), 0 0 0 5px var(--ink);}
+.tel.low .kd-hand{flex-wrap:nowrap; gap:6px;}
+.low .kd-hand .kx{display:none;}
+.low .kd-hand .kc > img{grid-row:1 / 3;}
+.low .kd-say .wd{display:none;}
+.low .kd-say .nr{display:inline;}
+.low .kd-hand .kd-ch{font-size:.6875rem; padding:1px 5px;}
+
+/* ---------- Didelis monitorius: viskas stambiau ---------- */
+@media (min-width:1900px) and (min-height:1000px){
+  .gl-top, .kv, .kv-mid, .kt-say, .kt-foot, .kd-ring, .kd-left, .kd-eq, .kd-bar, .kd-vs, .gl-end, .gl-ask > div, .gl-lb{zoom:1.25;}
+  .kv-mid{top:calc(var(--mt) / 1.25);}   /* lay() vietas skaičiuoja tikrais taškais */
+  .kt-say{top:calc(var(--sy) / 1.25);}
+  .kt-foot{top:calc(var(--fy) / 1.25);}
+  .kd-g{width:1375px;}
+  .kd-g.side{grid-template-columns:295px minmax(0, 1fr) 295px;}
+  .kd-mid{grid-template-columns:var(--tw) 170px var(--tw);}
+}
+@media (prefers-reduced-motion:reduce){
+  .dl .gl-lb{animation:none;}
+  .dl-game :is(.kv-go, .kd-bar .dl-b):not(:disabled){box-shadow:0 0 0 3px color-mix(in srgb, var(--seal) 35%, transparent); animation:none;}
+  .dl .dl-game :is(.gl-t, .tk, .kv-ki, .hb i){animation:none;}
+}

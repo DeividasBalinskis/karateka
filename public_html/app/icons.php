@@ -50,6 +50,17 @@ const ICONS = [
     'cap'      => '<path d="M12 5 2 10l10 5 10-5z"/><path d="M6 12.500V17c2 1.700 10 1.700 12 0v-4.500M22 10v5"/>',
     'pin'      => '<path d="M9 3h6l-1 6 3 3H7l3-3z"/><path d="M12 12v9"/>',
     'family'   => '<circle cx="7.500" cy="7" r="3"/><circle cx="17" cy="11" r="2.200"/><path d="M2.500 20a5 5 0 0 1 10 0M13.500 20a3.500 3.500 0 0 1 7 0"/>',
+    // Budo meniu: tvarkaraštis, rezultatai, „Daugiau“, klubas, dalyvis, tinklas, sekretoriatas, viešas puslapis, kalba, skirtukų tvarka
+    'schedule' => '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/><path d="M7 14h2m4 0h4M7 17h2"/>',
+    'trophy'   => '<path d="M7 3h10v6a5 5 0 0 1-10 0z"/><path d="M7 5H3v2a4 4 0 0 0 4 4m10-6h4v2a4 4 0 0 1-4 4"/><path d="M12 14v4m-4 3h8m-7 0v-3h6v3"/>',
+    'apps'     => '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
+    'building' => '<path d="M3 21h18M5 21V7l7-4 7 4v14"/><path d="M9 10h1m4 0h1m-6 4h1m4 0h1M10 21v-4h4v4"/>',
+    'person'   => '<circle cx="12" cy="7.5" r="4"/><path d="M4.5 21v-1a7.5 6 0 0 1 15 0v1"/>',
+    'bracket'  => '<path d="M3 4h5v6H3m0 4h5v6H3"/><path d="M8 7h6v10H8m6-5h7"/>',
+    'badge'    => '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M9 3h6v4H9z"/><circle cx="9" cy="12" r="2"/><path d="M6 17a3 3 0 0 1 6 0m3-5h3m-3 4h3"/>',
+    'globe'    => '<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/>',
+    'language' => '<path d="M3 5h12M9 3v2m4 0c-1 6-4 10-10 13"/><path d="M5 9c1.5 3 4 5.5 7 7"/><path d="m13 21 4-10 4 10m-6.5-4h5"/>',
+    'order'    => '<path d="M4 6h12M4 12h8M4 18h10"/><path d="M19 10v10m-3-3 3 3 3-3"/>',
 ];
 
 /** Meniu ženkliukai: emoji → linijinė piktograma. Ko čia nėra, lieka emoji. */

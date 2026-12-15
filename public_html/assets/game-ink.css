@@ -3,9 +3,8 @@
    Skydeliai - tvirtas popierius su kraštu, be šešėlių, blizgesio ir violetinės; raudona - tik svarbiausiam mygtukui. */
 
 /* ---------- Scena: pirmas ekranas = svetainės piešinys visu ryškumu ---------- */
-body.ink-dojo{--scena:max(100vh, 720px); --zeme:max(calc(var(--dojo-w, 100vw) * .1224), calc(var(--scena) * .1836)); --kov:min(calc(var(--scena) * .5), calc(var(--dojo-w, 100vw) * .33), 520px); --fonas-jega:1;}
-body.ink-dojo.theme-dark{--fonas-jega:.95;}
-body.ink-dojo::before{position:absolute; bottom:auto; height:var(--scena);}
+body.ink-dojo{--scena:max(100vh, 720px); --zeme:max(calc(var(--dojo-w, 100vw) * .1224), calc(var(--scena) * .1836)); --kov:min(calc(var(--scena) * .5), calc(var(--dojo-w, 100vw) * .33), 520px);}
+body:is(.ink-dojo, #_){--sydas:0%; --sydas-k:0%;}   /* Dojo - be popieriaus šydo */
 .ink-hero{display:block; width:100%; height:auto; aspect-ratio:1; user-select:none; -webkit-user-drag:none;}
 .ink-pet{width:100%; height:auto; display:block; image-rendering:auto;}
 .ink-ic{fill:none; stroke:currentColor; stroke-width:1.700; stroke-linecap:round; stroke-linejoin:round;}
@@ -110,7 +109,7 @@ body.ink .g-toast{left:50%; bottom:16px; max-width:min(560px, calc(100vw - 24px)
 }
 /* Telefonas ir siaura planšetė: vardas ir XP → kovotojas ant kalvos → žaisti → įrankiai */
 @media (max-width:860px){
-  body.ink-dojo{--scena:clamp(250px, 40vh, 380px); --zeme:calc(var(--scena) * .1836); --kov:calc(var(--scena) * .84); --fonas-jega:0;}
+  body.ink-dojo{--scena:clamp(250px, 40vh, 380px); --zeme:calc(var(--scena) * .1836); --kov:calc(var(--scena) * .84);}
   .dojo.ink .dw-frame{display:flex; flex-direction:column; gap:10px; height:auto; padding:0;}
   .dojo.ink .dw-foot{order:1; padding:10px 14px; gap:6px 12px;}
   .dojo.ink .df-name b{font-size:1.1rem;}
@@ -152,7 +151,7 @@ body.ink :is(.arena, #_) .g-card h3{color:var(--ink); font-size:1.15rem;}
 body.ink :is(.arena, #_) :is(.g-empty, .hl){color:var(--muted);}
 body.ink :is(.arena, .gm, .k4, #_) .g-btn{display:inline-flex; align-items:center; justify-content:center; min-height:44px; min-width:44px; padding:6px 14px; background:var(--card); color:var(--ink); border:1px solid var(--border); border-radius:var(--radius-md); box-shadow:none; font-weight:600;}
 body.ink :is(.arena, .gm, .k4, #_) .g-btn:hover{border-color:var(--ink); transform:none;}
-body.ink :is(.arena, .gm, .k4, #_) .g-btn:is(.primary, .gold){background:var(--accent); border-color:var(--accent); color:#fff;}
+body.ink :is(.arena, .gm, .k4, #_) .g-btn:is(.primary, .gold){background:var(--fill); border-color:var(--fill); color:#fff;}
 body.ink :is(.arena, #_) .g-hcard .acts .g-btn{padding:4px; flex:1 1 44px;}
 body.ink :is(.arena, #_) .g-hcard .ink-hero{width:100%; max-width:132px; margin:0 auto;}
 body.ink :is(.arena, #_) .ar-game{border:1px solid var(--border); border-radius:var(--radius-md); background:none; box-shadow:none;}

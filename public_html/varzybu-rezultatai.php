@@ -37,13 +37,13 @@ $medal = function (int $p): string { return '<span class="medal ' . ['', 'g', 's
 <body<?= theme_body_attrs(budo_theme(), 'vz vz-public') ?>>
 <header class="vz-top">
   <div class="vz-top-row">
-    <a class="vz-brand" href="<?= url('varzybu-rezultatai.php') ?>"><span class="vz-logo" aria-hidden="true"></span><?= e(VARZ_NAME) ?></a>
+    <div class="vz-prod"><a class="vz-brand" href="<?= url('varzybu-rezultatai.php') ?>" title="<?= te('Visos varžybos') ?>"><span class="vz-logo" aria-hidden="true"></span><span class="vz-word"><?= e(VARZ_NAME) ?></span></a></div>
     <div class="vz-title">
       <h1><?= $visible ? e($t['title']) : te('Varžybų rezultatai') ?></h1>
       <div class="sub"><?php if ($visible): ?><?= e(fmt_date($t['starts_on'], true)) ?><?= $t['ends_on'] ? ' – ' . e(fmt_date($t['ends_on'], true)) : '' ?><?= $t['location'] ? ' · ' . e($t['location']) : '' ?>
         <?= $t['is_test'] ? ' <span class="vz-test">TEST</span>' : '' ?><?php else: ?><?= te('Karateka ir LTKF varžybos') ?><?php endif; ?></div>
     </div>
-    <div class="vz-top-right"><?= render_lang_switch(tl_lang()) ?><a class="vz-link" href="<?= url('index.php') ?>">karateka.lt</a></div>
+    <div class="vz-top-right"><a class="vz-link" href="<?= url('index.php') ?>">karateka.lt</a><?= render_lang_switch(tl_lang()) ?></div>
   </div>
 </header>
 <main class="pub">
@@ -97,6 +97,6 @@ $medal = function (int $p): string { return '<span class="medal ' . ['', 'g', 's
   <p class="hint"><?= te('Taškai klubui: 1 vieta - 3, 2 vieta - 2, 3 vieta - 1.') ?> <?= te('Vaikų ir jaunių iki 18 m. rodomas vardas ir pavardės pirmoji raidė.') ?><?= $t['status'] === 'running' ? ' ' . te('Puslapis atsinaujina kas minutę.') : '' ?></p>
 <?php endif; ?>
 </main>
-<?= feedback_widget_html() ?><script src="<?= e(asset_url('assets/site.js')) ?>" defer></script>
+<?= feedback_widget_html() ?><script src="<?= e(asset_url('assets/varzybos-virsus.js')) ?>" defer></script><script src="<?= e(asset_url('assets/site.js')) ?>" defer></script>
 </body>
 </html>

@@ -97,9 +97,10 @@ $phonesApi = url('admin/varzybu-transliacija.php?id=' . (int) $t['id'] . '&telef
 <body<?= theme_body_attrs(budo_theme(), 'vz tr-page') ?>>
 <header class="vz-top">
   <div class="vz-top-row">
-    <a class="vz-back" href="<?= e($back) ?>" title="Į varžybas">←</a>
+    <div class="vz-prod"><a class="vz-brand" href="<?= url('admin/varzybos.php') ?>" title="Visos varžybos"><span class="vz-logo" aria-hidden="true"></span><span class="vz-word"><?= e(VARZ_NAME) ?></span></a></div>
+    <a class="vz-back" href="<?= e($back) ?>" title="Į varžybas"><?= icon('arrow-left', 'Į varžybas') ?></a>
     <div class="vz-title">
-      <h1>🎥 Transliacija</h1>
+      <h1>Transliacija</h1>
       <div class="sub"><?= e($t['title']) ?></div>
     </div>
     <div class="vz-top-right"><?= render_lang_switch(tl_lang()) ?></div>
@@ -250,5 +251,6 @@ $phonesApi = url('admin/varzybu-transliacija.php?id=' . (int) $t['id'] . '&telef
   setInterval(function () { if (!document.hidden) load(); }, 3000);
 })();
 </script>
+<script src="<?= e(asset_url('assets/varzybos-virsus.js')) ?>" defer></script>
 </body>
 </html>

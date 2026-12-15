@@ -8,7 +8,7 @@
 /* Spalvos - iš bendros paletės (temos.css), kad Budo ir karateka.lt būtų viena šeima. Pagrindiniai mygtukai šviesioje ir tamsioje temoje - mėlyni, raudona lieka ženklui (#184) */
 body.vz {
   --bg: color-mix(in srgb, var(--p-bg) 72%, var(--p-card)); --surface: var(--p-card); --surface-2: var(--p-card2); --line: var(--p-line); --line-2: var(--p-line2);
-  --ink: var(--p-ink); --muted: var(--p-muted); --head: var(--p-head);
+  --ink: var(--p-ink); --muted: var(--p-muted);
   --accent: var(--p-accent); --accent-2: var(--p-strong); --accent-soft: var(--p-soft); --fill: var(--p-fill); --primary: var(--p-fill); --primary-2: var(--p-fillh);
 }
 body.vz[data-theme="light"], body.vz:not([data-theme]) { --accent: #C9243B; --accent-2: #A81C31; --accent-soft: #FBE9E9; --fill: #C9243B; --primary: #244B70; --primary-2: #183651; }
@@ -24,7 +24,7 @@ body.vz { margin: 0; background: var(--bg); color: var(--ink); font: 14.5px/1.5 
 button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
 a { color: var(--accent); }
-a.btn, a.vz-link { text-decoration: none; display: inline-block; }
+a.btn { text-decoration: none; display: inline-block; }
 :focus-visible { outline: 3px solid #F2B705; outline-offset: 2px; }
 [hidden] { display: none !important; }
 .muted { color: var(--muted); }
@@ -33,69 +33,202 @@ a.btn, a.vz-link { text-decoration: none; display: inline-block; }
 /* v1.99: ikonos (svg class="ico", app/icons.php) - kaip app.css; be šios taisyklės Budo mygtukuose („CSV (Excel)“) ikona būdavo didžiulė ir juoda */
 .ico { width: 1.1em; height: 1.1em; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: -0.2em; }
 
-/* ---------- Viršus ---------- */
-/* #184: viršus visada švelnios mėlynai pilkos spalvos (--head), ir su temomis */
-.vz-top { background: var(--head); color: #fff; position: sticky; top: 0; z-index: 50; }
-.vz-top-row { max-width: none; margin: 0; padding: 10px 20px 6px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
-.vz-back { width: 40px; height: 40px; border-radius: 6px; display: grid; place-items: center; background: rgba(255, 255, 255, .12); color: #fff; text-decoration: none; font-weight: 700; }
-.vz-back:hover { background: rgba(255, 255, 255, .16); }
-.vz-brand { display: inline-flex; align-items: center; gap: 9px; color: #fff; text-decoration: none; font-weight: 800; font-size: 1.05rem; letter-spacing: .06em; text-transform: uppercase; padding-right: 16px; border-right: 1px solid rgba(255, 255, 255, .14); }
-.vz-logo { width: 22px; height: 22px; border-radius: 50%; background: #D7263D; }
-.vz-title { min-width: 0; flex: 1; }
-.vz-title h1 { margin: 0; font-size: 1.2rem; font-weight: 700; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.vz-title .sub { color: #E6EBF2; font-size: .86rem; }
-.vz-test { display: inline-block; margin-left: 6px; padding: 0 7px; border-radius: 6px; background: #F2B705; color: #3A2A00; font-size: .72rem; font-weight: 800; letter-spacing: .05em; }
-.vz-top-right { display: flex; align-items: center; gap: 12px; }
-.vz-link { color: #fff; font-size: .88rem; font-weight: 600; text-decoration: none; padding: 8px 10px; border: 0; border-radius: 6px; background: transparent; }
-.vz-link:hover { background: rgba(255, 255, 255, .14); color: #fff; }
-.save-state { font-size: .84rem; font-weight: 600; color: #E6EBF2; white-space: nowrap; }
-.save-state.ok { color: #D3F5E0; }
-.save-state.busy { color: #FFE39A; }
-.save-state.err { color: #fff; background: var(--red); padding: 4px 10px; border-radius: 6px; }
-.tabs { max-width: none; margin: 0; padding: 4px 16px 10px; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
-.tabs::-webkit-scrollbar { display: none; }
-.tabs button { flex-shrink: 0; display: inline-flex; align-items: center; gap: 7px; background: transparent; color: #fff; border: 0; border-radius: 6px; min-height: 40px; padding: 8px 14px; font-weight: 600; font-size: .95rem; }
-.tabs button:hover { background: rgba(255, 255, 255, .14); color: #fff; }
-.tabs button[aria-selected="true"] { background: var(--surface); color: var(--ink); }
-.tab-n { width: 20px; height: 20px; border-radius: 50%; display: inline-grid; place-items: center; font-size: .72rem; font-weight: 700; background: rgba(255, 255, 255, .12); }
-.tabs button[aria-selected="true"] .tab-n { background: var(--primary); color: #fff; }
-/* Budo antraštė (admin/varzybu-sistema.php): 1 eilutė - kur esu, 2 eilutė - skirtukai ir visa kita. Iki 1279 px „visa kita“ - „Meniu“ lape su užrašais */
-.vz-app { display: grid; grid-template-columns: auto minmax(0, 1fr); padding-inline: max(0px, calc((100vw - 1680px) / 2)); }
-.vz-app > .vz-top-row, .vz-app > .tabs-sub { grid-column: 1 / -1; }
-.vz-app .vz-sekr-who { background: rgba(255, 255, 255, .12); }
-.vz-more-btn { display: none; align-items: center; gap: 8px; min-height: 40px; padding: 8px 14px; border: 1px solid rgba(255, 255, 255, .55); border-radius: 6px; background: transparent; color: #fff; font-weight: 600; }
-.vz-more-btn[aria-expanded="true"] { background: var(--surface); color: var(--ink); }
-.vz-more { display: flex; align-items: center; justify-content: flex-end; gap: 2px; padding: 4px 16px 10px 0; min-width: 0; }
-.vm-group { display: flex; align-items: center; gap: 2px; }
-.vm-group + .vm-group { margin-left: 6px; padding-left: 8px; border-left: 1px solid rgba(255, 255, 255, .3); }
-.vm-h, .vm-sites { display: none; }
-.vz-more .vz-link { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; white-space: nowrap; line-height: 1.2; }
-.vz-more .vz-link[aria-expanded="true"] { background: rgba(255, 255, 255, .22); }
-.vz-more .ico { width: 18px; height: 18px; }
-@media (min-width: 1280px) and (max-width: 1439px) { .vz-more #menu-cfg span, .vz-more .tp-lbl { display: none; } .vz-more .vz-link { padding-inline: 8px; gap: 5px; } }
-@media (max-width: 1279px) {
-  .vz-app { grid-template-columns: minmax(0, 1fr); }
-  .vz-more-btn { display: inline-flex; }
-  .vz-more { display: none; position: absolute; top: 100%; right: 0; z-index: 70; width: min(420px, 100vw); max-height: min(80vh, 640px); overflow-y: auto; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 0;
-    padding: 6px 0 10px; background: var(--surface); color: var(--ink); border: 1px solid var(--line-2); box-shadow: 0 18px 40px rgba(21, 36, 52, .25); }
-  .vz-more.open { display: flex; }
-  .vm-group, .vm-sites { display: flex; flex-direction: column; align-items: stretch; gap: 0; }
-  .vm-group + .vm-group { margin: 6px 0 0; padding: 6px 0 0; border-left: 0; border-top: 1px solid var(--line); }
-  .vm-h { display: block; padding: 8px 18px 4px; font-size: .84rem; font-weight: 600; color: var(--muted); }
-  .vz-more .vz-link, .vz-top .vz-more .theme-pick .tp-btn { width: 100%; min-height: 48px; padding: 10px 18px; gap: 12px; border-radius: 0; background: none; color: var(--ink); font-size: 1rem; font-weight: 500; justify-content: flex-start; text-align: left; }
-  .vz-more .vz-link:hover, .vz-more .vz-link[aria-expanded="true"], .vz-top .vz-more .theme-pick .tp-btn:hover { background: var(--surface-2); color: var(--ink); }
-  .vz-more .ico { width: 20px; height: 20px; color: var(--muted); }
-  .vz-more .inline-form, .vz-more .theme-pick { display: block; width: 100%; }
-  .vz-more .tp-panel { position: static; transform: none; width: auto; margin: 0 18px 8px; border: 1px solid var(--line); box-shadow: none; }
-  .vz-more .lang-dd { margin: 6px 18px; }
-  .vz-more .lang-dd > summary { color: var(--ink); background: var(--surface-2); min-height: 44px; }
-  .vz-more .lang-dd > .lang-switch { position: static; margin-top: 4px; box-shadow: none; border: 1px solid var(--line); }
+/* ---------- Viršus: visuose Budo puslapiuose ta pati šviesi juosta (temos kortelės spalva) ----------
+   Kairėje - sistema (raudonas taškas, „BUDO“, kitos sistemos), atgal ir varžybos (data, ar išsaugota, sąrašas kitoms); dešinėje - skirtukai su ženklais.
+   --vz-w - turinio plotis, --vz-bar - skirtukų juosta telefono apačioje (kitur 0); prilipusio viršaus aukštis --vz-head - chrome.js */
+body.vz { --vz-w: 1680px; --vz-bar: 0px; }
+body.vz-public { --vz-w: 1440px; }
+body.gyvai { --vz-w: 1100px; }
+body.apd { --vz-w: 980px; }
+.vz-top { position: sticky; top: 0; z-index: 50; background: var(--surface); color: var(--ink); border-bottom: 1px solid var(--line); }
+.vz-top-row { position: relative; display: flex; align-items: center; gap: 8px; min-height: 72px; max-width: var(--vz-w); margin: 0 auto; padding: 6px 20px; }
+.vz-top .ico { width: 22px; height: 22px; stroke-width: 1.75; }
+.vz-prod { position: relative; flex: none; display: flex; align-items: center; height: 44px; margin-left: -8px; }
+.vz-prod::after { content: ""; width: 1px; height: 28px; margin-left: 8px; background: var(--line-2); }
+.vz-brand, .vz-top .site-switch > summary { display: flex; align-items: center; gap: 9px; height: 44px; padding: 0 8px; border-radius: var(--radius); color: var(--ink); text-decoration: none; text-transform: uppercase; font-weight: 800; font-size: 1.1rem; letter-spacing: -.01em; }
+a.vz-brand:hover, .vz-back:hover, .vz-top .site-switch > summary:hover, summary.vz-comp:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.vz-logo { width: 18px; height: 18px; border-radius: 50%; background: #D7263D; }
+/* #171: „BUDO“ - kitos sistemos (Karateka, LTKF) */
+.vz-top summary { cursor: pointer; list-style: none; }
+.vz-top summary::-webkit-details-marker { display: none; }
+.vz-top .site-switch > summary svg, .vz-comp > .ico { color: var(--muted); }
+.vz-top .site-switch[open] > summary svg, .vz-menu[open] .vz-comp > .ico { transform: rotate(180deg); }
+.vz-top .ss-panel, .vz-menu-list { position: absolute; left: 0; top: calc(100% + 8px); z-index: 60; display: grid; gap: 2px; padding: 8px; background: var(--surface); color: var(--ink); border: 1px solid var(--line-2); border-radius: 14px; box-shadow: 0 18px 44px rgba(10, 14, 20, .24); }
+.vz-top .ss-panel { width: 260px; }
+.vz-top .ss-item, .vz-menu-list a { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 6px 10px; border-radius: var(--radius); color: var(--ink); text-decoration: none; }
+.vz-top .ss-item:hover, .vz-menu-list a:hover { background: var(--surface-2); }
+.vz-top .ss-item.is-cur, .vz-menu-list a[aria-current] { background: color-mix(in srgb, var(--primary) 20%, var(--card)); }
+.vz-top .ss-item b, .vz-menu-list b { display: block; font-size: .95rem; font-weight: 700; line-height: 1.3; }
+.vz-top .ss-item small, .vz-menu-list small { display: block; font-size: .8rem; color: var(--muted); }
+.vz-top .ss-item img, .vz-top .ss-budo { width: 34px; height: 34px; object-fit: contain; }
+.theme-dark .vz-top .ss-item img { padding: 3px; border-radius: 8px; background: #fff; }   /* juodos ženklo raidės tamsioje temoje */
+.vz-top .ss-budo { display: grid; place-items: center; border-radius: 50%; background: #D7263D; color: #fff; font-weight: 800; font-size: 17px; }
+.vz-back { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--radius); color: var(--ink); text-decoration: none; }
+.vz-title { flex: 1 1 0; min-width: 0; display: grid; justify-items: start; }
+.vz-title h1 { max-width: 100%; margin: 0; font-size: 1.1rem; font-weight: 750; line-height: 1.3; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vz-title .sub { max-width: 100%; color: var(--muted); font-size: .82rem; line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vz-test { padding: 0 6px; border-radius: 5px; background: #F2B705; color: #3A2A00; font-size: .72rem; font-weight: 800; letter-spacing: .04em; }
+.vz-prod + .vz-title:not(:has(.vz-comp)) { padding-left: 10px; }
+/* Varžybų pavadinimas - kartu ir mygtukas: kitos varžybos */
+.vz-menu { position: relative; max-width: 100%; }
+.vz-comp { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-content: center; align-items: center; min-height: 48px; max-width: 100%; padding: 0 12px 0 10px; border-radius: var(--radius); }
+.vz-comp h1, .vz-comp .sub { grid-column: 1; justify-self: start; }
+.vz-comp > .ico { grid-area: 1 / 2 / 3 / 3; width: 16px; height: 16px; stroke-width: 2.4; }
+.vz-menu-list { width: min(400px, 100vw - 24px); max-height: min(70vh, 540px); overflow-y: auto; overscroll-behavior: contain; }
+.vz-menu-h { margin: 4px 10px 6px; font-size: .8rem; font-weight: 600; color: var(--muted); }
+.vz-menu-list a > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.vz-menu-list .ico { color: var(--muted); }
+.vz-menu-list a[aria-current] .ico { color: color-mix(in srgb, var(--primary) 42%, var(--ink)); }
+.vz-menu-all { margin-top: 6px; box-shadow: 0 -5px 0 -4px var(--line); }
+/* Ar išsaugota: žalias debesėlis - viskas serveryje, geltonas - dar siunčiama, raudona su tekstu - neišsaugota (store.js keičia tik tekstą ir klasę) */
+.vz-app .sub { display: flex; align-items: center; gap: 8px; }
+.vz-date { flex-shrink: 50; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.vz-app .vz-test { flex: none; }
+.save-state { position: relative; flex: 0 1 auto; min-width: 18px; padding-left: 22px; overflow: hidden; text-overflow: ellipsis; font-weight: 600; color: var(--green); }
+.save-state::before { content: ""; position: absolute; left: 0; top: calc(50% - 8.5px); width: 17px; height: 17px; background: currentColor; -webkit-mask: var(--vz-st) center / contain no-repeat; mask: var(--vz-st) center / contain no-repeat;
+  --vz-st: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 19H7A5 5 0 0 1 6.5 9 6 6 0 0 1 18 8.5A5.2 5.2 0 0 1 18.5 19h-1'/%3E%3Cpath d='m9.5 16 2.2 2.2 4-4.2'/%3E%3C/svg%3E"); }
+.save-state.busy { color: var(--amber); }
+.save-state.busy::before { --vz-st: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 19H7A5 5 0 0 1 6.5 9 6 6 0 0 1 18 8.5A5.2 5.2 0 0 1 18.5 19H16'/%3E%3Cpath d='M12 20v-7m-3 3 3-3 3 3'/%3E%3C/svg%3E"); }
+.save-state.err { padding: 2px 8px 2px 30px; border-radius: 6px; background: color-mix(in srgb, var(--red) 12%, var(--surface)); color: var(--c-red); white-space: normal; line-height: 1.3; }
+.save-state.err::before { left: 8px; --vz-st: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3 2.5 20h19zM12 10v4m0 3v.01'/%3E%3C/svg%3E"); }
+/* Skirtukai: ženklas ir žodis; atidarytas - švelni temos dėmė */
+.vz-nav, .tabs { display: flex; align-items: center; gap: 4px; }
+.vz-nav { flex: none; }
+.vz-nav button { position: relative; display: flex; align-items: center; justify-content: center; gap: 9px; min-width: 0; height: 46px; padding: 0 14px; border: 0; border-radius: var(--radius); background: none; color: var(--muted); font-weight: 600; font-size: .95rem; white-space: nowrap; }
+.vz-nav button:hover { background: var(--surface-2); color: var(--ink); }
+.vz-nav button[aria-selected="true"] { background: color-mix(in srgb, var(--primary) 20%, var(--card)); color: color-mix(in srgb, var(--primary) 42%, var(--ink)); }
+.vz-nav button[aria-selected="true"] .ico { color: color-mix(in srgb, var(--primary) 42%, var(--ink)); }
+.vz-nav .vz-more-btn { margin-left: 4px; color: var(--ink); box-shadow: inset 0 0 0 1px var(--line-2); }
+.tab-ico { position: relative; display: grid; place-items: center; flex: none; }
+.tab-ico .live-dot { position: absolute; top: -3px; right: -4px; width: 9px; height: 9px; }
+.tab-l { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* Administracija: penki žingsniai antroje eilutėje */
+.tabs-sub { display: flex; gap: 4px; padding: 0 max(20px, (100% - var(--vz-w)) / 2 + 20px); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; background: linear-gradient(var(--line), var(--line)) top / 100% 1px no-repeat; }
+.tabs-sub::-webkit-scrollbar { display: none; }
+.tabs-sub button { flex: none; display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 14px; border: 0; border-bottom: 3px solid transparent; border-top: 3px solid transparent; background: none; color: var(--muted); font-weight: 600; font-size: .92rem; white-space: nowrap; }
+.tabs-sub button:first-child { margin-left: -14px; }
+.tabs-sub button:hover { color: var(--ink); background: var(--surface-2); background-clip: padding-box; }
+.tabs-sub button[aria-selected="true"] { color: var(--ink); border-bottom-color: color-mix(in srgb, var(--primary) 42%, var(--ink)); }
+.tabs-sub button:focus-visible { outline-offset: -3px; }
+.tabs-sub .ico { width: 19px; height: 19px; }
+.tabs-sub button[aria-selected="true"] .ico { color: color-mix(in srgb, var(--primary) 42%, var(--ink)); }
+.tab-n { display: grid; place-items: center; width: 19px; height: 19px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 9%, transparent); color: var(--ink); font-size: .72rem; font-weight: 700; line-height: 1; }
+.tabs-sub button[aria-selected="true"] .tab-n { background: var(--primary); color: #fff; }
+/* „Daugiau“: stalčius dešinėje */
+.vz-more { position: fixed; inset: 0 0 0 auto; width: min(400px, 100vw); height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; border-left: 1px solid var(--line); background: var(--surface); color: var(--ink); box-shadow: -18px 0 50px rgba(10, 14, 20, .22); }
+.vz-more[open] { display: flex; flex-direction: column; animation: vm-in .2s ease-out; }
+.vz-more::backdrop { background: rgba(12, 15, 20, .46); animation: vm-fade .2s ease-out; }
+@keyframes vm-in { from { transform: translateX(40px); opacity: 0; } }
+@keyframes vm-fade { from { opacity: 0; } }
+.vm-head { flex: none; display: flex; align-items: center; justify-content: space-between; min-height: 72px; padding: 0 14px 0 26px; border-bottom: 1px solid var(--line); }
+.vm-head h2 { margin: 0; font-size: 1.35rem; font-weight: 750; letter-spacing: -.01em; }
+.vm-x, .sp-x { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--radius); background: none; color: var(--ink); }
+.vm-x:hover, .sp-x:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.vm-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 6px 16px 20px; }
+.vm-group { padding: 12px 0; }
+.vm-group + .vm-group { border-top: 1px solid var(--line); }
+.vm-group h3 { margin: 0 10px 6px; font-size: .75rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.vm-item { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 48px; padding: 6px 10px; border: 0; border-radius: var(--radius); background: none; color: var(--ink); text-align: left; text-decoration: none; font-size: .98rem; font-weight: 600; }
+:is(a, button).vm-item:hover { background: var(--surface-2); }
+.vm-item > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.vm-item .ico { color: var(--muted); }
+.vm-item > span + .ico { width: 17px; height: 17px; }
+.vm-item[aria-expanded="true"] { background: var(--p-soft); color: var(--p-strong); }
+.vm-item[aria-expanded="true"] .ico { color: var(--p-accent); }
+.vm-group form { margin: 0; }
+/* Tema ir kalba: du vienodi langeliai - ženklas, kas tai ir kas dabar. Kalbos atsidaro virš langelio, temos - po juo per visą plotį */
+.vm-prefs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 8px; }
+.vm-prefs .theme-pick { display: contents; }
+.vm-prefs .theme-pick .tp-btn, .vz-top .vm-prefs .lang-dd > summary { display: grid; grid-template-columns: 22px minmax(0, 1fr); column-gap: 12px; align-content: center; justify-items: start; width: 100%; height: 62px; padding: 0 34px 0 13px; border-radius: var(--radius); color: var(--ink); text-align: left; font-size: .95rem; font-weight: 700; line-height: 20px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") right 12px center / 16px no-repeat var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); }
+.vm-prefs .theme-pick .tp-btn:hover, .vm-prefs .theme-pick .tp-btn[aria-expanded="true"], .vz-top .vm-prefs .lang-dd > summary:hover, .vz-top .vm-prefs .lang-dd[open] > summary { box-shadow: inset 0 0 0 1px var(--muted); }
+.vm-prefs .tp-btn .ico, .vm-prefs summary .ico { grid-row: 1 / 3; align-self: center; width: 22px; height: 22px; color: var(--muted); }
+.vm-prefs .tp-lbl { font-size: .8rem; font-weight: 500; line-height: 18px; color: var(--muted); }
+.vm-prefs .tp-btn b, .vm-prefs summary b { max-width: 100%; font-weight: inherit; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vz-top .vm-prefs .lang-dd > .lang-switch { top: auto; bottom: calc(100% + 6px); left: 0; right: 0; min-width: 0; }
+.vm-prefs .tp-panel { grid-area: 2 / 1 / auto / -1; position: static; transform: none; width: auto; border-color: var(--line); box-shadow: none; }
+/* Kalba ir tema viršuje (kiti Budo puslapiai): du vienodi 44 px mygtukai */
+.vz-top-right { flex: none; display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.vz-top-right .theme-pick { position: relative; }
+.vz-top-right .tp-lbl { display: none; }
+header.vz-top .vz-top-right .tp-panel { left: auto; right: 0; transform: none; }
+header.vz-top .lang-dd > summary { background: color-mix(in srgb, var(--ink) 7%, transparent); color: var(--ink); }
+header.vz-top .lang-dd > .lang-switch { gap: 2px; border: 1px solid var(--line-2); }
+header.vz-top .lang-dd > .lang-switch a { display: flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 12px; font-size: .9rem; letter-spacing: 0; }
+header.vz-top .lang-dd > .lang-switch a:hover { background: var(--surface-2); }
+header.vz-top .lang-dd > .lang-switch a.active { background: var(--p-soft); color: var(--p-strong); }
+.vz-who, .vz-top .vz-link { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; font-size: .92rem; font-weight: 600; color: var(--ink); text-decoration: none; }
+.vz-top .vz-link { padding: 0 12px; border: 0; border-radius: var(--radius); background: none; }
+.vz-top .vz-link:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); }
+/* Žemas langas (pvz. 1280x720): juosta žemesnė, kad tvarkaraščiui liktų vietos */
+@media (min-width: 768px) and (max-height: 800px) {
+  .vz-top-row { min-height: 60px; }
+  .vz-nav button, .tabs-sub button { height: 44px; }
 }
+/* Planšetė: ženklas virš žodžio - telpa visi keturi ir pavadinimas */
+@media (min-width: 768px) and (max-width: 1099px) {
+  .vz-top-row { min-height: 64px; padding-block: 4px; }
+  .vz-nav button { flex-direction: column; gap: 2px; min-width: 66px; height: 54px; padding: 0 7px; font-size: .8rem; line-height: 1.2; }
+}
+@media (max-width: 1099px) { .vz-date:has(+ .vz-test) { display: none; } }
+@media (min-width: 768px) { .sub:has(.save-state.err) > :not(.save-state) { display: none; } }
+/* Telefonas: viršuje - kas atidaryta, skirtukai - apačioje po nykščiu, „Daugiau“ - lapas iš apačios. Viršus neprilimpa: neuždengia įrašomų langelių */
+@media (max-width: 767px) {
+  .vz-top { position: relative; }
+  .vz-top-row { min-height: 60px; gap: 2px; padding: 4px 12px; }
+  .vz-prod { margin-left: -6px; }
+  .vz-brand, .vz-top .site-switch > summary { gap: 7px; padding: 0 6px; font-size: 1rem; }
+  .vz-prod::after { margin-left: 2px; }
+  .vz-title h1 { font-size: 1rem; }
+  .vz-back + .vz-title .vz-comp { padding-left: 4px; }
+  .vz-back + .vz-title > h1, .vz-back + .vz-title > .sub { padding-left: 4px; }
+  .vz-comp { column-gap: 8px; padding-right: 4px; }
+  .vz-menu-list { position: fixed; left: 12px; right: 12px; top: 64px; width: auto; }
+  .tabs-sub { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(max-content, 1fr); gap: 0; padding: 0 4px; }
+  .tabs-sub button { display: grid; grid-template-columns: auto auto; place-content: center; justify-items: center; gap: 2px 4px; height: 52px; padding: 0 5px; font-size: .75rem; line-height: 1.2; }
+  .tabs-sub button:first-child { margin-left: 0; }
+  .tabs-sub .tab-l { grid-column: 1 / -1; }
+  .tab-n { width: 16px; height: 16px; font-size: .68rem; }
+  body.vz-sys { --vz-bar: calc(63px + env(safe-area-inset-bottom)); }
+  .vz-nav { position: fixed; inset: auto 0 0; gap: 0; height: var(--vz-bar); padding: 3px 4px env(safe-area-inset-bottom); background: var(--surface); border-top: 1px solid var(--line); }
+  .tabs { flex: 3 1 0; min-width: max-content; gap: 0; }
+  .vz-nav:has(#tab-admin[hidden]) .tabs { flex-grow: 2; }
+  .vz-nav button { flex: 1 1 0; min-width: max-content; flex-direction: column; gap: 3px; height: 56px; padding: 0 2px; font-size: .75rem; line-height: 1.2; }
+  .vz-nav button, .vz-nav button:hover, .vz-nav button[aria-selected="true"] { background: none; }
+  .vz-nav .vz-more-btn { margin: 0; color: var(--muted); box-shadow: none; }
+  .vz-nav .tab-l { max-width: 36vw; }
+  .vz-nav .tab-ico { width: 54px; height: 30px; border-radius: 999px; }
+  .vz-nav button[aria-selected="true"] .tab-ico { background: var(--p-soft); }
+  .tab-ico .live-dot { top: 1px; right: 11px; }
+  body.vz-sys { padding-bottom: var(--vz-bar); }
+  .vz-sys .fb:not(.open) { bottom: calc(var(--vz-bar) + 10px); }
+  /* Klaida (neišsaugota) - virš skirtukų: matosi ir nuslinkus žemyn, nes viršus neprilimpa */
+  .vz-sys .save-state.err { position: fixed; left: 74px; right: 12px; bottom: calc(var(--vz-bar) + 10px); display: flex; align-items: center; min-height: 52px; padding: 8px 12px 8px 40px; border-radius: 12px; border: 1px solid var(--c-red); box-shadow: 0 8px 24px rgba(10, 14, 20, .22); font-size: .88rem; }
+  .vz-sys .save-state.err::before { left: 12px; width: 19px; height: 19px; }
+  .vz-more { inset: auto 0 0; width: 100%; height: auto; max-height: 90dvh; border: 0; border-radius: 22px 22px 0 0; }
+  .vz-more[open] { animation-name: vm-up; }
+  .vz-more::before { content: ""; flex: none; width: 40px; height: 4px; margin: 10px auto 0; border-radius: 4px; background: var(--line-2); }
+  .vm-head { min-height: 58px; padding: 0 10px 0 22px; }
+  .vm-body { padding: 2px 12px calc(16px + env(safe-area-inset-bottom)); }
+  .vz-top-right { gap: 6px; }
+  .vz-top-right .theme-pick { position: static; }
+  header.vz-top .vz-top-right .tp-panel { right: 12px; top: calc(100% + 4px); }
+  /* Viešuose puslapiuose svarbiausia - varžybų pavadinimas: iki dviejų eilučių; „BUDO“ žodis dingsta, jei dešinėje - dar kas nors be kalbos */
+  .vz-public .vz-title h1 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: .95rem; line-height: 1.2; white-space: normal; }
+  .vz-public .vz-prod + .vz-title { padding-left: 4px; }
+  .vz-public .vz-top-row:has(.vz-top-right > :nth-child(2)) .vz-word { display: none; }
+  .vz-top .vz-link:has(.ico) { justify-content: center; width: 44px; padding: 0; }
+  .vz-top .vz-link .ico + span { display: none; }
+  .vz-who span { max-width: 64px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+@keyframes vm-up { from { transform: translateY(60px); opacity: 0; } }
+@media (max-height: 480px) { .vz-top { position: relative; } }
+@media (prefers-reduced-motion: reduce) { .vz-more[open], .vz-more::backdrop, .tab-ico .live-dot { animation: none; } }
+
 .notice { max-width: none; margin: 12px 0 0; padding: 0 20px; }
 .notice p { margin: 0; background: color-mix(in srgb, var(--red) 12%, var(--surface)); color: var(--c-red); border-radius: var(--radius); padding: 10px 14px; font-weight: 600; }
-
 main { max-width: none; margin: 0; padding: 16px 20px 40px; }
-.vz-public main { max-width: 1440px; margin: 0 auto; }
+.vz-public main { max-width: var(--vz-w); margin: 0 auto; }
 
 /* ---------- Mygtukai, laukai ---------- */
 .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 10px 12px; margin-bottom: 14px; }
@@ -246,7 +379,7 @@ body.is-dragging-name { cursor: grabbing; user-select: none; }
 .rr-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 440px); gap: 16px; align-items: start; }
 .rr-matches { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; align-content: start; }
 .rr-round { grid-column: 1 / -1; margin: 6px 0 0; font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
-.rr-table { position: sticky; top: 140px; }
+.rr-table { position: sticky; top: calc(var(--vz-head, 0px) + 12px); }
 .score-cfg { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 14px; margin-bottom: 12px; }
 .score-cfg label { display: inline-flex; gap: 6px; align-items: center; font-size: .88rem; }
 .score-panel { margin-bottom: 14px; }
@@ -352,18 +485,12 @@ body.is-dragging-name { cursor: grabbing; user-select: none; }
   .cat-side { max-height: 320px; }
   .fmt-row { grid-template-columns: minmax(0, 1fr); gap: 6px; }
   .cat-list { max-height: 260px; }
-  .vz-brand { border-right: 0; padding-right: 0; }
-  .vz-top:not(.vz-app) .vz-title { flex-basis: 100%; order: 3; }
-  .vz-top-right { margin-left: auto; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
   main { padding: 14px 12px 60px; }
 }
 /* Telefonas: viršuje - tik ženkliukai, nieko neišeina už ekrano; dalyvių lentelė - kortelėmis */
 @media (max-width: 700px) {
   body.vz { overflow-x: hidden; }
   .hide-sm { display: none; }
-  .vz-top-row { padding: 10px 12px 6px; }
-  .vz-top-right { width: 100%; margin-left: 0; justify-content: flex-start; }
-  .vz-top-right .vz-link { padding: 6px 9px; font-size: .84rem; }
   .toolbar { gap: 8px; }
   .toolbar > .sel, .toolbar > input.sel { flex: 1 1 140px; min-width: 0; }
   .ppl-table thead { display: none; }
@@ -383,10 +510,7 @@ body.is-dragging-name { cursor: grabbing; user-select: none; }
   .run-strip { flex-wrap: wrap; }
   .rs-area.seg { max-width: 100%; overflow-x: auto; flex-wrap: nowrap; }
   .run-head { flex-wrap: wrap; }
-  /* v1.29: viršaus ženkliukai telpa vienoje eilutėje; tvarkaraščio juosta - be paaiškinimo (tempimas - kompiuteryje) */
-  .vz-top-right { gap: 6px; }
-  .vz-top .lang-switch a { padding: 4px 7px; font-size: .74rem; }
-  .vz-top-right .tp-btn { padding: 5px 8px; }
+  /* v1.29: tvarkaraščio juosta - be paaiškinimo (tempimas - kompiuteryje) */
   #live-legend, .live-bar > .spacer { display: none; }
   .live-bar { gap: 6px; }
   .live-bar .btn, .live-settings > summary { padding: 6px 10px; font-size: .84rem; }
@@ -399,10 +523,9 @@ body.is-dragging-name { cursor: grabbing; user-select: none; }
 }
 @media print {
   body.vz { background: var(--surface); font-size: 12px; }
-  .vz-top { position: static; background: #fff; color: var(--ink); box-shadow: none; border-bottom: 2px solid var(--ink); }
-  .tabs, .notice, .toolbar, .hint, .res-cat-top .pill, .res-cat-st, .vz-top-right, .vz-more, .vz-more-btn, .save-state, .vz-back, .draw-head .btn { display: none !important; }
-  .vz-brand { color: var(--ink); }
-  .vz-title .sub { color: var(--muted); }
+  .vz-top { position: static; border-bottom: 2px solid var(--ink); }
+  .vz-nav, .tabs-sub, .vz-menu-list, .ss-panel, .vz-top summary svg, .notice, .toolbar, .hint, .res-cat-top .pill, .res-cat-st, .vz-top-right, .save-state, .vz-back, .draw-head .btn { display: none !important; }
+  .vz-sys { padding-bottom: 0; }
   main { padding: 8px 0; max-width: none; }
   .panel, .bracket-wrap, .match { box-shadow: none; border-color: #bbb; overflow: visible; }
   .res-layout { grid-template-columns: minmax(0, 1fr); }
@@ -531,14 +654,20 @@ button.bt-timer { border: 0; cursor: text; font-family: inherit; }
 }
 
 /* ---------- Transliacija ir registracija (valdymo puslapyje) ---------- */
-.share-panel { margin: 12px 20px 0; padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.share-panel { position: relative; width: min(100% - 40px, var(--vz-w) - 40px); margin: 12px auto 0; padding: 14px 64px 14px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.menu-panel, .hist-panel { grid-template-columns: minmax(0, 760px); }
+.sp-x { position: absolute; top: 6px; right: 6px; }
 .sp-block { display: grid; gap: 6px; align-content: start; }
 .sp-block p { margin: 0; }
 .sp-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 #sp-bars .sp-row { margin-top: 6px; }
 .sp-lbl { min-width: 90px; font-weight: 700; font-size: .85rem; }
 .sp-url { flex: 1; min-width: 160px; font-size: .8rem; }
-@media (max-width: 1000px) { .share-panel { grid-template-columns: 1fr; } }
+@media (max-width: 1000px) {
+  .share-panel { grid-template-columns: minmax(0, 1fr); padding: 6px 16px 14px; }
+  .sp-x + .sp-block > b:first-child { display: flex; align-items: center; min-height: 44px; padding-right: 40px; }
+}
+@media (max-width: 900px) { .share-panel { width: calc(100% - 24px); } }
 .entries-box { margin-bottom: 14px; border-color: #F0D9A0; }
 .entries-box h2 { gap: 8px; }
 
@@ -581,7 +710,7 @@ body.scr main { padding: 0; }
 @media (max-width: 700px) { .scr-main { grid-template-columns: 1fr 1fr; } .scr-timer { grid-column: 1 / -1; grid-row: 1; text-align: center; } }
 
 /* ---------- Žiūrovams (telefone) ---------- */
-.gyvai main { max-width: 1100px; margin: 0 auto; }
+.gyvai main { max-width: var(--vz-w); margin: 0 auto; }
 .live-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #E5484D; box-shadow: 0 0 0 4px rgba(229, 72, 77, .25); animation: livepulse 1.6s infinite; vertical-align: 1px; }
 @keyframes livepulse { 50% { box-shadow: 0 0 0 7px rgba(229, 72, 77, .05); } }
 .gv-areas { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; margin-bottom: 14px; }
@@ -677,7 +806,7 @@ button.card-name:focus-visible { outline: 3px solid #F2B705; outline-offset: 2px
 .gv-people { margin: 0; padding-left: 18px; }
 
 /* Pranešimas apačioje: kas perkelta į kitas grupes */
-.vz-toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 300; max-width: min(640px, calc(100% - 32px)); padding: 12px 16px; border-radius: var(--radius); background: #12151C; color: #fff; font-size: .88rem; line-height: 1.45; box-shadow: 0 10px 30px rgba(0, 0, 0, .3); }
+.vz-toast { position: fixed; left: 50%; bottom: calc(var(--vz-bar, 0px) + 20px); transform: translateX(-50%); z-index: 300; max-width: min(640px, calc(100% - 32px)); padding: 12px 16px; border-radius: var(--radius); background: #12151C; color: #fff; font-size: .88rem; line-height: 1.45; box-shadow: 0 10px 30px rgba(0, 0, 0, .3); }
 
 /* Nesutinka būti fotografuojamas ir filmuojamas */
 .nophoto { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: #FDECEE; color: #9E1628; font-size: .7rem; font-weight: 700; white-space: nowrap; }
@@ -697,8 +826,6 @@ tr.club-contacts > td { background: var(--surface-2); padding: 12px 14px; }
 .flash-err { background: color-mix(in srgb, var(--red) 12%, var(--surface)); color: var(--c-red); }
 .vzh { max-width: 1320px; margin: 0 auto; }
 .vzh-h { margin: 22px 0 10px; font-size: .8rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
-.vz-home .vz-top-right form { margin: 0; }
-.vz-home .vz-top-right .vz-link { border: 0; cursor: pointer; }
 .varz-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 14px; }
 .varz-card { position: relative; display: flex; flex-direction: column; gap: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px 16px 14px; }
 .varz-card:hover { border-color: var(--primary); }
@@ -742,8 +869,13 @@ tr.club-contacts > td { background: var(--surface-2); padding: 12px 14px; }
 .varz-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end; }
 .varz-more-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding-top: 10px; border-top: 1px solid var(--line); }
 .varz-more-row form { margin: 0; }
-.varz-new { margin-top: 4px; background: var(--surface); border: 1.5px dashed var(--line-2); border-radius: var(--radius); padding: 0 16px; }
-.varz-new[open] { border-style: solid; box-shadow: var(--shadow); padding-bottom: 16px; }
+/* Naujos varžybos ir šalia - išgalvotos pabandyti; atidaryta forma - per visą plotį */
+.varz-start { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.varz-start > form { margin: 0; }
+.varz-start > form .btn { width: 100%; min-height: 58px; padding-inline: 18px; }
+@media (max-width: 480px) { .varz-start > form { flex: 1 1 100%; } }
+.varz-new { flex: 1 1 320px; min-width: 0; background: var(--surface); border: 1.5px dashed var(--line-2); border-radius: var(--radius); padding: 0 16px; }
+.varz-new[open] { flex-basis: 100%; border-style: solid; box-shadow: var(--shadow); padding-bottom: 16px; }
 .varz-new > summary { list-style: none; cursor: pointer; padding: 14px 0; font-weight: 700; display: flex; align-items: center; gap: 10px; }
 .varz-new > summary::-webkit-details-marker { display: none; }
 .varz-new-plus { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--fill); color: #fff; font-weight: 800; }
@@ -753,28 +885,16 @@ tr.club-contacts > td { background: var(--surface-2); padding: 12px 14px; }
 .varz-test-del { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 22px 0 6px; }
 /* Partneriai (kaip karateka.lt apačioje) */
 .vz-partners { border-top: 1px solid var(--line); background: var(--surface); padding: 22px 20px 30px; margin-top: 30px; }
-.vzp-head { max-width: 1320px; margin: 0 auto 12px; font-size: .74rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
-.vzp-row { max-width: 1320px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: center; }
+.vzp-head { max-width: calc(var(--vz-w) - 40px); margin: 0 auto 12px; font-size: .74rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.vzp-row { max-width: calc(var(--vz-w) - 40px); margin: 0 auto; display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: center; }
 .vzp-logo { display: flex; align-items: center; justify-content: center; width: 120px; height: 64px; padding: 6px; border-radius: var(--radius); background: var(--surface-2); overflow: hidden; }
 .vzp-logo img { display: block; width: auto; height: auto; max-width: 100%; max-height: 52px; object-fit: contain; filter: grayscale(1); opacity: .72; transition: filter .2s, opacity .2s; }
 .vzp-logo:hover img { filter: none; opacity: 1; }
 @media (max-width: 640px) {
-  .vz-home .vz-title { order: 2; flex-basis: 100%; }
-  .vz-home .vz-title .sub { display: none; }
-  .vz-home .vz-top-right { order: 3; width: 100%; }
   .varz-2 { grid-template-columns: 1fr; }
   .vzp-logo { width: 96px; height: 54px; }
   .vzp-logo img { max-height: 42px; }
 }
-
-/* ---------- Varžybų viršus: perjungimas į kitas varžybas; meniu: organizacinė pusė | varžybų diena ---------- */
-.vz-switch { position: relative; display: inline-flex; align-items: center; gap: 6px; max-width: 100%; }
-.vz-switch h1 { pointer-events: none; }
-.vz-switch::after { content: "▾"; color: #fff; font-size: .9rem; pointer-events: none; }
-.vz-switch select { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
-.vz-switch:hover h1 { text-decoration: underline; text-decoration-color: rgba(255, 255, 255, .35); text-underline-offset: 4px; }
-.tabs-sep { flex-shrink: 0; width: 1px; margin: 6px 8px; background: rgba(255, 255, 255, .18); }
-.tabs .tab-live .live-dot { width: 8px; height: 8px; margin: 0 3px; }
 
 /* ---------- Live tvarkaraštis ---------- */
 .live-bar { gap: 10px; }
@@ -836,7 +956,6 @@ tr.club-contacts > td { background: var(--surface-2); padding: 12px 14px; }
 .run-tools { margin-bottom: 12px; }
 @media (max-width: 700px) {
   .run-head #run-prev { display: none; }
-  .tabs-sep { display: none; }
 }
 #run .draw-head h2 { display: none; }
 #run .run-tools > label:first-child { display: none; }
@@ -893,8 +1012,7 @@ tr.club-contacts > td { background: var(--surface-2); padding: 12px 14px; }
 .ov-labels span:nth-child(5) { text-align: right; }
 
 /* ---------- Atkabinta rungtis (atskiras langas) ---------- */
-.vz-popup .vz-top .tabs, .vz-popup .vz-more, .vz-popup .vz-more-btn, .vz-popup .vz-top-right .vz-link, .vz-popup #live-board, .vz-popup .run-strip, .vz-popup .fb-fab { display: none !important; }
-.vz-popup .vz-top-row { padding-bottom: 12px; }
+.vz-popup .vz-nav, .vz-popup .tabs-sub, .vz-popup .vz-menu-list, .vz-popup .vz-comp > .ico, .vz-popup #live-board, .vz-popup .run-strip, .vz-popup .fb-fab { display: none !important; }
 .card.detached, .rs-chip.detached { opacity: .45; filter: grayscale(1); pointer-events: none; }
 .card.detached { pointer-events: auto; }
 .card.detached .card-name { pointer-events: none; }
@@ -953,7 +1071,10 @@ tr.club-contacts > td { background: var(--surface-2); padding: 12px 14px; }
 .vz-theme { border: 0; cursor: pointer; max-width: 150px; }
 .vz-theme option { color: #12151C; }
 .menu-list { display: grid; gap: 6px; margin: 8px 0; }
-.menu-row { display: grid; grid-template-columns: 18px minmax(0, 220px) auto auto 1fr; gap: 6px; align-items: center; }
+.menu-row { display: grid; grid-template-columns: 14px minmax(0, 1fr) 44px 44px; gap: 2px 8px; align-items: center; max-width: 460px; }
+.menu-row .sel { width: 100%; }
+.menu-row .sel, .menu-row .btn { min-height: 44px; padding-block: 0; }
+.menu-row > span:last-child { grid-column: 2; padding-left: 12px; }
 /* Tas pats piešinys, kaip visoje svetainėje (temos.css), bet vos matomas - čia dirbama. TV ekranuose ir atskiruose languose jo nėra */
 body.vz { --fonas: var(--p-img); --fonas-jega: .12; }
 body.vz.theme-dark { --fonas-jega: .2; }
@@ -1017,7 +1138,7 @@ body.vz::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-e
 }
 
 /* ---------- Apdovanojimų planšetė (varzybos-apdovanojimai.php) ---------- */
-.apd main { max-width: 980px; margin: 0 auto; padding: 16px; }
+.apd main { max-width: var(--vz-w); margin: 0 auto; padding: 16px; }
 .apd-sum { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
 .apd-n { border-radius: var(--radius); padding: 8px 14px; font-weight: 600; background: var(--surface); border: 1px solid var(--line); }
 .apd-n b { font-size: 1.3rem; margin-right: 4px; }
@@ -1098,8 +1219,6 @@ body.vz::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-e
 body.pin-drop::after { content: "📌 Paleiskite - langelis bus prisegtas čia"; position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 8px 16px; border-radius: 999px; font-weight: 700; z-index: 1000; pointer-events: none; }
 @media print { .pins { display: none; } }
 
-.vz-top .theme-pick .tp-btn { background: transparent; color: #fff; gap: 7px; min-height: 40px; }
-.vz-top .theme-pick .tp-btn:hover { background: rgba(255, 255, 255, .14); }
 .vzh > p.small { display: inline-block; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; }
 
 /* v1.29: rungties įrankiai - retai naudojami (atstatymas) iššokančiame meniu, ankstesnė / kita - viena pora */
@@ -1150,7 +1269,7 @@ body.pin-drop::after { content: "📌 Paleiskite - langelis bus prisegtas čia";
 .tpl-save .btn, .tpl-body > .btn { width: auto; }
 /* ---------- Tinklai (Draws): kairėje amžiaus grupės, dešinėje - visos tos grupės rungtys (kas su kuo kovoja) ---------- */
 .tk-layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 14px; align-items: start; }
-.tk-side { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow: auto; }
+.tk-side { position: sticky; top: calc(var(--vz-head, 0px) + 12px); max-height: calc(100vh - var(--vz-head, 0px) - 24px); overflow: auto; }
 .tk-groups { display: grid; gap: 6px; padding: 10px; }
 .tk-g { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; align-items: center; text-align: left; padding: 9px 11px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface); cursor: pointer; font: inherit; color: inherit; }
 .tk-g:hover { border-color: var(--ink); }
@@ -1224,12 +1343,8 @@ button.pin-p:hover { background: var(--surface-2); }
 .sekr-preview { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 10px 16px; background: #FFF4D6; color: #5A4300; border-bottom: 1px solid #F0D58A; font-size: .9rem; }
 .sekr-preview span { opacity: .8; }
 .sekr-preview .btn { margin-left: auto; }
-.vz-sekr-who { cursor: default; }
 
-/* v1.41: Administracija (paruošimo skirtukai), paieška tvarkaraštyje, tinklų medis */
-.tabs-sub{background:rgba(0,0,0,.18); padding-top:4px; padding-bottom:4px;}
-.tabs-sub[hidden]{display:none;}
-.tabs-sub-hint{font-size:.76rem; opacity:.75; margin-left:8px; align-self:center;}
+/* v1.41: paieška tvarkaraštyje, tinklų medis */
 .sched-q{min-width:220px; flex:0 1 320px;}
 .sched-found{margin:8px 0 12px; padding:10px 12px; border:2px solid #F2C14E; border-radius:12px; background:var(--surface);}
 .sched-found .sf-head{margin-bottom:6px;}
@@ -1288,7 +1403,7 @@ button.pin-p:hover { background: var(--surface-2); }
   .run-done.rd-float.rd-min .rd-places, .run-done.rd-float.rd-min .rd-age, .run-done.rd-float.rd-min .rd-dipl, .run-done.rd-float.rd-min .rd-next, .run-done.rd-float.rd-min .muted.small { display: none; }
 }
 @media (max-width: 1099px) {
-  .run-done.rd-float { position: sticky; bottom: 8px; z-index: 60; box-shadow: 0 10px 30px rgba(0,0,0,.22); }
+  .run-done.rd-float { position: sticky; bottom: calc(var(--vz-bar, 0px) + 8px); z-index: 60; box-shadow: 0 10px 30px rgba(0,0,0,.22); }
   .run-done.rd-float.rd-min .rd-places, .run-done.rd-float.rd-min .rd-age { display: none; }
 }
 /* Ekranas: kata balais (#103) - pasirodantis dalyvis su teisėjų balais ir rezultatų lentelė */
@@ -1338,15 +1453,7 @@ button.pin-p:hover { background: var(--surface-2); }
 
 /* ---------- v1.47: plačiame (ir ultra plačiame) ekrane - centre kaip Karateka, ne iki pat kraštų ---------- */
 body.vz:not(.scr):not(.vz-popup):not(.vz-public) main,
-body.vz:not(.scr):not(.vz-popup):not(.vz-public) .vz-top:not(.vz-app) .vz-top-row,
-body.vz:not(.scr):not(.vz-popup):not(.vz-public) .vz-top:not(.vz-app) .tabs,
-body.vz:not(.scr):not(.vz-popup):not(.vz-public) .notice { max-width: 1680px; margin-left: auto; margin-right: auto; }
-body.vz.vz-public:not(.scr) .vz-top-row, body.vz.vz-public:not(.scr) .tabs { max-width: 1440px; margin-left: auto; margin-right: auto; }
-/* Telefone viršus nebeprilimpa - neuždengia ketvirčio ekrano ir įrašomų langelių */
-@media (max-width: 700px) {
-  .vz-top { position: relative; }
-}
-
+body.vz:not(.scr):not(.vz-popup):not(.vz-public) .notice { max-width: var(--vz-w); margin-left: auto; margin-right: auto; }
 /* ---------- v1.47 (#122): „🏅 Apdovanoti dabar“ rezultatuose ---------- */
 .aw-panel { margin-bottom: 14px; padding: 14px 16px; }
 .aw-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; margin-bottom: 10px; }
@@ -1467,40 +1574,6 @@ body.vz.vz-public:not(.scr) .vz-top-row, body.vz.vz-public:not(.scr) .tabs { max
   .bout-top .btn { flex: 0 0 auto; }
 }
 .bt-btns .btn:not(.bt-big) { min-width: 48px; min-height: 52px; }
-/* B3: telefone Budo antraštė žemesnė - ←, ženklas ir pavadinimas vienoje eilutėje, įrankiai - antroje, skirtukai - trečioje */
-@media (max-width: 600px) {
-  .vz-top-row { padding: 8px 10px 4px; gap: 6px 8px; flex-wrap: wrap; }
-  .vz-back { width: 44px; height: 44px; }
-  /* Budo varžybos telefone: ← | pavadinimas ir būsena | Meniu; po jais trys vienodi skirtukai. Ženklas ir ⌄ - „Meniu“ lape („Kitos svetainės“) */
-  .vz-app .vz-top-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 10px; row-gap: 0; align-items: center; padding-bottom: 6px; }
-  .vz-app .vz-back { grid-row: 1 / 3; }
-  .vz-app .vz-brand, .vz-app .site-switch, .vz-app .vz-sekr-who { display: none; }
-  .vz-app .vz-title { display: contents; }
-  .vz-app .vz-switch { grid-column: 2; grid-row: 1; min-width: 0; justify-self: start; }
-  .vz-app .vz-title .sub { grid-column: 2; grid-row: 2; justify-self: end; }
-  .vz-app .save-state { grid-column: 2; grid-row: 2; justify-self: start; font-size: .8rem; line-height: 1.3; }
-  .vz-app .save-state.err { padding: 1px 8px; }
-  .vz-app .vz-more-btn { grid-column: 3; grid-row: 1 / 3; min-height: 44px; }
-  .vz-app #tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 0 10px 8px; }
-  .vz-app #tabs button { justify-content: center; min-height: 44px; padding: 6px 4px; font-size: .92rem; }
-  .vz-app #tabs .tabs-sep { display: none; }
-  .vz-more { left: 0; right: 0; width: auto; border-inline: 0; }
-  .vz-app .vz-brand, .vz-home .vz-brand, .tr-page .vz-brand { font-size: 0; gap: 0; padding: 0; }
-  .vz-brand .vz-logo { width: 30px; height: 30px; }
-  .vz-title { order: 0; flex: 1 1 0; flex-basis: 0; min-width: 0; }
-  .tr-page .vz-top .vz-title { order: 0; flex-basis: 0; }
-  .tr-page .vz-top .vz-top-right { order: 1; width: auto; }
-  .vz-title h1 { font-size: 1.02rem; }
-  .vz-title .sub { font-size: 0; line-height: 1; }
-  .vz-title .sub .vz-test { margin: 4px 0 2px; font-size: .66rem; line-height: 1.5; }
-  .vz-top-right { order: 1; width: 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 6px; }
-  .vz-top-right::-webkit-scrollbar { display: none; }
-  body:not(.vz-home) .vz-top:not(.vz-app) .vz-top-right { width: auto; margin-left: auto; }   /* žiūrovams: ženklas ir kalba vienoje eilutėje, pavadinimas po jais */
-  .vz-top-right > * { flex: 0 0 auto; }
-  .vz-top-right .vz-link { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; }
-  .tabs { padding: 2px 10px 6px; }
-  .tabs button { padding: 8px 12px; min-height: 40px; }
-}
 /* B3: TV ekranas be tatamio numerio - pasirinkti tatamį dideliais mygtukais */
 .scr-pickt { min-height: 100vh; display: grid; place-content: center; justify-items: center; gap: 2.4vh; padding: 4vh 4vw; text-align: center; background: #12151C; color: #fff; }
 .scr-pickt .scr-title { font-size: clamp(22px, 3.4vw, 54px); font-weight: 800; }
@@ -1570,7 +1643,7 @@ body.gv-full-on .fb { display: none; }
 .gv-vid-frame.gv-full .gv-unwatch { right: 10px; }
 
 /* v1.99: Transliacija telefonais (admin/varzybu-transliacija.php) - QR, laukiantys telefonai, tatamių kortelės su vaizdu, ± ir priskyrimu */
-.tr-main { max-width: 1280px; margin: 0 auto; padding: 16px 20px 40px; display: grid; gap: 16px; }
+.tr-main { max-width: var(--vz-w); margin: 0 auto; padding: 16px 20px 40px; display: grid; gap: 16px; }
 .tr-sec { padding: 16px 18px; }
 .tr-sec h2 { margin: 0 0 8px; font-size: 1.1rem; }
 .tr-join { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 20px; align-items: start; }
@@ -1612,22 +1685,6 @@ body.gv-full-on .fb { display: none; }
 .area-vid { display: flex; align-items: center; gap: 4px; font-size: 12px; flex: 1 1 100%; min-width: 0; }
 .area-vid input { flex: 1; min-width: 0; width: auto; font-size: 12px; padding: 4px 6px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--surface); color: var(--ink); }
 
-/* #171: Budo antraštėje - kitos sistemos (Karateka, LTKF), kaip Karateka logotipo meniu „⌄“ */
-.vz-top .site-switch { position: relative; z-index: 60; margin-left: -4px; }
-.vz-top .site-switch > summary { list-style: none; cursor: pointer; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%;
-  color: #fff; background: rgba(255,255,255,.12); border: 1.5px solid rgba(255,255,255,.28); }
-.vz-top .site-switch > summary::-webkit-details-marker { display: none; }
-.vz-top .site-switch > summary:hover { background: rgba(255,255,255,.22); }
-.vz-top .site-switch[open] > summary svg { transform: rotate(180deg); }
-.vz-top .ss-panel { position: absolute; left: 0; top: calc(100% + 8px); width: 250px; display: grid; gap: 4px; padding: 8px; background: #FBF9F4;
-  border-radius: var(--radius); box-shadow: 0 14px 36px rgba(0,0,0,.35); border: 1px solid rgba(23,20,15,.08); }
-.vz-top .ss-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: var(--radius); color: #17140F; text-decoration: none; }
-.vz-top .ss-item:hover { background: rgba(23,20,15,.06); }
-.vz-top .ss-item.is-cur { background: rgba(215,38,61,.08); }
-.vz-top .ss-item img { width: 34px; height: 34px; object-fit: contain; }
-.vz-top .ss-item b { display: block; font-size: 15px; } .vz-top .ss-item small { display: block; font-size: 12px; color: #6b6457; }
-.vz-top .ss-budo { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; background: #D7263D; color: #fff; font-weight: 800; font-size: 17px; }
-.vz-top .ss-ltkf { color: #14213D; }
 /* v1.98-v1.99: telefono kameros puslapis (varzybos-kamera.php) */
 body.cam-body { margin: 0; min-height: 100vh; background: #12151C; color: #fff; font-family: 'Inter', system-ui, sans-serif; }
 .cam-main { max-width: 620px; margin: 0 auto; padding: 18px 16px calc(24px + env(safe-area-inset-bottom)); display: grid; gap: 14px; }
@@ -1649,14 +1706,7 @@ body.cam-body { margin: 0; min-height: 100vh; background: #12151C; color: #fff; 
 /* v1.99 (peržiūra): siaurame stulpelyje (4 tatamiai 1440 px) rungties pavadinimas nebesuspaudžiamas - būsena nukeliama žemiau */
 .card-top { flex-wrap: wrap; }
 .card-top > .card-name { flex: 1 1 9em; }
-/* v1.99 (peržiūra): telefone Budo skirtukai - be aukštų baltų dėžių ir nenukirsti */
-.tabs { align-items: center; }
 @media (max-width: 600px) {
-  .tabs-sub-hint { display: none; }
-  #tabs-sub:not([hidden]) { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; padding-inline: 4px; overflow: visible; }
-  #tabs-sub button { display: grid; justify-items: center; align-content: center; gap: 2px; min-width: 0; min-height: 48px; padding: 4px 0; font-size: .75rem; letter-spacing: -.01em; }
-  #tabs-sub .tab-n { margin: 0; }
-  #tabs { flex-wrap: wrap; overflow-x: visible; row-gap: 4px; }
   /* Tvarkaraštis: paieška, nustatymai ir laikrodis vienoje eilėje; vienas tatamis per visą plotį, kitas - perbraukus */
   .live-bar .sched-q { flex: 1 1 0; min-width: 0; text-overflow: ellipsis; }
   .live-bar .live-settings > summary { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; font-size: 0; }
@@ -1842,13 +1892,6 @@ body.vz-focus #draw-view .sv-meta, body.vz-focus #draw-view .sv, body.vz-focus #
   #run.in-desk .rh-lbl { display: none; }
   #run.in-desk #run-undo, #run.in-desk #run-more { min-width: 44px; padding-left: 10px; padding-right: 10px; }
 }
-/* v2.01: planšetėje (768-1279 px) varžybų pavadinimas nebesuspaudžiamas iki „Test...“ su data 5 eilutėmis - mygtukai dešinėje pereina į kitą eilutę */
-@media (min-width: 768px) and (max-width: 1279px) {
-  .vz-title { min-width: 280px; }
-  .vz-title .sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .vz-top-right { margin-left: auto; }
-}
-
 /* C3: slaptos nuorodos - bendras blokas (app/links.php link_box) Budo puslapiuose */
 .inline-form{display:inline; margin:0;}
 .lk{display:grid; gap:4px;}

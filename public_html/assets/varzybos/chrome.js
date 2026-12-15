@@ -7,7 +7,8 @@ import { renderEntries, renderPeople } from './views/people.js';
 import { renderTeams } from './views/teams.js';
 import { resetSwap } from './views/draw.js';
 import { B, closeBout, keepBout, setBoutHist } from './bout.js';
-import { deskArea, deskEl, deskScrollTo, renderSekrDesk, setDeskAll } from './views/desk.js';
+import { deskArea, deskEl, deskScrollTo, renderSekrDesk, setDeskAll, setHeadVar } from './views/desk.js';
+import { areaPlan } from './schedule.js';
 import { isDetached, renderLive, renderPins } from './views/live.js';
 import { renderDraws } from './views/draws.js';
 import { renderResults } from './views/results.js';
@@ -49,18 +50,32 @@ export function showTab(t, noHist) {
   var prev = curTab(), sub = SUB.indexOf(t) >= 0;
   if (sub) { lastSub = t; try { sessionStorage.setItem(KEY + '-sub', t); } catch (e) {} }
   tabs.forEach(function (x) {
-    document.getElementById('tab-' + x).setAttribute('aria-selected', x === t ? 'true' : 'false');
+    markTab(document.getElementById('tab-' + x), x === t);
     document.getElementById('v-' + x).hidden = x !== t;
   });
-  var ta = document.getElementById('tab-admin'); if (ta) ta.setAttribute('aria-selected', sub ? 'true' : 'false');
-  var sb = document.getElementById('tabs-sub'); if (sb) sb.hidden = !sub;
+  markTab(tabAdmin, sub);
+  tabsSub.hidden = !sub;
+  if (sub) { var sb = document.getElementById('tab-' + t); tabsSub.scrollLeft = sb.offsetLeft - (tabsSub.clientWidth - sb.offsetWidth) / 2; }   // telefone juosta slenka - dabartinis žingsnis per vidurį
   try { sessionStorage.setItem(KEY + '-tab', t); } catch (e) {}
   // Naršyklės „Atgal“ grįžta į ankstesnį skirtuką ar tvarkaraštį, o ne į visų varžybų sąrašą
   if (!noHist && prev && prev !== t && !POPUP) history.pushState({ vz: 1, tab: t, run: t === 'live' && runOpen ? S.selected : null }, '');
   render();
 }
+// Skirtukas, kuris dabar atidarytas; klaviatūra: Tab - į juostą, ← → Home End - tarp skirtukų, Enter - atidaryti
+var tabAdmin = document.getElementById('tab-admin'), tabsSub = document.getElementById('tabs-sub');
+// Telefone klaida (neišsaugota) - virš skirtukų: palietus ją, varžybų sąrašas neatsidaro
+document.getElementById('save-state').addEventListener('click', function (e) { if (e.currentTarget.classList.contains('err')) e.preventDefault(); });
+function markTab(b, on) { b.setAttribute('aria-selected', on ? 'true' : 'false'); b.tabIndex = on ? 0 : -1; }
+[document.getElementById('tabs'), tabsSub].forEach(function (bar) {
+  bar.addEventListener('keydown', function (e) {
+    var bs = [].slice.call(bar.querySelectorAll('[role=tab]:not([hidden])')), at = bs.indexOf(document.activeElement);
+    var to = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: bs.length - 1 }[e.key];
+    if (to === undefined || at < 0) return;
+    e.preventDefault(); bs[(to + bs.length) % bs.length].focus();
+  });
+});
 tabs.forEach(function (t) { document.getElementById('tab-' + t).addEventListener('click', function () { if (t === 'live' && runOpen && curTab() === 'live') { setRun(false); render(); return; } showTab(t); }); });
-var tabAdmin = document.getElementById('tab-admin'); if (tabAdmin) tabAdmin.addEventListener('click', function () { showTab('admin'); });
+tabAdmin.addEventListener('click', function () { showTab('admin'); });
 if (!POPUP) {
   history.replaceState({ vz: 1, tab: null, run: null }, '');
   window.addEventListener('popstate', function (e) {
@@ -88,59 +103,92 @@ export function renderSoon() { if (renderPending) return; renderPending = true; 
 
 // ---------- Išvaizda: tema ir meniu (pavadinimai, tvarka) - bendri visoms varžyboms ----------
 export var UI = CFG.ui || { theme: 'light', menu: { order: [], names: {} } };
-var TAB_DEFAULT = {}; tabs.concat(['admin']).forEach(function (t) { var b = document.getElementById('tab-' + t); if (b) TAB_DEFAULT[t] = b.lastChild.textContent; });
+var TAB_DEFAULT = {}; tabs.concat(['admin']).forEach(function (t) { var b = document.getElementById('tab-' + t); if (b) TAB_DEFAULT[t] = tabLabel(b).textContent; });
+function tabLabel(b) { return b.querySelector('.tab-l'); }
 export function postUi(data) {
   return fetch(CFG.uiApi, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': CFG.csrf, Accept: 'application/json' }, body: JSON.stringify(data) })
     .then(function (r) { return r.json(); }).then(function (d) { if (d.ui) UI = d.ui; return d; });
 }
 function applyMenu() {
-  var nav = document.getElementById('tabs'), sep = nav.querySelector('.tabs-sep');
-  var order = menuOrder(UI.menu && UI.menu.order);
-  order.forEach(function (t) {
-    var b = document.getElementById('tab-' + t); if (!b) return;
-    if (t === 'admin' && order === TOP) nav.appendChild(sep);
-    nav.appendChild(b);
-  });
-  tabs.concat(['admin']).forEach(function (t) { var b = document.getElementById('tab-' + t); if (b) b.lastChild.textContent = (UI.menu && UI.menu.names && UI.menu.names[t]) || TAB_DEFAULT[t]; });
-  sep.hidden = order !== TOP;
+  var nav = document.getElementById('tabs');
+  menuOrder(UI.menu && UI.menu.order).forEach(function (t) { nav.appendChild(document.getElementById('tab-' + t)); });
+  tabs.concat(['admin']).forEach(function (t) { tabLabel(document.getElementById('tab-' + t)).textContent = (UI.menu && UI.menu.names && UI.menu.names[t]) || TAB_DEFAULT[t]; });
 }
 applyMenu();
-// „Meniu“ (siauresnis nei 1280 px ekranas): atidaro tą patį mygtukų sąrašą lapu; pasirinkus, paspaudus šalia ar Esc - užsidaro
+
+// ---------- „Daugiau“: stalčius dešinėje, telefone - lapas iš apačios ----------
+// <dialog>: žymeklis lieka viduje, Esc ar paspaudus šalia - užsidaro, žymeklis grįžta ant „Daugiau“
 var moreBtn = document.getElementById('more-toggle'), more = document.getElementById('vz-more');
-function moreOpen(on) { more.classList.toggle('open', on); moreBtn.setAttribute('aria-expanded', on ? 'true' : 'false'); document.body.classList.toggle('vm-open', on); }
-if (moreBtn && more) {
-  moreBtn.addEventListener('click', function () { moreOpen(!more.classList.contains('open')); if (more.classList.contains('open')) { var f = more.querySelector('button, a'); if (f) f.focus({ preventScroll: true }); } });
-  more.addEventListener('click', function (e) { if (e.target.closest('#share-toggle, #sekr-toggle, #hist-toggle, #menu-cfg, a, .tp-sw')) moreOpen(false); });
-  document.addEventListener('click', function (e) { if (more.classList.contains('open') && !more.contains(e.target) && !moreBtn.contains(e.target)) moreOpen(false); });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && more.classList.contains('open')) { moreOpen(false); moreBtn.focus(); } });
+function moreOpen(on) {
+  if (on === more.open) return;
+  if (!on) { more.close(); return; }
+  more.showModal(); moreBtn.setAttribute('aria-expanded', 'true');
 }
+moreBtn.addEventListener('click', function () { moreOpen(true); });
+more.addEventListener('close', function () { moreBtn.setAttribute('aria-expanded', 'false'); });
+more.addEventListener('click', function (e) {
+  // fonas priklauso pačiam <dialog>; stalčiaus vidus - visada kitas elementas
+  if (e.target === more || e.target.closest('#more-x, a.vm-item')) moreOpen(false);
+});
+more.addEventListener('keydown', function (e) { if (e.key === 'Escape' && more.querySelector('.tp-panel:not([hidden])')) e.preventDefault(); });   // pirmas Esc - tik temų sąrašas
+// Temos mygtuke - kokia tema dabar (pakeičia assets/theme-pick.js)
+var themeNow = more.querySelector('.tp-btn').appendChild(document.createElement('b'));
+function showTheme() { var n = more.querySelector('.tp-sw[data-theme-id="' + document.body.dataset.theme + '"] .tp-name'); if (n) themeNow.textContent = n.textContent; }
+showTheme(); new MutationObserver(showTheme).observe(document.body, { attributes: true, attributeFilter: ['data-theme'] });
+
+// Skydeliai, kuriuos atidaro „Daugiau“ (nuorodos, sekretoriatas, istorija, skirtukai): po viršumi, vienas vienu metu, uždaromi ✕
+var PANELS = [['share-toggle', 'share-panel'], ['sekr-toggle', 'sekr-panel'], ['hist-toggle', 'hist-panel'], ['menu-cfg', 'menu-panel']];
+function panelOpen(btn, on) {
+  PANELS.forEach(function (p) {
+    var b = document.getElementById(p[0]), box = document.getElementById(p[1]); if (!b || !box) return;
+    box.hidden = !(on && b === btn); b.setAttribute('aria-expanded', box.hidden ? 'false' : 'true');
+  });
+  if (on) window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+}
+PANELS.forEach(function (p) {
+  var b = document.getElementById(p[0]), box = document.getElementById(p[1]); if (!b || !box) return;
+  b.setAttribute('aria-expanded', box.hidden ? 'false' : 'true');   // po puslapio perkrovimo (&share=1, &sekr=1) skydelis jau atidarytas
+  b.addEventListener('click', function () { panelOpen(b, box.hidden); moreOpen(false); if (!box.hidden) box.querySelector('[data-sp-close]').focus({ preventScroll: true }); });
+  box.querySelector('[data-sp-close]').addEventListener('click', function () { panelOpen(b, false); moreBtn.focus({ preventScroll: true }); });
+});
+// Viršaus aukštis (--vz-head): prilipę šonai ir lentelės nelenda po juo
+if (window.ResizeObserver) new ResizeObserver(setHeadVar).observe(document.querySelector('.vz-top'));
+// Raudonas taškas prie „Tvarkaraštis“ - tik kai iš tikrųjų vyksta: varžybų diena, kovų jau buvo ir dar yra
+function liveNow() {
+  var d = new Date(), s = new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  return !!CFG.date && s >= CFG.date && s <= (CFG.dateEnd || CFG.date) && S.areas.some(function (a) { var p = areaPlan(a); return p.cur && p.items.some(function (x) { return x.done > 0; }); });
+}
+
 var menuBtn = document.getElementById('menu-cfg'), menuPanel = document.getElementById('menu-panel'), menuDraft = null;
 function renderMenuPanel() {
   document.getElementById('menu-list').innerHTML = menuDraft.order.map(function (t, i) {
     return '<div class="menu-row"><span class="muted small">' + (i + 1) + '</span><input class="sel" data-menu-name="' + t + '" value="' + esc(menuDraft.names[t] || TAB_DEFAULT[t]) + '" aria-label="Pavadinimas: ' + esc(TAB_DEFAULT[t]) + '">' +
-      '<button type="button" class="btn btn-xs" data-menu-up="' + i + '"' + (i ? '' : ' disabled') + ' aria-label="Aukštyn">↑</button><button type="button" class="btn btn-xs" data-menu-down="' + i + '"' + (i < menuDraft.order.length - 1 ? '' : ' disabled') + ' aria-label="Žemyn">↓</button>' +
-      '<span class="muted small">' + esc(TAB_DEFAULT[t]) + '</span></div>';
+      '<button type="button" class="btn" data-menu-up="' + i + '"' + (i ? '' : ' disabled') + ' aria-label="Aukštyn">↑</button><button type="button" class="btn" data-menu-down="' + i + '"' + (i < menuDraft.order.length - 1 ? '' : ' disabled') + ' aria-label="Žemyn">↓</button>' +
+      (menuDraft.names[t] && menuDraft.names[t] !== TAB_DEFAULT[t] ? '<span class="muted small">' + esc(TAB_DEFAULT[t]) + '</span>' : '') + '</div>';   // pervadintas - po juo numatytasis vardas
   }).join('');
+}
+// Perkelti skirtuką; žymeklis lieka ant to paties skirtuko mygtuko
+function menuMove(i, step) {
+  var o = menuDraft.order; o.splice(i + step, 0, o.splice(i, 1)[0]); renderMenuPanel();
+  var row = document.getElementById('menu-list').children[i + step], b = row.querySelector(step < 0 ? '[data-menu-up]' : '[data-menu-down]');
+  (b.disabled ? row.querySelector('button:not([disabled])') : b).focus();
 }
 if (menuBtn) {
   menuBtn.addEventListener('click', function () {
-    menuPanel.hidden = !menuPanel.hidden; menuBtn.setAttribute('aria-expanded', !menuPanel.hidden);
-    if (!menuPanel.hidden) {
-      menuDraft = { order: menuOrder(UI.menu.order).slice(), names: Object.assign({}, UI.menu.names || {}) };
-      renderMenuPanel(); window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
+    if (menuPanel.hidden) return;
+    menuDraft = { order: menuOrder(UI.menu.order).slice(), names: Object.assign({}, UI.menu.names || {}) };
+    renderMenuPanel();
   });
   menuPanel.addEventListener('input', function (e) { var k = e.target.dataset.menuName; if (k) menuDraft.names[k] = e.target.value; });
   menuPanel.addEventListener('click', function (e) {
     var t = e.target.closest('button'); if (!t) return;
-    var o = menuDraft.order, i;
-    if (t.dataset.menuUp) { i = +t.dataset.menuUp; o.splice(i - 1, 0, o.splice(i, 1)[0]); renderMenuPanel(); }
-    else if (t.dataset.menuDown) { i = +t.dataset.menuDown; o.splice(i + 1, 0, o.splice(i, 1)[0]); renderMenuPanel(); }
+    if (t.dataset.menuUp) menuMove(+t.dataset.menuUp, -1);
+    else if (t.dataset.menuDown) menuMove(+t.dataset.menuDown, 1);
     else if (t.id === 'menu-reset') { menuDraft = { order: TOP.slice(), names: {} }; renderMenuPanel(); }
     else if (t.id === 'menu-save') {
       var names = {}; Object.keys(menuDraft.names).forEach(function (k) { var v = String(menuDraft.names[k]).trim(); if (v && v !== TAB_DEFAULT[k]) names[k] = v; });
       var same = menuDraft.order.join() === TOP.join();
-      postUi({ menu: { order: same ? [] : menuDraft.order, names: names } }).then(function () { applyMenu(); menuPanel.hidden = true; toast('Meniu išsaugotas.'); });
+      postUi({ menu: { order: same ? [] : menuDraft.order, names: names } }).then(function () { applyMenu(); panelOpen(menuBtn, false); toast('Meniu išsaugotas.'); });
     }
   });
 }
@@ -172,11 +220,11 @@ function restoreSnap(id, label) {
       var cf = document.getElementById('conflict'); if (cf) cf.hidden = true;
       if (stateCh) { try { stateCh.postMessage({ v: version, state: d.state }); } catch (e) {} }
       setStatus('Atkurta ✓', 'ok'); toast('Atkurta: <b>' + esc(label) + '</b>. Jei ne tai - atkurkite kitą kopiją (ir „Prieš atkūrimą“).');
-      histPanel.hidden = true; render();
+      panelOpen(histBtn, false); render();
     }).catch(function () { toast('Nepavyko atkurti - nėra ryšio.'); });
 }
 if (histBtn) {
-  histBtn.addEventListener('click', function () { histPanel.hidden = !histPanel.hidden; histBtn.setAttribute('aria-expanded', !histPanel.hidden); if (!histPanel.hidden) { loadHistory(); window.scrollTo({ top: 0, behavior: 'smooth' }); } });
+  histBtn.addEventListener('click', function () { if (!histPanel.hidden) loadHistory(); });
   histPanel.addEventListener('click', function (e) {
     var t = e.target.closest('button'); if (!t) return;
     if (t.dataset.histId) { var x = histList.find(function (h) { return h.id === +t.dataset.histId; }); restoreSnap(+t.dataset.histId, x ? x.at.slice(11, 16) + ' (' + x.ago + ')' : ''); }
@@ -195,7 +243,7 @@ function renderScreens() {
   box.innerHTML = S.areas.map(function (a) { return '<button type="button" class="btn" data-screen="' + a.id + '">📺 ' + esc(a.name) + '</button>'; }).join('');
 }
 if (shareBtn) {
-  shareBtn.addEventListener('click', function () { sharePanel.hidden = !sharePanel.hidden; shareBtn.setAttribute('aria-expanded', sharePanel.hidden ? 'false' : 'true'); renderScreens(); if (!sharePanel.hidden) window.scrollTo({ top: 0, behavior: 'smooth' }); });
+  shareBtn.addEventListener('click', renderScreens);
   sharePanel.addEventListener('click', function (e) {
     var t = e.target.closest('button'); if (!t) return;
     if (t.dataset.screen) { window.open(CFG.screenUrl + '&tatami=' + t.dataset.screen, 'taika-ekranas-' + t.dataset.screen); return; }
@@ -236,6 +284,7 @@ function scrollRestore(o) {
 export function render() { var sn = scrollSnap(); renderAll(); scrollRestore(sn); }
 function renderAll() {
   document.getElementById('t-name').textContent = S.tournament;
+  document.getElementById('live-dot').hidden = !liveNow();
   var tab = curTab();
   if (tab === 'klubai') renderClubs(); else if (tab === 'dalyviai') { renderEntries(); renderPeople(); } else if (tab === 'komandos') renderTeams(); else if (tab === 'kategorijos') renderCats(); else if (tab === 'rezultatai') renderResults(); else if (tab === 'tinklai') renderDraws(); else renderLive();
   if (tab !== 'live' && deskEl) { deskEl.hidden = true; document.body.classList.remove('desk-on'); }

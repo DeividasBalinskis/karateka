@@ -260,10 +260,10 @@ $dates = fmt_date($t['starts_on'], true) . ($t['ends_on'] ? ' – ' . fmt_date($
 <?php if (!$screen): ?>
 <header class="vz-top">
   <div class="vz-top-row">
-    <span class="vz-brand"><span class="vz-logo" aria-hidden="true"></span><?= e(VARZ_NAME) ?></span>
+    <div class="vz-prod"><span class="vz-brand"><span class="vz-logo" aria-hidden="true"></span><span class="vz-word"><?= e(VARZ_NAME) ?></span></span></div>
     <div class="vz-title">
       <h1><?= e($t['title']) ?></h1>
-      <div class="sub"><?= e($dates) ?><?= $t['location'] ? ' · ' . e($t['location']) : '' ?> · <span class="live-dot" aria-hidden="true"></span> gyvai</div>
+      <div class="sub"><?= e($dates) ?><?= $t['location'] ? ' · ' . e($t['location']) : '' ?><?php if ($t['starts_on'] <= date('Y-m-d') && date('Y-m-d') <= ($t['ends_on'] ?: $t['starts_on'])): /* tik varžybų dieną */ ?> · <span class="live-dot" aria-hidden="true"></span> gyvai<?php endif; ?></div>
     </div>
     <div class="vz-top-right"><?= render_lang_switch(tl_lang()) ?></div>
   </div>
@@ -309,6 +309,6 @@ $dates = fmt_date($t['starts_on'], true) . ($t['ends_on'] ? ' – ' . fmt_date($
 <?php endif; ?>
 <script>window.GYVAI = <?= json_encode($cfg, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>;</script>
 <script src="<?= e(asset_url('assets/varzybos-gyvai.js')) ?>"></script>
-<?php if (!$screen): /* v2.12: 💡 ir žiūrovų puslapyje (Denis) */ ?><?= feedback_widget_html() ?><script src="<?= e(asset_url('assets/site.js')) ?>" defer></script><?php endif; ?>
+<?php if (!$screen): /* v2.12: 💡 ir žiūrovų puslapyje (Denis) */ ?><?= feedback_widget_html() ?><script src="<?= e(asset_url('assets/varzybos-virsus.js')) ?>" defer></script><script src="<?= e(asset_url('assets/site.js')) ?>" defer></script><?php endif; ?>
 </body>
 </html>

@@ -72,6 +72,8 @@ if (!is_post()) {
             $m = fight_tick($m);
         } elseif ($m['game'] === 'kortos' && $m['status'] === 'active') {
             $m = gt_duel_tick($m);
+        } elseif ($m['game'] === 'keturi' && $m['status'] === 'active' && ($m['state']['v'] ?? 1) === 2) {
+            $m = gt_board_tick($m);
         }
         $out(['ok' => true, 'match' => fight_view($m, $side)]);
     }
@@ -267,7 +269,7 @@ switch ($action) {
             }
             $m = $r;
         } elseif ($m['game'] === 'kortos' && $action === 'card') {
-            $r = gt_duel_pick($m, $side, (string) ($in['card'] ?? ''));
+            $r = gt_duel_pick($m, $side, (string) ($in['card'] ?? ''), (int) ($in['n'] ?? 0));
             if (isset($r['error'])) {
                 $out(['ok' => false, 'error' => $r['error']]);
             }

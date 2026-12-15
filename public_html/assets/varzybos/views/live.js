@@ -279,5 +279,3 @@ setInterval(function () {
   if (document.activeElement && board.contains(document.activeElement) && /INPUT|SELECT/.test(document.activeElement.tagName)) return;
   renderSched();
 }, 30000);
-var tSwitch = document.getElementById('t-switch');
-if (tSwitch) tSwitch.addEventListener('change', function () { flush(true); location.href = tSwitch.value; });

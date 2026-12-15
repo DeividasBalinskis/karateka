@@ -49,10 +49,8 @@ function page_start(string $title, array $opt = []): void
     $section = $opt['section'] ?? null;
     // 'bare' (egzamino registracijos nuoroda, asmeninis egzamino puslapis be paskyros): tik logotipas ir kalba - jokio meniu, kad nuoroda leistų tik užsiregistruoti
     $GLOBALS['page_bare'] = !empty($opt['bare']);
-    $GLOBALS['page_app'] = !empty($opt['app']);   // visas langas (Dojo): be antraštės, poraštės ir pokalbių - tik pats puslapis ir 💡
-    if ($GLOBALS['page_app']) {
-        // antraštės nėra: grįžti į svetainę - mygtukas pačiame lange
-    } elseif ($GLOBALS['page_bare']) {
+    $GLOBALS['page_app'] = !empty($opt['app']);   // Dojo: įprasta antraštė ir meniu, o po ja - scena iki ekrano krašto (be poraštės ir pokalbių)
+    if ($GLOBALS['page_bare']) {
         echo '<header class="site-header is-bare"><nav><span class="logo"><img src="' . e(url('img/logo.png')) . '" alt="' . e(t('Karateka logotipas')) . '"></span>'
             . '<div class="nav-prefs">' . render_lang_switch() . '</div></nav></header>';
     } else {
@@ -85,8 +83,11 @@ function page_end(): void
     ?>
 <?php if (!empty($GLOBALS['adm_side'])): ?></div></div><?php endif; ?>
 </main>
-<?php if (!empty($GLOBALS['page_app'])): ?>
-<?= feedback_widget_html() ?>
+<?php if (!empty($GLOBALS['page_app'])): /* antraštei reikia: temų pasirinkimo, varpelio (telefone jis antraštėje) ir skaičiukų */ ?>
+<?= feedback_widget_html() . notify_popup_html() ?>
+<script src="<?= e(asset_url('assets/header.js')) ?>"></script>
+<script src="<?= e(asset_url('assets/theme-pick.js')) ?>" defer></script>
+<script src="<?= e(asset_url('assets/pulse.js')) ?>" data-api="<?= e(url('pulsas.php')) ?>" defer></script>
 </body>
 </html>
 <?php return; endif; ?>
@@ -759,7 +760,7 @@ $mt = !$pm && $a && !can('valdymas', $a) && is_active_account($a) && $a['status'
         <div class="am-more-panel"><?= phone_site_links($h, $onpage, $a) ?><?= $area !== 'admin' ? '<a class="am-row" href="' . e(url('admin/')) . '"><span class="am-ic">🛠</span><span class="am-t">' . te('Valdymas') . '</span></a>' : '' ?>
           <form method="post" action="<?= url('atsijungti.php') ?>" class="inline-form"><?= csrf_field() ?><button type="submit" class="am-row am-logout"><span class="am-ic"><?= sign_icon('🚪') ?></span><span class="am-t"><?= te('Atsijungti') ?></span></button></form></div></details>
     <?php endif; ?>
-    <?php if ($mt && game_nav_ready()): ?><a class="m-dojo" href="<?= url('dojo.php') ?>" aria-label="<?= te('🏯 Dojo') ?>"><span aria-hidden="true">🏯</span></a><?php endif; ?>
+    <?php if ($mt && game_nav_ready()): ?><a class="m-dojo<?= $cur('zaidimas') ?>"<?= $section === 'zaidimas' ? ' aria-current="page"' : '' ?> href="<?= url('dojo.php') ?>" aria-label="<?= te('🏯 Dojo') ?>"><span aria-hidden="true">🏯</span></a><?php endif; ?>
     <button class="burger" id="burgerBtn" type="button" aria-label="<?= te('Meniu') ?>"><span></span><span></span><span></span><?php if ($a && (can('valdymas', $a) ? staff_attention_count((int) $a['id']) : account_attention_count((int) $a['id']))): ?><i class="burger-dot"></i><?php endif; ?></button>
   </nav>
   <?= $subNav ?>

@@ -188,21 +188,11 @@ varz_html_head(t('Varžybos'), 'vz-home');
 ?>
 <header class="vz-top">
   <div class="vz-top-row">
-    <?php if (!$demo): ?><a class="vz-back" href="<?= url('admin/index.php') ?>" title="<?= te('Į Karateka valdymą') ?>">←</a><?php endif; ?>
-    <a class="vz-brand" href="<?= url('admin/varzybos.php') ?>"><span class="vz-logo" aria-hidden="true"></span><?= e(VARZ_NAME) ?></a>
-    <?php if (!$demo && can('valdymas')): ?><?= site_switch_html('budo') ?><?php endif; /* #171: į Karateka ir LTKF - kaip Karateka logotipo meniu */ ?>
-    <div class="vz-title">
-      <h1><?= te('Varžybos') ?></h1>
-      <div class="sub"><?= te('Visos varžybos vienoje vietoje: klubai, komandos, dalyviai, kategorijos, live tvarkaraštis ir rezultatai.') ?></div>
-    </div>
-    <?php if ($ready): ?>
-      <div class="vz-top-right">
-        <?= render_lang_switch(tl_lang()) ?>
-        <?= theme_picker_html($demo ? 'device' : 'budo', budo_theme(), 'vz-link') ?>
-        <form method="post"><?= csrf_field() ?><input type="hidden" name="action" value="test">
-          <button class="vz-link" type="submit"><?= te('🎲 Sukurti test varžybas') ?></button></form>
-      </div>
-    <?php endif; ?>
+    <?php $brand = '<span class="vz-logo" aria-hidden="true"></span><span class="vz-word">' . e(VARZ_NAME) . '</span>'; ?>
+    <div class="vz-prod"><?= !$demo && can('valdymas') ? preg_replace('/<summary[^>]*>/', '$0' . $brand, site_switch_html('budo'), 1) /* #171: paspaudus „BUDO“ - Karateka ir LTKF */ : '<span class="vz-brand">' . $brand . '</span>' ?></div>
+    <?php if (!$demo): ?><a class="vz-back" href="<?= url('admin/index.php') ?>" title="<?= te('Į Karateka valdymą') ?>"><?= icon('arrow-left', t('Į Karateka valdymą')) ?></a><?php endif; ?>
+    <div class="vz-title"><h1><?= te('Varžybos') ?></h1></div>
+    <div class="vz-top-right"><?= theme_picker_html($demo ? 'device' : 'budo', budo_theme()) ?><?= render_lang_switch(tl_lang()) ?></div>
   </div>
 </header>
 <main class="vzh">
@@ -210,7 +200,7 @@ varz_html_head(t('Varžybos'), 'vz-home');
   <?php if ($demo): ?>
     <div class="varz-demo-note">
       <b><?= te('👋 Sveiki,') ?> <?= e($me['first_name']) ?>!</b> <?= te('Tai Budo varžybų sistemos bandymas: galite daryti viską, ką daro sekretoriatas ir organizatorius - kurti varžybas, dalyvius, kategorijas, vesti kovas, siųsti apdovanojimams.') ?>
-      <?= te('Pradėkite nuo „🎲 Sukurti test varžybas“ - bus išgalvoti dalyviai ir dalis kovų. Pastebėjimus rašykite per') ?> <b><?= te('💡 Atsiliepimas') ?></b> <?= te('(apačioje kairėje) - galima įklijuoti ekrano nuotrauką (Ctrl+V).') ?>
+      <?= te('Pradėkite nuo „Sukurti test varžybas“ - bus išgalvoti dalyviai ir dalis kovų. Pastebėjimus rašykite per') ?> <b><?= te('💡 Atsiliepimas') ?></b> <?= te('(apačioje kairėje) - galima įklijuoti ekrano nuotrauką (Ctrl+V).') ?>
       <form method="post" action="<?= url('varzybos-bandymas.php') ?>" class="inline-form"><?= csrf_field() ?><button class="btn btn-sm" type="submit" name="action" value="end" id="demo-end"><?= te('Baigti darbą') ?></button></form>
     </div>
   <?php endif; ?>
@@ -219,6 +209,7 @@ varz_html_head(t('Varžybos'), 'vz-home');
   <?php endif; ?>
 
   <?php if ($ready): ?>
+  <div class="varz-start">
   <details class="varz-new" id="nauja">
     <summary><span class="varz-new-plus">+</span> <?= te('Naujos varžybos') ?></summary>
     <form method="post" class="varz-form">
@@ -269,6 +260,8 @@ varz_html_head(t('Varžybos'), 'vz-home');
       </script>
     </form>
   </details>
+  <form method="post"><?= csrf_field() ?><input type="hidden" name="action" value="test"><button class="btn vz-link" type="submit"><?= te('🎲 Sukurti test varžybas') ?></button></form>
+  </div>
   <?php endif; ?>
 
   <?php if ($ready && !$list): ?>
@@ -326,6 +319,6 @@ varz_html_head(t('Varžybos'), 'vz-home');
 })();
 </script>
 <?= varz_partners_html() ?>
-<?= feedback_widget_html() ?><script src="<?= e(asset_url('assets/site.js')) ?>" defer></script>
+<?= feedback_widget_html() ?><script src="<?= e(asset_url('assets/varzybos-virsus.js')) ?>" defer></script><script src="<?= e(asset_url('assets/site.js')) ?>" defer></script>
 </body>
 </html>

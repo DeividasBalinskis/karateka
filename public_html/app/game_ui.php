@@ -49,7 +49,7 @@ function game_dojo_html(array $hero, array $heroes = [], bool $readOnly = false)
 }
 
 /**
- * Dojo langas (tušo stilius): visas ekranas - tavo dojo, meniu ir trys žaidimai plaukia virš jo.
+ * Dojo langas (tušo stilius): po svetainės antrašte - scena su kovotoju, ant jos atsidaro inventorius ir trys žaidimai.
  * $open - ką iškart atverti: ['match' => ID] arba ['open' => lapas, 'game' => žaidimas].
  */
 function game_window_html(array $hero, array $heroes, array $open = []): string
@@ -66,14 +66,16 @@ function game_window_html(array $hero, array $heroes, array $open = []): string
         'api' => url('zaidimas.php'), 'csrf' => csrf_token(), 'catalog' => game_catalog_json(), 'gt' => gt_catalog(), 'hero' => game_hero_view($hero),
         'heroes' => array_map(function ($h) { return ['id' => (int) $h['id'], 'name' => $h['name']]; }, $heroes), 'heroUrl' => url('dojo.php?h=HID'), 'admin' => can('dojo_admin'),
         'fight' => ['att' => $att, 'def' => GT_BLOCKS, 'zones' => array_map('t', GT_ZONES), 'at' => array_map('t', GT_AT), 'turns' => GT_TURNS, 'kiai' => GT_KIAI, 'sec' => FIGHT_TURN_SEC],
-        'reactions' => FIGHT_REACTIONS, 'urls' => ['home' => url('index.php')] + game_urls(),
+        'reactions' => FIGHT_REACTIONS, 'urls' => game_urls(),
     ] + $open;
     unset($cfg['catalog']['items'], $cfg['catalog']['species'], $cfg['hero']['owned'], $cfg['hero']['stats']);
     $js = '';
     foreach (['game-art', 'game-px-data', 'game-pixel', 'game-ink'] as $f) {
         $js .= '<script src="' . e(asset_url('assets/' . $f . '.js')) . '"></script>';
     }
-    return '<link rel="stylesheet" href="' . e(asset_url('assets/game-langas.css')) . '">'
+    return '<link rel="stylesheet" href="' . e(asset_url('assets/game-langas.css')) . '"><link rel="stylesheet" href="' . e(asset_url('assets/game-dvikovos.css')) . '">'
+        // Slinkties juostos čia nėra, o kituose puslapiuose jai palikta vietos - tiek pat paliekame antraštei, kad meniu nepasislinktų
+        . '<script>(function(){var d=document.createElement("div");d.style.cssText="position:absolute;overflow-y:scroll;width:50px;height:50px;visibility:hidden";document.body.appendChild(d);document.documentElement.style.setProperty("--sbw",d.offsetWidth-d.clientWidth+"px");d.remove();})();</script>'
         . '<div class="dl" id="dl"><noscript>' . e(t('Žaidimui reikia JavaScript.')) . '</noscript></div>'
         . '<script>window.GAME=' . json_encode($cfg, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) . ';</script>' . $js
         . '<script src="' . e(asset_url('assets/game-langas.js')) . '"></script><script src="' . e(asset_url('assets/game-dvikovos.js')) . '"></script>';
