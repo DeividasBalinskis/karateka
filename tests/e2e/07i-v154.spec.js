@@ -1,6 +1,6 @@
 // v1.54 (B3): Budo telefone varžybų dieną - kovos langas telpa ekrane, plaukiojantys mygtukai paslėpti, patvirtinimai, TV be tatamio numerio.
 const { test } = require('@playwright/test');
-const { sql, linkToken, login, check, noJsErrors, BASE_URL } = require('./helpers');
+const { sql, linkToken, login, check, noJsErrors, BASE_URL, openDone } = require('./helpers');
 
 test('B3: phone bout - pair and score buttons fit on 375×812, time section folds, floats hidden; confirmations; TV tatami picker', async ({ browser }) => {
   const a = await login(browser, 'info@karateka.lt', 375, 812);
@@ -15,6 +15,7 @@ test('B3: phone bout - pair and score buttons fit on 375×812, time section fold
   const st = JSON.parse(sql(`SELECT state FROM tournaments WHERE id = ${tid}`));
   const kumite = st.categories.find(c => c.discipline === 'kumite' && !c.team && c.competitors.length >= 4);
   await a.click('#tab-live');
+  await openDone(a);
   await a.locator(`[data-open-cat="${kumite.id}"]`).first().click();
   await a.waitForTimeout(500);
   const bout = a.locator('#draw-view [data-bout]').first();

@@ -1,6 +1,6 @@
 // v1.49: Denio atsiliepimai #126, #129-#131, #133, #135-#137
 const { test } = require('@playwright/test');
-const { sql, login, check, noJsErrors } = require('./helpers');
+const { sql, login, check, noJsErrors, openDone } = require('./helpers');
 
 test('Valdymas: left menu starts with the first card (#129); "Apie klubą" opens downward and covers nothing (#131)', async ({ browser }) => {
   const a = await login(browser, 'info@karateka.lt', 1440, 900);
@@ -92,6 +92,7 @@ test('Budo: open ends show − and + (#135); tatami settings inside the screen, 
   // Test varžybos sudaromos atsitiktinai: jei nėra grupės su 6+ dalyviais - tinka ir 4+ (bent dvi kovos)
   const kumOf = n => st.categories.find(c => c.discipline === 'kumite' && !c.team && c.competitors.length >= n && c.draw && c.draw.slots);
   const kum = kumOf(6) || kumOf(4);
+  await openDone(a);
   await a.locator(`[data-open-cat="${kum.id}"]`).first().click();
   await a.waitForSelector('#run:not([hidden])');
   await a.locator('#draw-view .bout-open').first().click();

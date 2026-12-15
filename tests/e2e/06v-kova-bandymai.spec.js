@@ -1,6 +1,10 @@
 // v1.44: 🧪 Nauja kova (bandymai): variantai ◀ ▶, apranga aplink personažą, kiaušinis → gyvūnėlis, kortos, kova ėjimais su 5 zonomis
 const { test } = require('@playwright/test');
-const { login, nav, check, noJsErrors } = require('./helpers');
+const { login, nav, check, noJsErrors, gameStyle } = require('./helpers');
+
+// Šie testai tikrina senuosius žaidimo puslapius (pikselių stilius). Naujas langas - 07zw-dojo-langas.
+test.beforeAll(() => gameStyle('pikseliai'));
+test.afterAll(() => gameStyle('tusas'));
 
 test('game trials: variants, paperdoll slots, egg, cards, turn-based fight with hit / blocked marks', async ({ browser }) => {
   const a = await login(browser, 'info@karateka.lt', 1280, 900);

@@ -1,7 +1,7 @@
 // v1.44: registracijos mygtukų jungikliai (Nustatymai → Registracija), Budo „🧪 +100 testinių“ dalyvių,
 // atsiliepimai: „Mano“ - tik savo (net bendroje paskyroje kitoje naršyklėje), „Visi“ - tik skaityti, kito teksto taisyti negalima.
 const { test } = require('@playwright/test');
-const { sql, linkToken, day, login, nav, check, noJsErrors, openFeedback } = require('./helpers');
+const { sql, linkToken, day, login, nav, check, noJsErrors, openFeedback, openDone } = require('./helpers');
 
 test('registration toggles hide every registration button', async ({ browser }) => {
   sql("DELETE FROM site_settings WHERE name = 'reg_off'");
@@ -100,6 +100,7 @@ test('Budo: kata scores on the screen, Jiyu / Pratęsimas, timer resets itself, 
 
   // Kata balais: įrašius balą - ekrane dalyvis, teisėjų balai ir rezultatas
   await a.click('#tab-live');
+  await openDone(a);
   await a.locator(`[data-open-cat="${kata.id}"]`).first().click();
   await a.selectOption('#draw-system', 'score');
   await a.waitForTimeout(400);
@@ -117,6 +118,7 @@ test('Budo: kata scores on the screen, Jiyu / Pratęsimas, timer resets itself, 
 
   // Kumite: laiko šablonas „Jiyu / Pratęsimas“; pasibaigus laikui - po 3 s atsistato
   await a.click('#run-back');
+  await openDone(a);
   await a.locator(`[data-open-cat="${kumite.id}"]`).first().click();
   await a.waitForTimeout(300);
   await a.locator('#draw-view .bout-open').first().click();

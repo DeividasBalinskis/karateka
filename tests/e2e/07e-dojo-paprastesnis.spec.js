@@ -1,6 +1,10 @@
 // v1.49: paprastesnis Dojo (šviesi kortelė, personažas ryškus), reitingas skiltimis (#128), XP = aktyvumo taškai, lygis - dovana
 const { test } = require('@playwright/test');
-const { sql, login, check, noJsErrors } = require('./helpers');
+const { sql, login, check, noJsErrors, gameStyle } = require('./helpers');
+
+// Šie testai tikrina senuosius žaidimo puslapius (pikselių stilius). Naujas langas - 07zw-dojo-langas.
+test.beforeAll(() => gameStyle('pikseliai'));
+test.afterAll(() => gameStyle('tusas'));
 
 test('Dojo: calm look, character stands out, ranking by level and by wins in every game (#128)', async ({ browser }) => {
   const a = await login(browser, 'info@karateka.lt', 1440, 900);

@@ -1,7 +1,7 @@
 // v1.29: dalyvių vietų keitimas tempiant (pele ir pirštu, „⇄ Keisti vietas“), pasirodymo eilė balų sistemoje tempiant;
 // kategorijos langelis prisegamas ekrane (📌 ar nutempus kortelę už tatamių), tempiamas, išlieka perkrovus; Taika telefone neišeina už ekrano.
 const { test } = require('@playwright/test');
-const { sql, login, check, noJsErrors } = require('./helpers');
+const { sql, login, check, noJsErrors, openDone } = require('./helpers');
 
 async function newTest(a) {
   await a.goto('admin/varzybos.php');
@@ -56,6 +56,7 @@ test('swap names by dragging, reorder score order, pin a category window', async
   // Kortelė nutempta už tatamių - prisegama
   await a.click('#tab-live');
   if (await a.locator('#run').isVisible()) await a.click('#run-back');
+  await openDone(a);
   await a.locator('#sched .card').nth(2).dragTo(a.locator('#live-board .live-bar'), { targetPosition: { x: 40, y: 20 } });
   await a.waitForTimeout(300);
   check('card dragged out is pinned', await a.locator('.pin-win').count() === 1);
@@ -103,10 +104,16 @@ test('themes: one list for karateka.lt and Taika, picker everywhere it changes t
   check('dark theme class', await g.evaluate(() => document.body.classList.contains('theme-dark')));
   // Taika: pasirinkimas ir pradžioje, ir varžybose; ta pati tema viešuose puslapiuose
   await a.goto('admin/varzybos.php');
-  await a.click('.theme-pick .tp-btn'); await a.click('.theme-pick [data-theme-id="sea"]'); await a.waitForTimeout(400);
+  // Budo: tema - ta pati paskyros tema (karateka.lt, Valdymas, Dojo, Budo); viešiems Budo puslapiams - tik pažymėjus varnelę
+  await a.click('.theme-pick .tp-btn'); await a.click('.theme-pick [data-theme-id="autumn"]'); await a.waitForTimeout(400);
+  check('Budo theme is saved to the account', sql("SELECT theme FROM accounts WHERE email = 'info@karateka.lt'") === 'autumn' && sql("SELECT COUNT(*) FROM site_settings WHERE name = 'taika_ui'") === '0');
+  await a.goto('index.php');
+  check('the same theme on karateka.lt', await a.evaluate(() => document.body.dataset.theme) === 'autumn');
+  await a.goto('admin/varzybos.php');
+  await a.click('.theme-pick .tp-btn'); await a.check('.theme-pick .tp-all-chk'); await a.click('.theme-pick [data-theme-id="sea"]'); await a.waitForTimeout(400);
   check('Taika theme from home', JSON.parse(sql("SELECT value FROM site_settings WHERE name = 'taika_ui'")).theme === 'sea');
-  await a.goto('varzybu-rezultatai.php');
-  check('public Taika page uses the theme', await a.evaluate(() => document.body.dataset.theme) === 'sea');
+  await g.goto('varzybu-rezultatai.php');
+  check('public Budo page uses the default Budo theme for visitors', await g.evaluate(() => document.body.dataset.theme) === 'sea');
   sql("DELETE FROM site_settings WHERE name IN ('site_theme', 'taika_ui')");
   sql("UPDATE accounts SET theme = NULL");
   noJsErrors(a, g);

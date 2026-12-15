@@ -1,6 +1,10 @@
 // v1.76: #109 / sprendimas 38 - kairė ranka arenoje: skydas (2 gynybos) arba antras ginklas (2 smūgiai).
 const { test } = require('@playwright/test');
-const { sql, login, check, noJsErrors, closeCelebrate } = require('./helpers');
+const { sql, login, check, noJsErrors, closeCelebrate, gameStyle } = require('./helpers');
+
+// Šie testai tikrina senuosius žaidimo puslapius (pikselių stilius). Naujas langas - 07zw-dojo-langas.
+test.beforeAll(() => gameStyle('pikseliai'));
+test.afterAll(() => gameStyle('tusas'));
 
 test('#109: shield in the left hand - two blocks per turn; second weapon - two strikes', async ({ browser }) => {
   sql("INSERT INTO site_settings (name, value) VALUES ('game_access', 'all') ON DUPLICATE KEY UPDATE value = 'all'");

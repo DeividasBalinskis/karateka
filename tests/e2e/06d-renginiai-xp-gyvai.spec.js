@@ -1,7 +1,7 @@
 // v1.19: renginio lankomumas Treniruotės puslapyje, XP keliems ir „+XP“, varžybų kovos skydelis (kumite balai, laikrodis),
 // transliacija (žiūrovų nuoroda, ekranas), kitų klubų registracija per nuorodą, DB atnaujinimas vienu mygtuku.
 const { test } = require('@playwright/test');
-const { sql, linkToken, login, nav, check, noJsErrors, flashes, day } = require('./helpers');
+const { sql, linkToken, login, nav, check, noJsErrors, flashes, day, openDone } = require('./helpers');
 
 test('past event attendance on the training page, XP for several, +XP', async ({ browser }) => {
   sql(`INSERT INTO events (type, title, starts_on, start_time, registration) VALUES ('other', 'Rinktinės treniruotė (testas)', '${day(-1)}', '18:00', 1)`);
@@ -137,6 +137,7 @@ test('competition: kumite bout panel, live link and screen, club registration, D
   // Grupės atidarymas: tvarkaraštyje - jos lentelė; žiūrovams - kovos ir vietos
   await a.click('#tab-live');
   if (await a.locator('#run').isVisible()) await a.click('#run-back');
+  await openDone(a);
   await a.locator('[data-open-cat]').first().click();
   check('schedule opens bracket', await a.locator('#run').isVisible() && await a.locator('#draw-view .match, #draw-view table').count() > 0);
   await a.waitForTimeout(1200);

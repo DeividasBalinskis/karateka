@@ -1,7 +1,11 @@
 // v1.31: žaidimas „Mano dojo“ - herojus, daiktai, dovanų dėžės, gyvūnėliai, kolekcija; admin režimas (adminas mato svetainę kaip narys);
 // arena: kova ėjimais su botu, „Greita kova“, „Keturi iš eilės“, „Kata ritmas“; kvietimas kitam žaidėjui; vertimai.
 const { test } = require('@playwright/test');
-const { sql, login, nav, check, noJsErrors, BASE_URL } = require('./helpers');
+const { sql, login, nav, check, noJsErrors, BASE_URL, gameStyle } = require('./helpers');
+
+// Šie testai tikrina senuosius žaidimo puslapius (pikselių stilius). Naujas langas - 07zw-dojo-langas.
+test.beforeAll(() => gameStyle('pikseliai'));
+test.afterAll(() => gameStyle('tusas'));
 
 const resetGame = (where) => { sql(`DELETE FROM game_heroes WHERE ${where}`); };
 

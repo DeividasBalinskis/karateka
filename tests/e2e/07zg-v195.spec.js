@@ -11,7 +11,7 @@ test('Aa font test for admins, 👍 likes for fonts and themes, themed cards', a
   await a.goto('admin/');
   check('Aa next to 🎨', await a.locator('.theme-li .fp-btn').count() === 1 && await a.locator('.theme-li .tp-btn').count() === 1);
   const panelBg = await a.$eval('.panel', (el) => getComputedStyle(el).backgroundColor);
-  check('sakura cards have a pink tint', /rgba\(255, 248, 250/.test(panelBg), panelBg);
+  check('sakura cards have a pink tint', /rgba?\(255, 248, 250/.test(panelBg), panelBg);
 
   // Šriftas: atidarius matomi visi, paspaudus - pritaikoma visam puslapiui
   await a.click('.fp-btn');

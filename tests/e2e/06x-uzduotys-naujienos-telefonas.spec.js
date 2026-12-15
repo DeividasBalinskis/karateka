@@ -1,7 +1,11 @@
 // v1.46: „📋 Užduotys“ - užduotys ir pamokos lieka ir pažymėjus; Naujienos ir renginiai viename puslapyje (#118);
 // telefono meniu variantai (numatyta - apatinė juosta); Dojo apačioje - reitingas ir draugų kvietimai (#115); arena be medienos (#116)
 const { test } = require('@playwright/test');
-const { sql, day, login, nav, check, noJsErrors } = require('./helpers');
+const { sql, day, login, nav, check, noJsErrors, gameStyle } = require('./helpers');
+
+// Šie testai tikrina senuosius žaidimo puslapius (pikselių stilius). Naujas langas - 07zw-dojo-langas.
+test.beforeAll(() => gameStyle('pikseliai'));
+test.afterAll(() => gameStyle('tusas'));
 
 test('tasks stay findable after marking them viewed or done', async ({ browser }) => {
   const mid = +sql("SELECT am.member_id FROM account_members am JOIN accounts a ON a.id = am.account_id WHERE a.email = 'jaunuolis@karateka.test' AND am.relation = 'self'");

@@ -82,10 +82,10 @@ async function login(browser, email, width = 1280, height = 900, password = PASS
   return page;
 }
 
-/** Lygis pagal XP - kaip app/xp.php xp_level(): pirmi 5 lygiai po base XP, kas 5 lygius brangiau po step (v1.96) */
-function xpLevel(xp, base = 5, step = 2, every = 5) {
+/** Lygis pagal XP - kaip app/xp.php xp_level(): 2, 2, 3, 3, 4, 4 …, nuo 60 lygio nebebrangsta (2026-12-15) */
+function xpLevel(xp, base = 2, step = 1, every = 2) {
   let level = 1, start = 0;
-  const cost = n => base + step * Math.floor((Math.max(1, n) - 1) / every);
+  const cost = n => base + step * Math.floor((Math.max(1, Math.min(n, 60)) - 1) / every);
   while (level < 1000 && xp >= start + cost(level)) { start += cost(level); level++; }
   return level;
 }
@@ -125,4 +125,14 @@ async function openFeedback(page) {
   if (await page.locator('#fbPanel').isHidden()) await page.click('#fbFab');
 }
 
-module.exports = { openFeedback, closeCelebrate, xpLevel, sql, linkToken, linkNew, day, ids, login, nav, check, noJsErrors, flashes, PASSWORD, DEMO_PASSWORD, BASE_URL };
+/** Žaidimo stilius: 'tusas' (numatytas, naujas langas) arba 'pikseliai' (senieji Dojo, arenos ir „Keturi“ puslapiai) */
+function gameStyle(style) {
+  sql(`INSERT INTO site_settings (name, value) VALUES ('game_style', '${style}') ON DUPLICATE KEY UPDATE value = '${style}'`);
+}
+
+/** Budo: užbaigtos grupės tvarkaraštyje suskleistos - išskleisti visas */
+async function openDone(page) {
+  while (await page.locator('[data-done-toggle][aria-expanded="false"]').count()) await page.locator('[data-done-toggle][aria-expanded="false"]').first().click();
+}
+
+module.exports = { openDone, gameStyle, openFeedback, closeCelebrate, xpLevel, sql, linkToken, linkNew, day, ids, login, nav, check, noJsErrors, flashes, PASSWORD, DEMO_PASSWORD, BASE_URL };

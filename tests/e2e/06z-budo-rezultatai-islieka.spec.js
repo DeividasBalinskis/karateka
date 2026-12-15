@@ -3,7 +3,7 @@
 // bet į serverį jis nenukeliaudavo. Čia tikrinama su „sena“ duomenų forma (results: []), kokia jau gali būti duomenų bazėje.
 // Antra dalis: dar neišsaugoti burtai visur vienodi - perkrovus puslapį ir kitame įrenginyje poros tos pačios.
 const { test } = require('@playwright/test');
-const { sql, login, check, noJsErrors } = require('./helpers');
+const { sql, login, check, noJsErrors, openDone } = require('./helpers');
 
 async function testTournament(browser) {
   const a = await login(browser, 'info@karateka.lt', 1400, 900);
@@ -23,6 +23,7 @@ async function openCat(page, tid, catId) {
   await page.click('#tab-live');
   if (await page.locator('#run').isVisible()) await page.click('#run-back');
   if (await page.locator('#area-pick.ask [data-my-area="all"]').count()) await page.click('#area-pick.ask [data-my-area="all"]');
+  await openDone(page);
   await page.locator(`[data-open-cat="${catId}"]`).first().click();
   await page.waitForSelector('#run:not([hidden])');
   await page.waitForSelector('#draw-view .draw-head', { state: 'attached' });

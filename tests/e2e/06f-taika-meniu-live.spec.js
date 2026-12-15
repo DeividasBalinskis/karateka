@@ -182,6 +182,9 @@ test('live schedule: fixed time, rename, participants; simple bout view; detache
 
   // Atkabinti: atskiras langas su ta rungtimi, tvarkaraštyje ji pilka
   const ctx = a.context();
+  // #99: „Grupė baigta“ kortelė plačiame ekrane plaukioja dešinėje ir gali uždengti grupės mygtukus (atsitiktiniai duomenys - grupė gali būti baigta).
+  // Žmogus ją suskleidžia „▾“; kaip kortelė turėtų elgtis - klausimas handoff.md (Pending asks)
+  if (await a.locator('#run-done.rd-float:not(.rd-min) [data-rd-min]').isVisible()) await a.click('#run-done [data-rd-min]');
   const [pop] = await Promise.all([ctx.waitForEvent('page'), a.click('#run-detach')]);
   await pop.waitForURL(/langas=1/);
   await pop.waitForSelector('#run:not([hidden])');
@@ -224,18 +227,26 @@ test('history restore, category reset from a round, themes and menu customizatio
   // Rungties atstatymas nuo rato
   await a.click('#tab-live');
   if (await a.locator('#run').isVisible()) await a.click('#run-back');
+  // Užbaigtos grupės suskleistos po mygtuku „Užbaigtos grupės N“
+  const folded = a.locator('#sched [data-done-toggle][aria-expanded="false"]');
+  while (await folded.count()) await folded.first().click();
   const done = a.locator('#sched .card.st-done').first();
   await done.locator('[data-open-cat]').click();
-  // #99: „Grupė baigta“ kortelė dešinėje apačioje gali uždengti įrankius - suskleidžiama „▾“, įrankiai - ekrano viduryje
+  // #99: „Grupė baigta“ kortelė dešinėje apačioje; aukšta kortelė gali uždengti ir patį „↺ Atstatyti“ - suskleidžiama „▾“
+  // (kaip kortelė turėtų elgtis - klausimas handoff.md). Atidarytas meniu turi būti virš kortelės (07zh tai pagavo su išskleista kortele)
+  check('finished card shown', await a.locator('#run-done.rd-float').isVisible());
   if (await a.locator('#run-done.rd-float:not(.rd-min) [data-rd-min]').isVisible()) await a.click('#run-done [data-rd-min]');
   await a.locator('#draw-reset-menu summary').evaluate(e => e.scrollIntoView({ block: 'center' }));
   await a.click('#draw-reset-menu summary');
   const opts = await a.locator('#draw-reset [data-reset]').allTextContents();
+  const onTop = await a.evaluate(() => [...document.querySelectorAll('#draw-reset [data-reset]')].every(b => { const r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; return y > innerHeight || b.contains(document.elementFromPoint(x, y)); }));
+  check('open reset menu is above the finished card', onTop);
   await a.click('#draw-reset-menu summary');
   check('reset options', opts.some(o => /Visą rungtį/.test(o)), opts.join(' | '));
 
   // Tema ir meniu (bendri visoms varžyboms)
   await a.click('.theme-pick .tp-btn');
+  await a.check('.theme-pick .tp-all-chk');   // be varnelės - tik savo paskyrai; su ja - ir viešiems Budo puslapiams
   await a.click('.theme-pick [data-theme-id="volcano"]');
   await a.waitForTimeout(600);
   check('theme saved', JSON.parse(sql("SELECT value FROM site_settings WHERE name = 'taika_ui'")).theme === 'volcano');

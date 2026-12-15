@@ -195,7 +195,7 @@ test('write links ask for a name; the name is saved with each change (Budo histo
   const v0 = +sql(`SELECT version FROM tournaments WHERE id = ${tid}`);
   await s.click('#tab-live');
   await s.waitForTimeout(600);
-  if (!(await s.locator('#run').isVisible())) await s.locator('#sched [data-open-cat]').first().click();
+  if (!(await s.locator('#run').isVisible())) await s.locator('#sched [data-open-cat]:visible').first().click();
   await s.click('#draw-sim');
   for (let i = 0; i < 20 && +sql(`SELECT version FROM tournaments WHERE id = ${tid}`) <= v0; i++) await s.waitForTimeout(300);
   await s.waitForTimeout(800);

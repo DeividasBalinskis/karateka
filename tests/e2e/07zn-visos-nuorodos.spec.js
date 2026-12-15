@@ -58,6 +58,10 @@ for (const [email, role, start, max] of roles) {
       const links = await page.$$eval('a[href]', as => as.map(a => ({ href: a.href, raw: a.getAttribute('href'), txt: (a.innerText || a.getAttribute('aria-label') || '').trim().slice(0, 40), hidden: !a.offsetParent })));
       const empty = links.filter(l => !l.hidden && (l.raw === '' || l.raw === 'undefined' || /undefined|null$/.test(l.raw)));
       if (empty.length) issues.push('tuščios nuorodos: ' + empty.map(l => `„${l.txt}“ → ${l.raw}`).join(', '));
+      // Nuoroda ne į failą ir ne į aplanką (pvz. href="Valdymas → ✎ šoniniame meniu"): PHP testų serveris tokiu adresu grąžina pradžios
+      // puslapį (200), o tikras serveris - 404. Todėl tikrinama pati nuoroda.
+      const odd = links.filter(l => { try { const u = new URL(l.href); return u.origin === new URL(base).origin && !/(\.[a-z0-9]{2,5}|\/)$/i.test(u.pathname); } catch (e) { return false; } });
+      if (odd.length) issues.push('nuorodos ne į puslapį: ' + odd.map(l => `„${l.txt}“ → ${l.raw}`).join(', '));
       if (issues.length) problems.push(`${key} (iš ${from}): ${issues.join('; ')}`);
       if (depth >= 2) continue;
       for (const l of links) {

@@ -33,7 +33,7 @@ test('Taika: timer 0:10 by default, no 2:00, Enbu counts up; phone keeps scroll 
   const tid = +sql('SELECT MAX(id) FROM tournaments');
   await a.goto(`admin/varzybu-sistema.php?id=${tid}`);
   await a.click('#tab-live');
-  if (!(await a.locator('#run').isVisible())) await a.locator('#sched [data-open-cat]').first().click();
+  if (!(await a.locator('#run').isVisible())) await a.locator('#sched [data-open-cat]:visible').first().click();
   const openFromList = async (re) => {
     const rows = a.locator('#run-list .rl-row button');
     const n = await rows.count();
@@ -58,7 +58,7 @@ test('Taika: timer 0:10 by default, no 2:00, Enbu counts up; phone keeps scroll 
   if (await a.locator('#run').isVisible()) await a.click('#run-back');
   if (await a.locator('#area-pick [data-my-area="all"]').count()) await a.click('#area-pick [data-my-area="all"]');
   // Kumite grupė, kurioje dar yra neįvykusi kova
-  const kums = a.locator('#sched [data-open-cat]', { hasText: /Kumite/ });
+  const kums = a.locator('#sched [data-open-cat]:visible', { hasText: /Kumite/ });
   let found = false;
   for (let i = 0; i < Math.min(await kums.count(), 12) && !found; i++) {
     await kums.nth(i).click();
@@ -68,8 +68,8 @@ test('Taika: timer 0:10 by default, no 2:00, Enbu counts up; phone keeps scroll 
     else if (await a.locator('#run-back').isVisible()) await a.click('#run-back');
   }
   check('kumite group with an open bout', found);
-  const colors = await a.evaluate(() => ({ aka: getComputedStyle(document.querySelector('#draw-view .slot.aka:not(.empty)') || document.querySelector('#draw-view .slot.aka')).backgroundImage, shiro: getComputedStyle(document.querySelector('#draw-view .slot.shiro')).backgroundColor }));
-  check('AKA row red, SHIRO stays white', /linear-gradient\(.*rgb\((215, 38, 61|184, 30, 51)/.test(colors.aka) && !/gradient/.test(colors.shiroImg || ''), JSON.stringify(colors));
+  const colors = await a.evaluate(() => ({ aka: getComputedStyle(document.querySelector('#draw-view .slot.aka:not(.empty)') || document.querySelector('#draw-view .slot.aka')).backgroundColor, shiro: getComputedStyle(document.querySelector('#draw-view .slot.shiro')).backgroundColor }));
+  check('AKA row red, SHIRO stays white', /rgb\((203, 34, 56|169, 28, 48)\)/.test(colors.aka) && !/203, 34, 56/.test(colors.shiro), JSON.stringify(colors));
 
   // #32 Laikmatis
   await a.locator('#draw-view [data-bout]').first().click();

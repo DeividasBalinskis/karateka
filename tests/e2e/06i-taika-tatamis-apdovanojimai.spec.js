@@ -102,7 +102,7 @@ test('kata scores: auto decimal, kata per round, final = semi + final; kumite ti
 
   // Katos kategorija balais, 2 ratai
   await a.click('#tab-live');
-  if (!(await a.locator('#run').isVisible())) await a.locator('#sched [data-open-cat]').first().click();
+  if (!(await a.locator('#run').isVisible())) await a.locator('#sched [data-open-cat]:visible').first().click();
   // Kategorija pasirenkama iš apačios sąrašo (visos tatamio grupės)
   const openFromList = async (re) => {
     const rows = a.locator('#run-list .rl-row button');

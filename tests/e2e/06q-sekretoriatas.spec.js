@@ -42,7 +42,7 @@ test('secretariat link: name only, only this competition, no member data; admin 
   const v0 = +sql(`SELECT version FROM tournaments WHERE id = ${tid}`);
   await g.click('#tab-live');
   await g.waitForTimeout(600);
-  if (!(await g.locator('#run').isVisible())) await g.locator('#sched [data-open-cat]').first().click();
+  if (!(await g.locator('#run').isVisible())) await g.locator('#sched [data-open-cat]:visible').first().click();
   await g.click('#draw-sim');
   await g.waitForTimeout(1500);
   check('secretariat changes are saved', +sql(`SELECT version FROM tournaments WHERE id = ${tid}`) > v0);

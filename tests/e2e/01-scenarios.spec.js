@@ -227,12 +227,13 @@ test('admin: notifications, chat, comments at the post, broadcast, events, atten
   } else { check('exam result radio found', false); }
   // Points settings
   await a.goto('admin/taskai.php');
-  // v1.96: lygio kaina - pirmi 5 lygiai po 5 XP, kas 5 lygius +2 (sprendimas 2026-11-25)
+  // Lygio kaina: pirmas lygis, keliais taškais brangsta, kas kiek lygių (2026-12-15)
   await a.fill('input[name=xp_level_base]', '6');
   await a.fill('input[name=xp_level_step]', '3');
+  await a.fill('input[name=xp_level_every]', '4');
   await nav(a, () => a.click('form:has(.xp-setting) button[type=submit]'));
-  check('xp level price saved', sql("SELECT value FROM site_settings WHERE name='xp_level_base'") === '6' && sql("SELECT value FROM site_settings WHERE name='xp_level_step'") === '3');
-  sql("DELETE FROM site_settings WHERE name IN ('xp_level_base', 'xp_level_step')");
+  check('xp level price saved', sql("SELECT value FROM site_settings WHERE name='xp_level_base'") === '6' && sql("SELECT value FROM site_settings WHERE name='xp_level_step'") === '3' && sql("SELECT value FROM site_settings WHERE name='xp_level_every'") === '4');
+  sql("DELETE FROM site_settings WHERE name IN ('xp_level_base', 'xp_level_step', 'xp_level_every')");
   // Programa XP field
   await a.goto('admin/programa.php?dirzas=5');
   const newForm = a.locator('form.req-form').last();

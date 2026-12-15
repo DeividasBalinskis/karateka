@@ -1,6 +1,10 @@
 // v1.73: #157 Budo varžybų rezultatai persikelia patys (be „Įvesk rezultatus“); #158 Dojo vardas po vardo pakeitimo; #159 arena aiškesnė.
 const { test } = require('@playwright/test');
-const { sql, day, login, check, noJsErrors, closeCelebrate } = require('./helpers');
+const { sql, day, login, check, noJsErrors, closeCelebrate, gameStyle } = require('./helpers');
+
+// Šie testai tikrina senuosius žaidimo puslapius (pikselių stilius). Naujas langas - 07zw-dojo-langas.
+test.beforeAll(() => gameStyle('pikseliai'));
+test.afterAll(() => gameStyle('tusas'));
 
 test('#157: competition run in Budo - no „enter results“ to-do, places and points arrive by themselves', async ({ browser }) => {
   const mid = +sql("SELECT am.member_id FROM account_members am JOIN accounts a ON a.id = am.account_id WHERE a.email = 'jaunuolis@karateka.test' AND am.relation = 'self'");

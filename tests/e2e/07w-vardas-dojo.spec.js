@@ -1,7 +1,11 @@
 // v1.85 (#158 likutis): vardas pakeistas paskyroje dar iki v1.73 - nario kortelė ir Dojo personažas liko su senu vardu.
 // Dabar atidarius paskyrą ar Dojo jie gauna paskyros vardą.
 const { test } = require('@playwright/test');
-const { sql, login, check, noJsErrors } = require('./helpers');
+const { sql, login, check, noJsErrors, gameStyle } = require('./helpers');
+
+// Šie testai tikrina senuosius žaidimo puslapius (pikselių stilius). Naujas langas - 07zw-dojo-langas.
+test.beforeAll(() => gameStyle('pikseliai'));
+test.afterAll(() => gameStyle('tusas'));
 
 test('#158: an old name mismatch heals - member card and Dojo take the account name', async ({ browser }) => {
   const mid = sql("SELECT am.member_id FROM account_members am JOIN accounts a ON a.id = am.account_id WHERE a.email = 'narys@karateka.test' AND am.relation = 'self'");

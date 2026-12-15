@@ -3,7 +3,7 @@
 // Budo: centre plačiame ekrane, telefone balų kortelės ir vaizdas nebeperšoka; apdovanojimai (#122) - tikrinama 06i
 const path = require('path');
 const { test } = require('@playwright/test');
-const { sql, login, nav, check, noJsErrors } = require('./helpers');
+const { sql, login, nav, check, noJsErrors, openDone } = require('./helpers');
 
 test('event photo, events column to the bottom, back link', async ({ browser }) => {
   const ev = +sql('SELECT id FROM events WHERE starts_on >= CURDATE() ORDER BY starts_on LIMIT 1');
@@ -108,6 +108,7 @@ test('Budo: centred on a wide screen; phone score cards keep the view in place',
   await p.waitForTimeout(1500);
   check('top bar not sticky on phone', await p.evaluate(() => getComputedStyle(document.querySelector('.vz-top')).position) !== 'sticky');
   await p.click('#tab-live');
+  await openDone(p);
   await p.locator(`[data-open-cat="${kata.id}"]`).first().click();
   await p.selectOption('#draw-system', 'score');
   await p.waitForTimeout(500);
@@ -131,9 +132,21 @@ test('Budo: centred on a wide screen; phone score cards keep the view in place',
   await p.evaluate(() => { const w = document.querySelector('#draw-view .bracket-wrap'); if (w) w.scrollLeft = 60; });
   const before = await p.evaluate(() => [document.querySelector('#draw-view .bracket-wrap').scrollLeft, Math.round(scrollY)]);
   await p.locator('[data-win="a"]').first().click();
-  await p.waitForTimeout(800);
-  const after = await p.evaluate(() => [document.querySelector('#draw-view .bracket-wrap').scrollLeft, Math.round(scrollY)]);
-  check('AKA won: bracket does not jump to the start', after[0] === before[0] && Math.abs(after[1] - before[1]) < 120, `${before} -> ${after}`);
+  await p.waitForTimeout(1200);   // #185: jei kita kova už ekrano - lentelė sklandžiai nuslenka prie jos
+  const after = await p.evaluate(() => {
+    const w = document.querySelector('#draw-view .bracket-wrap'), cur = document.querySelector('#draw-view .match.is-cur');
+    let seen = null;
+    if (cur && cur.offsetParent) {
+      // Kita kova gali būti kitoje lentelės dalyje (paguoda, finalas) - imama jos pačios slenkanti dalis; matoma = bent 60 % pločio ir aukščio
+      const cw = cur.closest('.bracket-wrap') || w, r = cur.getBoundingClientRect(), wr = cw.getBoundingClientRect();
+      const vw = Math.min(r.right, wr.right, innerWidth) - Math.max(r.left, wr.left, 0), vh = Math.min(r.bottom, innerHeight) - Math.max(r.top, 0);
+      seen = vw >= r.width * 0.6 && vh >= r.height * 0.6;
+    }
+    return [w.scrollLeft, Math.round(scrollY), seen];
+  });
+  // Iki v2.15 lentelė turėjo nejudėti. #185 (Denis): pažymėjus nugalėtoją ji nuslenka prie kitos kovos, jei ta nematoma - todėl tikrinama,
+  // kad kita kova matoma; jei kitos kovos nėra (grupė baigta) - vaizdas lieka vietoje
+  check('AKA won: the next bout is in view, or the view stays', after[2] === true || (after[2] === null && after[0] === before[0] && Math.abs(after[1] - before[1]) < 120), `${before} -> ${after}`);
   sql(`DELETE FROM tournaments WHERE id = ${tid}`);
   noJsErrors(a, p);
 });
@@ -151,6 +164,7 @@ test('game hidden: nobody sees Dojo in menus until it is open to all; real admin
   const a = await login(browser, 'info@karateka.lt', 1280, 900);
   await a.goto('dojo.php');
   check('Denis can open the game', a.url().includes('dojo.php'));
+  await a.goto('admin/');   // pats Dojo - per visą langą, be svetainės meniu
   check('real admin sees Dojo in the menu while hidden (decision 2026-11-21)', await a.locator('.nav-game').count() >= 1);
   await a.goto('admin/nustatymai.php');
   check('no game section in settings (#145)', await a.locator('#zaidimas').count() === 0);

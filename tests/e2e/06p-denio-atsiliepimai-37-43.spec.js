@@ -20,7 +20,7 @@ async function newTest(a) {
 }
 async function openCat(a, re) {
   if (await a.locator('#run').isVisible()) await a.click('#run-back');
-  const card = a.locator('#sched [data-open-cat]', { hasText: re }).first();
+  const card = a.locator('#sched [data-open-cat]:visible', { hasText: re }).first();
   if (!(await card.count())) return false;
   await card.click();
   await a.waitForSelector('#draw-system');

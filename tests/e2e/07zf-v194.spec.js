@@ -82,7 +82,7 @@ test('#175: Budo scores - typing keeps the same field and the page does not jump
   await a.waitForTimeout(600);
   if (await a.locator('#run').isVisible()) await a.click('#run-back');
   if (await a.locator('#area-pick [data-my-area="all"]').count()) await a.click('#area-pick [data-my-area="all"]');
-  await a.locator('#sched [data-open-cat]', { hasText: /^Kata (M|F)/ }).first().click();
+  await a.locator('#sched [data-open-cat]:visible', { hasText: /^Kata (M|F)/ }).first().click();
   await a.waitForSelector('#draw-system');
   await a.selectOption('#draw-system', 'score');
   if (await a.locator('[data-runview="lines"]').count()) await a.click('[data-runview="lines"]');
