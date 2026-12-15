@@ -39,12 +39,12 @@ button.gv-stat:hover, button.gv-stat:focus-visible { border-color: var(--ink); }
 .gv-pc-where .disc { margin-right: 4px; }
 .gv-pc-bout { font-size: .88rem; color: var(--ink-2, var(--ink)); }
 .gv-pc-bout small { color: var(--muted); }
-.gv-pc-next.now { background: #FDE8EA; box-shadow: inset 4px 0 0 #D72638; }
+.gv-pc-next.now { background: color-mix(in srgb, var(--red) 12%, var(--surface)); box-shadow: inset 4px 0 0 #D72638; }
 .gv-pc-next.now .gv-pc-big { color: #B0182A; }
-.gv-pc-next.soon { background: #FFF6DA; box-shadow: inset 4px 0 0 #E0A800; }
+.gv-pc-next.soon { background: var(--prep-soft); box-shadow: inset 4px 0 0 #E0A800; }
 .gv-pc-next.soon .gv-pc-big { color: #7A5A00; }
 .gv-pc-next.later { box-shadow: inset 4px 0 0 var(--line-2); }
-.gv-pc-next.done { background: #E8F6EE; box-shadow: inset 4px 0 0 #1F9D57; }
+.gv-pc-next.done { background: var(--green-soft); box-shadow: inset 4px 0 0 #1F9D57; }
 .gv-pc-next.done .gv-pc-big { color: #17663A; }
 .gv-pc-next.wait .gv-pc-big { color: var(--muted); font-weight: 600; font-size: .98rem; }
 .gv-pc-cats { margin: 0; border-top: 1px solid var(--line); }
@@ -74,7 +74,7 @@ button.gv-stat:hover, button.gv-stat:focus-visible { border-color: var(--ink); }
 .gv-carea { margin: 14px 0 6px; font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
 .gv-clist { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .gv-crow { display: grid; grid-template-columns: 40px minmax(0, 1fr); align-items: stretch; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
-.gv-crow.cur { border-color: #E6C35C; box-shadow: inset 0 0 0 1px #E6C35C; background: #FFFBEB; }
+.gv-crow.cur { border-color: #E6C35C; box-shadow: inset 0 0 0 1px #E6C35C; background: color-mix(in srgb, var(--prep) 12%, var(--surface)); }
 .gv-crow.done { background: var(--surface-2); }
 .gv-star { all: unset; box-sizing: border-box; display: grid; place-items: center; width: 40px; min-height: 44px; font-size: 1.2rem; color: var(--muted); cursor: pointer; border-radius: 12px 0 0 12px; }
 .gv-crow.nostar { grid-template-columns: minmax(0, 1fr); }

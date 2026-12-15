@@ -29,7 +29,8 @@ function url(string $path = ''): string
 /** Pilna nuoroda laiškams */
 function abs_url(string $path = ''): string
 {
-    return rtrim((string) config('site_url'), '/') . url($path);
+    $base = function_exists('is_budo_page') && is_budo_page($path) && budo_url() !== '' ? budo_url() : (string) config('site_url');   // Budo nuorodos - Budo adresu
+    return rtrim($base, '/') . url($path);
 }
 
 /** Svetainės versija (app/VERSION). Didinama kiekvienam įkėlimui į test serverį - žr. docs/pakeitimai.md */

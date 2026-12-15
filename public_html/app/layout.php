@@ -35,7 +35,7 @@ function page_start(string $title, array $opt = []): void
 <meta name="theme-color" content="#811517">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="<?= e(asset_url('assets/tokens.css')) ?>">
+<link rel="stylesheet" href="<?= e(asset_url('assets/temos.css')) ?>"><link rel="stylesheet" href="<?= e(asset_url('assets/tokens.css')) ?>">
 <link rel="stylesheet" href="<?= e(asset_url('assets/header.css')) ?>">
 <link rel="stylesheet" href="<?= e($css) ?>">
 <link rel="stylesheet" href="<?= e(asset_url('assets/widgets.css')) ?>">
@@ -43,13 +43,16 @@ function page_start(string $title, array $opt = []): void
 <?= font_head_html() ?>
 <?= i18n_js() ?>
 </head>
-<body<?= theme_body_attrs(current_theme(), $admin ? 'is-admin' : '') ?>>
+<body<?= theme_body_attrs(current_theme(), $admin ? 'is-admin' : (string) ($opt['body'] ?? '')) ?>>
 <?php
     // Renginiai, Naujienos, Pamokos - viena vieta visiems (ir treneriui su redagavimo mygtukais), be trenerio skirtukų juostos
     $section = $opt['section'] ?? null;
     // 'bare' (egzamino registracijos nuoroda, asmeninis egzamino puslapis be paskyros): tik logotipas ir kalba - jokio meniu, kad nuoroda leistų tik užsiregistruoti
     $GLOBALS['page_bare'] = !empty($opt['bare']);
-    if ($GLOBALS['page_bare']) {
+    $GLOBALS['page_app'] = !empty($opt['app']);   // visas langas (Dojo): be antraštės, poraštės ir pokalbių - tik pats puslapis ir 💡
+    if ($GLOBALS['page_app']) {
+        // antraštės nėra: grįžti į svetainę - mygtukas pačiame lange
+    } elseif ($GLOBALS['page_bare']) {
         echo '<header class="site-header is-bare"><nav><span class="logo"><img src="' . e(url('img/logo.png')) . '" alt="' . e(t('Karateka logotipas')) . '"></span>'
             . '<div class="nav-prefs">' . render_lang_switch() . '</div></nav></header>';
     } else {
@@ -82,6 +85,11 @@ function page_end(): void
     ?>
 <?php if (!empty($GLOBALS['adm_side'])): ?></div></div><?php endif; ?>
 </main>
+<?php if (!empty($GLOBALS['page_app'])): ?>
+<?= feedback_widget_html() ?>
+</body>
+</html>
+<?php return; endif; ?>
 <?php if (!empty($GLOBALS['page_bare'])): ?>
 <footer class="site-footer is-bare"><div class="footer-bottom"><span>© <?= date('Y') ?> <?= te('VšĮ Karate Ateitis') ?></span></div></footer>
 <?= feedback_widget_html() /* tik 💡 (personalui - pastaboms apie šį puslapį), be žinučių ir kitų mygtukų */ ?>
@@ -493,7 +501,7 @@ function admin_menu_flat(): array
 function admin_menu_link(string $key, array $it, string $cur, string $cls = ''): string
 {
     return '<a href="' . e(url($it[2])) . '" class="' . trim($cls . ($key === $cur ? ' active' : '')) . '"' . ($key === $cur ? ' aria-current="page"' : '') . '>'
-        . '<span class="am-ic" aria-hidden="true">' . $it[0] . '</span><span class="am-t">' . e($it[1]) . '</span>' . (!empty($it[3]) ? '<span class="count-badge">' . (int) $it[3] . '</span>' : '') . '</a>';
+        . '<span class="am-ic" aria-hidden="true">' . sign_icon($it[0]) . '</span><span class="am-t">' . e($it[1]) . '</span>' . (!empty($it[3]) ? '<span class="count-badge">' . (int) $it[3] . '</span>' : '') . '</a>';
 }
 
 /** „⚙ Daugiau ▾“: reti skyriai sąraše (eilutės variantui) */
@@ -503,7 +511,7 @@ function admin_menu_more(array $keys, string $cur): string
     $rest = array_diff_key($all, array_flip($keys));
     $badge = array_sum(array_map(function ($i) { return (int) $i[3]; }, $rest));
     $isCur = isset($rest[$cur]);
-    $html = '<details class="am-more"><summary class="' . ($isCur ? 'active' : '') . '">' . ($isCur ? '<span class="am-ic" aria-hidden="true">' . $rest[$cur][0] . '</span>' . e($rest[$cur][1]) : '⚙ ' . e(t('Daugiau')))
+    $html = '<details class="am-more"><summary class="' . ($isCur ? 'active' : '') . '">' . ($isCur ? '<span class="am-ic" aria-hidden="true">' . sign_icon($rest[$cur][0]) . '</span>' . e($rest[$cur][1]) : '⚙ ' . e(t('Daugiau')))
         . ($badge ? ' <span class="count-badge">' . $badge . '</span>' : '') . '<svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><div class="am-more-panel">';
     foreach ($rest as $k => $it) {
         $html .= admin_menu_link($k, $it, $cur, 'am-row') ;
@@ -516,7 +524,7 @@ function phone_site_links(string $h, array $onpage, ?array $a): string
 {
     $html = '';
     foreach ($onpage as [$label, $anchor]) {
-        $html .= '<a class="am-row" href="' . $h . e($anchor) . '"><span class="am-ic" aria-hidden="true">🏠</span><span class="am-t">' . e(t($label)) . '</span></a>';
+        $html .= '<a class="am-row" href="' . $h . e($anchor) . '"><span class="am-ic" aria-hidden="true">' . sign_icon('🏠') . '</span><span class="am-t">' . e(t($label)) . '</span></a>';
     }
     $html .= '<a class="am-row" href="' . e(url('naujienos.php')) . '"><span class="am-ic" aria-hidden="true">📰</span><span class="am-t">' . e(t('Naujienos ir renginiai')) . '</span></a>';
     if ($a && can_see_lessons($a)) {
@@ -526,7 +534,7 @@ function phone_site_links(string $h, array $onpage, ?array $a): string
         $html .= '<a class="am-row" href="' . e(url('parduotuve.php')) . '"><span class="am-ic" aria-hidden="true">🛒</span><span class="am-t">' . e(t('Parduotuvė')) . '</span></a>';
     }
     if ($a && is_active_account($a) && game_nav_ready()) {
-        $html .= '<a class="am-row" href="' . e(url('dojo.php')) . '"><span class="am-ic" aria-hidden="true">🏯</span><span class="am-t">' . e(t('Dojo')) . '</span></a>';
+        $html .= '<a class="am-row" href="' . e(url('dojo.php')) . '"><span class="am-ic" aria-hidden="true">' . icon('dojo') . '</span><span class="am-t">' . e(t('Dojo')) . '</span></a>';
     }
     return $html;
 }
@@ -541,7 +549,7 @@ function admin_menu_groups_html(string $cur, bool $withDesc): string
         }
         $html .= '<div class="am-group" data-g="' . e((string) $gid) . '"><div class="am-gh">' . e($gname) . '</div>';
         foreach ($items as $k => $it) {
-            $html .= '<a href="' . e(url($it[2])) . '" data-k="' . e($k) . '" class="am-row' . ($k === $cur ? ' active' : '') . '"' . ($k === $cur ? ' aria-current="page"' : '') . '><span class="am-ic" aria-hidden="true">' . $it[0] . '</span>'
+            $html .= '<a href="' . e(url($it[2])) . '" data-k="' . e($k) . '" class="am-row' . ($k === $cur ? ' active' : '') . '"' . ($k === $cur ? ' aria-current="page"' : '') . '><span class="am-ic" aria-hidden="true">' . sign_icon($it[0]) . '</span>'
                 . '<span class="am-t">' . e($it[1]) . ($withDesc ? '<small>' . e($it[4]) . '</small>' : '') . '</span>' . (!empty($it[3]) ? '<span class="count-badge">' . (int) $it[3] . '</span>' : '') . '</a>';
         }
         $html .= '</div>';
@@ -710,7 +718,7 @@ $mt = !$pm && $a && !can('valdymas', $a) && is_active_account($a) && $a['status'
             <li><a class="nav-page<?= $cur('parduotuve') ?>" href="<?= url('parduotuve.php') ?>"><?= te('Parduotuvė') ?></a></li>
           <?php endif; ?>
           <?php if ($a && is_active_account($a) && game_nav_ready() && can('valdymas', $a)): // B8: nariams Dojo - atskiras mygtukas dešiniame kampe ?>
-            <li><a class="nav-page nav-game<?= $cur('zaidimas') ?>" href="<?= url('dojo.php') ?>"><?= te('🏯 Dojo') ?></a></li>
+            <li><a class="nav-page nav-game<?= $cur('zaidimas') ?>" href="<?= url('dojo.php') ?>"><?= icon('dojo') ?> <?= te('Dojo') ?></a></li>
           <?php endif; ?>
         </ul>
       </li>
@@ -726,7 +734,7 @@ $mt = !$pm && $a && !can('valdymas', $a) && is_active_account($a) && $a['status'
           <?php elseif ($a): ?>
             <li><a class="nav-login<?= $area === 'account' ? ' is-current' : '' ?>" href="<?= url('paskyra.php' . (($am = account_attention_member((int) $a['id'])) ? '?m=' . $am : '')) ?>"><?= te('Mano paskyra') ?><?php if ($att = account_attention_count((int) $a['id'])): ?><span class="count-badge nav-bubble" title="<?= te('Reikia padaryti: užduotys, pastabos, kvietimai') ?>"><?= $att ?></span><?php endif; ?></a></li>
             <?php if (is_active_account($a) && game_nav_ready()): // B8: 🏯 Dojo - kampe, kaip ypatinga vieta ?>
-              <li class="dojo-li"><a class="nav-game nav-dojo<?= $cur('zaidimas') ?>" href="<?= url('dojo.php') ?>" title="<?= te('Tavo personažas, gyvūnėliai, namas ir kovos') ?>"><?= te('🏯 Dojo') ?></a></li>
+              <li class="dojo-li"><a class="nav-game nav-dojo<?= $cur('zaidimas') ?>" href="<?= url('dojo.php') ?>" title="<?= te('Tavo personažas, gyvūnėliai, namas ir kovos') ?>"><?= icon('dojo') ?> <?= te('Dojo') ?></a></li>
             <?php endif; ?>
           <?php endif; ?>
           <?php if ($a && can('valdymas', $a)): ?>
@@ -749,7 +757,7 @@ $mt = !$pm && $a && !can('valdymas', $a) && is_active_account($a) && $a['status'
     <?php if ($pm === 'eilute'): ?>
       <details class="pm-site"><summary aria-label="<?= te('Svetainė') ?>">🌐<svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
         <div class="am-more-panel"><?= phone_site_links($h, $onpage, $a) ?><?= $area !== 'admin' ? '<a class="am-row" href="' . e(url('admin/')) . '"><span class="am-ic">🛠</span><span class="am-t">' . te('Valdymas') . '</span></a>' : '' ?>
-          <form method="post" action="<?= url('atsijungti.php') ?>" class="inline-form"><?= csrf_field() ?><button type="submit" class="am-row am-logout"><span class="am-ic">🚪</span><span class="am-t"><?= te('Atsijungti') ?></span></button></form></div></details>
+          <form method="post" action="<?= url('atsijungti.php') ?>" class="inline-form"><?= csrf_field() ?><button type="submit" class="am-row am-logout"><span class="am-ic"><?= sign_icon('🚪') ?></span><span class="am-t"><?= te('Atsijungti') ?></span></button></form></div></details>
     <?php endif; ?>
     <?php if ($mt && game_nav_ready()): ?><a class="m-dojo" href="<?= url('dojo.php') ?>" aria-label="<?= te('🏯 Dojo') ?>"><span aria-hidden="true">🏯</span></a><?php endif; ?>
     <button class="burger" id="burgerBtn" type="button" aria-label="<?= te('Meniu') ?>"><span></span><span></span><span></span><?php if ($a && (can('valdymas', $a) ? staff_attention_count((int) $a['id']) : account_attention_count((int) $a['id']))): ?><i class="burger-dot"></i><?php endif; ?></button>
@@ -759,7 +767,7 @@ $mt = !$pm && $a && !can('valdymas', $a) && is_active_account($a) && $a['status'
   <!-- Telefone: juosta antraštės apačioje (v1.86 - viršuje); ⋯ Daugiau - visa kita (valdymas ir svetainė) -->
   <nav class="m-tabbar" aria-label="<?= te('Valdymas') ?>">
     <?php foreach ($tkeys as $k): if (isset($tflat[$k])): $it = $tflat[$k]; ?>
-      <a href="<?= url($it[2]) ?>" class="<?= $k === $mk ? 'active' : '' ?>"><span class="mt-ic" aria-hidden="true"><?= $it[0] ?></span><span><?= e($it[1]) ?></span></a>
+      <a href="<?= url($it[2]) ?>" class="<?= $k === $mk ? 'active' : '' ?>"><span class="mt-ic" aria-hidden="true"><?= sign_icon($it[0]) ?></span><span><?= e($it[1]) ?></span></a>
     <?php endif; endforeach; ?>
     <?php $rest = array_diff_key($tflat, array_flip($tkeys)); $rb = array_sum(array_map(function ($i) { return (int) $i[3]; }, $rest)); ?>
     <details class="m-more"><summary class="<?= isset($rest[$mk]) ? 'active' : '' ?>"><span class="mt-ic" aria-hidden="true">⋯</span><span><?= te('Daugiau') ?></span><?= $rb ? '<em class="count-badge">' . $rb . '</em>' : '' ?></summary>
@@ -768,7 +776,7 @@ $mt = !$pm && $a && !can('valdymas', $a) && is_active_account($a) && $a['status'
         <?php endif; ?><div class="pm-h"><?= te('🛠 Valdymas') ?></div>
         <?php foreach ($rest as $k => $it) { echo admin_menu_link($k, $it, $mk, 'am-row'); } ?>
         <div class="pm-h"><?= te('🌐 Svetainė') ?></div><?= phone_site_links($h, $onpage, $a) ?>
-        <form method="post" action="<?= url('atsijungti.php') ?>" class="inline-form"><?= csrf_field() ?><button type="submit" class="am-row am-logout"><span class="am-ic">🚪</span><span class="am-t"><?= te('Atsijungti') ?></span></button></form>
+        <form method="post" action="<?= url('atsijungti.php') ?>" class="inline-form"><?= csrf_field() ?><button type="submit" class="am-row am-logout"><span class="am-ic"><?= sign_icon('🚪') ?></span><span class="am-t"><?= te('Atsijungti') ?></span></button></form>
       </div></details>
   </nav>
 <?php endif; ?>
@@ -776,17 +784,17 @@ $mt = !$pm && $a && !can('valdymas', $a) && is_active_account($a) && $a['status'
   <!-- B8: nario juosta telefone (v1.86 - viršuje, antraštėje): 4 skirtukai + ⋯ Daugiau (nustatymai, svetainė, atsijungti) -->
   <nav class="m-tabbar mt-member" aria-label="<?= te('Mano paskyra') ?>">
     <?php foreach ($mi as $it): ?>
-      <a href="<?= url($it[2]) ?>" class="<?= $it[4] ? 'active' : '' ?>"<?= $it[4] ? ' aria-current="page"' : '' ?>><span class="mt-ic" aria-hidden="true"><?= $it[0] ?></span><span><?= e($it[1]) ?></span><?= $it[3] ? '<em class="count-badge">' . (int) $it[3] . '</em>' : '' ?></a>
+      <a href="<?= url($it[2]) ?>" class="<?= $it[4] ? 'active' : '' ?>"<?= $it[4] ? ' aria-current="page"' : '' ?>><span class="mt-ic" aria-hidden="true"><?= sign_icon($it[0]) ?></span><span><?= e($it[1]) ?></span><?= $it[3] ? '<em class="count-badge">' . (int) $it[3] . '</em>' : '' ?></a>
     <?php endforeach; ?>
     <details class="m-more"><summary class="<?= $area === 'account' && $tab === 'nustatymai' ? 'active' : '' ?>"><span class="mt-ic" aria-hidden="true">⋯</span><span><?= te('Daugiau') ?></span></summary>
       <div class="m-sheet">
         <div class="pm-h"><?= te('Mano paskyra') ?></div>
-        <a class="am-row" href="<?= url('paskyra.php?skiltis=nustatymai') ?>"><span class="am-ic" aria-hidden="true">⚙️</span><span class="am-t"><?= te('Nustatymai') ?></span></a>
+        <a class="am-row" href="<?= url('paskyra.php?skiltis=nustatymai') ?>"><span class="am-ic" aria-hidden="true"><?= sign_icon('⚙️') ?></span><span class="am-t"><?= te('Nustatymai') ?></span></a>
         <?php if (array_filter(account_members((int) $a['id']), function ($m) { return $m['relation'] === 'parent'; })): ?>
-          <a class="am-row" href="<?= url('paskyra.php?skiltis=nustatymai#vaikai') ?>"><span class="am-ic" aria-hidden="true">👪</span><span class="am-t"><?= te('Tėvams') ?></span></a>
+          <a class="am-row" href="<?= url('paskyra.php?skiltis=nustatymai#vaikai') ?>"><span class="am-ic" aria-hidden="true"><?= sign_icon('👪') ?></span><span class="am-t"><?= te('Tėvams') ?></span></a>
         <?php endif; ?>
         <div class="pm-h"><?= te('🌐 Svetainė') ?></div><?= phone_site_links($h, $onpage, $a) ?>
-        <form method="post" action="<?= url('atsijungti.php') ?>" class="inline-form"><?= csrf_field() ?><button type="submit" class="am-row am-logout"><span class="am-ic">🚪</span><span class="am-t"><?= te('Atsijungti') ?></span></button></form>
+        <form method="post" action="<?= url('atsijungti.php') ?>" class="inline-form"><?= csrf_field() ?><button type="submit" class="am-row am-logout"><span class="am-ic"><?= sign_icon('🚪') ?></span><span class="am-t"><?= te('Atsijungti') ?></span></button></form>
       </div></details>
   </nav>
 <?php endif; ?>

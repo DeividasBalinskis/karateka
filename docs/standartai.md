@@ -238,6 +238,8 @@ Kinds (`LINK_KINDS`): `sekr`, `awards`, `live`, `reg`, `demo`, `cam`, `exam_sign
 **Target: steps C4 and C5. The limits below apply to new work now.**
 
 1. Tokens in `assets/tokens.css`, loaded first on all three sites: spacing 4 / 8 / 12 / 16 / 24 / 32 / 48 / 64 px; one radius scale; a type scale; colours by meaning (`--brand`, `--brand-dark`, `--ink`, `--surface`, `--bg`, `--danger`, `--success`, `--warning`). Brand per site: karateka `#2F6B5A`, Budo `#D7263D`, LTKF `#0E2A47`.
+   **Theme colours live only in `assets/temos.css`** (2026-12-15): one block per theme, the same names for the site, Valdymas and Budo. In other CSS files write a name
+   (`var(--ink)`, `var(--card)`, `var(--accent)`, `var(--c-red)` …), never a hex colour and never a `body.theme-…` exception. New theme = one block there + one picture + one line in `app/themes.php`.
 2. Four breakpoints only: **480 / 768 / 1100 / 1440**. No new widths.
 3. Every screen is checked at **375, 768, 1440**; Valdymas and Budo also at **1280** (exam tablet) and **2560**; TV screens at **1920**.
 4. On a phone (375×812) the main action of the step is visible without scrolling. Header plus tabs take at most 160 px (Budo: 120 px).
@@ -293,7 +295,7 @@ Kinds (`LINK_KINDS`): `sekr`, `awards`, `live`, `reg`, `demo`, `cam`, `exam_sign
 1. Every fix comes with a test that fails without it.
 2. Each spec creates its own data and does not depend on another spec.
 3. A flow test reloads the page after its first action and checks that the data is still there.
-4. Every page has width checks at 375 / 768 / 1280 / 1440 / 2560: no sideways scroll, nothing `hidden` visible, no fixed element over the main button, touch targets ≥ 44 px.
+4. Every page has width checks at 375 / 768 / 1280 / 1440 / 2560: no sideways scroll, nothing `hidden` visible, no fixed element over the main button, touch targets ≥ 44 px. Done by `tests/e2e/07zu-ux-standartas.spec.js` (check: `tests/e2e/ux-audit.js`); touch targets 24-44 px are reported, not failed, until the 44 px decision.
 5. Every secret link kind: valid, wrong, switched off, replaced, expired.
 6. Every e-mail: who gets it, subject, where the link leads (through Mailpit).
 7. The Budo engine (draw, bracket, round robin, scores) has small tests that run without a browser.

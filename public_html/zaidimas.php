@@ -6,6 +6,7 @@ require __DIR__ . '/app/bootstrap.php';
 require_once APP_DIR . '/game.php';
 require_once APP_DIR . '/game_fight.php';
 require_once APP_DIR . '/game_board.php';
+require_once APP_DIR . '/game_duels.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
@@ -47,6 +48,10 @@ if (!is_post()) {
     if (isset($in['heroes'])) {
         $out(['ok' => true, 'heroes' => game_club_heroes($hid)]);
     }
+    if (isset($in['ranks'])) {   // Dojo lango lyderiai
+        require_once APP_DIR . '/game_ui.php';
+        $out(['ok' => true, 'ranks' => game_window_ranks($hid)]);
+    }
     if (isset($in['view'])) {   // kito personažo profilis (žiūrėti, be asmens duomenų)
         $other = game_hero_row((int) $in['view']);
         $out($other ? ['ok' => true, 'hero' => game_hero_view($other, false)] : ['ok' => false], $other ? 200 : 404);
@@ -65,6 +70,8 @@ if (!is_post()) {
         }
         if ($m['game'] === 'kova' && $m['status'] === 'active') {
             $m = fight_tick($m);
+        } elseif ($m['game'] === 'kortos' && $m['status'] === 'active') {
+            $m = gt_duel_tick($m);
         }
         $out(['ok' => true, 'match' => fight_view($m, $side)]);
     }
@@ -84,11 +91,13 @@ switch ($action) {
     case 'box':
         $key = game_box_open($hero, (int) ($in['id'] ?? 0));
         $out($key ? ['ok' => true, 'item' => $key, 'hero' => game_hero_view(game_hero_row($hid))] : ['ok' => false, 'error' => t('Dėžė jau atidaryta.')]);
+    case 'gt':   // „5 tipų“ sistema: apsirengti, kaladė, gyvūnėlis, mokymas
+        $out(['ok' => true, 'hero' => game_hero_view(gt_save($hero, (array) ($in['data'] ?? [])))]);
     case 'pet_adopt':
         $pets = game_pets($hid);
         $sp = (string) ($in['species'] ?? '');
         // Pirmas - nemokamai, pasirenkamas iš pradinių; testavimo laikotarpiu - bet kuris (iki 6)
-        $starter = isset(GAME_PETS[$sp]) && ((GAME_PETS[$sp][3] && !$pets) || (GAME_UNLOCK_ALL && count($pets) < 6));
+        $starter = isset(GAME_PETS[$sp]) && ((GAME_PETS[$sp][3] && !$pets) || (GAME_UNLOCK_ALL && !gt_on() && count($pets) < 6));
         if (!$starter) {
             $out(['ok' => false, 'error' => t('Naujas gyvūnėlis - iš kiaušinio dovanų dėžėje.')]);
         }
@@ -111,7 +120,7 @@ switch ($action) {
         $out(['ok' => $ok, 'error' => $ok ? '' : t('Dar sotus - pamaitinti galima kas 3 valandas.'), 'hero' => game_hero_view(game_hero_row($hid))]);
     case 'pet_release':
         // Paleisti gyvūnėlį (testavimo laikotarpiu - kad galėtum išbandyti kitus)
-        if (!GAME_UNLOCK_ALL) {
+        if (!GAME_UNLOCK_ALL || gt_on()) {
             $out(['ok' => false, 'error' => t('Negalima.')]);
         }
         $pid = (int) ($in['id'] ?? 0);
@@ -128,6 +137,9 @@ switch ($action) {
         if (!can('dojo_admin', $a)) {
             $out(['ok' => false, 'error' => t('Tik adminui.')], 403);
         }
+        if (isset($in['style'])) {
+            set_site_setting('game_style', $in['style'] === 'pikseliai' ? 'pikseliai' : 'tusas');
+        }
         if (array_key_exists('level', $in)) {
             q('UPDATE game_heroes SET test_level = ? WHERE id = ?', [$in['level'] === '' || $in['level'] === null ? null : max(1, min(99, (int) $in['level'])), $hid]);
         }
@@ -138,6 +150,17 @@ switch ($action) {
             foreach (array_keys(game_items()) as $k) {
                 q('INSERT INTO game_items (hero_id, item_key, qty, source) VALUES (?, ?, 1, "test") ON DUPLICATE KEY UPDATE qty = GREATEST(qty, 1)', [$hid, $k]);
             }
+        }
+        if (!empty($in['all_items']) && gt_on()) {
+            foreach (array_merge(array_keys(gt_items()), array_keys(gt_cards())) as $k) {
+                q('INSERT INTO game_items (hero_id, item_key, qty, source) VALUES (?, ?, 6, "test") ON DUPLICATE KEY UPDATE qty = GREATEST(qty, 6)', [$hid, $k]);
+            }
+            foreach (array_keys(GT_PETS) as $sp) {
+                gt_pet_add($hero, $sp);
+            }
+            $hm = game_hero_row($hid)['home'];
+            $hm['allchars'] = 1;
+            q('UPDATE game_heroes SET home = ? WHERE id = ?', [json_encode($hm), $hid]);
         }
         if (!empty($in['boxes'])) {
             for ($i = 0; $i < min(10, (int) $in['boxes']); $i++) {
@@ -154,14 +177,17 @@ switch ($action) {
             foreach (GAME_START_ITEMS as $k) {
                 q('INSERT IGNORE INTO game_items (hero_id, item_key, source) VALUES (?, ?, "start")', [$hid, $k]);
             }
+            if (gt_on()) {   // dar neišsirinkęs kovotojo - kad matytųsi, kaip pradeda naujas vaikas
+                q('UPDATE game_heroes SET species = ? WHERE id = ?', ['tiger', $hid]);
+            }
         }
         $h = game_hero_row($hid);
         game_sync($h);
         $out(['ok' => true, 'hero' => game_hero_view(game_hero_row($hid))]);
     case 'invite':
         $to = game_hero_row((int) ($in['to'] ?? 0));
-        $game = ($in['game'] ?? '') === 'keturi' ? 'keturi' : 'kova';
-        $mode = $game === 'keturi' ? 'fair' : (($in['mode'] ?? '') === 'fair' ? 'fair' : 'power');
+        $game = in_array($in['game'] ?? '', gt_on() ? ['keturi', 'kortos'] : ['keturi'], true) ? $in['game'] : 'kova';
+        $mode = $game !== 'kova' || gt_on() ? 'fair' : (($in['mode'] ?? '') === 'fair' ? 'fair' : 'power');
         if (!$to || (int) $to['id'] === $hid) {
             $out(['ok' => false, 'error' => t('Pasirinkite priešininką.')]);
         }
@@ -177,6 +203,9 @@ switch ($action) {
     case 'bot':
         $game = ($in['game'] ?? '') === 'keturi' ? 'keturi' : 'kova';
         $lvl = (string) ($in['level'] ?? 'normal');
+        if (gt_on()) {
+            $out(['ok' => true, 'id' => gt_start_bot($hero, (string) ($in['game'] ?? 'kova'), $lvl)]);
+        }
         $id = $game === 'keturi' ? board_start_bot($hero, $lvl) : fight_start_bot($hero, (string) ($in['mode'] ?? 'power'), $lvl);
         $out(['ok' => true, 'id' => $id]);
     case 'accept':
@@ -198,10 +227,11 @@ switch ($action) {
             q('UPDATE game_matches SET status = "declined" WHERE id = ?', [(int) $m['id']]);
             $out(['ok' => true]);
         }
-        $m = $m['game'] === 'keturi' ? board_begin($m) : fight_begin($m);
+        $m = gt_on() || $m['game'] === 'kortos' ? gt_begin($m) : ($m['game'] === 'keturi' ? board_begin($m) : fight_begin($m));
         $out(['ok' => true, 'id' => (int) $m['id']]);
     case 'turn':
     case 'move':
+    case 'card':
     case 'react':
     case 'forfeit':
         $m = fight_match((int) ($in['match'] ?? 0));
@@ -224,11 +254,20 @@ switch ($action) {
                 fight_finish($m);
             } else {
                 fight_store($m);
+                if (gt_on()) {
+                    gt_finish($m);
+                }
             }
         } elseif ($m['game'] === 'kova' && $action === 'turn') {
             $m = fight_turn($m, $side, (array) ($in['pick'] ?? []));
         } elseif ($m['game'] === 'keturi' && $action === 'move') {
-            $r = board_move($m, $side, (array) ($in['mv'] ?? []));
+            $r = ($m['state']['v'] ?? 1) === 2 ? gt_board_play($m, $side, (array) ($in['mv'] ?? [])) : board_move($m, $side, (array) ($in['mv'] ?? []));
+            if (isset($r['error'])) {
+                $out(['ok' => false, 'error' => $r['error']]);
+            }
+            $m = $r;
+        } elseif ($m['game'] === 'kortos' && $action === 'card') {
+            $r = gt_duel_pick($m, $side, (string) ($in['card'] ?? ''));
             if (isset($r['error'])) {
                 $out(['ok' => false, 'error' => $r['error']]);
             }
@@ -239,6 +278,9 @@ switch ($action) {
         // Ritmo žaidimas (daina) arba „Greita kova“ (realiu laiku su botu: lygis, pergalė)
         $game = ($in['game'] ?? '') === 'greita' ? 'greita' : 'ritmas';
         $song = preg_replace('/[^a-z0-9]/', '', (string) ($in['song'] ?? ''));
+        if ($game === 'ritmas' && !in_array($song, ['heian', 'bassai', 'kanku'], true)) {   // rezultatą atsiunčia naršyklė - dovana tik už tikrą katą, po vieną kartą
+            $out(['ok' => false, 'error' => t('Pasirinkite katą.')], 400);
+        }
         $score = max(0, min(2000000, (int) ($in['score'] ?? 0)));
         $grade = in_array($in['grade'] ?? '', ['S', 'A', 'B', 'C', 'D'], true) ? $in['grade'] : 'D';
         q('INSERT INTO game_scores (hero_id, game, song, score, grade) VALUES (?, ?, ?, ?, ?)', [$hid, $game, $song, $score, $grade]);
@@ -248,7 +290,7 @@ switch ($action) {
             $win = !empty($in['win']);
             q('INSERT INTO game_matches (game, mode, a_hero, b_hero, status, winner, updated_at) VALUES ("greita", ?, ?, NULL, "done", ?, NOW())',
                 [($in['mode'] ?? '') === 'fair' ? 'fair' : 'power', $hid, $win ? 1 : 2]);
-            if ($win) {
+            if ($win && !gt_on()) {   // „5 tipų“ sistemoje savaitės dovana - tik už žaidimus, kuriuos skaičiuoja serveris
                 $before = game_box_count($hid);
                 game_week_win_box(game_hero_row($hid));
                 $prize = game_box_count($hid) > $before ? 'box' : '';
@@ -258,7 +300,7 @@ switch ($action) {
         if ($grade === 'S' && q('INSERT IGNORE INTO game_boxes (hero_id, reason, title) VALUES (?, ?, ?)', [$hid, 'ritmas:' . $song, t('Kata ritmas: S įvertinimas')])->rowCount()) {
             $prize = 'box';
         }
-        if (in_array($grade, ['S', 'A'], true) && q('INSERT IGNORE INTO game_items (hero_id, item_key, source) VALUES (?, "d_drum", "ritmas")', [$hid])->rowCount()) {
+        if (!gt_on() && in_array($grade, ['S', 'A'], true) && q('INSERT IGNORE INTO game_items (hero_id, item_key, source) VALUES (?, "d_drum", "ritmas")', [$hid])->rowCount()) {
             $prize = $prize ?: 'drum';
         }
         $out(['ok' => true, 'prize' => $prize]);

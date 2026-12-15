@@ -389,7 +389,7 @@ page_start($tab === 'nustatymai' ? t('Nustatymai') : t('Mano paskyra'), ['noinde
     <ul class="notif-list">
       <?php foreach ($invites as $ev): ?>
         <li class="notif is-new t-invite">
-          <span class="notif-icon" aria-hidden="true">📅</span>
+          <span class="notif-icon" aria-hidden="true"><?= sign_icon('📅') ?></span>
           <div class="notif-body">
             <div class="notif-title"><a href="<?= url('renginys.php?id=' . (int) $ev['id']) ?>"><?= $ev['p_status'] === 'late' ? '' : (t('Kvietimas:') . ' ') ?><?= e($ev['title']) ?></a></div>
             <div class="notif-text"><?= e(fmt_date($ev['starts_on'], true)) ?><?= $ev['start_time'] ? ', ' . e(fmt_time($ev['start_time'])) : '' ?><?= $ev['location'] ? ' · ' . e($ev['location']) : '' ?></div>
@@ -399,7 +399,7 @@ page_start($tab === 'nustatymai' ? t('Nustatymai') : t('Mano paskyra'), ['noinde
       <?php endforeach; ?>
       <?php if ($examTest && !$examTest['passed']): ?>
         <li class="notif is-new t-exam">
-          <span class="notif-icon" aria-hidden="true">📝</span>
+          <span class="notif-icon" aria-hidden="true"><?= sign_icon('📝') ?></span>
           <div class="notif-body">
             <div class="notif-title"><?= te('Prieš egzaminą išlaikyk testą') ?></div>
             <div class="notif-text"><?= e($examSoon['title']) ?> · <?= e(fmt_date($examSoon['starts_on'], true)) ?> <?= te('Reikia surinkti bent') ?> <?= (int) $examTest['quiz']['pass_percent'] ?> %<?= $examTest['best'] !== null ? (' ' . t('(geriausias:') . ' ') . (int) $examTest['best'] . ' %)' : '' ?>.</div>
@@ -412,7 +412,7 @@ page_start($tab === 'nustatymai' ? t('Nustatymai') : t('Mano paskyra'), ['noinde
       <?php endif; ?>
       <?php foreach ($svNotes as $n): $isLesson = $n['lesson_id'] && $n['lesson_title']; ?>
         <li class="notif is-new t-note">
-          <span class="notif-icon" aria-hidden="true"><?= $isLesson ? '📘' : ($n['is_task'] ? '✏️' : '💬') ?></span>
+          <span class="notif-icon" aria-hidden="true"><?= sign_icon($isLesson ? '📘' : ($n['is_task'] ? '✏️' : '💬')) ?></span>
           <div class="notif-body">
             <div class="notif-title">
               <?php if ($isLesson): ?><?= te('Treneris atsiuntė pamoką:') ?> <a href="<?= url('pamokos.php?id=' . (int) $n['lesson_id']) ?>"><?= e($n['lesson_title']) ?></a>
@@ -437,7 +437,7 @@ page_start($tab === 'nustatymai' ? t('Nustatymai') : t('Mano paskyra'), ['noinde
       <?php endforeach; ?>
       <?php foreach ($newReplies as $key => $r): ?>
         <li class="notif is-new t-reply">
-          <span class="notif-icon" aria-hidden="true">💬</span>
+          <span class="notif-icon" aria-hidden="true"><?= sign_icon('💬') ?></span>
           <div class="notif-body">
             <div class="notif-title"><?= e(message_author($r, false)) ?> <?= te('atsakė') ?><?= $key[0] === 'n' ? ': <a href="#' . e($key) . '">' . te('į pastabą') . '</a>' : ($key !== 'general' ? ' · ' . message_topic_title($key, $r) : '') ?></div>
             <div class="notif-text"><?= e(mb_strimwidth(trim(preg_replace('~\s+~u', ' ', $r['body'])), 0, 200, '…')) ?></div>

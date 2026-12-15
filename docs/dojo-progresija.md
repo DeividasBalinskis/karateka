@@ -1,4 +1,77 @@
-# Dojo progresija (patvirtinta 2026-11-25, v1.96)
+# Dojo progresija ir 5 tipų sistema
+
+Dabar galioja šis skyrius (2026-12-15). Žemiau palikta senoji 2026-11-25 sistema - ji veikia tik pikselių stiliuje (`game_style` = `pikseliai`).
+
+## Trumpai
+Klube gauni XP (aktyvumo taškus) → kyla lygis → lygis duoda dovaną → dovanoje daiktas, korta ar žvaigždutė → su jais žaidi Dojo.
+Žaidimas XP neduoda: lygį kelia tik treniruotės, egzaminai, varžybos ir kita veikla klube.
+
+## Lygiai
+Lygis n → n+1 kainuoja `2 + floor((n-1) / 2)` XP: 2, 2, 3, 3, 4, 4 … Nuo 60 lygio kaina nebekyla (31 XP). Dovana - už kiekvieną lygį, be pabaigos.
+Trys skaičiai keičiami Valdymas → Taškai: pirmo lygio kaina, keliais taškais brangsta, kas kiek lygių (`xp_level_base`, `xp_level_step`, `xp_level_every`).
+Jei bazėje buvo išsaugoti tik du senieji skaičiai, lieka senoji taisyklė „kas 5 lygius“ - niekam lygis nenukrenta.
+
+| Lygis | Iš viso XP | Įprastas vaikas (apie 11 XP per mėn.) |
+|---|---|---|
+| 5 | 10 | 1 mėn. |
+| 9-10 | 28-34 | 3 mėn. |
+| 14 | 62 | 6 mėn. |
+| 20-21 | 119-130 | 1 metai |
+| 30 | 254 | 2 metai |
+| 37 | 378 | 3 metai |
+| 50 | 674 | 5 metai |
+| 60 | 959 | 7 metai |
+
+## Dovanos
+- Kiekvienas lygis - dovana. 3, 8 ir 15 lygis - dar ir gyvūnėlio kiaušinis. Kas 5 lygius - naujas kovotojas.
+- Renginys su „Buvo“ - dovana.
+- 3 baigti žaidimai per savaitę - 1 dovana (laimėti nebūtina; pats pasidavęs žaidimo nebaigė). Skaičiuoja serveris, „Greita kova“ neįskaitoma.
+- „Kata ritmas“: S įvertinimas - dovana, vieną kartą už kiekvieną katą.
+
+## 5 tipai
+Ugnis, Žemė, Vanduo, Vėjas, Žaibas. Tas pats tipas kiekviename žaidime daro vis kitką:
+
+| Žaidimas | Kas padeda | Kaip |
+|---|---|---|
+| Karate kova | 20 daiktų: 4 vietos (ginklas, raištis, kimono, medalionas) × 5 tipai | Tipas keičia šansus, smūgio jėgą ir gyvybes; 2 + 2 skirtingų tipų daiktai - vienas iš 10 slaptų derinių, suveikia kartą per kovą |
+| Keturi iš eilės | Gyvūnėlis (15, po 3 kiekvieno tipo) | Viena galia per žaidimą; gyvūnėlis niekada neužbaigia ketverto už tave |
+| Kortų dvikova | Kortos (100 = 20 piešinių × 5 tipai; piešiniai - daiktai ir vaizdai, ne kovotojai), kaladė iš 5 | Visi tipai ir visi skaičiai 1-5; tipas nugali tipą, +2 pagal savo sąlygą |
+
+Žvaigždutė (1-3) šiek tiek sustiprina daiktą. Prieš draugą visi daiktai skaičiuojami kaip trijų žvaigždučių, o tuščios vietos užpildomos pasiskolintais - laimi ne tas, kas ilgiau renka. Prieš kompiuterį galioja tikri daiktai.
+
+## Karate kova: kaip combats.ru, tik paprasčiau
+Abu slapta renkasi **vieną smūgį** (galva, krūtinė, pilvas, kojos) ir **vieną bloką**, kuris dengia **dvi gretimas vietas**. Tada abu smūgiai įvyksta kartu:
+1. Pataikyta į bloką - **blokas sulaiko viską, žalos 0**. Ginklai bloko nepramuša (Deividas, 2026-12-15).
+2. Neužblokuota - dar gali pavykti išsisukti (6 %, su vėjo daiktais daugiau).
+3. Pataikyta - 20-26 žalos iš 100 gyvybių; kartais itin stipriai (× 1,5).
+4. Užblokavus kartais atsakoma smūgiu (12 žalos).
+5. **Kiai:** pataikei ar užblokavai - gauni susikaupimo tašką; 3 taškai = vienas × 1,5 smūgis, kada pats nori.
+Kova trunka apie 6 ėjimus, ilgiausiai 15. Po kiekvieno ėjimo kovos eiga parašoma žodžiais. Viską skaičiuoja serveris.
+
+## Kiek turinio reikia (100 vaikų)
+Skaičiuota pagal tikras dovanų taisykles. Vaikas po 1 / 2 / 3 metų turi:
+
+| Kaip dažnai sportuoja | Lygis | Kovotojai | Gyvūnėliai | Kortos | Daiktai |
+|---|---|---|---|---|---|
+| 1 k. per savaitę | 14 / 21 / 26 | 3 / 5 / 6 | 5 / 8 / 10 | 18 / 29 / 41 | 10 / 15 / 19 |
+| 2 k. per savaitę | 21 / 30 / 37 | 5 / 7 / 8 | 8 / 12 / 14 | 27 / 47 / 73 | 14 / 20 / 20 |
+| 3 k. ir renginiai | 27 / 39 / 48 | 6 / 8 / 10 | 10 / 14 / 15 | 33 / 68 / 100 | 18 / 20 / 20 |
+
+Išvada: 21 kovotojo, 15 gyvūnėlių, 100 kortų ir 20 daiktų paleidimui užtenka. Uoliausiems vaikams gyvūnėliai ir kortos baigiasi trečiais metais - iki tol pridėti 5 gyvūnėlius.
+Pirmą kovotoją vaikas renkasi iš 9 - iš 100 vaikų tą patį turi apie 11. Kiti kovotojai - dovanose.
+
+## Knyga
+Keturi skyriai: kovotojai (30 vietų), gyvūnėliai (20), kortos (100), daiktai (20). Turimi - spalvoti, dar negauti - šešėliai, dar nenupiešti - paslapties ženklas.
+Naujas piešinys: failas į `public_html/img/zaidimas/…`, eilutė `GAME_INK` ar `GT_PETS` - paslapties vieta užsipildo pati.
+
+## Balansas (tikrinama `tools/zaidimo-balansas.php`, `tools/zaidimo-balansas-stalo.php`)
+- Karate kova, 126 000 kovų: 68 iš 70 rinkinių laimi 45-55 %, kova trunka apie 6,5 ėjimo.
+- Prieš kompiuterį be daiktų / su rinkiniu: lengvas 64 / 83 %, vidutinis 46 / 72 %, sunkus 34 / 58 %.
+- Gyvūnėliai 41-56 %. Kortų tipai laimi 47-55 % raundų, dvikova trunka apie 4 raundus.
+- Pakeitus bet kurį skaičių `app/game_types.php`, abu skriptai paleidžiami iš naujo. Tikslas: nė vienas pasirinkimas ne geresnis kaip ~60 %.
+
+
+# Senoji sistema (patvirtinta 2026-11-25, v1.96; tik pikselių stilius)
 
 Skaičiuoklė derinimui: claude.ai artifact „Dojo progresija“ (privatus; išsaugoti skaičiai jo db `nustatymai/pasirinkta`).
 Deividas patvirtino 2026-11-25 („Taip, daryk“), sprendimas - `docs/decisions.md`. Kode: `app/xp.php` (`xp_level_cost`, `xp_level`),

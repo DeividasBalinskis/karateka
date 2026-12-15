@@ -18,7 +18,27 @@ foreach ($mine as $h) {
     }
 }
 
-page_start(t('Dojo'), ['noindex' => true, 'section' => 'zaidimas']);
+if (game_style() === 'tusas') {   // tušo stilius: visas langas - tavo dojo, žaidimai tame pačiame lange (?m=ID - žaidimas, ?z=kova|keturi|kortos - pasirinkti priešininką)
+    $open = [];
+    if ((int) get('m')) {
+        require_once APP_DIR . '/game_fight.php';
+        $m = fight_match((int) get('m'));
+        foreach ($mine as $h) {
+            if ($m && fight_side_of($m, (int) $h['id'])) {
+                $hero = $h;
+                $open = ['match' => (int) $m['id']];
+            }
+        }
+    } elseif (in_array(get('z'), ['kova', 'keturi', 'kortos'], true)) {
+        $open = ['open' => 'play', 'game' => get('z')];
+    }
+    page_start(t('Dojo'), ['noindex' => true, 'app' => true, 'native' => true, 'section' => 'zaidimas', 'body' => 'ink ink-dojo dl-page']);
+    echo game_window_html($hero, $mine, $open);
+    page_end();
+    exit;
+}
+
+page_start(t('Dojo'), ['noindex' => true, 'section' => 'zaidimas', 'body' => game_body_class(true)]);
 ?>
 <div class="game-page">
   <?= game_dojo_html($hero, $mine) ?>

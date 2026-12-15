@@ -18,6 +18,6 @@ puslapis_pradzia('Naujienos', 'naujienos');
 </div>
 <?php endif; ?>
 <section class="wrap section">
-  <div class="news-list news-grid"><?php foreach (turinys('naujienos') as $a): ?><?= naujienos_kortele($a) ?><?php endforeach; ?></div>
+  <div class="news-list news-grid"><?php foreach (turinys('naujienos') as $a): ?><?= naujienos_kortele($a) ?><?php endforeach; ?><?php if (!turinys('naujienos')): ?><p class="empty">Naujienų dar nėra.</p><?php endif; ?></div>
 </section>
 <?php puslapis_pabaiga();

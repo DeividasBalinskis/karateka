@@ -38,7 +38,7 @@ if ($t !== '') {
         <form method="post" class="form">
           <?= csrf_field() ?>
           <input type="hidden" name="t" value="<?= e($t) ?>">
-          <label><?= te('Naujas slaptažodis') ?> <span class="hint">bent <?= MIN_PASSWORD ?> simboliai</span>
+          <label><?= te('Naujas slaptažodis') ?> <span class="hint"><?= te('bent {n} simboliai', ['n' => MIN_PASSWORD]) ?></span>
             <input type="password" name="password" autocomplete="new-password" minlength="<?= MIN_PASSWORD ?>" required>
           </label>
           <label><?= te('Pakartokite slaptažodį') ?>
@@ -79,6 +79,7 @@ page_start(t('Slaptažodžio atkūrimas'), ['narrow' => true, 'noindex' => true]
     </label>
     <button class="btn btn-primary btn-block" type="submit"><?= te('Siųsti nuorodą') ?></button>
   </form>
+  <p class="small login-note"><?= te('Vaikas pamiršo PIN? Naują nustato tėvai: prisijungę savo paskyroje, Nustatymai → „Prisijungimas vaikui“.') ?></p>
   <hr class="divider">
   <a class="small" href="<?= url('prisijungti.php') ?>"><?= te('← Grįžti į prisijungimą') ?></a>
 </div>

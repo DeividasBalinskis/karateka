@@ -1,29 +1,36 @@
 <?php
 // XP ir lygiai. XP = aktyvumo taškai (viena sistema, v1.49): už treniruotes, renginius, testus gauni XP, nuo jų - lygis,
 // kiekvienas naujas lygis - dovanų dėžė Dojo (app/game.php game_sync). XP = tie patys taškai, iš kurių skaičiuojamas reitingas. Lygis - nuo visų kada nors surinktų taškų
-// (sezonas jo nenuima). Lygio kaina (v1.96, sprendimas 2026-11-25, docs/dojo-progresija.md): pirmi 5 lygiai po 5 XP, kas 5 lygius +2 XP
-// (5, 7, 9, 11 …) - nustatoma Treneriams -> Taškai. Dovanos už lygius - iki 60 lygio.
+// (sezonas jo nenuima). Lygio kaina (2026-12-15, docs/dojo-progresija.md): pradžia greita, toliau lėčiau - 2, 2, 3, 3, 4, 4 …, nuo 60 lygio
+// nebebrangsta. Visi trys skaičiai nustatomi Treneriams -> Taškai. Dovana - už kiekvieną lygį, be pabaigos.
 // Egzamino programos punktai: narys pažymi „Moku“, Denis patvirtina pranešime - tada skiriami punkto XP.
 
-const XP_LEVEL_EVERY = 5;   // kas kiek lygių kaina padidėja
-const XP_GIFT_LEVELS = 60;  // dovanų dėžės už lygius - iki šio lygio
+const XP_LEVEL_TOP = 60;      // nuo šio lygio kaina nebedidėja (apie 30 XP)
+const XP_GIFT_LEVELS = 1000;  // dovanų dėžės už lygius - iki šio lygio (praktiškai visada)
 
 /** Pirmų lygių kaina (XP) */
 function xp_level_base(): int
 {
-    return max(1, min(1000, (int) site_setting('xp_level_base', '5')));
+    return max(1, min(1000, (int) site_setting('xp_level_base', '2')));
 }
 
-/** Kiek XP daugiau kainuoja kas 5 lygius */
+/** Keliais XP lygis pabrangsta */
 function xp_level_step(): int
 {
-    return max(0, min(1000, (int) site_setting('xp_level_step', '2')));
+    return max(0, min(1000, (int) site_setting('xp_level_step', '1')));
+}
+
+/** Kas kiek lygių kaina padidėja. Jei anksčiau buvo išsaugoti tik du senieji skaičiai, lieka sena taisyklė „kas 5“ - niekam lygis nenukrenta. */
+function xp_level_every(): int
+{
+    $old = site_setting('xp_level_base', '') !== '' || site_setting('xp_level_step', '') !== '';
+    return max(1, min(50, (int) site_setting('xp_level_every', $old ? '5' : '2')));
 }
 
 /** Kiek XP reikia pakilti iš lygio n į n+1 */
 function xp_level_cost(int $n): int
 {
-    return xp_level_base() + xp_level_step() * intdiv(max(1, $n) - 1, XP_LEVEL_EVERY);
+    return xp_level_base() + xp_level_step() * intdiv(max(1, min($n, XP_LEVEL_TOP)) - 1, xp_level_every());
 }
 
 /** Kiek XP iš viso reikia pasiekti lygį n (1 lygis - 0 XP) */

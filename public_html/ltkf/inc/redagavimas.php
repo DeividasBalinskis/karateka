@@ -102,7 +102,7 @@ function ltkf_redaktorius(): ?array
 
 function ltkf_edit_mode(): bool
 {
-    return isset($_GET['redaguoti']) && ltkf_redaktorius() !== null;
+    return isset($_GET['redaguoti']) && !ltkf_savas_adresas() && ltkf_redaktorius() !== null;   // ltkf.lt - tik skaitoma (inc/adresai.php)
 }
 
 /** Puslapio raktas: failo vardas (apie, klubai...) arba „p:raktas“ naujiems puslapiams */
@@ -441,7 +441,7 @@ function ltkf_blocks_html(array $blocks): string
 function ltkf_editor_ui(string $slug): string
 {
     $who = ltkf_redaktorius();
-    if (!$who) {
+    if (!$who || ltkf_savas_adresas()) {
         return '';
     }
     $q = $_GET;

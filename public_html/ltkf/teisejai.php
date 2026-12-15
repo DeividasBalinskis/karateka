@@ -43,7 +43,7 @@ puslapis_pradzia('Teisėjai', 'teisejai');
       <tbody>
       <?php foreach ($teisejai as $tj): ?>
         <tr><td><?= e($tj['vardas']) ?></td><td><?= e($tj['klubas']) ?></td><td><?= e($tj['kategorija'] ?? '') ?></td>
-          <td><?= $tj['galioja_iki'] ? '<span class="chip chip-open">✓ galioja iki ' . e(data_lt($tj['galioja_iki'])) . '</span>' : '<span class="muted">nelaikytas arba nebegalioja</span>' ?></td></tr>
+          <td><?= $tj['galioja_iki'] ? '<span class="chip chip-open">✓ galioja iki <span>' . e(data_lt($tj['galioja_iki'])) . '</span></span>' : '<span class="muted">nelaikytas arba nebegalioja</span>' ?></td></tr>
       <?php endforeach; ?>
       </tbody>
     </table></div>

@@ -230,7 +230,7 @@ if ($bar): ?><!doctype html>
 <meta name="robots" content="noindex">
 <title><?= e($t['title']) ?> · Juosta · <?= e(VARZ_NAME) ?></title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="<?= e(asset_url('assets/varzybos.css')) ?>">
+<link rel="stylesheet" href="<?= e(asset_url('assets/temos.css')) ?>"><link rel="stylesheet" href="<?= e(asset_url('assets/varzybos.css')) ?>">
 <?= tl_script() ?>
 </head>
 <body class="gv-bar-body">
@@ -251,12 +251,12 @@ $dates = fmt_date($t['starts_on'], true) . ($t['ends_on'] ? ' – ' . fmt_date($
 <link rel="icon" type="image/png" sizes="32x32" href="<?= url('favicon-32.png?v=2') ?>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="<?= e(asset_url('assets/varzybos.css')) ?>">
+<link rel="stylesheet" href="<?= e(asset_url('assets/temos.css')) ?>"><link rel="stylesheet" href="<?= e(asset_url('assets/varzybos.css')) ?>">
 <?php if (!$screen): ?><link rel="stylesheet" href="<?= e(asset_url('assets/widgets.css')) ?>">
 <link rel="stylesheet" href="<?= e(asset_url('assets/varzybos-gyvai.css')) ?>"><?php endif; ?>
 <?= $screen ? '' : tl_script() ?>
 </head>
-<body<?= $screen ? ' class="vz scr"' : theme_body_attrs(varz_ui()['theme'], 'vz vz-public gyvai') ?>>
+<body<?= $screen ? ' class="vz scr"' : theme_body_attrs(budo_theme(), 'vz vz-public gyvai') ?>>
 <?php if (!$screen): ?>
 <header class="vz-top">
   <div class="vz-top-row">

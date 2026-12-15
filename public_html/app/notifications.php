@@ -244,7 +244,7 @@ function celebration_html(): string
     return '<div class="celebrate" id="celebrate" role="dialog" aria-modal="true" aria-labelledby="celebrateTitle" style="--belt:' . e($color) . ';">'
         . '<div class="celebrate-card"><div class="celebrate-burst" aria-hidden="true"></div>'
         . '<div class="celebrate-kicker">' . ($isExam ? t('Egzaminas išlaikytas') : t('Naujas lygis')) . '</div>'
-        . '<div class="celebrate-big" id="celebrateTitle">' . ($isExam ? e($belt ? BELTS[$belt][0] : t('Sveikiname!')) : (t('Lygis') . ' ') . (int) ($level['level'] ?? $n['ref_id'])) . '</div>'
+        . '<div class="celebrate-big" id="celebrateTitle">' . ($isExam ? e($belt ? BELTS[$belt][0] : t('Sveikiname!')) : (t('Lygis') . ' ') . (int) ($n['ref_id'] ?: ($level['level'] ?? 1))) . '</div>'
         . ($isExam && $belt ? '<div class="celebrate-belt">' . belt_icon_svg($belt) . '<span>' . e(t(BELTS[$belt][1])) . (' ' . t('diržas') . '</span></div>') : '')
         . '<p class="celebrate-text">' . e(t($n['title'])) . ($n['body'] ? '<br><span>' . e(t($n['body'])) . '</span>' : '') . '</p>'
         . '<form method="post" action="' . e(url('pranesimas.php')) . '" id="celebrateForm">' . csrf_field()

@@ -21,7 +21,7 @@ $vp = rtrim((string) (n('varzybos')['public_url'] ?? ''), '/');
 puslapis_pradzia($r['pavadinimas'], 'kalendorius');
 ?>
 <section class="page-head tipas-<?= e($r['tipas']) ?>"><div class="wrap">
-  <p class="eyebrow"><a href="kalendorius.php">Kalendorius</a> · <?= e(RENGINIU_TIPAI[$r['tipas']] ?? 'Renginys') ?></p>
+  <p class="eyebrow"><a href="kalendorius.php">Kalendorius</a> · <span><?= e(RENGINIU_TIPAI[$r['tipas']] ?? 'Renginys') ?></span></p>
   <h1><?= e($r['pavadinimas']) ?><?= pavyzdys($r) ?></h1>
   <p class="lead"><?= e(datos_lt($r['nuo'], $r['iki'] ?? null)) ?> · <?= e($r['vieta']) ?></p>
 </div></section>
@@ -46,7 +46,7 @@ puslapis_pradzia($r['pavadinimas'], 'kalendorius');
       <?php if ($vp): ?><a class="btn btn-primary" href="<?= e($vp) ?>/" target="_blank" rel="noopener">Į varžybų sistemą ↗</a><?php endif; ?>
     <?php else: ?>
       <h2>Dalyvavimas</h2>
-      <p>Registruoja klubo treneris. Klausimai – <?= e(n('el_pastas')) ?>.</p>
+      <p>Registruoja klubo treneris. Klausimai – <span><?= e(n('el_pastas')) ?></span></p>
     <?php endif; ?>
   </aside>
 </section>

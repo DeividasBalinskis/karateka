@@ -14,8 +14,8 @@ foreach ($mine as $h) {
         $hero = $h;
     }
 }
-$cfg = ['api' => url('zaidimas.php'), 'csrf' => csrf_token(), 'catalog' => game_catalog_json(), 'hero' => game_hero_view(game_hero_row((int) $hero['id'])), 'urls' => game_urls()];
-page_start(t('Kata ritmas'), ['noindex' => true, 'section' => 'zaidimas']);
+$cfg = ['gt' => gt_on(), 'api' => url('zaidimas.php'), 'csrf' => csrf_token(), 'catalog' => game_catalog_json(), 'hero' => game_hero_view(game_hero_row((int) $hero['id'])), 'urls' => game_urls()];
+page_start(t('Kata ritmas'), ['noindex' => true, 'section' => 'zaidimas', 'body' => game_body_class()]);
 ?>
 <?= game_assets() ?>
 <div class="rt" id="rt"><noscript><?= te('Žaidimui reikia JavaScript.') ?></noscript></div>

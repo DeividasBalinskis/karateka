@@ -114,7 +114,7 @@ $last = (array) ($_SESSION['reg_club'] ?? []);
 $pc = function (string $key) use ($last): string { return is_post() ? (string) post($key) : (string) ($last[$key] ?? ''); };
 $statusText = ['new' => t('Laukia patvirtinimo'), 'added' => t('Įtrauktas'), 'rejected' => t('Neįtrauktas - susisiekite')];
 
-page_start(t('Registracija į varžybas') . ': ' . $t['title'], ['noindex' => true]);
+page_start(t('Registracija į varžybas') . ': ' . $t['title'], ['noindex' => true, 'bare' => true]);   // be svetainės meniu, kaip egzamino registracijoje: nuoroda leidžia tik registruotis
 $pv = function (string $key, int $i): string { return (string) ($_POST[$key][$i] ?? ''); };
 ?>
 <div class="page-head">

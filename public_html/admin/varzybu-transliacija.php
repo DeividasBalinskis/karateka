@@ -89,11 +89,12 @@ $phonesApi = url('admin/varzybu-transliacija.php?id=' . (int) $t['id'] . '&telef
 <title>Transliacija · <?= e($t['title']) ?> · <?= e(VARZ_NAME) ?></title>
 <link rel="icon" type="image/png" sizes="32x32" href="<?= url('favicon-32.png?v=2') ?>">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="<?= e(asset_url('assets/varzybos.css')) ?>">
+<link rel="stylesheet" href="<?= e(asset_url('assets/temos.css')) ?>"><link rel="stylesheet" href="<?= e(asset_url('assets/varzybos.css')) ?>">
+<link rel="stylesheet" href="<?= e(asset_url('assets/widgets.css')) ?>">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
 <?= tl_script() ?>
 </head>
-<body<?= theme_body_attrs(varz_ui()['theme'], 'vz tr-page') ?>>
+<body<?= theme_body_attrs(budo_theme(), 'vz tr-page') ?>>
 <header class="vz-top">
   <div class="vz-top-row">
     <a class="vz-back" href="<?= e($back) ?>" title="Į varžybas">←</a>

@@ -71,6 +71,9 @@ if (is_post()) {
         if (post('xp_level_step') !== '') {
             set_site_setting('xp_level_step', (string) max(0, min(1000, (int) post('xp_level_step'))));
         }
+        if (post('xp_level_every') !== '') {
+            set_site_setting('xp_level_every', (string) max(1, min(50, (int) post('xp_level_every'))));
+        }
         flash('ok', t('Taškų vertės išsaugotos. Jos galioja naujiems skyrimams.'));
     }
 
@@ -176,13 +179,16 @@ page_start(t('Aktyvumo taškai'), ['admin' => true]);
       <input type="hidden" name="action" value="save_categories">
       <h2><?= te('Už ką skiriami taškai') ?></h2>
       <p class="hint"><?= te('Pakeista vertė galioja tik naujiems skyrimams - anksčiau skirti taškai nesikeičia.') ?><?= can('xp_settings') ? '' : (' ' . t('Keisti gali administratorius.')) ?></p>
-      <label class="xp-setting"><?= te('Pirmi 5 lygiai - po') ?>
+      <label class="xp-setting"><?= te('Pirmas lygis kainuoja') ?>
         <input type="number" name="xp_level_base" min="1" max="1000" value="<?= xp_level_base() ?>" <?= can('xp_settings') ? '' : 'disabled' ?>> <?= te('taškų') ?>
       </label>
-      <label class="xp-setting"><?= te('Kas 5 lygius lygis brangsta') ?>
+      <label class="xp-setting"><?= te('Toliau lygis brangsta') ?>
         <input type="number" name="xp_level_step" min="0" max="1000" value="<?= xp_level_step() ?>" <?= can('xp_settings') ? '' : 'disabled' ?>> <?= te('taškų') ?>
       </label>
-      <p class="hint"><?= te('Lygių kaina dabar: {list} …', ['list' => implode(', ', array_map('xp_level_cost', [1, 6, 11, 16, 21]))]) ?></p>
+      <label class="xp-setting"><?= te('Kas kiek lygių brangsta') ?>
+        <input type="number" name="xp_level_every" min="1" max="50" value="<?= xp_level_every() ?>" <?= can('xp_settings') ? '' : 'disabled' ?>>
+      </label>
+      <p class="hint"><?= te('Kiek taškų iš viso reikia: {list}.', ['list' => implode(', ', array_map(function ($l) { return t('{n} lygis', ['n' => $l]) . ' - ' . xp_level_start($l); }, [5, 10, 20, 30, 50]))]) ?></p>
       <?php foreach ([[t('Skiriama automatiškai'), $autoCats, true], [t('Skiria treneris (✨ Skirti taškus, „+ Taškai“ treniruotėje, nario kortelėje)'), $handCats, false]] as [$title, $list, $isAuto]): ?>
         <div class="kicker" style="margin-top:10px;"><?= e($title) ?></div>
         <table class="table xp-rules">
@@ -190,14 +196,14 @@ page_start(t('Aktyvumo taškai'), ['admin' => true]);
           <tbody>
             <?php foreach ($list as $c): ?>
               <tr>
-                <td><input type="text" name="name[<?= (int) $c['id'] ?>]" value="<?= e($c['name']) ?>" <?= can('xp_settings') ? '' : 'disabled' ?>>
+                <td><input type="text" name="name[<?= (int) $c['id'] ?>]" aria-label="<?= te('Kategorija') ?>" value="<?= e($c['name']) ?>" <?= can('xp_settings') ? '' : 'disabled' ?>>
                   <?php if ($isAuto): ?><div class="hint xp-when"><?= e(t(XP_AUTO_RULES[$c['code']])) ?></div><?php endif; ?></td>
                 <?php if ($c['code'] === 'skill'): ?>
                   <td><input type="hidden" name="points[<?= (int) $c['id'] ?>]" value="0"><a class="small" href="<?= url('admin/programa.php') ?>" title="<?= te('Kiekvienas programos punktas turi savo aktyvumo taškus') ?>"><?= te('prie punkto') ?></a></td>
                 <?php else: ?>
-                  <td><input type="number" name="points[<?= (int) $c['id'] ?>]" value="<?= (int) $c['points'] ?>" <?= can('xp_settings') ? '' : 'disabled' ?>></td>
+                  <td><input type="number" name="points[<?= (int) $c['id'] ?>]" aria-label="<?= e(t('Taškai') . ': ' . $c['name']) ?>" value="<?= (int) $c['points'] ?>" <?= can('xp_settings') ? '' : 'disabled' ?>></td>
                 <?php endif; ?>
-                <td><input type="checkbox" name="active[<?= (int) $c['id'] ?>]" value="1" <?= $c['is_active'] ? 'checked' : '' ?> <?= can('xp_settings') ? '' : 'disabled' ?>></td>
+                <td><input type="checkbox" name="active[<?= (int) $c['id'] ?>]" aria-label="<?= e(t('Aktyvi') . ': ' . $c['name']) ?>" value="1" <?= $c['is_active'] ? 'checked' : '' ?> <?= can('xp_settings') ? '' : 'disabled' ?>></td>
               </tr>
             <?php endforeach; ?>
           </tbody>

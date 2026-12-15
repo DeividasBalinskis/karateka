@@ -18,6 +18,21 @@
     bassai: { n: 'Bassai Dai', lvl: '⭐⭐', bpm: 112, bars: 22, dens: 0.55, eighth: 0.18, dbl: 0.05, scale: [0, 3, 5, 7, 10], root: 196, seed: 27 },
     kanku: { n: 'Kanku Dai', lvl: '⭐⭐⭐', bpm: 128, bars: 26, dens: 0.62, eighth: 0.32, dbl: 0.12, scale: [0, 1, 5, 7, 8], root: 233, seed: 53 }
   };
+  // Tušo stiliuje - piešti ženkliukai vietoj jaustukų ir popierinis takelis (spalvos - iš temos)
+  var INK = !!A.ink, IMG = [];
+  var PATH = [
+    '<path d="M4 13V9a2 2 0 0 1 4 0V7a2 2 0 0 1 4 0a2 2 0 0 1 4 0v1a2 2 0 0 1 4 0v5c0 4-3 7-7 7h-2c-4 0-7-3-7-7zM8 9v3M12 8v4M16 8v4"/>',
+    '<path d="M12 3 5 6v6c0 4.500 3 7.500 7 9 4-1.500 7-4.500 7-9V6z"/>',
+    '<path d="M6 3v10c0 2 1 3 3 3h8c2 0 3 1.500 3 4H8c-3 0-5-2-5-5"/>',
+    '<path d="M4 10v4h4l5 4V6l-5 4zM16 9c1.500 1.800 1.500 4.200 0 6M19 6.500c3 3.200 3 7.800 0 11"/>'];
+  function svg(i, st) { return '<svg xmlns="http://www.w3.org/2000/svg" class="ink-ic" viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="' + st + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + PATH[i] + '</svg>'; }
+  if (INK) {
+    ['#B3261E', '#2A6496', '#2B6F57', '#9A6A00'].forEach(function (c, i) { LANES[i].c = c; LANES[i].ic = svg(i, 'currentColor'); IMG[i] = new Image(); IMG[i].src = 'data:image/svg+xml,' + encodeURIComponent(svg(i, '#fff')); });
+  }
+  function sign(x, i, cx, cy, s) {
+    if (INK) { if (IMG[i].complete) x.drawImage(IMG[i], cx - s / 2, cy - s / 2, s, s); return; }
+    x.fillStyle = '#fff'; x.font = s + 'px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(LANES[i].ic, cx, cy + 1);
+  }
   var WIN = { perfect: 0.06, great: 0.11, good: 0.17 };
   var song = 'heian', ctx = null, G = null, raf = 0;
 
@@ -87,13 +102,13 @@
   // ---------- Ekranai ----------
   function menu() {
     cancelAnimationFrame(raf);
-    root.innerHTML = '<div class="fa-top"><a class="g-btn sm" href="' + R.urls.arena + '">← ' + T('Arena') + '</a><span class="fa-mode">🥁 ' + T('Kata ritmas') + '</span></div>' +
+    root.innerHTML = '<div class="fa-top"><a class="g-btn sm" href="' + R.urls.arena + '">← ' + T(R.gt ? 'Dojo' : 'Arena') + '</a><span class="fa-mode">' + (INK ? A.icon('ritmas') : '🥁') + ' ' + T('Kata ritmas') + '</span></div>' +
       '<div class="g-card rt-intro"><div class="rt-introw"><div class="live rt-me">' + A.hero({ species: me.species, gender: me.gender, look: me.look, equipped: me.equipped, belt: me.belt, name: me.name }) + '</div><div>' +
-      '<h2 style="margin:0 0 6px">🥁 ' + T('Kata ritmas') + '</h2><p>' + T('Muša taiko būgnai. Technikos krenta 4 takeliais - paspausk, kai jos pasiekia liniją. Tiksliai laiku - „Puiku!“, serija be klaidų - kombo.') + '</p>' +
+      '<h2 style="margin:0 0 6px">' + (INK ? '' : '🥁 ') + T('Kata ritmas') + '</h2><p>' + T('Muša taiko būgnai. Technikos krenta 4 takeliais - paspausk, kai jos pasiekia liniją. Tiksliai laiku - „Puiku!“, serija be klaidų - kombo.') + '</p>' +
       '<div class="rt-keys">' + LANES.map(function (l, i) { return '<span style="--c:' + l.c + '">' + l.ic + ' ' + l.n + ' <kbd>' + ['D', 'F', 'J', 'K'][i] + '</kbd></span>'; }).join('') + '</div>' +
-      '<p class="g-empty">' + T('S įvertinimas - dovanų dėžė (vieną kartą kiekvienai katai), A arba S - Taiko būgnas tavo dojo.') + '</p>' +
+      '<p class="g-empty">' + T(R.gt ? 'S įvertinimas duoda dovaną - vieną kartą už kiekvieną katą.' : 'S įvertinimas - dovanų dėžė (vieną kartą kiekvienai katai), A arba S - Taiko būgnas tavo dojo.') + '</p>' +
       '<div class="g-sub">' + T('Kata (daina)') + '</div><div class="ed-seg" style="flex-wrap:wrap">' + Object.keys(SONGS).map(function (k) { return '<button type="button" data-song="' + k + '" class="' + (k === song ? 'sel' : '') + '">' + SONGS[k].n + ' <small>' + SONGS[k].lvl + '</small></button>'; }).join('') + '</div>' +
-      '<div class="gm-foot" style="justify-content:flex-start"><button type="button" class="g-btn gold" id="rt-go" style="font-size:1.05rem;padding:10px 22px">▶ ' + T('Pradėti!') + '</button></div></div></div><div id="rt-top"></div></div>';
+      '<div class="gm-foot" style="justify-content:flex-start"><button type="button" class="g-btn gold" id="rt-go" style="font-size:1.05rem;padding:10px 22px">' + (INK ? '' : '▶ ') + T('Pradėti!') + '</button></div></div></div><div id="rt-top"></div></div>';
     root.onclick = function (e) {
       var t = e.target.closest('button'); if (!t) return;
       if (t.dataset.song) { song = t.dataset.song; root.querySelectorAll('[data-song]').forEach(function (b) { b.classList.toggle('sel', b === t); }); top(); }
@@ -104,7 +119,7 @@
   function top() {
     api({ top: 1, game: 'ritmas', song: song }).then(function (d) {
       var el = document.getElementById('rt-top'); if (!el || !d.ok) return;
-      el.innerHTML = d.top.length ? '<div class="g-sub">🏅 ' + T('Savaitės geriausi') + ' · ' + SONGS[song].n + '</div><ol class="ar-top">' + d.top.map(function (r) { return '<li><span>' + esc(r.name) + '</span><b>' + r.score + '</b></li>'; }).join('') + '</ol>' : '';
+      el.innerHTML = d.top.length ? '<div class="g-sub">' + (INK ? '' : '🏅 ') + T('Savaitės geriausi') + ' · ' + SONGS[song].n + '</div><ol class="ar-top">' + d.top.map(function (r) { return '<li><span>' + esc(r.name) + '</span><b>' + r.score + '</b></li>'; }).join('') + '</ol>' : '';
     });
   }
   function start() {
@@ -112,9 +127,10 @@
     if (!ctx) { alert(T('Ši naršyklė nepalaiko garso.')); return; }
     var S = SONGS[song];
     G = { ch: chart(S), score: 0, combo: 0, maxCombo: 0, cnt: { perfect: 0, great: 0, good: 0, miss: 0 }, mr: rng(S.seed * 7), out: ctx.createGain(), pressed: [0, 0, 0, 0], fx: [], over: false };
+    G.ink = INK ? (getComputedStyle(document.body).getPropertyValue('--p-ink').trim() || '#17140F') : '#FFFFFF';
     G.out.gain.value = 0.8; G.out.connect(ctx.destination);
     G.start = ctx.currentTime + 0.6; G.nextBeat = G.start; G.beatN = 0;
-    root.innerHTML = '<div class="fa-top"><button type="button" class="g-btn sm" id="rt-quit">← ' + T('Baigti') + '</button><span class="fa-mode">🥁 ' + esc(S.n) + '</span><span class="sp"></span><span class="fa-timer" id="rt-score">0</span></div>' +
+    root.innerHTML = '<div class="fa-top"><button type="button" class="g-btn sm" id="rt-quit">← ' + T('Baigti') + '</button><span class="fa-mode">' + (INK ? A.icon('ritmas') : '🥁') + ' ' + esc(S.n) + '</span><span class="sp"></span><span class="fa-timer" id="rt-score">0</span></div>' +
       '<div class="rt-stage"><canvas id="rt-cv"></canvas><div class="rt-hero live" id="rt-hero">' + A.hero({ species: me.species, gender: me.gender, look: me.look, equipped: me.equipped, belt: me.belt, name: me.name }) + '</div><div class="rt-judge" id="rt-judge"></div><div class="rt-combo" id="rt-combo"></div></div>' +
       '<div class="rt-pads">' + LANES.map(function (l, i) { return '<button type="button" class="rt-pad" data-lane="' + i + '" style="--c:' + l.c + '">' + l.ic + '<small>' + l.n + '</small></button>'; }).join('') + '</div>';
     document.getElementById('rt-quit').onclick = function () { stop(); menu(); };
@@ -167,13 +183,13 @@
     var lw = W / 4, hitY = H - 70 * d, speed = H * 0.75;   // px per second
     x.clearRect(0, 0, W, H);
     LANES.forEach(function (l, i) {
-      x.fillStyle = i % 2 ? 'rgba(255,255,255,.05)' : 'rgba(255,255,255,.09)'; x.fillRect(i * lw, 0, lw, H);
+      x.fillStyle = hexA(G.ink, i % 2 ? .04 : .08); x.fillRect(i * lw, 0, lw, H);
       var age = performance.now() - G.pressed[i];
       if (age < 160) { x.fillStyle = hexA(l.c, 0.25 * (1 - age / 160)); x.fillRect(i * lw, 0, lw, H); }
     });
     // linija
-    x.strokeStyle = 'rgba(255,255,255,.85)'; x.lineWidth = 4 * d; x.beginPath(); x.moveTo(0, hitY); x.lineTo(W, hitY); x.stroke();
-    LANES.forEach(function (l, i) { circle(x, i * lw + lw / 2, hitY, 26 * d, 'rgba(0,0,0,.35)', hexA(l.c, 0.9), 3 * d); x.fillStyle = '#fff'; x.font = (22 * d) + 'px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(l.ic, i * lw + lw / 2, hitY + 1); });
+    x.strokeStyle = hexA(G.ink, .85); x.lineWidth = 3 * d; x.beginPath(); x.moveTo(0, hitY); x.lineTo(W, hitY); x.stroke();
+    LANES.forEach(function (l, i) { circle(x, i * lw + lw / 2, hitY, 26 * d, INK ? l.c : 'rgba(0,0,0,.35)', INK ? null : hexA(l.c, 0.9), 3 * d); sign(x, i, i * lw + lw / 2, hitY, 22 * d); });
     // natos
     G.ch.notes.forEach(function (n) {
       if (n.hit && n.hit !== 'miss') return;
@@ -181,11 +197,11 @@
       if (!n.hit && dt < -WIN.good) { n.hit = 'miss'; G.cnt.miss++; G.combo = 0; judge('miss'); }
       if (n.hit === 'miss' || dt > 2.2) return;
       var y = hitY - dt * speed, cx = n.l * lw + lw / 2, l = LANES[n.l];
-      circle(x, cx, y, 24 * d, l.c, '#fff', 3 * d);
-      x.fillStyle = '#fff'; x.font = (20 * d) + 'px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(l.ic, cx, y + 1);
+      circle(x, cx, y, 24 * d, l.c, G.ink, (INK ? 2 : 3) * d);
+      sign(x, n.l, cx, y, 22 * d);
     });
     // pataikymo žiedai
-    G.fx = G.fx.filter(function (f) { var a = (performance.now() - f.t) / 300; if (a > 1) return false; circle(x, f.l * lw + lw / 2, hitY, (26 + a * 30) * d, null, hexA(f.j === 'perfect' ? '#FFD75E' : '#FFFFFF', 1 - a), 4 * d); return true; });
+    G.fx = G.fx.filter(function (f) { var a = (performance.now() - f.t) / 300; if (a > 1) return false; circle(x, f.l * lw + lw / 2, hitY, (26 + a * 30) * d, null, hexA(f.j === 'perfect' ? (INK ? '#C23B36' : '#FFD75E') : G.ink, 1 - a), 4 * d); return true; });
     if (now > G.ch.end) return finish();
     raf = requestAnimationFrame(frame);
   }
@@ -195,9 +211,9 @@
     stop();
     var c = G.cnt, total = c.perfect + c.great + c.good + c.miss, acc = total ? (c.perfect + c.great * 0.7 + c.good * 0.4) / total : 0;
     var grade = acc >= 0.93 && c.miss <= 2 ? 'S' : acc >= 0.85 ? 'A' : acc >= 0.72 ? 'B' : acc >= 0.55 ? 'C' : 'D', score = Math.round(G.score);
-    var html = '<div class="fa-end ' + ('SAB'.indexOf(grade) >= 0 ? 'win' : '') + '" style="margin-top:12px"><div class="big">' + { S: '🌟 S', A: '🏆 A', B: '👏 B', C: '🙂 C', D: '💪 D' }[grade] + ' · ' + esc(SONGS[song].n) + '</div>' +
+    var html = '<div class="fa-end ' + ('SAB'.indexOf(grade) >= 0 ? 'win' : '') + '" style="margin-top:12px"><div class="big">' + (INK ? grade : { S: '🌟 S', A: '🏆 A', B: '👏 B', C: '🙂 C', D: '💪 D' }[grade]) + ' · ' + esc(SONGS[song].n) + '</div>' +
       '<div class="gr-stats"><div><b>' + score + '</b>' + T('Taškai') + '</div><div><b>' + Math.round(acc * 100) + '%</b>' + T('Tikslumas') + '</div><div><b>' + G.maxCombo + '</b>' + T('Didžiausias kombo') + '</div><div><b>' + c.perfect + '</b>' + T('Puiku!') + '</div><div><b>' + c.great + '</b>' + T('Gerai!') + '</div><div><b>' + c.good + '</b>' + T('Neblogai') + '</div><div><b>' + c.miss + '</b>' + T('Praleista') + '</div></div>' +
-      '<div id="rt-prize"></div><div class="gm-foot" style="justify-content:center"><button class="g-btn gold" id="rt-again">🔁 ' + T('Dar kartą') + '</button><button class="g-btn" id="rt-menu">🎵 ' + T('Kita kata') + '</button><a class="g-btn" href="' + R.urls.dojo + '">🏯 ' + T('Į dojo') + '</a></div></div>';
+      '<div id="rt-prize"></div><div class="gm-foot" style="justify-content:center"><button class="g-btn gold" id="rt-again">' + (INK ? '' : '🔁 ') + T('Dar kartą') + '</button><button class="g-btn" id="rt-menu">' + (INK ? '' : '🎵 ') + T('Kita kata') + '</button><a class="g-btn" href="' + R.urls.dojo + '">🏯 ' + T('Į dojo') + '</a></div></div>';
     root.querySelector('.rt-pads').outerHTML = html;
     document.getElementById('rt-again').onclick = start;
     document.getElementById('rt-menu').onclick = menu;

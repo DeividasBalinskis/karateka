@@ -5,6 +5,8 @@
 // nuojauta, ištvermė), kurios svarbios „Arenoje“ (jėgos kovose). Draugiškose kovose visi lygūs - laimi gudrumas.
 // Paveikslėliai piešiami naršyklėje (assets/game-art.js) pagal tuos pačius raktus.
 
+require_once __DIR__ . '/game_types.php';   // „5 tipų“ sistema: daiktai, gyvūnėliai, kortos
+
 const GAME_SPECIES = [
     'tiger'  => ['Tigras', '🐯', '#E8892B'],
     'lion'   => ['Liūtas', '🦁', '#D9A441'],
@@ -52,6 +54,25 @@ const GAME_PX_CHARS = [
     'weasel' => ['Sniego šeškas', 'r'],
     'whale' => ['Kosminis banginis', 'r'],
 ];
+// Dojo veikėjai (game_style = tusas): raktas => [vardas, kaip nupieštas]. Paveikslėliai: img/zaidimas/veikejai/<raktas>-1|2|3.webp (stovi, smūgiuoja,
+// spiria) ir -d (diržas, nudažomas vaiko diržo spalva). Nauji - tools/zaidimo-stilius/kirpti.py. Eilė - kaip knygoje.
+const GAME_INK = [
+    'kitsune' => ['Kitsunė', 'tusas'], 'swolf' => ['Vilkas', 'tusas'], 'scat' => ['Tigras', 'tusas'], 'ghost' => ['Tengu', 'tusas'], 'tree' => ['Tušo drakonas', 'tusas'],
+    'shark' => ['Vėjo drakonas', 'tusas'], 'moonwolf' => ['Nakties drakonas', 'tusas'], 'lava' => ['Raudonasis drakonas', 'tusas'],
+    'stone' => ['Lokys', 'akvarele'], 'turtle' => ['Vėžlys', 'akvarele'], 'frog' => ['Beždžionė', 'akvarele'], 'deer' => ['Elnias', 'akvarele'],
+    'wdragon' => ['Vandens drakonas', 'akvarele'], 'ram' => ['Kalnų drakonas', 'akvarele'],
+    'weasel' => ['Kiškis', 'origamis'], 'crane' => ['Gervė', 'origamis'], 'oni' => ['Oni', 'origamis'], 'phoenix' => ['Feniksas', 'origamis'], 'moth' => ['Maldininkas', 'origamis'],
+    'kitsune9' => ['Saulės drakonas', 'origamis'], 'gdragon' => ['Auksinis drakonas', 'origamis'],
+];
+const GAME_INK_STYLES = ['tusas' => 'Tušas', 'akvarele' => 'Akvarelė', 'origamis' => 'Origamis'];
+// Pirmą kovotoją vaikas renkasi pats iš devynių (po tris kiekvieno piešinio) - kad 100 vaikų nepradėtų visi vienodi; kiti ateina dovanose
+const GAME_INK_START = ['kitsune', 'swolf', 'scat', 'stone', 'turtle', 'frog', 'weasel', 'crane', 'oni'];
+
+/** Žaidimo piešimo stilius: 'tusas' (tušo kovotojai ant svetainės kalvos) arba 'pikseliai'. Perjungia adminas: Dojo → Testavimas */
+function game_style(): string
+{
+    return site_setting('game_style', 'tusas') === 'pikseliai' ? 'pikseliai' : 'tusas';
+}
 // Kurie personažai užrakinti: lygis, nuo kurio atsirakina, arba 0 - tik iš dovanų dėžės (retas). [lygis, retumas]
 const GAME_SPECIES_LOCK = ['redpanda' => [8, 2], 'kitsune' => [14, 3], 'yeti' => [20, 3], 'tengu' => [0, 3], 'unicorn' => [0, 4], 'phoenixbird' => [0, 4]];
 // Laisvai pasirenkamos spalvos (kailis / oda, akys, plaukai); ypatingos - daiktai „paint“
@@ -123,6 +144,12 @@ const GAME_PETS = [
     'dragonling' => ['Drakoniukas', '🐉', 'fire', false],
     'axolotl'    => ['Aksolotlis', '🦎', 'regen', false],
     'phoenix'    => ['Feniksiukas', '🔥', 'revive', false],
+    // Nuo 2026-12-15 (tik „5 tipų“ sistemoje; senųjų gebėjimų sąraše - artimiausias)
+    'squirrel'   => ['Voveriukas', '🐿️', 'scratch', false],
+    'hedgehog'   => ['Ežiukas', '🦔', 'guard', false],
+    'crab'       => ['Krabiukas', '🦀', 'shield', false],
+    'tanuki'     => ['Usūriukas', '🦝', 'trick', false],
+    'bat'        => ['Šikšniukas', '🦇', 'dodge', false],
 ];
 const GAME_PET_ABILITY = [
     'scratch' => 'Įdrėskia priešininkui (2-5 žalos)', 'guard' => 'Kartais pagauna smūgį už šeimininką', 'trick' => 'Suklaidina - priešininko smūgis gali nepataikyti',
@@ -279,8 +306,8 @@ const GAME_EGG_LEVELS = [3, 8, 15];   // šių lygių dovanų dėžėje - visada
 // Personažai (v1.96, sprendimas 2026-11-25): pradžioje - tik šie; kas 5 lygius - atskira dovana su atsitiktiniu nauju personažu
 const GAME_CHAR_START = ['kitsune'];
 const GAME_CHAR_EVERY = 5;
-// Testavimo laikotarpis: visi personažai, daiktai, aplinkos, namai ir gyvūnėliai atrakinti visiems (be lygių ir dovanų dėžių).
-// Kai dizainas bus baigtas - false, ir vėl veiks lygiai bei dovanų dėžės.
+// Tik senai sistemai (pikselių stilius, gt_on() = false): visi personažai, daiktai, aplinkos ir gyvūnėliai atrakinti visiems.
+// „5 tipų“ sistemos jis neveikia - ten viskas gaunama dovanomis.
 const GAME_UNLOCK_ALL = true;
 
 // ---------- Personažas: kam priklauso, kas valdo ----------
@@ -497,7 +524,7 @@ function game_belt(array $hero): int
 function game_owned(int $heroId): array
 {
     $own = array_map('intval', q('SELECT item_key, qty FROM game_items WHERE hero_id = ?', [$heroId])->fetchAll(PDO::FETCH_KEY_PAIR));
-    if (GAME_UNLOCK_ALL) {
+    if (GAME_UNLOCK_ALL && !gt_on()) {
         // Viskas atrakinta (kiaušiniai - ne: gyvūnėlius galima priimti tiesiai)
         foreach (game_items() as $k => $it) {
             if ($it['slot'] !== 'egg') {
@@ -573,6 +600,10 @@ function game_stats(array $hero): array
 function game_sync(array $hero): array
 {
     $hid = (int) $hero['id'];
+    if (gt_on()) {
+        gt_start($hero);
+        gt_week_box($hero);
+    }
     $lvl = game_level($hero);
     $news = [];
     foreach (game_items() as $k => $it) {
@@ -603,20 +634,45 @@ function game_sync(array $hero): array
     return $news;
 }
 
+/** Ką duos artimiausi lygiai: kitas lygis, artimiausias kiaušinis ir artimiausias naujas personažas [[lygis, tekstas], …] - kad vaikas matytų, ko siekia */
+function game_next_gifts(int $level): array
+{
+    $out = [];
+    $what = function (int $l): string {
+        $c = $l % GAME_CHAR_EVERY === 0 ? t('Naujas kovotojas') : '';
+        $e = in_array($l, GAME_EGG_LEVELS, true) ? t('Gyvūnėlio kiaušinis') : '';
+        return $c !== '' && $e !== '' ? $c . ' + ' . mb_strtolower($e) : ($c ?: $e ?: t('Dovanų dėžė'));
+    };
+    $egg = current(array_filter(GAME_EGG_LEVELS, function ($l) use ($level) { return $l > $level; })) ?: 0;
+    foreach (array_unique([$level + 1, $egg, $level - $level % GAME_CHAR_EVERY + GAME_CHAR_EVERY]) as $l) {
+        if ($l > $level && $l <= XP_GIFT_LEVELS) {
+            $out[$l] = [$l, $what($l)];
+        }
+    }
+    ksort($out);
+    return array_values($out);
+}
+
 function game_box_count(int $heroId): int
 {
     return (int) q_value('SELECT COUNT(*) FROM game_boxes WHERE hero_id = ? AND opened_at IS NULL', [$heroId]);
 }
 
-/** Turimi personažai: pradiniai, dabartinis ir gauti dovanose (dėžė „ch:…“, daiktas „ch_<raktas>“). Testavimo laikotarpiu - visi. */
+/** Turimi personažai: pradiniai, dabartinis ir gauti dovanose (dėžė „ch:…“, daiktas „ch_<raktas>“). Pikselių stiliuje testavimo laikotarpiu - visi. */
 function game_chars_owned(array $hero): array
 {
-    if (GAME_UNLOCK_ALL) {
+    if (gt_on()) {   // „5 tipų“ sistema: savo pasirinktas, dabartinis ir gauti dovanose (arba visi - testavimo mygtuku)
+        if (!empty($hero['home']['allchars'])) {
+            return array_keys(GAME_INK);
+        }
+        $own = array_filter([(string) ($hero['home']['start'] ?? ''), $hero['species']], function ($k) { return isset(GAME_INK[$k]); });
+    } elseif (GAME_UNLOCK_ALL) {
         return array_keys(GAME_PX_CHARS);
-    }
-    $own = GAME_CHAR_START;
-    if (isset(GAME_PX_CHARS[$hero['species']])) {
-        $own[] = $hero['species'];
+    } else {
+        $own = GAME_CHAR_START;
+        if (isset(GAME_PX_CHARS[$hero['species']])) {
+            $own[] = $hero['species'];
+        }
     }
     foreach (q_all('SELECT item_key FROM game_boxes WHERE hero_id = ? AND reason LIKE "ch:%" AND item_key LIKE "ch\_%"', [(int) $hero['id']]) as $r) {
         $k = substr((string) $r['item_key'], 3);
@@ -637,12 +693,15 @@ function game_box_open(array $hero, int $boxId): ?string
     }
     // Kas 5 lygius - naujas personažas (atsitiktinis iš dar neturimų); jei turi visus - įprasta dovana
     if (strpos((string) $box['reason'], 'ch:') === 0) {
-        $left = array_values(array_diff(array_keys(GAME_PX_CHARS), GAME_UNLOCK_ALL ? GAME_CHAR_START : game_chars_owned($hero)));
+        $left = array_values(array_diff(array_keys(gt_on() ? GAME_INK : GAME_PX_CHARS), !gt_on() && GAME_UNLOCK_ALL ? GAME_CHAR_START : game_chars_owned($hero)));
         if ($left) {
             $key = 'ch_' . $left[random_int(0, count($left) - 1)];
             q('UPDATE game_boxes SET opened_at = NOW(), item_key = ? WHERE id = ?', [$key, $boxId]);
             return $key;
         }
+    }
+    if (gt_on()) {
+        return gt_box_open($hero, $box);
     }
     $owned = game_owned($hid);
     $pets = (int) q_value('SELECT COUNT(*) FROM game_pets WHERE hero_id = ?', [$hid]);
@@ -766,6 +825,7 @@ function game_hero_view(array $hero, bool $own = true): array
         }
         $out['xpWays'] = array_map(function ($c) { return ['n' => t((string) $c['name']), 'p' => (int) $c['points']]; },
             q_all('SELECT name, points FROM point_categories WHERE is_active = 1 AND points > 0 ORDER BY code = "attendance" DESC, points DESC, sort_order LIMIT 10'));
+        $out['next'] = game_next_gifts((int) $xp['level']);
         $out['owned'] = game_owned($hid);
         $out['chars'] = game_chars_owned($hero);
         $out['points'] = game_points($hero);
@@ -773,6 +833,9 @@ function game_hero_view(array $hero, bool $own = true): array
         $out['boxes'] = q_all('SELECT id, title, created_at FROM game_boxes WHERE hero_id = ? AND opened_at IS NULL ORDER BY id', [$hid]);
         $out['testLevel'] = $hero['test_level'];
         $out['testBelt'] = $hero['test_belt'];
+        if (gt_on()) {
+            $out['gt'] = gt_view($hero);
+        }
     }
     return $out;
 }
@@ -780,6 +843,7 @@ function game_hero_view(array $hero, bool $own = true): array
 /** Katalogas naršyklei (pavadinimai išversti) */
 function game_catalog_json(): array
 {
+    $ink = game_style() === 'tusas' ? GAME_INK : [];
     $items = [];
     foreach (game_items() as $k => $it) {
         $items[$k] = ['slot' => $it['slot'], 'n' => t($it['n']), 'r' => $it['r'], 'lvl' => $it['lvl'], 's' => $it['s'], 'a' => $it['a']] + (isset($it['d']) ? ['d' => $it['d']] : []);
@@ -792,10 +856,10 @@ function game_catalog_json(): array
     foreach (GAME_PETS as $k => $p) {
         $pets[$k] = ['n' => t($p[0]), 'e' => $p[1], 'ab' => $p[2], 'abn' => t(GAME_PET_ABILITY[$p[2]]), 'start' => $p[3] || GAME_UNLOCK_ALL];
     }
-    return ['items' => $items, 'species' => $species, 'pets' => $pets, 'fur' => GAME_FUR, 'flame' => GAME_FLAME, 'skin' => GAME_SKIN, 'eyes' => GAME_EYES, 'hair' => GAME_HAIR,
+    return ['ink' => array_map(function ($c) { return $c[1]; }, $ink), 'inkImg' => url('img/zaidimas/'), 'inkV' => (int) @filemtime(PUBLIC_DIR . '/img/zaidimas/veikejai/kitsune-1.webp'), 'style' => game_style(), 'items' => $items, 'species' => $species, 'pets' => $pets, 'fur' => GAME_FUR, 'flame' => GAME_FLAME, 'skin' => GAME_SKIN, 'eyes' => GAME_EYES, 'hair' => GAME_HAIR,
             'stats' => array_map('t', GAME_STATS), 'rarity' => array_map('t', GAME_RARITY), 'slots' => array_map('t', GAME_SLOTS), 'decorMax' => GAME_DECOR_MAX,
             'belts' => array_map(function ($b) { return [$b[0], t($b[1]), $b[2]]; }, BELTS), 'scenes' => url('img/temos/'), 'unlockAll' => GAME_UNLOCK_ALL,
-            'chars' => array_combine(array_keys(GAME_PX_CHARS), array_map(function ($c, $k) { $sk = GAME_CHAR_SKILL[$k] ?? 'focus'; return ['n' => t($c[0]), 'f' => $c[1], 's' => t(GAME_SKILLS[$sk][0]), 'sd' => t(GAME_SKILLS[$sk][1])]; }, GAME_PX_CHARS, array_keys(GAME_PX_CHARS))), 'charImg' => url('img/zaidimas/herojai/')];
+            'chars' => array_combine(array_keys(GAME_PX_CHARS), array_map(function ($c, $k) use ($ink) { $sk = GAME_CHAR_SKILL[$k] ?? 'focus'; return ['n' => t($ink[$k][0] ?? $c[0]), 'f' => $c[1], 's' => t(GAME_SKILLS[$sk][0]), 'sd' => t(GAME_SKILLS[$sk][1])]; }, GAME_PX_CHARS, array_keys(GAME_PX_CHARS))), 'charImg' => url('img/zaidimas/herojai/')];
 }
 
 /** Išsaugoti išvaizdą / daiktus / namus (tik tai, ką turi) */

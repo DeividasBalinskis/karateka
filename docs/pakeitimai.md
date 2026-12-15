@@ -4,6 +4,26 @@ Versija rodoma šalia logotipo (tik test svetainėje ir kompiuteryje, oficialioj
 Numeris saugomas faile `public_html/app/VERSION`. Kiekvienas įkėlimas į test = nauja versija.
 Jei svetainėje matai senesnį numerį nei čia viršuje - naujausia versija dar neįkelta.
 
+## v2.19 - 2026-12-15 (nauja išvaizda visur, „Budo“ meniu ir adresas, prisijungimas, naujas Dojo)
+- **Viena išvaizda visose 13 temų:** svetainė, Valdymas ir „Budo“ naudoja tas pačias spalvas, kiekviena tema turi savo tušu pieštą peizažą.
+  Grupių ir diržų plytelės lygios, be blizgesio. Tamsiose temose tekstas visur įskaitomas.
+  Pasirinkta tema įsimenama **paskyroje** ir galioja visuose įrenginiuose, taip pat „Budo“. Meniu ženkliukai - vienodi, linijiniai.
+- **LTKF** supaprastinta: mažiau rėmelių, ramesnės spalvos, aiškesnis pagrindinis puslapis. Paruošta savam adresui; oficialioje svetainėje
+  nerodoma, kol `config.php` neparašyta `'ltkf_draft' => false`.
+- **Budo:** trys vietos viršuje (Tvarkaraštis, Rezultatai, Administracija su žingsniais 1-5), visa kita - po „Meniu“. Baigtos grupės susiskleidžia.
+  Telefone - vienas tatamis per visą plotį (kitas - perbraukus), paieška, nustatymai ir laikrodis vienoje eilėje.
+- **Budo savo adresu:** Valdymas → Nustatymai → „Budo adresas“. Tuščias laukelis - viskas kaip buvo. Žingsniai: `docs/domenai.md`.
+- **Prisijungimas:** vienas puslapis su skirtukais „Tėvai ar narys“ ir „Vaikas su PIN“. **Registracija** pirma klausia, kas registruojasi.
+- **Telefonas:** naujienos - viena po kita, su nuotrauka viršuje (buvo suspaustos); 🔔 perkeltas į antraštę; „Svarbu“ ir „Reikia padaryti“ - be rausvo fono.
+- **Dojo** (nariams dar paslėptas): per visą langą, meniu ant viršaus, 6 žingsnių pamoka. Vaikas pirmą kovotoją renkasi iš 9.
+  21 naujas kovotojas trimis piešimo stiliais (tušas, akvarelė, origamis), 15 gyvūnėlių, 100 kortų su savais piešiniais, 20 daiktų. **Knyga** rodo viską: turimus, dar negautus ir paslaptis.
+  Trys žaidimai: Karate kova (daiktai), Keturi iš eilės (gyvūnėliai), Kortų dvikova (kortos). 5 tipai, dovanos už lygius, mėnesio lentelė.
+- **Karate kova perdaryta** kaip combats.ru, tik paprasčiau: smūgis į vieną iš 4 vietų, blokas dengia 2. Blokas sulaiko viską. Kovos eiga aprašoma žodžiais.
+- **Kata ritmas** perpieštas tuo pačiu stiliumi. Senas pikselių stilius liko: nustatymas `game_style`.
+- **Lygiai:** pirmas kainuoja 2 taškus, kas 2 lygius brangsta po 1, nuo 60 lygio nebebrangsta. Valdymas → Aktyvumo taškai - trys laukeliai.
+- Pataisyta: nustatymas be reikšmės kartais grįždavo su svetima numatyta reikšme (dėl to galėjo neteisingai rodyti lygį).
+- Duomenų bazės pakeitimų nėra.
+
 ## v2.18 - 2026-12-06 (Budo: sekami dalyviai - kada ir kur startuoja)
 - **Sekimas be paskyros** (žiūrovų nuoroda → „🔎 Rask save“ → „☆ Sekti“; Denis): kiekvienam sekamam dalyviui - kortelė su kitu startu:
   „Dabar ant tatamio!“, „Ruoškis - tavo kova kita!“, „Kovų iki starto: N“ arba „Pradžia ~10:20“; tatamis, grupė, ratas, kovos numeris,

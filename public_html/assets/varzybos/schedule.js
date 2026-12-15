@@ -93,7 +93,7 @@ export function delayChip(d) {
   if (d < -5) return '<span class="delay early" title="Tatamis lenkia planą">lenkia ' + (-d) + ' min</span>';
   return '<span class="delay ok">laiku</span>';
 }
-var editName = null, peopleOpen = {};
+var editName = null, peopleOpen = {}, doneOpen = {};
 export var ST_BADGE = { now: '<span class="st-badge now">DABAR</span>', next: '<span class="st-badge next">toliau</span>', done: '<span class="st-badge done">✓</span>', later: '' };
 // Paieška tvarkaraštyje: dalyvis, klubas ar kategorija → kur ir kada (be lietuviškų raidžių skirtumo)
 var schedQ = '';
@@ -151,10 +151,14 @@ export function renderSched() {
         '<span class="card-tools"><button type="button" class="btn" data-rename="' + c.id + '" title="Pervadinti">✎</button><button type="button" class="btn" data-pin-cat="' + c.id + '" title="Prisegti langelį ekrane (ar nutempkite kortelę už tatamių)">📌</button><span class="spacer"></span>' +
         '<button class="btn" type="button" data-up="' + c.id + '"' + (idx === 0 ? ' disabled' : '') + ' aria-label="Aukštyn" title="Aukštyn">↑</button><button class="btn" type="button" data-down="' + c.id + '"' + (idx === list.length - 1 ? ' disabled' : '') + ' aria-label="Žemyn" title="Žemyn">↓</button>' + moveOpts + '</span></div></li>';
     }).join('');
-    return '<div class="area' + (plan.delay !== null && plan.delay > 5 ? ' late' : '') + '" data-area="' + a.id + '"><div class="area-head"><input class="name" value="' + esc(a.name) + '" data-rename="' + a.id + '" aria-label="Tatamio pavadinimas">' +
+    // Užbaigtos grupės suskleistos - viršuje matosi, kas vyksta dabar. Nesuskleidžiamos: dar neišsiųstos apdovanojimams, rastos paieškoje, kai baigtos visos
+    var fold_ = plan.items.filter(function (x) { return x.st === 'done' && catStatus(x.c) !== 'fin'; }).length;
+    if (!plan.cur || q) fold_ = 0;
+    return '<div class="area' + (plan.delay !== null && plan.delay > 5 ? ' late' : '') + (fold_ && !doneOpen[a.id] ? ' done-fold' : '') + '" data-area="' + a.id + '"><div class="area-head"><input class="name" value="' + esc(a.name) + '" data-rename="' + a.id + '" aria-label="Tatamio pavadinimas">' +
       '<div class="area-meta"><label>Pradžia <input type="time" value="' + esc(a.start) + '" data-start="' + a.id + '"></label>' + delayChip(plan.delay) +
         (CFG.admin ? '<label class="area-vid" title="Telefonu filmuojamas tatamis: YouTube programėlėje „Transliuoti“ ir čia įklijuokite nuorodą - žiūrovai matys vaizdą su kovos rezultatu">📹 <input type="url" value="' + esc(a.stream || '') + '" data-stream="' + a.id + '" placeholder="YouTube Live nuoroda" aria-label="Tatamio vaizdo nuoroda (YouTube Live)"></label>' : '') + '</div>' +
       (plan.items.length ? '<button type="button" class="btn btn-primary area-go" data-start-run="' + a.id + '">▶ ' + (plan.cur ? 'Dabar: ' + esc(plan.cur.c.name) : 'Visos grupės baigtos') + '</button>' : '') + '</div>' +
+      (fold_ ? '<button type="button" class="area-done" data-done-toggle="' + a.id + '" aria-expanded="' + !!doneOpen[a.id] + '">Užbaigtos grupės <b>' + fold_ + '</b><span class="ad-h">' + (doneOpen[a.id] ? 'Slėpti' : 'Rodyti') + '</span></button>' : '') +
       '<ul class="area-list" data-drop="' + a.id + '">' + (items || '<li class="muted small">Tempkite kategoriją čia</li>') + '</ul>' +
       '<div class="area-foot">Pabaiga apie <b>' + hhmm(t) + '</b> · ' + list.length + ' kateg.' + (S.areas.length > 1 && CFG.admin ? ' · <button class="area-del" type="button" data-del-area="' + a.id + '" title="Pašalinti šį tatamį (jo rungtys pereis į kitus)">Pašalinti tatamį</button>' : '') + '</div></div>';
   }).join('');
@@ -219,6 +223,7 @@ sched.addEventListener('click', function (e) {
   var sr = t.closest && t.closest('[data-start-run]');
   if (sr) { var pl = areaPlan(areaById(sr.dataset.startRun)), go = pl.cur || pl.items[pl.items.length - 1]; if (go) openRun(go.c.id); return; }
   var as = t.closest && t.closest('[data-award-send]'); if (as) { setAward([as.dataset.awardSend], 'sent'); return; }
+  var dt = t.closest && t.closest('[data-done-toggle]'); if (dt) { doneOpen[dt.dataset.doneToggle] = !doneOpen[dt.dataset.doneToggle]; renderSched(); return; }
   var pb = t.closest && t.closest('[data-people]'); if (pb) { peopleOpen[pb.dataset.people] = !peopleOpen[pb.dataset.people]; renderSched(); return; }
   var rb = t.closest && t.closest('[data-rename]'); if (rb) { editName = rb.dataset.rename; renderSched(); var ip = document.querySelector('[data-cname="' + editName + '"]'); if (ip) { ip.focus(); ip.select(); } return; }
   if (t.dataset.to) { moveCat(t.dataset.c, +t.dataset.to, null); return; }

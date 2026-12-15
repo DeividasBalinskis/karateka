@@ -86,6 +86,9 @@ function fight_rand(int $min, int $max): int
 /** Atsitiktinis ar boto pasirinkimas: botas blokuoja ten, kur žaidėjas dažniausiai puola, puola ten, kur rečiausiai blokuoja */
 function fight_auto_pick(array $st, string $side, bool $smart): array
 {
+    if (($st['v'] ?? 1) === 2) {
+        return gt_fight_pick($st, $side, $side === 'b' && !empty($st['bot']) ? $st['bot'] : 'easy');
+    }
     $att = array_keys(FIGHT_ATTACKS);
     $def = array_keys(FIGHT_DEFENSES);
     $pick = ['att' => $att[random_int(0, count($att) - 1)], 'def' => $def[random_int(0, 2)], 'card' => ''];
@@ -123,6 +126,9 @@ function fight_auto_pick(array $st, string $side, bool $smart): array
 /** Ėjimo rezultatas: abu smūgiai, kontratakos, gyvūnėliai. Rašomas žurnalas su karate terminais. */
 function fight_resolve(array $st): array
 {
+    if (($st['v'] ?? 1) === 2) {
+        return gt_fight_resolve($st);   // „5 tipų“ kova
+    }
     $sides = ['a', 'b'];
     $log = [];
     $dmgTo = ['a' => 0, 'b' => 0];
@@ -402,6 +408,17 @@ function fight_turn(array $m, string $side, array $pick): array
     if ($m['status'] !== 'active' || $st['end'] || !empty($st['picks'][$side])) {
         return $m;
     }
+    if (($st['v'] ?? 1) === 2) {   // „5 tipų“ kova: penkios vietos, blokas dengia dvi
+        if (!($mine = gt_fight_choice($st, $side, $pick))) {
+            return $m;
+        }
+        $st['picks'][$side] = $mine;
+        if (!empty($st['bot']) && $side === 'a') {
+            $st['picks']['b'] = fight_auto_pick($st, 'b', false);
+        }
+        $m['state'] = $st;
+        return fight_tick($m);
+    }
     $att = isset(FIGHT_ATTACKS[$pick['att'] ?? '']) ? $pick['att'] : 'gyaku';
     $def = isset(FIGHT_DEFENSES[$pick['def'] ?? '']) ? $pick['def'] : 'soto';
     $card = isset(FIGHT_CARDS[$pick['card'] ?? '']) && !empty($st['cards'][$side][$pick['card']]) ? $pick['card'] : '';
@@ -469,7 +486,12 @@ function fight_finish(array $m): void
             q('UPDATE game_pets SET xp = xp + ? WHERE id = ?', [$w === $n ? 6 : 3, (int) $p['id']]);
         }
         $hid = $x === 'a' ? (int) $m['a_hero'] : (int) $m['b_hero'];
-        if ($hid && $w === $n) {
+        if ($hid && ($st['v'] ?? 1) === 2) {
+            gt_week_box(game_hero_row($hid));   // savaitės dovana - už baigtą žaidimą, ne tik už pergalę
+            if ($w === $n) {
+                game_char_win($hid);
+            }
+        } elseif ($hid && $w === $n) {
             $h = game_hero_row($hid);
             if ($h) {
                 game_week_win_box($h);
@@ -490,12 +512,15 @@ function fight_view(array $m, ?string $side): array
     if ($m['status'] === 'invited' || !$st) {
         return $out;
     }
-    $picks = $st['picks'];
-    foreach (['a', 'b'] as $x) {
-        $picks[$x] = $picks[$x] ? ($x === $side ? $picks[$x] : true) : null;
+    if (isset($st['picks'])) {   // „Keturi iš eilės“ pasirinkimų neturi
+        foreach (['a', 'b'] as $x) {
+            $st['picks'][$x] = $st['picks'][$x] ? ($x === $side ? $st['picks'][$x] : true) : null;
+        }
     }
-    $st['picks'] = $picks;
     unset($st['hist']);
+    if (function_exists('gt_view_filter')) {
+        $st = gt_view_filter($st, (string) $m['game'], $side);
+    }
     $out['state'] = $st;
     return $out;
 }

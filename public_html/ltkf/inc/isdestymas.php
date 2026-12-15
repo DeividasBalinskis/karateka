@@ -62,6 +62,18 @@ function ltkf_kalbos(): string
     return $h . '</span>';
 }
 
+/** Vieša svetainė gali būti atidaroma dviem adresais (ltkf.lt ir karateka.lt/ltkf/) - paieškoms nurodomas pagrindinis (config.php ltkf_url) */
+function ltkf_kanoninis(): string
+{
+    $u = rtrim((string) (karateka_config()['ltkf_url'] ?? ''), '/');
+    if ($u === '' || ltkf_mode() !== 'public') {
+        return '';
+    }
+    $f = basename((string) ($_SERVER['SCRIPT_NAME'] ?? 'index.php'));
+    $q = array_filter(array_intersect_key($_GET, ['p' => 1, 'id' => 1, 'renginys' => 1]), 'is_string');
+    return '<link rel="canonical" href="' . e($u . '/' . ($f === 'index.php' ? '' : $f) . ($q ? '?' . http_build_query($q) : '')) . '">';
+}
+
 function puslapis_pradzia(string $title, string $active = '', array $opt = []): void
 {
     ob_start();   // puslapis surenkamas, kad prieš išsiunčiant būtų pritaikyti redaktorių pakeitimai (inc/redagavimas.php)
@@ -69,8 +81,12 @@ function puslapis_pradzia(string $title, string $active = '', array $opt = []): 
     $nu = ltkf_nust();
     $heroCss = '';
     if (!empty($nu['hero_img']) || !empty($nu['hero_color'])) {
+        // Redaktoriaus nuotrauka arba tamsi spalva - šviesus tekstas; šviesi spalva - įprastas tamsus
+        $hex = preg_match('/^#[0-9a-f]{6}$/i', (string) ($nu['hero_color'] ?? '')) ? (string) $nu['hero_color'] : '#ffffff';
+        $tamsu = !empty($nu['hero_img']) || (0.299 * hexdec(substr($hex, 1, 2)) + 0.587 * hexdec(substr($hex, 3, 2)) + 0.114 * hexdec(substr($hex, 5, 2))) < 140;
         $heroCss = '<style>.hero{' . (!empty($nu['hero_color']) && preg_match('/^#[0-9a-f]{6}$/i', $nu['hero_color']) ? 'background-color:' . $nu['hero_color'] . ';' : '')
-            . (!empty($nu['hero_img']) ? 'background-image:linear-gradient(90deg,rgba(10,20,40,.78),rgba(10,20,40,.35)),url(' . e($nu['hero_img']) . ');background-size:cover;background-position:center;' : '') . '}</style>';
+            . (!empty($nu['hero_img']) ? 'background-image:linear-gradient(90deg,rgba(10,20,40,.78),rgba(10,20,40,.35)),url(' . e($nu['hero_img']) . ');background-size:cover;background-position:center;' : '') . '}'
+            . ($tamsu ? '.hero-text{color:#fff}.hero .lead{color:#DCE5EE}.hero-text .eyebrow{color:#F2B705}' : '') . '.hero-text::after{display:none !important}</style>';
     }
     $lang = $opt['lang'] ?? 'lt';
     ?><!doctype html>
@@ -80,9 +96,10 @@ function puslapis_pradzia(string $title, string $active = '', array $opt = []): 
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?= e($full) ?></title>
 <?php if (ltkf_mode() !== 'public'): ?><meta name="robots" content="noindex, nofollow"><?php endif; ?>
+<?= ltkf_kanoninis() ?>
 <meta name="description" content="<?= e($opt['description'] ?? 'Lietuvos tradicinio karate federacija: klubai, varžybų kalendorius, rezultatai, teisėjai ir dokumentai.') ?>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Source+Sans+3:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@500;600;700&family=Source+Sans+3:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="assets/ltkf.css?v=<?= (int) @filemtime(dirname(__DIR__) . '/assets/ltkf.css') ?>">
 <?= $heroCss ?>
 <?= $opt['head'] ?? '' ?>
@@ -97,9 +114,9 @@ function puslapis_pradzia(string $title, string $active = '', array $opt = []): 
 .karateka-bar span{opacity:.75; font-weight:500;}
 </style>
 <?php $karatekaAdminas = karateka_adminas(); ?>
-<?php $ltkfModeText = ['off' => 'LTKF svetainė išjungta - mato tik administratorius ir redaktoriai', 'draft' => 'LTKF svetainė - juodraštis (paieškose nerodomas)', 'public' => 'LTKF svetainė - vieša'][ltkf_mode()]; ?>
+<?php $ltkfModeText = ltkf_laukia_config() ? 'LTKF svetainė - juodraštis: pažymėta „Vieša“, bet serverio config.php dar laiko juodraštį (ltkf_draft)' : ['off' => 'LTKF svetainė išjungta - mato tik administratorius ir redaktoriai', 'draft' => 'LTKF svetainė - juodraštis (paieškose nerodomas)', 'public' => 'LTKF svetainė - vieša'][ltkf_mode()]; ?>
 <?php if ($karatekaAdminas): ?><div class="karateka-bar"><a href="../index.php">← karateka.lt</a><span><?= e($ltkfModeText) ?></span><a href="../admin/ltkf-perziura.php" title="Būsena (išjungta / juodraštis / vieša), peržiūros ir redaktorių nuorodos">⚙ Būsena ir nuorodos</a></div>
-<?php elseif (ltkf_mode() !== 'public'): ?><div class="karateka-bar"><span><?= ltkf_mode() === 'off' ? e($ltkfModeText) : 'LTKF svetainės juodraštis peržiūrai. Pastabas palikite per 💡 apačioje kairėje.' ?></span></div><?php endif; ?>
+<?php elseif (ltkf_mode() !== 'public' && !ltkf_savas_adresas()): ?><div class="karateka-bar"><span><?= ltkf_mode() === 'off' ? e($ltkfModeText) : 'LTKF svetainės juodraštis peržiūrai. Pastabas palikite per 💡 apačioje kairėje.' ?></span></div><?php endif; ?>
 <div class="tricolor" aria-hidden="true"><span></span><span></span><span></span></div>
 <?php if (n('demo')): ?>
 <div class="demo-bar">Juodraštis susitikimui. Vietos, pažymėtos <span class="chip chip-demo">Pavyzdys</span> ar [laužtiniuose skliaustuose], laukia tikrų duomenų.</div>
@@ -147,10 +164,11 @@ function puslapis_pabaiga(): void
   <div class="wrap footer-bottom">© <?= date('Y') ?> <?= e(n('pavadinimas')) ?> · <a href="en.php" lang="en">English</a></div>
 </footer>
 <script src="assets/ltkf.js?v=1" defer></script>
-<?php // Atsiliepimų langas - tas pats kaip karateka.lt (tame pačiame serveryje ta pati sesija); paimamas iš ../atsiliepimas.php ?>
-<link rel="stylesheet" href="../assets/widgets.css?v=<?= (int) @filemtime(dirname(__DIR__, 2) . '/assets/widgets.css') ?>">
+<?php if (!ltkf_savas_adresas()):   // Atsiliepimų langas - tas pats kaip karateka.lt (tame pačiame adrese ta pati sesija); paimamas iš ../atsiliepimas.php ?>
+<link rel="stylesheet" href="../assets/widgets.css?v=<?= (int) @filemtime(ltkf_klubo_dir() . '/assets/widgets.css') ?>">
 <script>window.FB_REMOTE = '../atsiliepimas.php?widget=1&site=ltkf';</script>
-<script src="../assets/feedback.js?v=<?= (int) @filemtime(dirname(__DIR__, 2) . '/assets/feedback.js') ?>" defer></script>
+<script src="../assets/feedback.js?v=<?= (int) @filemtime(ltkf_klubo_dir() . '/assets/feedback.js') ?>" defer></script>
+<?php endif; ?>
 <?= ltkf_editor_ui(ltkf_slug()) ?>
 </body>
 </html>
@@ -187,7 +205,7 @@ function ltkf_finish(string $html): string
     if ($edit) {
         $html = str_replace('<body>', '<body class="ltkf-edit">', $html);
     }
-    return $html;
+    return ltkf_nuorodos($html);   // savo adresu (ltkf.lt) „../“ → klubo svetainė, varžybų puslapiai → Budo (inc/adresai.php)
 }
 
 /** Renginio kortelė: datos ženklas, tipas, pavadinimas, vieta, veiksmas */

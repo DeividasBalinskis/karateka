@@ -94,19 +94,26 @@ export function postUi(data) {
     .then(function (r) { return r.json(); }).then(function (d) { if (d.ui) UI = d.ui; return d; });
 }
 function applyMenu() {
-  var nav = document.querySelector('.tabs'), sep = nav.querySelector('.tabs-sep'), cfgBtn = document.getElementById('menu-cfg');
+  var nav = document.getElementById('tabs'), sep = nav.querySelector('.tabs-sep');
   var order = menuOrder(UI.menu && UI.menu.order);
   order.forEach(function (t) {
     var b = document.getElementById('tab-' + t); if (!b) return;
-    if (t === 'admin' && order === TOP) nav.insertBefore(sep, cfgBtn);
-    nav.insertBefore(b, cfgBtn);
+    if (t === 'admin' && order === TOP) nav.appendChild(sep);
+    nav.appendChild(b);
   });
   tabs.concat(['admin']).forEach(function (t) { var b = document.getElementById('tab-' + t); if (b) b.lastChild.textContent = (UI.menu && UI.menu.names && UI.menu.names[t]) || TAB_DEFAULT[t]; });
   sep.hidden = order !== TOP;
 }
 applyMenu();
-var themePick = document.getElementById('theme-pick');
-if (themePick) themePick.addEventListener('change', function () { document.body.dataset.theme = themePick.value; postUi({ theme: themePick.value }); });
+// „Meniu“ (siauresnis nei 1280 px ekranas): atidaro tą patį mygtukų sąrašą lapu; pasirinkus, paspaudus šalia ar Esc - užsidaro
+var moreBtn = document.getElementById('more-toggle'), more = document.getElementById('vz-more');
+function moreOpen(on) { more.classList.toggle('open', on); moreBtn.setAttribute('aria-expanded', on ? 'true' : 'false'); document.body.classList.toggle('vm-open', on); }
+if (moreBtn && more) {
+  moreBtn.addEventListener('click', function () { moreOpen(!more.classList.contains('open')); if (more.classList.contains('open')) { var f = more.querySelector('button, a'); if (f) f.focus({ preventScroll: true }); } });
+  more.addEventListener('click', function (e) { if (e.target.closest('#share-toggle, #sekr-toggle, #hist-toggle, #menu-cfg, a, .tp-sw')) moreOpen(false); });
+  document.addEventListener('click', function (e) { if (more.classList.contains('open') && !more.contains(e.target) && !moreBtn.contains(e.target)) moreOpen(false); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && more.classList.contains('open')) { moreOpen(false); moreBtn.focus(); } });
+}
 var menuBtn = document.getElementById('menu-cfg'), menuPanel = document.getElementById('menu-panel'), menuDraft = null;
 function renderMenuPanel() {
   document.getElementById('menu-list').innerHTML = menuDraft.order.map(function (t, i) {

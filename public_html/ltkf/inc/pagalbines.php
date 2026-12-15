@@ -1,6 +1,8 @@
 <?php
 // Bendros funkcijos: nustatymai, turinio failai, datos lietuviškai, varžybų sistemos ryšys
 
+require_once __DIR__ . '/adresai.php';
+
 date_default_timezone_set('Europe/Vilnius');
 
 function n(string $key, $default = null)
@@ -25,13 +27,20 @@ function n(string $key, $default = null)
 function turinys(string $name): array
 {
     static $cache = [];
-    if ($name === 'klubai' && !isset($cache[$name]) && ($db = registro_klubai())) {
-        return $cache[$name] = $db;   // #160: klubų registras (Valdymas → Federacijos registrai), jei jau užpildytas
+    if (isset($cache[$name])) {
+        return $cache[$name];
     }
-    if (in_array($name, ['naujienos', 'dokumentai'], true) && !isset($cache[$name]) && ($db = registro_irasai($name)) !== null) {
-        return $cache[$name] = $db;   // D6: naujienos ir dokumentai - įrašai (db/050), redaguojami svetainėje
+    $d = null;
+    if ($name === 'klubai') {
+        $d = registro_klubai() ?: null;   // #160: klubų registras (Valdymas → Federacijos registrai), jei jau užpildytas
+    } elseif (in_array($name, ['naujienos', 'dokumentai'], true)) {
+        $d = registro_irasai($name);   // D6: naujienos ir dokumentai - įrašai (db/050), redaguojami svetainėje
     }
-    return $cache[$name] = $cache[$name] ?? require dirname(__DIR__) . '/turinys/' . $name . '.php';
+    $d = $d ?? require dirname(__DIR__) . '/turinys/' . $name . '.php';
+    if (in_array($name, ['renginiai', 'rezultatai', 'naujienos'], true) && !n('demo') && !ltkf_edit_mode()) {
+        $d = array_filter($d, function ($i) { return empty($i['pavyzdys']); });   // nebe juodraštis: pavyzdiniai įrašai nerodomi kaip tikri
+    }
+    return $cache[$name] = $d;
 }
 
 /** #160: klubai iš karateka.lt registro (db/048) - ta pati forma kaip turinys/klubai.php; tuščias - jei registro dar nėra */
@@ -160,7 +169,7 @@ const RENGINIU_TIPAI = [
 
 function pavyzdys(array $item): string
 {
-    return !empty($item['pavyzdys']) && n('demo') ? ' <span class="chip chip-demo" title="Pavyzdiniai duomenys - bus pakeisti tikrais">Pavyzdys</span>' : '';
+    return !empty($item['pavyzdys']) && (n('demo') || ltkf_edit_mode()) ? ' <span class="chip chip-demo" title="Pavyzdiniai duomenys - bus pakeisti tikrais">Pavyzdys</span>' : '';
 }
 
 /**
@@ -208,12 +217,7 @@ function varzybos_api(string $route): ?array
 /** Karateka config.php (env, db) arba [] */
 function karateka_config(): array
 {
-    static $c = null;
-    if ($c === null) {
-        $c = @include dirname(__DIR__, 2) . '/config.php';
-        $c = is_array($c) ? $c : [];
-    }
-    return $c;
+    return ltkf_config();   // inc/adresai.php
 }
 
 /** Karateka duomenų bazė arba null (tada rodomi tik turinio failai) */
@@ -449,6 +453,7 @@ function karateka_sesija(): array
 /**
  * D6: svetainės būsena (site_settings.ltkf_mode, keičia adminas Valdyme): 'off' - išjungta, 'draft' - juodraštis, 'public' - vieša.
  * Nenustatyta - kaip anksčiau: test svetainėje ir kompiuteryje juodraštis, oficialioje - išjungta.
+ * Oficialioje „vieša“ galioja tik kai config.php yra 'ltkf_draft' => false: su test duomenų baze atkeliavusi būsena neturi parodyti pavyzdinių duomenų.
  */
 function ltkf_mode(): string
 {
@@ -457,9 +462,17 @@ function ltkf_mode(): string
         $m = ltkf_setting('ltkf_mode', '');
         if (!in_array($m, ['off', 'draft', 'public'], true)) {
             $m = (karateka_config()['env'] ?? 'live') === 'live' ? 'off' : 'draft';
+        } elseif (ltkf_laukia_config()) {
+            $m = 'draft';
         }
     }
     return $m;
+}
+
+/** Oficiali svetainė, Valdyme pažymėta „Vieša“, bet config.php dar laiko juodraštį */
+function ltkf_laukia_config(): bool
+{
+    return (karateka_config()['env'] ?? 'live') === 'live' && n('demo') && ltkf_setting('ltkf_mode', '') === 'public';
 }
 
 /** Ar šis lankytojas gali matyti svetainę: vieša - visi; juodraštis - test svetainėje visi, oficialioje - adminas, redaktoriai,
@@ -500,6 +513,6 @@ function karateka_adminas(): bool
     } catch (PDOException $e) {
         return false;
     }
-    require_once dirname(__DIR__, 2) . '/app/auth.php';   // C1: viena teisių lentelė (testuotojas - ne administratorius)
+    require_once ltkf_klubo_dir() . '/app/auth.php';   // C1: viena teisių lentelė (testuotojas - ne administratorius)
     return $r && can('ltkf', $r);
 }

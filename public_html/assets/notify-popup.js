@@ -11,11 +11,15 @@
     return fetch(cfg.api, { method: 'POST', body: f, credentials: 'same-origin', headers: { 'X-CSRF-Token': cfg.csrf } }).catch(function () {});
   }
   box.innerHTML = '<button type="button" class="ntf-bell" aria-expanded="false" aria-controls="ntfMenu" title="' + esc(L.show || 'Pranešimai') + '">'
-    + '<span aria-hidden="true">🔔</span><span class="ntf-n"></span></button>'
+    + '<span aria-hidden="true"><svg class="ico" viewBox="0 0 24 24" focusable="false"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></svg></span><span class="ntf-n"></span></button>'
     + '<div class="ntf-menu" id="ntfMenu" role="dialog" aria-label="' + esc(L.title || 'Pranešimai') + '" hidden>'
     + '<div class="ntf-head"><b>' + esc(L.title || 'Pranešimai') + '</b><button type="button" class="ntf-all">' + esc(L.all || 'Supratau visus') + '</button></div>'
     + '<ul class="ntf-list"></ul></div>';
   var bell = box.querySelector('.ntf-bell'), menu = box.querySelector('.ntf-menu'), list = box.querySelector('.ntf-list'), num = box.querySelector('.ntf-n');
+  // Telefone varpelis stovi antraštėje, kitur - apačioje dešinėje virš pokalbio
+  var nav = document.querySelector('.site-header nav'), phone = window.matchMedia('(max-width:768px)');
+  function place() { if (phone.matches && nav) nav.insertBefore(box, nav.querySelector('.m-dojo, .burger')); else document.body.appendChild(box); }
+  place(); if (phone.addEventListener) phone.addEventListener('change', place);
   // Jau matyti šioje naršyklės sesijoje - naujas tik tas, kurio dar nematė (tada varpelis sujuda)
   var seen = {}; try { seen = JSON.parse(sessionStorage.getItem('ntf-seen') || '{}'); } catch (e) {}
   function remember() { order.forEach(function (id) { seen[id] = 1; }); try { sessionStorage.setItem('ntf-seen', JSON.stringify(seen)); } catch (e) {} }

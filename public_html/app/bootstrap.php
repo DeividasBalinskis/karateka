@@ -90,6 +90,7 @@ require APP_DIR . '/settings.php';
 require APP_DIR . '/backup.php';
 require APP_DIR . '/db_update.php';
 require APP_DIR . '/layout.php';
+require APP_DIR . '/budo_host.php';
 
 // HTTPS
 if (config('force_https') && !is_https()) {
@@ -104,19 +105,24 @@ if (config('force_https')) {
     header('Strict-Transport-Security: max-age=31536000');
 }
 
+budo_route();   // Budo savo adresu: puslapis atidaromas ten, kur jo vieta
+
 // Sesija
 ini_set('session.use_strict_mode', '1');
 ini_set('session.use_only_cookies', '1');
 ini_set('session.gc_maxlifetime', (string) (60 * 60 * 24 * 14));
-session_name('karateka_sid');
+$cookieDomain = shared_cookie_domain();   // bendras prisijungimas su Budo adresu; testo slapukas kitu vardu, kad nesimaišytų su gyva svetaine
+session_name($cookieDomain !== '' && config('env') !== 'live' ? 'karateka_test_sid' : 'karateka_sid');
 session_set_cookie_params([
     'lifetime' => 60 * 60 * 24 * 14,
     'path'     => (config('base_path') ?: '') . '/',
+    'domain'   => $cookieDomain,
     'secure'   => (bool) config('force_https'),
     'httponly' => true,
     'samesite' => 'Lax',
 ]);
 session_start();
+session_bind();
 
 maybe_run_cleanup();
 maybe_run_backup();

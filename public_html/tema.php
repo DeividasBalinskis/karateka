@@ -1,5 +1,5 @@
 <?php
-// Temos keitimas (assets/theme-pick.js): karateka.lt - adminas, Taika - treneriai (bandymo nuoroda - tik savo naršyklėje)
+// Temos keitimas (assets/theme-pick.js): tema išsaugoma paskyrai; sekretoriato ir bandymo nuorodos (be paskyros) - tik savo naršyklėje
 require __DIR__ . '/app/bootstrap.php';
 header('Content-Type: application/json; charset=utf-8');
 if (!is_post()) {
@@ -22,19 +22,24 @@ if (!isset(THEMES[$theme])) {
     http_response_code(400);
     exit(json_encode(['ok' => false, 'error' => 'Tokios temos nėra.']));
 }
-if (post('scope') === 'me') {
-    // Savo tema - išsaugoma paskyrai (prisijungus vėl - tokia pati); adminas gali ir visiems lankytojams
+if (post('scope') === 'me' || post('scope') === 'budo') {
+    // Savo tema - išsaugoma paskyrai ir galioja visur: karateka.lt, Valdyme, Dojo, Budo. Pažymėjus varnelę - ir numatytoji
+    // visiems lankytojams (karateka.lt - administratorius, viešiems Budo puslapiams - kas veda varžybas)
     $a = current_account();
     if (!$a) {
-        exit(json_encode(['ok' => true, 'local' => true]));
+        http_response_code(401);   // baigėsi prisijungimas - parodoma, kad neišsaugota
+        exit(json_encode(['ok' => false]));
     }
     try {
         q('UPDATE accounts SET theme = ? WHERE id = ?', [$theme, (int) $a['id']]);
     } catch (PDOException $ex) {
         // dar neimportuotas db/037
     }
-    if (post('all') === '1' && can('design')) {
+    if (post('all') === '1' && post('scope') === 'me' && can('design')) {
         set_site_setting('site_theme', $theme);
+    }
+    if (post('all') === '1' && post('scope') === 'budo' && can('budo')) {
+        varz_ui_save(['theme' => $theme]);
     }
 } elseif (post('scope') === 'site') {
     if (!can('design')) {

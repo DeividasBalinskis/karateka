@@ -52,6 +52,8 @@ puslapis_pradzia('Rezultatai', 'rezultatai');
       </div>
     </div>
     <p class="note">Vaikų rezultatuose rodomas vardas ir pavardės pirmoji raidė. Ar rodyti pilną pavardę – federacijos sprendimas.</p>
+  <?php elseif (!$archyvas): ?>
+    <p class="empty">Rezultatų dar nėra.</p>
   <?php endif; ?>
 </section>
 <?php puslapis_pabaiga();

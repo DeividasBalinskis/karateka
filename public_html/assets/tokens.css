@@ -13,28 +13,37 @@
   --cream:#F7F4EC;
   --accent:#2F6B5A;
   --accent-dark:#204B3F;
-  --pink:#A85C7E;
-  --blue:#5C68A0;
+  --seal:#A32C31;   /* antspaudo raudona - antras akcentas (pažymėta, nauja, pabraukimai) */
+  --slate:#4A5F78;
   --danger:#B5281F;
   --warn-ink:#8A4A0E;
   --border:rgba(23,20,15,0.12);
   --border-soft:rgba(23,20,15,0.08);
-  /* Valdymo mygtuko ir aktyvaus skyriaus spalva */
-  --admin-gradient:linear-gradient(135deg, #5B5FDA 0%, #8A4FC9 55%, #C2569A 100%);
-  --admin-gradient-hover:linear-gradient(135deg, #6468E6 0%, #9558D4 55%, #CC5FA4 100%);
+  /* Paviršiai: popierius (fonas), kortelė - visada tvirta, ne stiklas */
+  --paper:#F5F0E4;
+  --card:#FFFEFB;
+  /* Paskyros / Valdymo mygtukas viršuje - viena spalva visur (#114) */
+  --nav-btn:#2F6B5A;
+  --nav-btn-hover:#204B3F;
   /* Tarpai: 4 · 8 · 12 · 16 · 24 · 32 · 48 */
   --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:24px; --sp-6:32px; --sp-7:48px;
   /* Kampai */
-  --radius-sm:8px; --radius-md:12px; --radius:16px; --radius-pill:999px;
+  --radius-sm:6px; --radius-md:8px; --radius:10px; --radius-pill:999px;
   /* Šriftai ir dydžiai */
   --font-body:'Inter', sans-serif;
   --font-head:'Space Grotesk', 'Inter', sans-serif;
   --font-mono:'JetBrains Mono', monospace;
   --fs-xs:0.75rem; --fs-sm:0.875rem; --fs-md:1rem; --fs-lg:1.125rem; --fs-xl:1.375rem; --fs-2xl:1.75rem; --fs-3xl:2.25rem;
-  /* Šešėliai */
-  --shadow-sm:0 6px 16px rgba(23,20,15,0.08);
-  --shadow-md:0 10px 24px rgba(23,20,15,0.08);
-  --shadow-lg:0 20px 44px rgba(23,20,15,0.10);
+  /* Šešėliai - tik tam, kas iškyla virš puslapio (meniu, langai); kortelėms užtenka krašto */
+  --shadow-sm:0 1px 2px rgba(23,20,15,0.06);
+  --shadow-md:0 2px 6px rgba(23,20,15,0.08);
+  --shadow-lg:0 14px 34px rgba(23,20,15,0.18);
   /* Liečiamų mygtukų mažiausias aukštis (telefone ir planšetėje) */
   --tap:44px;
+}
+
+/* Std 8.6: formos laukelių tekstas telefone ir planšetėje - 16 px (mažesnį tekstą iPhone, paspaudus laukelį, priartina - pasislenka visas puslapis).
+   :root :is() duoda dviejų klasių svorį, todėl galioja ir laukeliams su sava klase (.sel, .sl-start, .x input ...) - be !important */
+@media (max-width: 1099px) {
+  :root :is(input:not([type=checkbox], [type=radio], [type=range], [type=color], [type=file], [type=hidden], [type=submit], [type=button], [type=image]), select, textarea) { font-size: 16px; }
 }

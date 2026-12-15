@@ -57,7 +57,7 @@ page_start(t('Kvietimas'), ['narrow' => true, 'noindex' => true]);
   <form method="post" class="form">
     <?= csrf_field() ?>
     <input type="hidden" name="t" value="<?= e($t) ?>">
-    <label><?= te('Slaptažodis') ?> <span class="hint">bent <?= MIN_PASSWORD ?> simboliai</span>
+    <label><?= te('Slaptažodis') ?> <span class="hint"><?= te('bent {n} simboliai', ['n' => MIN_PASSWORD]) ?></span>
       <input type="password" name="password" autocomplete="new-password" minlength="<?= MIN_PASSWORD ?>" required autofocus></label>
     <label><?= te('Pakartok slaptažodį') ?>
       <input type="password" name="password2" autocomplete="new-password" required></label>

@@ -14,6 +14,19 @@ if (is_post()) {
         flash('ok', t('Registracijos nustatymai išsaugoti.'));
         redirect('admin/nustatymai.php#registracija');
     }
+    if (post('action') === 'budo_url' && can('settings', $me)) {
+        // Budo savo adresu (app/budo_host.php): įjungiama tik kai tas adresas tikrai rodo į šią svetainę
+        $typed = trim((string) post('budo_url'));
+        $url = budo_url_clean($typed);
+        $problem = $typed === '' ? '' : budo_url_problem($url);
+        if ($problem !== '') {
+            flash('err', $problem);
+        } else {
+            set_site_setting('budo_url', $url);
+            flash('ok', $url === '' ? t('Budo vėl veikia šios svetainės adresu.') : t('Budo dabar veikia savo adresu. Gali reikėti prisijungti iš naujo.'));
+        }
+        redirect('admin/nustatymai.php#budo');
+    }
     if (post('action') === 'game_access' && can('game_access', $me)) {
         // Kas mato žaidimą: visi arba tik pasirinktos paskyros (pagal nutylėjimą - Denio, db/043)
         require_once APP_DIR . '/game.php';
@@ -94,6 +107,17 @@ page_start(t('Nustatymai'), ['admin' => true]);
               <span><b><?= e(t($label)) ?></b><small><?= e(t($desc)) ?></small></span></label>
           <?php endforeach; ?>
           <noscript><button class="btn btn-primary btn-sm" type="submit"><?= te('Išsaugoti') ?></button></noscript>
+        </form>
+      </section>
+      <section class="panel card settings-group" id="budo">
+        <div class="kicker"><?= te('Budo adresas') ?></div>
+        <p class="small muted" style="margin:0 0 8px;"><?= te('Varžybų sistema gali atsidaryti savo adresu. Duomenys ir prisijungimas lieka tie patys. Keisti, kai varžybos nevyksta.') ?></p>
+        <form method="post" class="form">
+          <?= csrf_field() ?><input type="hidden" name="action" value="budo_url">
+          <label for="budo-url"><?= te('Adresas') ?></label>
+          <input id="budo-url" type="url" name="budo_url" value="<?= e(budo_url()) ?>" placeholder="https://budo.karateka.lt">
+          <p class="hint"><?= te('Tuščia - Budo veikia kaip iki šiol, šios svetainės adresu.') ?></p>
+          <button class="btn btn-primary btn-sm" type="submit"><?= te('Išsaugoti') ?></button>
         </form>
       </section>
       <?php if ($ro): ?></fieldset><?php endif; ?>

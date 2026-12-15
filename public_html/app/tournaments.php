@@ -232,8 +232,8 @@ function varz_html_head(string $title, string $bodyClass = ''): void
         . '<meta name="robots" content="noindex"><title>' . e($title) . ' · ' . e(VARZ_NAME) . '</title>'
         . '<link rel="icon" type="image/png" sizes="32x32" href="' . url('favicon-32.png?v=2') . '">'
         . '<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">'
-        . '<link rel="stylesheet" href="' . e(asset_url('assets/varzybos.css')) . '"><link rel="stylesheet" href="' . e(asset_url('assets/widgets.css')) . '">'
-        . '<script src="' . e(asset_url('assets/theme-pick.js')) . '" defer></script>' . tl_script() . '</head><body' . theme_body_attrs(varz_ui()['theme'], 'vz ' . $bodyClass) . '>';
+        . '<link rel="stylesheet" href="' . e(asset_url('assets/temos.css')) . '"><link rel="stylesheet" href="' . e(asset_url('assets/varzybos.css')) . '"><link rel="stylesheet" href="' . e(asset_url('assets/widgets.css')) . '">'
+        . '<script src="' . e(asset_url('assets/theme-pick.js')) . '" defer></script>' . tl_script() . '</head><body' . theme_body_attrs(budo_theme(), 'vz ' . $bodyClass) . '>';
 }
 
 /** Partnerių juosta Taikos puslapių apačioje */
@@ -625,7 +625,7 @@ function ltkf_url(): string
     if ($mode === 'off') {
         return can('ltkf') ? url('ltkf/') : '';
     }
-    return $mode === 'public' || config('env') !== 'live' ? url('ltkf/') : '';
+    return config('env') !== 'live' || ($mode === 'public' && config('ltkf_draft') === false) ? url('ltkf/') : '';   // oficialioje - tik kai duomenys tikri (ltkf/inc/adresai.php)
 }
 
 /** Apačios nuorodos visuose puslapiuose: federacija ir varžybų rezultatai (jei yra paskelbtų) */

@@ -54,7 +54,7 @@ section:hover > .ed-sec-tg{opacity:1;}
 /* Langai */
 .ed-modal{position:fixed; inset:0; z-index:1400; background:rgba(10,16,30,.55); display:grid; place-items:center; padding:16px;}
 .ed-mbox{background:#fff; color:#14213D; border-radius:14px; width:min(640px,100%); max-height:90vh; overflow:auto; padding:18px 20px; font:15px/1.45 'Source Sans 3',sans-serif; box-shadow:0 20px 60px rgba(0,0,0,.35);}
-.ed-mbox h2{margin:0 0 10px; font:700 22px 'Barlow Condensed',sans-serif;}
+.ed-mbox h2{margin:0 0 10px; font:700 22px 'Roboto Condensed',sans-serif;}
 .ed-mbox .ed-b{background:#0F1B33; color:#fff;} .ed-mbox .ed-save{background:#00704A; border-color:#00704A;}
 .ed-mfoot{display:flex; justify-content:flex-end; gap:8px; margin-top:14px;}
 .ed-field{display:block; margin:10px 0; font-weight:600;} .ed-field input[type=text]{display:block; width:100%; box-sizing:border-box; margin-top:4px; padding:8px 10px; border:1px solid rgba(15,27,51,.25); border-radius:8px; font:inherit; font-weight:400;}
@@ -114,7 +114,7 @@ body.ltkf-edit{padding-bottom:104px;}
 .ed-vers li:last-child{border-bottom:0;}
 /* v1.80 D6: naujienos ir dokumentai - įrašai */
 .ed-items{margin-top:18px; margin-bottom:6px; padding:14px 16px; border:2px dashed #2E6FA8; border-radius:14px; background:#F3F8FD; color:#14213D;}
-.ed-items-head{display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:8px; font:700 18px 'Barlow Condensed',sans-serif;}
+.ed-items-head{display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:8px; font:700 18px 'Roboto Condensed',sans-serif;}
 .ed-items ul{list-style:none; margin:0; padding:0;}
 .ed-items li{display:flex; align-items:center; justify-content:space-between; gap:8px 12px; flex-wrap:wrap; padding:8px 0; border-top:1px solid rgba(20,33,61,.1);}
 .ed-items li small{opacity:.7; margin-left:6px;}

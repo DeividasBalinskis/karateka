@@ -82,7 +82,7 @@ $todoCount = count($notifs) + count($todo);
       <?php if ($todo): ?>
         <ul class="notif-list">
           <?php foreach ($todo as [$text, $path, $btn]): ?>
-            <li class="notif"><span class="notif-icon" aria-hidden="true">📌</span><div class="notif-body"><div class="notif-title"><?= e($text) ?></div></div>
+            <li class="notif"><span class="notif-icon" aria-hidden="true"><?= sign_icon('📌') ?></span><div class="notif-body"><div class="notif-title"><?= e($text) ?></div></div>
               <div class="notif-actions"><a class="btn btn-ghost btn-sm" href="<?= url($path) ?>"<?= strpos($path, 'admin/zinutes.php') === 0 ? ' data-open-chat' : '' ?>><?= e($btn) ?> →</a></div></li>
           <?php endforeach; ?>
         </ul>

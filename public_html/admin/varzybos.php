@@ -198,7 +198,7 @@ varz_html_head(t('Varžybos'), 'vz-home');
     <?php if ($ready): ?>
       <div class="vz-top-right">
         <?= render_lang_switch(tl_lang()) ?>
-        <?= theme_picker_html('taika', varz_ui()['theme'], 'vz-link') ?>
+        <?= theme_picker_html($demo ? 'device' : 'budo', budo_theme(), 'vz-link') ?>
         <form method="post"><?= csrf_field() ?><input type="hidden" name="action" value="test">
           <button class="vz-link" type="submit"><?= te('🎲 Sukurti test varžybas') ?></button></form>
       </div>

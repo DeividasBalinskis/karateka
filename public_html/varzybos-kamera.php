@@ -49,7 +49,7 @@ $cfg = ['ping' => url('varzybos-kamera.php?k=' . $key . '&ping=1'), 'csrf' => cs
 <title>Budo kamera</title>
 <link rel="icon" type="image/png" sizes="32x32" href="<?= url('favicon-32.png?v=2') ?>">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="<?= e(asset_url('assets/varzybos.css')) ?>">
+<link rel="stylesheet" href="<?= e(asset_url('assets/temos.css')) ?>"><link rel="stylesheet" href="<?= e(asset_url('assets/varzybos.css')) ?>">
 <?= tl_script() ?>
 </head>
 <body class="cam-body">

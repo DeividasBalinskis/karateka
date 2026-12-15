@@ -20,6 +20,8 @@ return [
 
     // Federacijos (LTKF) svetainė - nuoroda apačioje ir prie LTKF logotipo. Tuščia: test svetainėje - juodraštis /ltkf/, oficialioje - be nuorodos.
     'ltkf_url' => '',
+    // LTKF oficialioje svetainėje rodoma tik tada, kai duomenys tikri: 'ltkf_draft' => false (nuima juostą „Juodraštis“ ir žymes „Pavyzdys“).
+    // 'ltkf_draft' => false,
 
     // Visi svetainės laiškai (ir „2 treniruotės nemokamai“ forma - ji siunčia adresu notify_email).
     // secure: ssl (465 prievadas) arba tls (587, STARTTLS). Be šifravimo laiškai siunčiami tik į Mailpit šiame kompiuteryje.

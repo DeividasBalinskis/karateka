@@ -20,7 +20,7 @@ foreach ($mine as $h) {
 $hero = game_hero_row((int) $hero['id']);
 $cfg = ['catalog' => game_catalog_json(), 'hero' => game_hero_view($hero, false), 'urls' => game_urls(), 'key' => 'kova-lab-' . (int) $hero['id']];
 page_start(t('Nauja kova (bandymai)'), ['noindex' => true, 'section' => 'zaidimas']);
-echo game_assets();
+echo game_assets(false);   // bandymų laukas - pikseliais
 ?>
 <link rel="stylesheet" href="<?= e(asset_url('assets/game-lab.css')) ?>">
 <div class="lab" id="lab"><noscript><?= te('Žaidimui reikia JavaScript.') ?></noscript></div>

@@ -52,11 +52,25 @@
     // Pirmą kartą - kvietimas susikurti herojų (ne iššokantis langas, kad neuždengtų kitų pranešimų)
     if (!ro && !(H.look && +H.look.setup)) html += '<button type="button" class="dw-setup" data-act="editor">👋 ' + T('Susikurk savo herojų!') + '</button>';
     var w = $('.dw');
+    // Tušo stilius: numatytoji vieta - pati svetainės kalva (fonas tas pats, tik ryškus); pasirinkus kitą aplinką - ta pati kalva kitu metų laiku
+    if (A.ink) {
+      var other = bg && A.INK_SCENES[bg.a.sc] ? 'url(' + A.sceneUrl(bg.a.sc) + ')' : '';
+      if (other) document.body.style.setProperty('--fonas', other); else document.body.style.removeProperty('--fonas');
+      w.innerHTML = html; place(); return wander();
+    }
     w.style.backgroundImage = 'url(' + A.sceneUrl(bg ? bg.a.sc : 'dojo') + ')';
     w.style.setProperty('--scene', 'url(' + A.sceneUrl(bg ? bg.a.sc : 'dojo') + ')');   // v1.49: ramus vaizdas - aplinka išblukinta, personažas ryškus
     w.innerHTML = html;
     wander();
   }
+  /** Tušo scena užima visą pirmą ekraną: kovotojas stovi ten, kur piešinyje yra žemė (CSS skaičiuoja nuo --dojo-top) */
+  function place() {
+    var f = $('.dw-frame'); if (!f) return;
+    document.body.style.setProperty('--dojo-top', Math.round(f.getBoundingClientRect().top + window.scrollY) + 'px');
+    document.body.style.setProperty('--dojo-left', Math.round(f.getBoundingClientRect().left) + 'px');
+    document.body.style.setProperty('--dojo-w', document.documentElement.clientWidth + 'px');
+  }
+  if (A.ink) window.addEventListener('resize', place);
   function stars() { var s = ''; for (var i = 0; i < 40; i++) s += '<i style="left:' + (Math.random() * 100).toFixed(1) + '%;top:' + (Math.random() * 100).toFixed(1) + '%;animation-delay:' + (Math.random() * 3).toFixed(1) + 's"></i>'; return s; }
   function particles(night) {
     var m = new Date().getMonth() + 1, sc = (item((H.home || {}).bg) || { a: {} }).a.sc, s = '', n = 18, kind;
@@ -128,8 +142,9 @@
     // Vardas, lygis ir XP - po buveine (kaip anksčiau paskyroje), kad neuždengtų vaizdo (#84)
     var foot = $('.dw-foot');
     if (foot) foot.innerHTML = '<div class="df-name"><b>' + esc(H.publicName || H.name) + '</b><small>' + esc(beltName(H.belt)) + '</small></div>' +
-      '<span class="df-lv">⭐ ' + T('Lygis') + ' ' + H.level + '</span>' +
+      '<span class="df-lv">' + (A.ink ? '' : '⭐ ') + T('Lygis') + ' ' + H.level + '</span>' +
       '<button type="button" class="xp-track df-xp" data-xp-more aria-expanded="false" title="' + esc(T('Už ką gauta ir kaip gauti daugiau')) + '"><i style="width:' + pct + '%"></i><span>' + x.into + ' / ' + per + ' XP</span></button>' +
+      (A.ink && (H.next || []).length ? '<ol class="df-next" aria-label="' + esc(T('Artimiausios dovanos')) + '">' + H.next.map(function (n) { return '<li><b>' + T('Lygis') + ' ' + n[0] + '</b><span>' + esc(n[1]) + '</span></li>'; }).join('') + '</ol>' : '') +
       (H.xpWays ? '<button type="button" class="df-more" data-xp-more>' + T('Už ką XP?') + ' ▾</button>' +
         '<div class="df-log" hidden><div><h4>' + T('Už ką gauta') + '</h4>' + ((H.xpLog || []).length ? '<ul>' + H.xpLog.map(function (r) { return '<li><span>' + esc(r.n) + (r.e ? ' <small>' + esc(r.e) + '</small>' : '') + ' <small>' + esc(r.d) + '</small></span><b>+' + r.p + '</b></li>'; }).join('') + '</ul>' : '<p class="small muted">' + T('Dar nieko - XP ateina iš aktyvumo taškų klube.') + '</p>') + '</div>' +
         '<div><h4>' + T('Kaip gauti daugiau') + '</h4><ul>' + H.xpWays.map(function (w) { return '<li><span>' + esc(w.n) + '</span><b>+' + w.p + '</b></li>'; }).join('') + '</ul>' +
@@ -282,7 +297,7 @@
   function renderHome() {
     if (ro) return;
     var own = H.owned || {}, home = H.home, cur = home.bg || '';
-    var bgs = Object.keys(own).filter(function (k) { return item(k) && item(k).slot === 'bg'; });
+    var bgs = Object.keys(own).filter(function (k) { return item(k) && item(k).slot === 'bg' && (!A.ink || item(k).a.sc in A.INK_SCENES); });
     $('#g-home').innerHTML = '<p class="g-empty">' + T('Kur gyvena tavo personažas? Pasirink vietą.') + '</p><div class="g-scenes">' + bgs.map(function (k) {
       var it = item(k);
       return '<button type="button" data-bg="' + k + '" class="' + (cur === k || (!cur && it.a.sc === 'dojo') ? 'sel' : '') + '"><span class="bgthumb" style="background-image:url(' + A.sceneUrl(it.a.sc) + ')"></span><b>' + esc(it.n) + '</b><span class="st">' + statTxt(it) + '</span></button>';
@@ -291,7 +306,8 @@
   function renderTest() {
     var el = $('#g-test'); if (!el) return;
     var opts = Object.keys(C.belts).map(function (b) { return '<option value="' + b + '"' + (+b === +H.testBelt ? ' selected' : '') + '>' + esc(C.belts[b][0] + ' ' + C.belts[b][1]) + '</option>'; }).join('');
-    el.innerHTML = '<div class="row"><label>' + T('Lygis') + ' <input type="number" min="1" max="99" id="t-lvl" value="' + (H.testLevel || H.level) + '" style="width:80px"></label><button type="button" class="g-btn sm" data-test="level">' + T('Nustatyti') + '</button><button type="button" class="g-btn sm" data-test="level-real">' + T('Tikras lygis') + '</button></div>' +
+    el.innerHTML = '<div class="row"><label>' + T('Piešimo stilius (visiems)') + ' <select id="t-style"><option value="tusas">' + T('Tušas') + '</option><option value="pikseliai"' + (C.style === 'pikseliai' ? ' selected' : '') + '>' + T('Pikseliai') + '</option></select></label><button type="button" class="g-btn sm" data-test="style">' + T('Nustatyti') + '</button></div>' +
+      '<div class="row"><label>' + T('Lygis') + ' <input type="number" min="1" max="99" id="t-lvl" value="' + (H.testLevel || H.level) + '" style="width:80px"></label><button type="button" class="g-btn sm" data-test="level">' + T('Nustatyti') + '</button><button type="button" class="g-btn sm" data-test="level-real">' + T('Tikras lygis') + '</button></div>' +
       '<div class="row"><label>' + T('Diržas') + ' <select id="t-belt"><option value="">' + T('— tikras —') + '</option>' + opts + '</select></label><button type="button" class="g-btn sm" data-test="belt">' + T('Nustatyti') + '</button></div>' +
       '<div class="row"><button type="button" class="g-btn sm" data-test="all">🎁 ' + T('Visi daiktai') + '</button><button type="button" class="g-btn sm" data-test="boxes">📦 +5 ' + T('dėžės') + '</button><button type="button" class="g-btn sm" data-test="reset" style="color:#B5281F">↺ ' + T('Pradėti iš naujo') + '</button></div>' +
       '<p class="g-empty">' + T('Matai tik tu (adminas). Vaikų lygis ir diržas imami iš tikrų XP ir diržo.') + '</p>';
@@ -327,7 +343,7 @@
   function renderAll() { head(); world(); ui(); side(); renderEquip(); renderInv(); renderPets(); renderHome(); renderTest(); renderCol(); }
 
   function build() {
-    root.classList.add('calm');   // v1.49: paprastesnis Dojo, kaip visa svetainė (šviesios kortelės)
+    root.classList.add(A.ink ? 'ink' : 'calm');   // v1.49: paprastesnis Dojo, kaip visa svetainė (šviesios kortelės)
     var pane = function (name, inner) { return '<section class="sc-pane" data-pane="' + name + '" hidden>' + inner + '</section>'; };
     root.innerHTML = '<div class="dojo-head"></div><div class="dw-frame"><i class="fr-c tl"></i><i class="fr-c tr"></i><i class="fr-c bl"></i><i class="fr-c br"></i><div class="dw-wrap"><div class="dw"></div><div class="dw-ui"></div>' +
       '<div class="dw-scroll" hidden><i class="sc-rod top"></i><div class="sc-paper"><button type="button" class="sc-x" data-act="pane-close" aria-label="' + esc(T('Uždaryti')) + '">×</button><h3 class="sc-title"></h3><div class="sc-body">' +
@@ -464,7 +480,7 @@
           var locked = mine.indexOf(k) < 0;
           return '<button type="button" data-sp="' + k + '" class="' + (k === d.species ? 'sel' : '') + (locked ? ' locked' : '') + '"' + (locked ? ' disabled' : '') + ' title="' + esc(locked ? T('Naujas personažas - kas 5 lygius, dovanų dėžėje') : CH[k].n + (CH[k].s ? ' · ✨ ' + CH[k].s + ': ' + CH[k].sd : '')) + '">' + A.hero({ species: k, look: k === 'kitsune' ? d.look : {}, equipped: H.equipped, belt: H.belt }) + '<span>' + (locked ? '🔒 ' : '') + esc(CH[k].n) + '</span>' + (CH[k].s && !locked ? '<small class="ed-sk">✨ ' + esc(CH[k].s) + '</small>' : '') + '</button>';
         }).join('') + '</div></div>';
-        if (d.species === 'kitsune') {
+        if (d.species === 'kitsune' && !A.ink) {
           f += '<div class="ed-row"><span class="ed-lab">' + T('Kailio spalva') + '</span>' + sw('fur', C.fur, paints) + '</div>';
           f += '<div class="ed-row"><span class="ed-lab">' + T('Liepsnų spalva') + '</span>' + sw('flame', C.flame || []) + '</div>';
         }
@@ -537,6 +553,7 @@
       if (x === 'all') q.all_items = 1;
       if (x === 'boxes') q.boxes = 5;
       if (x === 'reset') { if (!confirm(T('Ištrinti visus daiktus, gyvūnėlius ir dėžes šiam herojui?'))) return; q.reset = 1; }
+      if (x === 'style') { q.style = $('#t-style').value; return api(q).then(function (d) { if (d.ok) location.reload(); }); }
       return api(q).then(function (d) { if (d.ok) { renderAll(); toast('🧪 ' + T('Atnaujinta')); } });
     }
   });

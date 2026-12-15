@@ -193,7 +193,7 @@ page_start(t('SMS žinutės'), ['admin' => true]);
       </div>
       <div>
         <div class="kicker"><?= te('Renginio dalyviai') ?></div>
-        <select name="event_id">
+        <select name="event_id" aria-label="<?= te('Renginys') ?>">
           <option value="">-</option>
           <?php foreach ($events as $ev): ?>
             <option value="<?= (int) $ev['id'] ?>" <?= (int) post('event_id') === (int) $ev['id'] ? 'selected' : '' ?>><?= e(fmt_date($ev['starts_on']) . ' · ' . $ev['title']) ?> (<?= (int) $ev['going'] ?> dalyvaus<?= $ev['invited'] ? ', ' . (int) $ev['invited'] . ' pakviesti' : '' ?>)</option>

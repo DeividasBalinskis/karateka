@@ -1,27 +1,31 @@
 <?php
-// Temos (vienas sąrašas karateka.lt ir Taikai): fonas su peizažu (img/temos/*.svg), spalvos. Tamsiosioms - šviesūs užrašai ant fono.
+// Temos (vienas sąrašas karateka.lt, Budo ir Dojo): tušo piešinys popieriuje (img/temos/) ir spalvos (assets/temos.css). Tamsiosioms - klasė theme-dark.
 // karateka.lt tema - site_settings „site_theme“ (keičia adminas viršuje, 🎨), Taikos - „taika_ui“ (keičia treneriai Taikoje, 🎨 ir pradžioje, ir varžybose).
 
 // id => [ženkliukas, pavadinimas, tamsi, peizažas]
 const THEMES = [
-    'light'     => ['☀️', 'Šviesi', false, ''],
-    'nature'    => ['🌿', 'Gamta', false, 'gamta'],
-    'mountains' => ['🏔️', 'Kalnai', false, 'kalnai'],
-    'sea'       => ['🌊', 'Jūra', false, 'jura'],
-    'dunes'     => ['🏜️', 'Kopos', false, 'kopos'],
-    'sakura'    => ['🌸', 'Sakura', false, 'sakura'],
-    'autumn'    => ['🍂', 'Ruduo', false, 'ruduo'],
-    'winter'    => ['❄️', 'Žiema', false, 'ziema'],
-    'dojo'      => ['🥋', 'Dojo', false, 'dojo'],
-    'dark'      => ['🌙', 'Tamsi', true, ''],
-    'aurora'    => ['🌌', 'Pašvaistė', true, 'pasvaiste'],
-    'space'     => ['🪐', 'Kosmosas', true, 'kosmosas'],
-    'volcano'   => ['🌋', 'Vulkanas', true, 'vulkanas'],
+    'light'     => ['☀️', 'Šviesi', false, 'kalva-pavasaris.webp'],
+    'nature'    => ['🌿', 'Gamta', false, 'kalva-vasara.webp'],
+    'mountains' => ['🏔️', 'Kalnai', false, 'tusas-kalnai.webp'],
+    'sea'       => ['🌊', 'Jūra', false, 'tusas-jura.webp'],
+    'dunes'     => ['🏜️', 'Kopos', false, 'tusas-kopos.webp'],
+    'sakura'    => ['🌸', 'Sakura', false, 'kalva-sakura.webp'],
+    'autumn'    => ['🍂', 'Ruduo', false, 'kalva-ruduo.webp'],
+    'winter'    => ['❄️', 'Žiema', false, 'kalva-ziema.webp'],
+    'dojo'      => ['🥋', 'Dojo', false, 'tusas-dojo.webp'],
+    'dark'      => ['🌙', 'Tamsi', true, 'kalva-naktis.webp'],
+    'aurora'    => ['🌌', 'Pašvaistė', true, 'tusas-pasvaiste.webp'],
+    'space'     => ['🪐', 'Kosmosas', true, 'tusas-kosmosas.webp'],
+    'volcano'   => ['🌋', 'Vulkanas', true, 'tusas-vulkanas.webp'],
 ];
 
-/** v1.95: temos spalva pasirinkimo paveikslėlyje (juostelė apačioje) */
-const THEME_ACCENTS = ['light' => '#A85C7E', 'nature' => '#2F7D4F', 'mountains' => '#2F5D8A', 'sea' => '#1E6F9E', 'dunes' => '#B4572E', 'sakura' => '#B4436F',
-    'autumn' => '#B5541F', 'winter' => '#2F5263', 'dojo' => '#B5281F', 'dark' => '#7E6BC4', 'aurora' => '#2E9C7A', 'space' => '#6B5BD6', 'volcano' => '#D9480F'];
+/** Temos spalva pasirinkimo paveikslėlyje - tokia pat, kaip --p-fill assets/temos.css */
+const THEME_ACCENTS = ['light' => '#2F6B5A', 'nature' => '#2F7D4F', 'mountains' => '#2F5D8A', 'sea' => '#1E6F9E', 'dunes' => '#B4572E', 'sakura' => '#B4436F',
+    'autumn' => '#B5541F', 'winter' => '#2F5263', 'dojo' => '#7A4E2C', 'dark' => '#2C7562', 'aurora' => '#1C7F5E', 'space' => '#6353C9', 'volcano' => '#BC410F'];
+
+/** Popieriaus spalva po piešiniu - tokia pat, kaip --p-bg assets/temos.css */
+const THEME_PAPER = ['light' => '#F5F0E4', 'nature' => '#F0F1E1', 'mountains' => '#EAEFF3', 'sea' => '#E7F0F2', 'dunes' => '#F7ECD9', 'sakura' => '#FBF1F1', 'autumn' => '#F6ECDB',
+    'winter' => '#EDF1F4', 'dojo' => '#F3EADA', 'dark' => '#15171C', 'aurora' => '#081420', 'space' => '#0B0D1C', 'volcano' => '#150C0A'];
 
 /** v1.95: šriftų bandymas (tik administratoriams, „Aa“ šalia 🎨) - id => [pavadinimas, antraščių šriftas, teksto šriftas].
  *  Visi - Google Fonts su lietuviškomis ir rusiškomis raidėmis. Pasirinkimas - slapuke „sriftas“ (tik šiame įrenginyje). */
@@ -172,26 +176,36 @@ function theme_body_attrs(string $t, string $class = ''): string
     return ' class="' . e($cls) . '" data-theme="' . e($t) . '"';
 }
 
+/** Budo puslapių tema: prisijungusiam - jo paskyros (ta pati, kaip karateka.lt), kitiems - numatytoji Budo („taika_ui“) */
+function budo_theme(): string
+{
+    $t = (string) (current_account()['theme'] ?? '');
+    return isset(THEMES[$t]) ? $t : varz_ui()['theme'];
+}
+
 /**
  * Temos pasirinkimas: 🎨 mygtukas ir visos temos iš karto (paveikslėliai), be išskleidžiamo sąrašo.
- * $scope: 'site' (karateka.lt, adminas) arba 'taika' (Taika, treneriai).
+ * $scope: 'me' (karateka.lt) ir 'budo' (Budo) - paskyrai; 'site' - visai svetainei; 'device' - tik šiam įrenginiui (sekretoriatas be paskyros).
  */
 function theme_picker_html(string $scope, string $current, string $btnClass = ''): string
 {
     $html = '<div class="theme-pick" data-scope="' . e($scope) . '" data-api="' . e(url('tema.php')) . '" data-csrf="' . e(csrf_token()) . '">'
-        . '<button type="button" class="tp-btn ' . e($btnClass) . '" aria-expanded="false" title="' . e(t('Tema')) . '">🎨<span class="tp-now">' . e(THEMES[$current][0]) . '</span></button>'
-        . '<div class="tp-panel" hidden role="group" aria-label="' . e(t('Tema')) . '"><div class="tp-title">' . e($scope === 'me' ? t('Mano tema (išsaugoma paskyrai)') : ($scope === 'site' ? t('Svetainės tema (visiems)') : ($scope === 'device' ? t('Tema šiame įrenginyje') : t('Budo tema (visoms varžyboms)')))) . '</div><div class="tp-grid">';
+        . '<button type="button" class="tp-btn ' . e($btnClass) . '" aria-expanded="false" title="' . e(t('Tema')) . '">' . icon('palette') . ($scope === 'budo' || $scope === 'device' ? '<span class="tp-lbl">' . e(t('Tema')) . '</span>' : '') . '</button>'
+        . '<div class="tp-panel" hidden role="group" aria-label="' . e(t('Tema')) . '"><div class="tp-title">' . e($scope === 'me' || $scope === 'budo' ? t('Mano tema (išsaugoma paskyrai)') : ($scope === 'site' ? t('Svetainės tema (visiems)') : ($scope === 'device' ? t('Tema šiame įrenginyje') : t('Budo tema (visoms varžyboms)')))) . '</div><div class="tp-grid">';
     $likes = $scope === 'me' && can('design');   // v1.95: „👍 Patinka“ - administratoriams
     $named = $likes ? design_likes_named() : [];
     $me = (int) (current_account()['id'] ?? 0);
     foreach (THEMES as $id => [$icon, $name, $dark, $scene]) {
-        $bg = $scene !== '' ? "url('" . url('img/temos/' . $scene . '.svg') . "') center/cover" : ($dark ? '#15171D' : 'linear-gradient(135deg,#F3E8F1,#E4EAF7)');
+        $bg = THEME_PAPER[$id] . " url('" . url('img/temos/' . $scene) . "') left bottom/auto 118% no-repeat";
         $btn = '<button type="button" class="tp-sw' . ($id === $current ? ' on' : '') . '" data-theme-id="' . $id . '" data-dark="' . ($dark ? 1 : 0) . '" aria-pressed="' . ($id === $current ? 'true' : 'false') . '">'
-            . '<span class="tp-prev" style="background:' . e($bg) . '; --sw:' . e(THEME_ACCENTS[$id] ?? 'transparent') . '"></span><span class="tp-name">' . $icon . ' ' . e(t($name)) . '</span></button>';
+            . '<span class="tp-prev" style="background:' . e($bg) . '; --sw:' . e(THEME_ACCENTS[$id] ?? 'transparent') . '"></span><span class="tp-name">' . e(t($name)) . '</span></button>';
         $html .= $likes ? '<div class="tp-item">' . $btn . design_like_html('theme', $id, $named, $me) . '</div>' : $btn;
+    }
+    if ($scope === 'budo' && can('budo')) {
+        $html .= '</div><label class="tp-all small"><input type="checkbox" class="tp-all-chk"> ' . e(t('Ir numatytoji viešiems Budo puslapiams')) . '</label><div>';
     }
     if ($scope === 'me' && can('design')) {
         $html .= '</div><label class="tp-all small"><input type="checkbox" class="tp-all-chk"> ' . e(t('Ir numatytoji visiems lankytojams')) . '</label><div>';
     }
-    return $html . '</div></div></div>';
+    return $html . '</div><p class="tp-err" role="alert" hidden>' . e(t('Temos išsaugoti nepavyko. Patikrinkite ryšį ir pasirinkite dar kartą.')) . '</p></div></div>';
 }

@@ -269,7 +269,7 @@ function event_cover_html(array $ev, string $class = 'ev-ph'): string
     $src = event_cover($ev);
     return $src
         ? '<span class="' . e($class) . '"><img src="' . e($src) . '" alt="" loading="lazy"></span>'
-        : '<span class="' . e($class) . ' no-ph t-' . e($ev['type']) . '" aria-hidden="true"><i>' . (EVENT_ICONS[$ev['type']] ?? '🥋') . '</i></span>';
+        : '<span class="' . e($class) . ' no-ph t-' . e($ev['type']) . '" aria-hidden="true"><i>' . sign_icon(EVENT_ICONS[$ev['type']] ?? '🥋') . '</i></span>';
 }
 
 /** Išsaugo renginio nuotrauką (sena ištrinama); $remove - tik pašalinti */
@@ -351,12 +351,12 @@ function site_setting(string $name, ?string $default = null): ?string
     if (!array_key_exists($name, $cache)) {
         try {
             $v = q_value('SELECT value FROM site_settings WHERE name = ?', [$name]);
-            $cache[$name] = $v === false || $v === null ? $default : (string) $v;
+            $cache[$name] = $v === false || $v === null ? null : (string) $v;   // numatyta reikšmė neįsimenama - kitas kvietėjas gali turėti kitą
         } catch (PDOException $ex) {
-            $cache[$name] = $default;
+            $cache[$name] = null;
         }
     }
-    return $cache[$name];
+    return $cache[$name] ?? $default;
 }
 
 /** Vienintelis rašymas į site_settings: išsaugo ir įrašo į pakeitimų žurnalą (C2, app/settings.php) */

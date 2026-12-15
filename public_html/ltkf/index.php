@@ -45,6 +45,7 @@ puslapis_pradzia('', 'index');
   <div class="section-head"><h2>Kalendorius</h2><a href="kalendorius.php">Visi renginiai →</a></div>
   <div class="event-list">
     <?php foreach (array_slice($busimi, 0, 4) as $r): ?><?= renginio_kortele($r) ?><?php endforeach; ?>
+    <?php if (!$busimi): ?><p class="empty">Šiuo metu tokių renginių nėra.</p><?php endif; ?>
   </div>
 </section>
 
@@ -70,7 +71,7 @@ puslapis_pradzia('', 'index');
 <section class="wrap section two-col">
   <div>
     <div class="section-head"><h2>Naujienos</h2><a href="naujienos.php">Visos →</a></div>
-    <div class="news-list"><?php foreach ($naujienos as $a): ?><?= naujienos_kortele($a) ?><?php endforeach; ?></div>
+    <div class="news-list"><?php foreach ($naujienos as $a): ?><?= naujienos_kortele($a) ?><?php endforeach; ?><?php if (!$naujienos): ?><p class="empty">Naujienų dar nėra.</p><?php endif; ?></div>
   </div>
   <div class="join-box">
     <p class="eyebrow">Klubams</p>

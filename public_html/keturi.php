@@ -16,6 +16,9 @@ foreach ($mine as $h) {
         $hero = $h;
     }
 }
+if (game_style() === 'tusas') {   // tušo stiliuje - Dojo lange
+    redirect('dojo.php?' . ((int) get('m') ? 'm=' . (int) get('m') : 'z=keturi&h=' . (int) $hero['id']));
+}
 // Pradėti su botu
 if (is_post() && post('bot') !== '') {
     csrf_check();
@@ -26,7 +29,7 @@ if ($match && $match['game'] !== 'keturi') {
     redirect('arena.php?m=' . (int) $match['id']);
 }
 if (!$match) {
-    page_start(t('Keturi iš eilės'), ['noindex' => true, 'section' => 'zaidimas']);
+    page_start(t('Keturi iš eilės'), ['noindex' => true, 'section' => 'zaidimas', 'body' => game_body_class()]);
     $pet = $hero['pet_id'] ? q_one('SELECT species, name FROM game_pets WHERE id = ?', [(int) $hero['pet_id']]) : null;
     $petCard = $pet ? (BOARD_PET_CARD[GAME_PETS[$pet['species']][2]] ?? 'bomb') : 'bomb';
     echo game_assets();
@@ -74,7 +77,7 @@ $cfg = [
     'cards' => array_map(function ($c) { return [$c[0], t($c[1]), t($c[2])]; }, BOARD_CARDS), 'reactions' => FIGHT_REACTIONS, 'w' => BOARD_W, 'h' => BOARD_H,
     'urls' => game_urls() + ['match' => url('keturi.php?m=MID')],
 ];
-page_start(t('Keturi iš eilės'), ['noindex' => true, 'section' => 'zaidimas']);
+page_start(t('Keturi iš eilės'), ['noindex' => true, 'section' => 'zaidimas', 'body' => game_body_class()]);
 ?>
 <?= game_assets() ?>
 <div class="k4" id="k4"><noscript><?= te('Žaidimui reikia JavaScript.') ?></noscript></div>

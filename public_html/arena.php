@@ -28,6 +28,10 @@ if ($match) {
         }
     }
 }
+// Tušo stiliuje kovos ir kvietimai - Dojo lange; čia lieka tik „Greita kova“
+if (game_style() === 'tusas' && !get('greita')) {
+    redirect('dojo.php?' . ($match ? 'm=' . (int) $match['id'] : 'z=kova&h=' . (int) $hero['id']));
+}
 game_sync($hero);
 $hero = game_hero_row((int) $hero['id']);
 $view = $match ? 'match' : (get('greita') ? 'greita' : 'lobby');
@@ -55,7 +59,7 @@ $cfg = [
     'turnSec' => FIGHT_TURN_SEC, 'urls' => game_urls() + ['view' => url('zaidejas.php?id=HID'), 'match' => url('arena.php?m=MID'), 'keturiMatch' => url('keturi.php?m=MID')],
 ];
 
-page_start(t('Žaidimai'), ['noindex' => true, 'section' => 'zaidimas']);
+page_start(t('Žaidimai'), ['noindex' => true, 'section' => 'zaidimas', 'body' => game_body_class()]);
 ?>
 <?= game_assets() ?>
 <div class="arena" id="arena" data-view="<?= e($view) ?>"><noscript><?= te('Žaidimui reikia JavaScript.') ?></noscript></div>

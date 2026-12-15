@@ -12,6 +12,8 @@
 
 /* Vieta slinkties juostai visada palikta - kitaip trumpuose puslapiuose meniu pasislenka keliais px */
 html{scrollbar-gutter:stable;}
+/* Nupiešti ženkliukai (app/icons.php) - ir pagrindiniame puslapyje, kur app.css nekraunamas */
+.ico{width:1.15em; height:1.15em; flex:none; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; vertical-align:-0.2em;}
 .site-header{position:sticky; top:0; z-index:100; background:var(--cream); border-bottom:1px solid var(--border-soft); margin-top:0; font-family:'Inter', sans-serif;
   --nav-w:1200px; --nav-pad:32px;}
 .site-header nav{display:flex; align-items:center; gap:20px; max-width:var(--nav-w); margin:0 auto; padding:9px var(--nav-pad); position:relative;}
@@ -22,24 +24,24 @@ html{scrollbar-gutter:stable;}
 .site-header .logo img{height:46px; width:auto; display:block;}
 .site-header .logo:has(.ver-tag) img{height:40px;}
 .site-header .ver-tag{font-family:var(--font-mono); font-size:9px; font-weight:600; line-height:1; letter-spacing:0.02em;
-  color:#6E4A86; background:rgba(110,74,134,0.08); border:1px solid rgba(110,74,134,0.22); border-radius:5px; padding:2px 4px; white-space:nowrap;}
+  color:var(--accent-dark); background:color-mix(in srgb, var(--accent) 8%, transparent); border:1px solid color-mix(in srgb, var(--accent) 22%, transparent); border-radius:5px; padding:2px 4px; white-space:nowrap;}
 
 .site-header ul.nav-list{display:flex; align-items:center; gap:20px; flex:1; min-width:0;}   /* tas pats tarpas kaip tarp logotipo ir meniu */
 
 /* Meniu kapsulė: dvi grupės viename fone, tarp jų - plonas skirtukas */
-.site-header .nav-main{display:flex; align-items:center; padding:var(--sp-1); border-radius:14px; background:rgba(23,20,15,0.045); margin:0 auto;}   /* vienodas tarpas iki logotipo ir iki paskyros */
+.site-header .nav-main{display:flex; align-items:center; padding:var(--sp-1); border-radius:var(--radius); background:color-mix(in srgb, var(--ink) 4.5%, transparent); margin:0 auto;}   /* vienodas tarpas iki logotipo ir iki paskyros */
 .site-header .nav-group{display:flex; align-items:center; gap:2px;}
 .site-header .nav-onpage + .nav-pages{position:relative; margin-left:6px; padding-left:7px;}
-.site-header .nav-onpage + .nav-pages::before{content:""; position:absolute; left:0; top:9px; bottom:9px; width:1px; background:rgba(23,20,15,0.16);}
+.site-header .nav-onpage + .nav-pages::before{content:""; position:absolute; left:0; top:9px; bottom:9px; width:1px; background:color-mix(in srgb, var(--ink) 16%, transparent);}
 
 .site-header .nav-main a{
   display:inline-flex; align-items:center; gap:3px; padding:10px 12px; border-radius:10px;
-  font-size:14px; font-weight:600; line-height:1; color:#17140F; white-space:nowrap; text-decoration:none;
+  font-size:14px; font-weight:600; line-height:1; color:var(--ink); white-space:nowrap; text-decoration:none;
   transition:background 0.15s ease, box-shadow 0.15s ease, color 0.15s ease;
 }
-.site-header .nav-main a:hover{background:#fff; box-shadow:0 1px 3px rgba(23,20,15,0.08); text-decoration:none;}
+.site-header .nav-main a:hover{background:var(--card); box-shadow:0 1px 3px rgba(23,20,15,0.08); text-decoration:none;}
 /* Kiti puslapiai - be „›“ (#113: rodyklės tik ten, kur kas nors išsiskleidžia) */
-.site-header a.nav-page.is-current{background:#fff; color:#6E4A86; box-shadow:0 1px 3px rgba(80,50,100,0.14);}
+.site-header a.nav-page.is-current{background:var(--card); color:var(--accent-dark); box-shadow:0 1px 3px rgba(23,20,15,0.14);}
 .site-header a.nav-page .count-badge{margin-left:2px;}
 
 /* Paskyra / Prisijungti (ir „Išbandyti“ svečiams) - dešinėje */
@@ -47,142 +49,141 @@ html{scrollbar-gutter:stable;}
 /* „Valdymas“ / „Mano paskyra“ / „Prisijungti“ - viena spalva visur, ir tamsiose temose (#114).
    color !important - kad tamsių temų meniu spalva (themes.css) jo nepakeistų. */
 .site-header .nav-login{
-  position:relative; display:inline-block; color:#fff !important; background:var(--admin-gradient); padding:11px 16px; font-size:13px; font-weight:700; line-height:1.1;
+  position:relative; display:inline-block; color:#fff !important; background:var(--nav-btn); padding:11px 16px; font-size:13px; font-weight:700; line-height:1.1;
   border-radius:10px; white-space:nowrap; text-decoration:none; transition:background 0.15s ease;
-  box-shadow:0 6px 18px rgba(98,74,200,.32), inset 0 1px 0 rgba(255,255,255,.25);
 }
-.site-header .nav-login:hover{background:var(--admin-gradient-hover);}
+.site-header .nav-login:hover{background:var(--nav-btn-hover);}
 /* Pranešimai ir darbai - raudonas burbuliukas viršutiniame dešiniame mygtuko kampe */
 .site-header .nav-login .nav-bubble{position:absolute; top:-7px; right:-7px; margin:0; box-shadow:0 0 0 2px var(--cream); vertical-align:0;}
 .site-header .nav-cta{
-  display:inline-block; background:linear-gradient(90deg, #2E7FB0 0%, var(--pink) 55%, #D9698C 100%); background-size:200% 100%;
+  display:inline-block; background:var(--seal);
   color:#fff; padding:11px 18px; font-size:13px; font-weight:700; line-height:1.1; border-radius:10px; white-space:nowrap;
-  text-decoration:none; text-shadow:0 1px 2px rgba(0,0,0,0.25); box-shadow:0 6px 16px rgba(168,92,126,0.3);
-  transition:transform 0.15s ease, background-position 0.3s ease;
+  text-decoration:none;
+  transition:background 0.15s ease;
 }
-.site-header .nav-cta:hover{background-position:100% 0; filter:brightness(1.08); text-decoration:none;}
-.site-header .logout-btn{font-family:inherit; font-size:14px; font-weight:600; color:#4A453A; background:none; border:none; cursor:pointer; padding:10px; line-height:1;}
+.site-header .nav-cta:hover{background:#84222A; text-decoration:none;}
+.site-header .logout-btn{font-family:inherit; font-size:14px; font-weight:600; color:var(--muted); background:none; border:none; cursor:pointer; padding:10px; line-height:1;}
 .site-header .mobile-only{display:none;}
 .site-header .inline-form{display:inline; margin:0;}
 .site-header .count-badge{display:inline-flex; align-items:center; justify-content:center; min-width:18px; height:18px; padding:0 5px; margin-left:var(--sp-1); border-radius:9px; background:#D9534F; color:#fff; font-size:11px; font-weight:700; line-height:1; vertical-align:2px;}   /* margin nustatytas čia - kad mygtukas visuose puslapiuose būtų vienodo pločio */
 
 .site-header .burger{display:none; position:relative; flex-direction:column; gap:5px; background:none; border:none; cursor:pointer; padding:6px;}
-.site-header .burger span{width:22px; height:2px; background:#17140F; display:block;}
-.site-header .burger-dot{position:absolute; top:2px; right:0; width:10px; height:10px; border-radius:50%; background:#D9534F; border:2px solid var(--cream);}
+.site-header .burger span{width:22px; height:2px; background:var(--ink); display:block;}
+.site-header .burger-dot{position:absolute; top:2px; right:0; width:10px; height:10px; border-radius:50%; background:var(--c-red); border:2px solid var(--cream);}
 
 /* Skirtukai po viršutine juosta (nario paskyra) - „Paskyra“ mygtuko tęsinys: ta pati spalva, tokie pat „lustai“ kaip meniu.
    Kraštai - kaip viršutinės juostos (logotipas ... paskyra). */
-.sub-nav{background:linear-gradient(90deg, #F6EEF3 0%, #EFE9F3 60%, #EFE9F3 100%); border-top:1px solid rgba(110,74,134,0.10);}
+.sub-nav{background:var(--card-2); border-top:1px solid var(--border-soft);}
 .sub-nav .sub-inner{display:flex; align-items:center; justify-content:flex-start; gap:var(--sp-1); max-width:var(--nav-w); margin:0 auto; padding:6px var(--nav-pad); overflow-x:auto; scrollbar-width:none;}
 .sub-nav .sub-inner::-webkit-scrollbar{display:none;}
 /* Centruota, kai telpa; kai netelpa - slenkama nuo pirmo skirtuko (justify-content:center nukirptų kairę pusę) */
 .sub-nav .sub-inner > :first-child{margin-left:auto;}
 .sub-nav .sub-inner > :last-child{margin-right:auto;}
 .sub-nav a{flex-shrink:0; display:inline-flex; align-items:center; gap:2px; padding:9px 13px; border-radius:10px; font-size:14px; font-weight:600; line-height:1;
-  color:#57506A; text-decoration:none; white-space:nowrap; transition:background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;}
-.sub-nav a:hover{background:rgba(255,255,255,0.7); color:#17140F; text-decoration:none;}
-.sub-nav a.active{background:#fff; color:#6E4A86; box-shadow:0 1px 4px rgba(80,50,100,0.14);}
+  color:var(--muted); text-decoration:none; white-space:nowrap; transition:background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;}
+.sub-nav a:hover{background:color-mix(in srgb, var(--card) 70%, transparent); color:var(--ink); text-decoration:none;}
+.sub-nav a.active{background:var(--card); color:var(--accent-dark); box-shadow:0 1px 4px rgba(23,20,15,0.14);}
 /* Patvirtinimai ir Nustatymai - po plono skirtuko, kaip meniu kapsulėje */
 .sub-nav a.sub-last{position:relative; margin-left:13px;}
-.sub-nav a.sub-last::before{content:""; position:absolute; left:-9px; top:9px; bottom:9px; width:1px; background:rgba(110,74,134,0.22);}
+.sub-nav a.sub-last::before{content:""; position:absolute; left:-9px; top:9px; bottom:9px; width:1px; background:color-mix(in srgb, var(--accent) 22%, transparent);}
 .sub-nav a .count-badge{margin-left:var(--sp-1);}
 
 /* Peržiūra (tik adminui): 👁 Adminas / Tėvai / Vaikas - persijungimas į testines paskyras */
 .view-switch{position:relative;}
 .view-switch > summary{list-style:none; cursor:pointer; display:inline-flex; align-items:center; gap:6px; padding:10px 12px; border-radius:10px; white-space:nowrap;
-  font:700 13px/1.1 'Inter', sans-serif; color:#17140F; background:rgba(23,20,15,0.06); border:1px solid var(--border-soft);}
+  font:700 13px/1.1 'Inter', sans-serif; color:var(--ink); background:color-mix(in srgb, var(--ink) 6%, transparent); border:1px solid var(--border-soft);}
 .view-switch > summary::-webkit-details-marker{display:none;}
-.view-switch > summary:hover{background:rgba(23,20,15,0.1);}
-.view-switch.is-test > summary{color:#fff; background:linear-gradient(135deg, var(--pink) 0%, #6E5A9A 100%); border-color:transparent;}
+.view-switch > summary:hover{background:color-mix(in srgb, var(--ink) 10%, transparent);}
+.view-switch.is-test > summary{color:#fff; background:var(--seal); border-color:transparent;}
 /* Valdymo „▾“ šalia „Valdymas“ - ta pati spalva (#114) */
-.site-header .adm-li .view-switch > summary{background:linear-gradient(135deg, #5B5FDA 0%, #8A4FC9 100%); color:#fff; border-color:transparent; box-shadow:0 4px 12px rgba(98,74,200,.3);}
+.site-header .adm-li .view-switch > summary{background:var(--nav-btn); color:#fff; border-color:transparent;}
 .site-header .adm-li .view-switch > summary:hover{filter:brightness(1.08);}
 .vs-eye{font-size:14px;}
-.vs-panel{position:absolute; right:0; top:calc(100% + 8px); z-index:130; width:270px; padding:var(--sp-3); border-radius:14px; background:#fff;
-  border:1px solid rgba(23,20,15,0.1); box-shadow:0 16px 36px rgba(23,20,15,0.18); font-family:'Inter', sans-serif;}
-.vs-modes{display:flex; gap:var(--sp-1); padding:var(--sp-1); border-radius:10px; background:#F3EFF5;}
-.vs-modes button{flex:1; border:0; background:none; padding:8px 6px; border-radius:var(--radius-sm); font:600 13px 'Inter', sans-serif; color:#4A453A; cursor:pointer;}
-.vs-modes button:hover{background:rgba(255,255,255,0.7);}
-.vs-modes button.active{background:#fff; color:#6E4A86; box-shadow:0 2px 6px rgba(23,20,15,0.12);}
-.vs-hint{margin:8px 2px 4px; font-size:12px; line-height:1.4; color:#6B6558;}
-.vs-belt{display:grid; gap:var(--sp-1); margin-top:var(--sp-2); font-size:12px; font-weight:600; color:#4A453A;}
-.vs-belt select{padding:7px 8px; border-radius:var(--radius-sm); border:1px solid rgba(23,20,15,0.18); font:500 13px 'Inter', sans-serif; background:#fff;}
+.vs-panel{position:absolute; right:0; top:calc(100% + 8px); z-index:130; width:270px; padding:var(--sp-3); border-radius:var(--radius); background:var(--card);
+  border:1px solid color-mix(in srgb, var(--ink) 10%, transparent); box-shadow:0 16px 36px rgba(23,20,15,0.18); font-family:'Inter', sans-serif;}
+.vs-modes{display:flex; gap:var(--sp-1); padding:var(--sp-1); border-radius:10px; background:var(--card-2);}
+.vs-modes button{flex:1; border:0; background:none; padding:8px 6px; border-radius:var(--radius-sm); font:600 13px 'Inter', sans-serif; color:var(--muted); cursor:pointer;}
+.vs-modes button:hover{background:color-mix(in srgb, var(--card) 70%, transparent);}
+.vs-modes button.active{background:var(--card); color:var(--accent-dark); box-shadow:0 2px 6px rgba(23,20,15,0.12);}
+.vs-hint{margin:8px 2px 4px; font-size:12px; line-height:1.4; color:var(--muted);}
+.vs-belt{display:grid; gap:var(--sp-1); margin-top:var(--sp-2); font-size:12px; font-weight:600; color:var(--muted);}
+.vs-belt select{padding:7px 8px; border-radius:var(--radius-sm); border:1px solid color-mix(in srgb, var(--ink) 18%, transparent); font:500 13px 'Inter', sans-serif; background:var(--card);}
 .view-switch.vs-compact > summary{padding:8px 9px; border-radius:var(--radius-pill);}
-.vs-title{font-size:.75rem; font-weight:700; color:#8A8273; margin-bottom:6px;}
+.vs-title{font-size:.75rem; font-weight:700; color:var(--muted); margin-bottom:6px;}
 /* „Žiūrėti kaip“ - vienas tvarkingas langas po rodykle (#107) */
-.vs-panel .vs-member{padding:10px 0 0; margin-top:10px; border-top:1px solid rgba(23,20,15,.1);}
+.vs-panel .vs-member{padding:10px 0 0; margin-top:10px; border-top:1px solid color-mix(in srgb, var(--ink) 10%, transparent);}
 .vs-panel > .vs-member:first-child{padding-top:0; margin-top:0; border-top:0;}
-.vs-member-btn{width:100%; border:1px solid rgba(23,20,15,.18); background:#fff; border-radius:10px; padding:8px 10px; cursor:pointer; text-align:left;}
-.vs-member-btn:hover{background:#F4F1EA;}
+.vs-member-btn{width:100%; border:1px solid color-mix(in srgb, var(--ink) 18%, transparent); background:var(--card); border-radius:10px; padding:8px 10px; cursor:pointer; text-align:left;}
+.vs-member-btn:hover{background:var(--card-2);}
 .vs-form{margin:0;}
 /* „Mano paskyra“ ir „Atsijungti“ - Valdymo ▾ lango apačioje (#144) */
-.vs-account{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 12px 12px; border-top:1px solid rgba(23,20,15,.1);}
-.vs-acc-link{display:flex; flex-direction:column; font-weight:600; font-size:14px; color:#17140F; text-decoration:none;}
-.vs-acc-link small{font-weight:500; color:#8A8273;}
-.vs-logout{border:1px solid rgba(23,20,15,.18); background:#fff; border-radius:10px; padding:7px 12px; cursor:pointer;}
-.vs-logout:hover{background:#F4F1EA;}
+.vs-account{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 12px 12px; border-top:1px solid color-mix(in srgb, var(--ink) 10%, transparent);}
+.vs-acc-link{display:flex; flex-direction:column; font-weight:600; font-size:14px; color:var(--ink); text-decoration:none;}
+.vs-acc-link small{font-weight:500; color:var(--muted);}
+.vs-logout{border:1px solid color-mix(in srgb, var(--ink) 18%, transparent); background:var(--card); border-radius:10px; padding:7px 12px; cursor:pointer;}
+.vs-logout:hover{background:var(--card-2);}
 
 /* Kalba: LT | EN | RU - matoma tik pasirinkta, kitos išsiskleidžia žemyn (widgets.css .lang-dd) */
-.lang-switch a{padding:6px 8px; border-radius:var(--radius-sm); font:700 12px/1 'Inter', sans-serif; letter-spacing:0.04em; color:#6B6458; text-decoration:none;}
-.lang-switch a:hover{color:#17140F; background:rgba(255,255,255,0.6);}
-.lang-switch a.active{background:#fff; color:#6E4A86; box-shadow:0 1px 2px rgba(23,20,15,0.14);}
+.lang-switch a{padding:6px 8px; border-radius:var(--radius-sm); font:700 12px/1 'Inter', sans-serif; letter-spacing:0.04em; color:var(--muted); text-decoration:none;}
+.lang-switch a:hover{color:var(--ink); background:color-mix(in srgb, var(--card) 60%, transparent);}
+.lang-switch a.active{background:var(--card); color:var(--accent-dark); box-shadow:0 1px 2px rgba(23,20,15,0.14);}
 /* Antraštės „.site-header nav“ taisyklė (tarpai, paraštės, plotis) kalbų sąrašui netaikoma */
 .site-header .lang-dd > nav.lang-switch{position:absolute; top:calc(100% + 6px); left:0; display:flex; flex-direction:column; gap:2px; padding:6px; margin:0; max-width:none; min-width:150px;
-  background:#fff; border-radius:var(--radius-md); box-shadow:0 10px 30px rgba(0,0,0,.14); z-index:60;}
+  background:var(--card); border-radius:var(--radius-md); box-shadow:0 10px 30px rgba(0,0,0,.14); z-index:60;}
 /* Kalba ir tema - kairėje prie logotipo */
 .site-header .nav-prefs{display:flex; align-items:center; gap:6px;}
 .site-header .nav-prefs .tp-panel, .site-header .nav-prefs .fp-panel{left:0; right:auto; transform:none;}
-.tp-all{display:flex; align-items:center; gap:6px; margin-top:var(--sp-2); padding-top:var(--sp-2); border-top:1px solid rgba(23,20,15,.1);}
+.tp-all{display:flex; align-items:center; gap:6px; margin-top:var(--sp-2); padding-top:var(--sp-2); border-top:1px solid color-mix(in srgb, var(--ink) 10%, transparent);}
 
 /* „Admin“ ir „žiūrėti kaip“ - vienas valdiklis dešinėje */
 .site-header .adm-li{display:inline-flex; align-items:center; gap:2px;}
 .site-header .adm-toggle{margin:0; display:inline-flex;}
 /* „🛠 Grįžti į valdymą“ - kai admin režimas išjungtas (#97, be slankiklio) */
-.site-header .adm-sw{position:relative; display:inline-flex; align-items:center; gap:6px; border:1px solid rgba(23,20,15,.18); background:#17140F; color:#fff;
+.site-header .adm-sw{position:relative; display:inline-flex; align-items:center; gap:6px; border:1px solid color-mix(in srgb, var(--ink) 18%, transparent); background:#17140F; color:#fff;
   border-radius:var(--radius-md); padding:8px 14px; font:inherit; font-size:.8rem; font-weight:700; cursor:pointer; white-space:nowrap;}
 .site-header .adm-sw .nav-bubble{position:absolute; top:-7px; right:-7px; margin:0; box-shadow:0 0 0 2px var(--cream);}
 
 /* Prisijungus: Treniruotės, Apie klubą, Kontaktai - vienas „Apie klubą ▾“ (#78); paspaudus išsiskleidžia, dar kartą - susiskleidžia (#117) */
 .site-header .fold-btn{border:0; background:none; cursor:pointer; font:inherit; display:inline-flex; align-items:center; gap:var(--sp-1); white-space:nowrap;
-  padding:10px 12px; font-size:14px; font-weight:600; line-height:1; color:#2B2620; border-radius:10px;}
-.site-header .fold-btn:hover{background:rgba(255,255,255,.7);}
+  padding:10px 12px; font-size:14px; font-weight:600; line-height:1; color:var(--ink); border-radius:10px;}
+.site-header .fold-btn:hover{background:color-mix(in srgb, var(--card) 70%, transparent);}
 .site-header .fold-ic{opacity:.6; font-weight:700;}
 
 /* Logotipo meniu: Karateka, Budo, LTKF (#91/#92); rodyklė - aiškiai matoma (#104) */
 .site-switch{position:relative; margin-left:-6px; z-index:60;}
 .site-switch > summary{list-style:none; cursor:pointer; width:30px; height:30px; display:grid; place-items:center; border-radius:50%; font-size:0;
-  color:#17140F; background:#fff; border:1.5px solid rgba(23,20,15,.22); box-shadow:0 2px 6px rgba(23,20,15,.12);}
+  color:var(--ink); background:var(--card); border:1.5px solid color-mix(in srgb, var(--ink) 22%, transparent); box-shadow:0 2px 6px rgba(23,20,15,.12);}
 .site-switch > summary::-webkit-details-marker{display:none;}
-.site-switch > summary:hover{background:#fff; border-color:var(--accent, #6E4A86); color:var(--accent, #6E4A86); transform:translateY(1px);}
+.site-switch > summary:hover{background:var(--card); border-color:var(--accent, #204B3F); color:var(--accent, var(--accent-dark)); transform:translateY(1px);}
 .site-switch > summary svg{transition:transform .2s ease;}
 .site-switch[open] > summary svg{transform:rotate(180deg);}
-.ss-panel{position:absolute; left:0; top:calc(100% + 8px); width:250px; display:grid; gap:var(--sp-1); padding:var(--sp-2); background:#FBF9F4; border-radius:14px; box-shadow:0 14px 36px rgba(23,20,15,.18); border:1px solid var(--border-soft);}
-.ss-item{display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:10px; color:#17140F; text-decoration:none;}
-.ss-item:hover{background:rgba(23,20,15,.06); text-decoration:none;}
-.ss-item.is-cur{background:rgba(110,74,134,.08);}
+.ss-panel{position:absolute; left:0; top:calc(100% + 8px); width:250px; display:grid; gap:var(--sp-1); padding:var(--sp-2); background:var(--card-2); border-radius:var(--radius); box-shadow:0 14px 36px rgba(23,20,15,.18); border:1px solid var(--border-soft);}
+.ss-item{display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:10px; color:var(--ink); text-decoration:none;}
+.ss-item:hover{background:color-mix(in srgb, var(--ink) 6%, transparent); text-decoration:none;}
+.ss-item.is-cur{background:color-mix(in srgb, var(--accent) 8%, transparent);}
 .ss-item img{width:34px; height:34px; object-fit:contain;}
 .ss-item b{display:block; font-size:15px;}
-.ss-item small{display:block; font-size:12px; color:#6b6457;}
+.ss-item small{display:block; font-size:12px; color:var(--muted);}
 .ss-budo{width:34px; height:34px; display:grid; place-items:center; border-radius:50%; background:#D7263D; color:#fff; font-weight:800; font-size:17px; box-shadow:0 0 0 3px rgba(215,38,61,.2);}
 .ss-ltkf{color:#14213D;}
 
 /* ---------- Valdymo meniu (#106): ne daugiau 2 lygių ---------- */
-.am-ic{font-size:15px; line-height:1;}
+.am-ic{font-size:15px; line-height:1;} .am-ic .ico, .mt-ic .ico{width:20px; height:20px; stroke-width:1.75; vertical-align:middle;}
 /* Iškrentantis sąrašas „⚙ Daugiau ▾“ (juosta telefone ir planšetėje) */
 .am-more{position:relative;}
 .am-more > summary{list-style:none; cursor:pointer; display:inline-flex; align-items:center; gap:6px; padding:9px 13px; border-radius:10px; font-size:14px; font-weight:600; line-height:1; color:inherit; white-space:nowrap;}
 .am-more > summary::-webkit-details-marker{display:none;}
-.am-more > summary:hover{background:rgba(255,255,255,.7);}
-.am-more > summary.active{background:#fff; color:#6E4A86; box-shadow:0 1px 4px rgba(80,50,100,.14);}
+.am-more > summary:hover{background:color-mix(in srgb, var(--card) 70%, transparent);}
+.am-more > summary.active{background:var(--card); color:var(--accent-dark); box-shadow:0 1px 4px rgba(23,20,15,.14);}
 .am-more > summary svg{margin-left:var(--sp-1); opacity:.7;}
 .am-more[open] > summary svg{transform:rotate(180deg);}
-.am-more-panel{position:absolute; top:calc(100% + 6px); right:0; z-index:140; min-width:240px; display:grid; gap:2px; padding:var(--sp-2); border-radius:14px; background:#FBF9F4; border:1px solid var(--border-soft); box-shadow:0 14px 36px rgba(23,20,15,.18);}
+.am-more-panel{position:absolute; top:calc(100% + 6px); right:0; z-index:140; min-width:240px; display:grid; gap:2px; padding:var(--sp-2); border-radius:var(--radius); background:var(--card-2); border:1px solid var(--border-soft); box-shadow:0 14px 36px rgba(23,20,15,.18);}
 /* Meniu eilutė. color !important - ir „Daugiau ▾“ sąraše juostoje, kur .sub-nav a (ir tamsios temos) spalva stipresnė */
-.am-row{display:flex; align-items:center; gap:10px; padding:9px 10px; border-radius:10px; color:#17140F !important; text-decoration:none; font-weight:600; font-size:14px;}
-.am-row:hover{background:rgba(23,20,15,.06); text-decoration:none;}
-.am-row.active{background:rgba(110,74,134,.1); color:#6E4A86 !important;}
+.am-row{display:flex; align-items:center; gap:10px; padding:9px 10px; border-radius:10px; color:var(--ink) !important; text-decoration:none; font-weight:600; font-size:14px;}
+.am-row:hover{background:color-mix(in srgb, var(--ink) 6%, transparent); text-decoration:none;}
+.am-row.active{background:color-mix(in srgb, var(--accent) 10%, transparent); color:var(--accent-dark) !important;}
 .am-row .count-badge{margin-left:auto;}
-.am-row .am-t small{display:block; font-size:12px; font-weight:500; color:#6B6458; margin-top:2px;}
+.am-row .am-t small{display:block; font-size:12px; font-weight:500; color:var(--muted); margin-top:2px;}
 .am-row .am-ic{width:22px; text-align:center; font-size:17px;}
 /* Valdymo juosta (telefone ir planšetėje): ta pati kaip skirtukų, su ikonėlėmis ir „Daugiau ▾“ */
 .am-line .sub-inner{overflow:visible;}
@@ -191,63 +192,49 @@ html{scrollbar-gutter:stable;}
 /* Šoninis Valdymo meniu (kompiuteryje) */
 .page.has-side{max-width:1360px;}
 .adm-shell{display:grid; grid-template-columns:220px minmax(0, 1fr); gap:28px; align-items:start;}
-.adm-side{position:sticky; top:96px; display:grid; gap:14px; padding:14px 10px; border-radius:18px; background:rgba(255,255,255,.72); border:1px solid rgba(23,20,15,.07); box-shadow:0 10px 30px rgba(23,20,15,.07);}
-.adm-side-h{font-weight:800; font-size:15px; padding:2px 10px; color:#17140F; text-decoration:none;}
+.adm-side{position:sticky; top:96px; display:grid; gap:14px; padding:14px 10px; border-radius:var(--radius); background:var(--card); border:1px solid var(--border);}
+.adm-side-h{font-weight:800; font-size:15px; padding:2px 10px; color:var(--ink); text-decoration:none;}
 /* Meniu tvarkymas („✎“, tik administratorius): tempti, pervadinti, grupės */
 .adm-side-top{display:flex; align-items:center; justify-content:space-between; gap:6px;}
-.am-edit-btn{border:0; background:transparent; color:#8A8273; font-size:15px; line-height:1; padding:6px 8px; border-radius:var(--radius-sm); cursor:pointer;}
-.am-edit-btn:hover, .am-edit-btn[aria-pressed="true"]{background:rgba(110,74,134,.12); color:#6E4A86;}
+.am-edit-btn{border:0; background:transparent; color:var(--muted); font-size:15px; line-height:1; padding:6px 8px; border-radius:var(--radius-sm); cursor:pointer;}
+.am-edit-btn:hover, .am-edit-btn[aria-pressed="true"]{background:color-mix(in srgb, var(--accent) 12%, transparent); color:var(--accent-dark);}
 .adm-shell:has(.am-editing){grid-template-columns:300px minmax(0, 1fr);}
 .adm-shell .adm-side.am-editing{position:relative; top:auto; max-height:none; overflow:visible;}
 .adm-side.am-editing > .am-group{display:none;}
 .am-ed{display:grid; gap:10px;}
 .am-ed-t{font-weight:800; font-size:14px; padding:0 var(--sp-1);}
-.am-ed-hint{margin:0; font-size:12px; color:#6B6458; padding:0 var(--sp-1); line-height:1.4;}
+.am-ed-hint{margin:0; font-size:12px; color:var(--muted); padding:0 var(--sp-1); line-height:1.4;}
 .am-egs{display:grid; gap:10px;}
-.am-eg{border:1px dashed rgba(110,74,134,.35); border-radius:var(--radius-md); padding:6px; background:rgba(255,255,255,.6);}
+.am-eg{border:1px dashed color-mix(in srgb, var(--accent) 35%, transparent); border-radius:var(--radius-md); padding:6px; background:color-mix(in srgb, var(--card) 60%, transparent);}
 .am-egh{display:flex; align-items:center; gap:2px; margin-bottom:var(--sp-1);}
 .am-in{flex:1; min-width:0; font:600 13px/1.2 'Inter', sans-serif; padding:6px 7px; border:1px solid transparent; border-radius:7px; background:transparent; color:inherit;}
 .am-in:hover{border-color:var(--border);}
-.am-in:focus{border-color:#8A4FC9; background:#fff; outline:none;}
-.am-gin{font:800 11px/1.2 'Inter', sans-serif; letter-spacing:.1em; text-transform:uppercase; color:#8A8273;}
+.am-in:focus{border-color:var(--accent); background:var(--card); outline:none;}
+.am-gin{font:800 11px/1.2 'Inter', sans-serif; letter-spacing:.1em; text-transform:uppercase; color:var(--muted);}
 .am-el{display:grid; gap:2px; min-height:34px;}
-.am-ei{display:flex; align-items:center; gap:var(--sp-1); padding:2px 4px; border-radius:var(--radius-sm); background:#fff; border:1px solid rgba(23,20,15,.07); cursor:grab;}
-.am-ei.am-drag{opacity:.45; outline:2px dashed #8A4FC9;}
+.am-ei{display:flex; align-items:center; gap:var(--sp-1); padding:2px 4px; border-radius:var(--radius-sm); background:var(--card); border:1px solid color-mix(in srgb, var(--ink) 7%, transparent); cursor:grab;}
+.am-ei.am-drag{opacity:.45; outline:2px dashed var(--accent);}
 .am-ei .am-ic{width:20px; text-align:center; font-size:15px; cursor:grab;}
-.am-handle{color:#8A8273; font-size:15px; cursor:grab; user-select:none; padding:6px 4px; margin:-2px 0; border-radius:6px;}
-.am-handle:hover{background:rgba(110,74,134,.1); color:#6E4A86;}
-.am-eb{border:0; background:transparent; color:#8A8273; font-size:12px; line-height:1; padding:5px 4px; border-radius:6px; cursor:pointer;}
-.am-eb:hover:not(:disabled){background:rgba(23,20,15,.07); color:#17140F;}
+.am-handle{color:var(--muted); font-size:15px; cursor:grab; user-select:none; padding:6px 4px; margin:-2px 0; border-radius:6px;}
+.am-handle:hover{background:color-mix(in srgb, var(--accent) 10%, transparent); color:var(--accent-dark);}
+.am-eb{border:0; background:transparent; color:var(--muted); font-size:12px; line-height:1; padding:5px 4px; border-radius:6px; cursor:pointer;}
+.am-eb:hover:not(:disabled){background:color-mix(in srgb, var(--ink) 7%, transparent); color:var(--ink);}
 .am-eb:disabled{opacity:.3; cursor:default;}
-.am-empty{display:none; font-size:12px; color:#8A8273; text-align:center; padding:var(--sp-2); border-radius:var(--radius-sm); background:rgba(110,74,134,.05);}
+.am-empty{display:none; font-size:12px; color:var(--muted); text-align:center; padding:var(--sp-2); border-radius:var(--radius-sm); background:color-mix(in srgb, var(--accent) 5%, transparent);}
 .am-eg.is-empty .am-empty{display:block;}
-.am-add{border:1px dashed rgba(110,74,134,.45); background:transparent; color:#6E4A86; font-weight:700; font-size:13px; padding:var(--sp-2); border-radius:10px; cursor:pointer;}
-.am-add:hover{background:rgba(110,74,134,.07);}
+.am-add{border:1px dashed color-mix(in srgb, var(--accent) 45%, transparent); background:transparent; color:var(--accent-dark); font-weight:700; font-size:13px; padding:var(--sp-2); border-radius:10px; cursor:pointer;}
+.am-add:hover{background:color-mix(in srgb, var(--accent) 7%, transparent);}
 .am-ed-foot{display:flex; flex-wrap:wrap; gap:6px; align-items:center; position:sticky; bottom:-14px; padding:var(--sp-2) 0 var(--sp-1); background:inherit;}
-.am-reset{border:0; background:transparent; color:#8A8273; font-size:12px; text-decoration:underline; cursor:pointer; padding:var(--sp-1);}
-body.theme-dark .am-eg{background:rgba(255,255,255,.04);}
-body.theme-dark .am-ei{background:rgba(255,255,255,.07); border-color:rgba(255,255,255,.08);}
-body.theme-dark .am-in:focus{background:#1F1B29;}
-body.theme-dark .am-ed-hint, body.theme-dark .am-eb{color:#A9A2B8;}
+.am-reset{border:0; background:transparent; color:var(--muted); font-size:12px; text-decoration:underline; cursor:pointer; padding:var(--sp-1);}
 .am-group{display:grid; gap:2px;}
-.am-gh{font:700 11px/1 'Inter', sans-serif; letter-spacing:.12em; text-transform:uppercase; color:#8A8273; padding:8px 10px 4px;}
+.am-gh{font:700 11px/1 'Inter', sans-serif; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); padding:8px 10px 4px;}
 .adm-main{min-width:0;}
 /* Tamsios temos */
-body.theme-dark .am-more > summary{color:#ECE8F4;}
-body.theme-dark .am-more > summary.active{background:#ECE8F4; color:#3E2C55;}
-body.theme-dark .adm-side{background:rgba(26,23,34,.82); border-color:rgba(255,255,255,.08);}
-body.theme-dark .adm-side .am-row{color:#ECE8F4 !important;}
-body.theme-dark .adm-side-h{color:#ECE8F4;}
-body.theme-dark .adm-side .am-row.active{background:rgba(255,255,255,.12); color:#fff !important;}
-body.theme-dark .am-gh{color:#A9A2B8;}
 
 /* ---------- Telefono juosta (treneriams ir nariams, ≤1100px): skyriai + „⋯ Daugiau“ ---------- */
 .site-header nav.m-tabbar{display:none;}
-.pm-h{font:700 11px/1 'Inter', sans-serif; letter-spacing:.12em; text-transform:uppercase; color:#8A8273; padding:12px 10px 6px;}
+.pm-h{font:700 11px/1 'Inter', sans-serif; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); padding:12px 10px 6px;}
 .am-logout{width:100%; border:0; background:none; cursor:pointer; font:inherit; text-align:left;}
-body.theme-dark .site-header nav.m-tabbar{background:rgba(20,18,28,.96); border-top-color:rgba(255,255,255,.08);}
-body.theme-dark .m-sheet{background:#24212E; border-color:rgba(255,255,255,.08);}
-body.theme-dark .m-tabbar > a, body.theme-dark .m-more > summary{color:#D9D4E4;}
 /* „Žiūrėti kaip“ telefono „⋯ Daugiau“ lape - tas pats komponentas, kaip kompiuteryje, tik išskleistas (B4) */
 .m-vs .view-switch{display:block; position:static;}
 .m-vs .view-switch > summary{display:none;}
@@ -256,9 +243,9 @@ body.theme-dark .m-tabbar > a, body.theme-dark .m-more > summary{color:#D9D4E4;}
 
 /* Nariams 🏯 Dojo - ypatingas mygtukas dešiniame kampe (kompiuteryje šalia „Mano paskyra“, telefone - viršuje dešinėje; B8) */
 .site-header .nav-dojo{display:inline-flex; align-items:center; gap:6px; min-height:40px; padding:8px 14px; border-radius:var(--radius-pill); font-weight:700; text-decoration:none;
-  background:linear-gradient(135deg,#1F1A2E,#3A2A55); color:#FFD27A; box-shadow:0 6px 16px rgba(31,26,46,.28), inset 0 1px 0 rgba(255,255,255,.12);}
-.site-header .nav-dojo:hover{filter:brightness(1.12);}
-.site-header .nav-dojo.is-current{box-shadow:0 0 0 3px rgba(255,210,122,.45), 0 6px 16px rgba(31,26,46,.3);}
+  background:#1E1B17; color:#F0CF7A;}
+.site-header .nav-dojo:hover{background:#34302A;}
+.site-header .nav-dojo.is-current{box-shadow:0 0 0 3px rgba(163,44,49,.45);}
 .m-dojo{display:none;}
 
 /* Egzamino registracijos nuoroda ir svečio puslapiai - be meniu: tik logotipas (nepaspaudžiamas) ir kalba */
@@ -284,15 +271,13 @@ header.site-header.is-bare .nav-prefs{margin-left:auto; margin-right:0;}   /* ka
   /* #131: „Apie klubą ▾“ sąrašas atsiveria žemyn po mygtuku (kaip logotipo meniu), nebeuždengia logotipo, kalbos ir temos mygtukų */
   .site-header .nav-onpage.folded{position:relative;}
   .site-header .nav-onpage.folded .fold-items{position:static; width:0; padding:0; margin:0;}
-  .site-header .nav-onpage.folded .fold-list{display:none; position:absolute; left:0; top:calc(100% + 8px); z-index:60; flex-direction:column; gap:2px; padding:6px; min-width:200px; border-radius:14px; white-space:nowrap;
-    background:#fff; box-shadow:0 12px 30px rgba(23,20,15,.16); border:1px solid var(--border-soft);}
+  .site-header .nav-onpage.folded .fold-list{display:none; position:absolute; left:0; top:calc(100% + 8px); z-index:60; flex-direction:column; gap:2px; padding:6px; min-width:200px; border-radius:var(--radius); white-space:nowrap;
+    background:var(--card); box-shadow:0 12px 30px rgba(23,20,15,.16); border:1px solid var(--border-soft);}
   .site-header .nav-onpage.folded .fold-list a{display:block; padding:9px 12px; border-radius:10px;}
-  .site-header .nav-onpage.folded .fold-list a:hover{background:#F4F1EA;}
+  .site-header .nav-onpage.folded .fold-list a:hover{background:var(--card-2);}
   .site-header .nav-onpage.folded.open .fold-list{display:flex;}
   .site-header .fold-ic{display:inline-block; transition:transform .15s;}
   .site-header .nav-onpage.folded.open .fold-ic{transform:rotate(180deg);}
-  body.theme-dark .site-header .nav-onpage.folded .fold-list{background:#24212E; border-color:rgba(255,255,255,.08);}
-  body.theme-dark .site-header .nav-onpage.folded .fold-list a:hover{background:rgba(255,255,255,.08);}
   /* Valdymas: kompiuteryje - šoninis meniu, juostos nėra (#106) */
   .sub-nav.am-narrow{display:none;}
 }
@@ -309,7 +294,7 @@ header.site-header.is-bare .nav-prefs{margin-left:auto; margin-right:0;}   /* ka
   .site-header ul.nav-list{
     display:none; position:absolute; top:100%; left:0; right:0;
     flex-direction:column; align-items:stretch; gap:10px; padding:14px; margin-top:6px;
-    background:#FBF9F4; border-bottom:1px solid var(--border-soft); box-shadow:0 16px 28px rgba(23,20,15,0.1);
+    background:var(--card-2); border-bottom:1px solid var(--border-soft); box-shadow:0 16px 28px rgba(23,20,15,0.1);
   }
   .site-header ul.nav-list.nav-open{display:flex;}
   .site-header .nav-main{flex-direction:column; align-items:stretch; padding:0; background:none; border-radius:0; margin:0;}
@@ -340,22 +325,22 @@ header.site-header.is-bare .nav-prefs{margin-left:auto; margin-right:0;}   /* ka
   .site-header.pm-apacia .sub-nav.am-line{display:none;}
   .site-header.pm-apacia .burger{display:none;}
   /* Juosta - antraštės apačioje (prilimpa kartu su antrašte), ne ekrano apačioje */
-  .site-header nav.m-tabbar{display:flex; max-width:none; margin:0; gap:0; justify-content:space-around; align-items:stretch; padding:4px 6px 6px; background:rgba(251,249,244,.97); border-top:1px solid var(--border-soft);}
-  .m-tabbar > a, .m-more > summary{flex:1; display:flex; flex-direction:column; align-items:center; gap:2px; padding:6px 2px; border-radius:var(--radius-md); font:600 11px/1.1 'Inter', sans-serif; color:#4A453A; text-decoration:none; list-style:none; cursor:pointer; position:relative;}
+  .site-header nav.m-tabbar{display:flex; max-width:none; margin:0; gap:0; justify-content:space-around; align-items:stretch; padding:4px 6px 6px; background:color-mix(in srgb, var(--card) 97%, transparent); border-top:1px solid var(--border-soft);}
+  .m-tabbar > a, .m-more > summary{flex:1; display:flex; flex-direction:column; align-items:center; gap:2px; padding:6px 2px; border-radius:var(--radius-md); font:600 11px/1.1 'Inter', sans-serif; color:var(--muted); text-decoration:none; list-style:none; cursor:pointer; position:relative;}
   .m-more{flex:1; display:flex;}
   .m-more > summary::-webkit-details-marker{display:none;}
-  .m-tabbar .mt-ic{font-size:20px; line-height:1;}
-  .m-tabbar > a.active, .m-more > summary.active{color:#6E4A86; background:rgba(110,74,134,.1);}
+  .m-tabbar .mt-ic{display:grid; place-items:center; height:22px; font-size:20px; line-height:1;} .m-tabbar .mt-ic .ico{width:22px; height:22px;}
+  .m-tabbar > a.active, .m-more > summary.active{color:var(--accent-dark); background:color-mix(in srgb, var(--accent) 10%, transparent);}
   .m-more > summary .count-badge{position:absolute; top:2px; right:18%;}
-  .m-sheet{position:fixed; left:8px; right:8px; top:calc(var(--hdr-b, 120px) + 6px); max-height:calc(100dvh - var(--hdr-b, 120px) - 16px); overflow:auto; padding:var(--sp-2); border-radius:18px; background:#FBF9F4; border:1px solid var(--border-soft); box-shadow:0 14px 40px rgba(23,20,15,.25);}
-  body.m-more-open::after{content:""; position:fixed; inset:0; z-index:90; background:rgba(23,20,15,.32);}   /* po antrašte - lapas (antraštėje) lieka viršuje */
+  .m-sheet{position:fixed; left:8px; right:8px; top:calc(var(--hdr-b, 120px) + 6px); max-height:calc(100dvh - var(--hdr-b, 120px) - 16px); overflow:auto; padding:var(--sp-2); border-radius:var(--radius); background:var(--card-2); border:1px solid var(--border-soft); box-shadow:0 14px 40px rgba(23,20,15,.25);}
+  body.m-more-open::after{content:""; position:fixed; inset:0; z-index:90; background:color-mix(in srgb, var(--ink) 32%, transparent);}   /* po antrašte - lapas (antraštėje) lieka viršuje */
   /* Nariams (B8): ☰ ir paskyros skirtukų eilutė nebereikalingi (viskas juostoje ir ⋯ Daugiau) */
   .site-header.pm-nariams .burger{display:none;}
   .site-header.pm-nariams .sub-nav{display:none;}
   .m-tabbar.mt-member > a .count-badge{position:absolute; top:2px; right:18%;}
   body:has(.mt-member) .account-top .logout{display:none;}   /* „Atsijungti“ - ⋯ Daugiau */
-  .site-header.pm-nariams .m-dojo{display:inline-flex; align-items:center; justify-content:center; width:var(--tap); height:var(--tap); margin-left:auto; border-radius:14px; font-size:22px; text-decoration:none;
-    background:linear-gradient(135deg,#1F1A2E,#3A2A55); box-shadow:0 4px 12px rgba(31,26,46,.25);}
+  .site-header.pm-nariams .m-dojo{display:inline-flex; align-items:center; justify-content:center; width:var(--tap); height:var(--tap); margin-left:auto; border-radius:var(--radius); font-size:22px; text-decoration:none;
+    background:#1E1B17;}
 }
 
 /* D5: telefone antraštės mygtukai bent 40-44 px (☰, „2 treniruotės nemokamai“, kalba).
@@ -370,7 +355,7 @@ header.site-header.is-bare .nav-prefs{margin-left:auto; margin-right:0;}   /* ka
 @media(max-width:900px){
   .site-header .nav-prefs{margin-right:auto; margin-left:var(--sp-2);}
   .adm-shell{grid-template-columns:1fr; gap:14px;}
-  .adm-side{position:static; display:flex; gap:var(--sp-1); overflow-x:auto; padding:6px; border-radius:14px; scrollbar-width:none;}
+  .adm-side{position:static; display:flex; gap:var(--sp-1); overflow-x:auto; padding:6px; border-radius:var(--radius); scrollbar-width:none;}
   .adm-side .am-group{display:flex; gap:var(--sp-1);}
   .adm-side .am-gh, .adm-side-h{display:none;}
   .adm-side .am-row{white-space:nowrap; padding:8px 10px;}

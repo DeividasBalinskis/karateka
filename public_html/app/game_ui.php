@@ -8,8 +8,14 @@ function game_urls(): array
     return ['arena' => url('arena.php'), 'greita' => url('arena.php?greita=1'), 'keturi' => url('keturi.php'), 'ritmas' => url('ritmas.php'), 'dojo' => url('dojo.php'), 'lab' => url('kova-bandymai.php')];
 }
 
-/** Bendri žaidimo scenarijai ir stilius */
-function game_assets(): string
+/** Puslapio <body> klasė: tušo stiliuje - 'ink', Dojo puslapiuose dar ir 'ink-dojo' (svetainės kalva visu ryškumu) */
+function game_body_class(bool $dojo = false): string
+{
+    return game_style() === 'tusas' ? ($dojo ? 'ink ink-dojo' : 'ink') : '';
+}
+
+/** Bendri žaidimo scenarijai ir stilius. $ink = false - visada pikseliai (kovos bandymų puslapis) */
+function game_assets(bool $ink = true): string
 {
     // Pikselinis menas: duomenys (lapė, gyvūnėliai) + variklis, kuris pakeičia senus apvalius SVG personažus
     return '<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">'
@@ -17,7 +23,9 @@ function game_assets(): string
         . '<link rel="stylesheet" href="' . e(asset_url('assets/game-px.css')) . '">'
         . '<script src="' . e(asset_url('assets/game-art.js')) . '"></script>'
         . '<script src="' . e(asset_url('assets/game-px-data.js')) . '"></script>'
-        . '<script src="' . e(asset_url('assets/game-pixel.js')) . '"></script>';
+        . '<script src="' . e(asset_url('assets/game-pixel.js')) . '"></script>'
+        // Dojo stilius: tie patys ekranai, tik veikėjai ir gyvūnėliai - piešiniai, ikonos - linijinės, o vieta - svetainės kalva
+        . ($ink && game_style() === 'tusas' ? '<link rel="stylesheet" href="' . e(asset_url('assets/game-ink.css')) . '"><script src="' . e(asset_url('assets/game-ink.js')) . '"></script>' : '');
 }
 
 /**
@@ -38,6 +46,56 @@ function game_dojo_html(array $hero, array $heroes = [], bool $readOnly = false)
         . '<script>window.GAME=' . json_encode($cfg, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) . ';</script>'
         . '<script src="' . e(asset_url('assets/game-dojo.js')) . '"></script>'
         . ($readOnly ? '' : game_dojo_social_html($hero, $heroes));
+}
+
+/**
+ * Dojo langas (tušo stilius): visas ekranas - tavo dojo, meniu ir trys žaidimai plaukia virš jo.
+ * $open - ką iškart atverti: ['match' => ID] arba ['open' => lapas, 'game' => žaidimas].
+ */
+function game_window_html(array $hero, array $heroes, array $open = []): string
+{
+    require_once APP_DIR . '/game_fight.php';
+    require_once APP_DIR . '/game_duels.php';
+    game_sync($hero);
+    $hero = game_hero_row((int) $hero['id']);
+    $att = [];
+    foreach (GT_ATTACKS as $k => $zone) {
+        $att[$k] = ['n' => FIGHT_ATTACKS[$k][0], 'z' => $zone];
+    }
+    $cfg = [
+        'api' => url('zaidimas.php'), 'csrf' => csrf_token(), 'catalog' => game_catalog_json(), 'gt' => gt_catalog(), 'hero' => game_hero_view($hero),
+        'heroes' => array_map(function ($h) { return ['id' => (int) $h['id'], 'name' => $h['name']]; }, $heroes), 'heroUrl' => url('dojo.php?h=HID'), 'admin' => can('dojo_admin'),
+        'fight' => ['att' => $att, 'def' => GT_BLOCKS, 'zones' => array_map('t', GT_ZONES), 'at' => array_map('t', GT_AT), 'turns' => GT_TURNS, 'kiai' => GT_KIAI, 'sec' => FIGHT_TURN_SEC],
+        'reactions' => FIGHT_REACTIONS, 'urls' => ['home' => url('index.php')] + game_urls(),
+    ] + $open;
+    unset($cfg['catalog']['items'], $cfg['catalog']['species'], $cfg['hero']['owned'], $cfg['hero']['stats']);
+    $js = '';
+    foreach (['game-art', 'game-px-data', 'game-pixel', 'game-ink'] as $f) {
+        $js .= '<script src="' . e(asset_url('assets/' . $f . '.js')) . '"></script>';
+    }
+    return '<link rel="stylesheet" href="' . e(asset_url('assets/game-langas.css')) . '">'
+        . '<div class="dl" id="dl"><noscript>' . e(t('Žaidimui reikia JavaScript.')) . '</noscript></div>'
+        . '<script>window.GAME=' . json_encode($cfg, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) . ';</script>' . $js
+        . '<script src="' . e(asset_url('assets/game-langas.js')) . '"></script><script src="' . e(asset_url('assets/game-dvikovos.js')) . '"></script>';
+}
+
+/** Lyderių skiltys langui: pergalės prieš draugus šį sezoną (be lygio - jis lange rodomas mėnesio taškais) */
+function game_window_ranks(int $hero): array
+{
+    $out = [];
+    foreach (['kova' => t('Karate kova'), 'keturi' => t('Keturi iš eilės'), 'kortos' => t('Kortų dvikova')] as $g => $n) {
+        [$from, $to] = season_bounds();
+        $rows = [];
+        foreach (q_all('SELECT IF(winner = 1, a_hero, b_hero) AS hero, COUNT(*) AS n FROM game_matches WHERE game = ? AND status = "done" AND winner IN (1, 2) AND b_hero IS NOT NULL AND created_at BETWEEN ? AND ?
+                        GROUP BY hero ORDER BY n DESC, hero', [$g, $from, $to . ' 23:59:59']) as $i => $r) {
+            if ($i < 10 || (int) $r['hero'] === $hero) {
+                $h = game_hero_row((int) $r['hero']);
+                $rows[] = ['pos' => $i + 1, 'name' => $h ? game_public_name($h) : '?', 'pts' => (int) $r['n'], 'me' => (int) $r['hero'] === $hero];
+            }
+        }
+        $out[] = ['k' => $g, 'n' => $n, 'rows' => $rows];
+    }
+    return $out;
 }
 
 /**

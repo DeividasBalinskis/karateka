@@ -1,5 +1,12 @@
 // Temos pasirinkimas (app/themes.php theme_picker_html): 🎨 - visos temos su paveikslėliais; paspaudus - pakeičiama iš karto ir išsaugoma.
 (function () {
+  // Neišsaugota (nėra ryšio, baigėsi prisijungimas) - langelis lieka atviras su paaiškinimu, o ne tyliai grįžta sena tema
+  function save(box, f) {
+    var note = box.querySelector('.tp-err'); note.hidden = true;
+    fetch(box.dataset.api, { method: 'POST', body: f, credentials: 'same-origin', headers: { 'X-CSRF-Token': box.dataset.csrf } })
+      .then(function (r) { if (!r.ok || r.redirected) throw 0; })
+      .catch(function () { note.hidden = false; box.querySelector('.tp-panel').hidden = false; box.querySelector('.tp-btn').setAttribute('aria-expanded', 'true'); });
+  }
   document.addEventListener('click', function (e) {
     var box = e.target.closest && e.target.closest('.theme-pick');
     document.querySelectorAll('.theme-pick .tp-panel:not([hidden])').forEach(function (p) {
@@ -13,7 +20,6 @@
     document.body.dataset.theme = id;
     document.body.classList.toggle('theme-dark', sw.dataset.dark === '1');
     box.querySelectorAll('.tp-sw').forEach(function (x) { x.classList.toggle('on', x === sw); x.setAttribute('aria-pressed', x === sw); });
-    box.querySelector('.tp-now').textContent = sw.querySelector('.tp-name').textContent.split(' ')[0];
     var all = box.querySelector('.tp-all-chk');
     if (box.dataset.scope === 'device') {   // Budo sekretoriatas: tema tik šiame įrenginyje (numatytąją nustato administratorius)
       try { localStorage.setItem('budo-theme', id + '|' + (sw.dataset.dark === '1' ? 1 : 0)); } catch (x) {}
@@ -21,7 +27,7 @@
       return;
     }
     var f = new FormData(); f.append('_csrf', box.dataset.csrf); f.append('scope', box.dataset.scope); f.append('theme', id); if (all && all.checked) f.append('all', '1');
-    fetch(box.dataset.api, { method: 'POST', body: f, credentials: 'same-origin', headers: { 'X-CSRF-Token': box.dataset.csrf } }).catch(function () {});
+    save(box, f);
     // Pasirinkus temą langelis užsidaro pats (#127)
     panel.hidden = true; box.querySelector('.tp-btn').setAttribute('aria-expanded', 'false');
   });
@@ -31,7 +37,7 @@
     if (!chk || !chk.checked || !box) return;
     var on = box.querySelector('.tp-sw.on'); if (!on) return;
     var f = new FormData(); f.append('_csrf', box.dataset.csrf); f.append('scope', box.dataset.scope); f.append('theme', on.dataset.themeId); f.append('all', '1');
-    fetch(box.dataset.api, { method: 'POST', body: f, credentials: 'same-origin', headers: { 'X-CSRF-Token': box.dataset.csrf } }).catch(function () {});
+    save(box, f);
   });
   // Įrenginio tema (Budo sekretoriatas) - pritaikoma iš karto atidarius
   if (document.querySelector('.theme-pick[data-scope="device"]')) {

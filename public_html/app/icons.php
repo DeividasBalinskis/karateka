@@ -22,8 +22,45 @@ const ICONS = [
     'arrow-left'  => '<path d="M19 12H5M11 6l-6 6 6 6"/>',
     'sparkle'  => '<path d="M12 3l1.8 4.7L18.5 9l-4.7 1.8L12 15.5l-1.8-4.7L5.5 9l4.7-1.3z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/>',
     'eye'      => '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    'menu'     => '<path d="M4 7h16M4 12h16M4 17h16"/>',
+    'users'    => '<circle cx="9" cy="8" r="3.5"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M16 5a3.5 3.5 0 0 1 0 6.500M18 14.500a6 6 0 0 1 3 5.500"/>',
+    'history'  => '<path d="M4 12a8 8 0 1 0 2.500-5.800L4 8.500"/><path d="M4 4v4.500h4.500"/><path d="M12 8v4.500l3 2"/>',
+    'broadcast' => '<circle cx="12" cy="12" r="2"/><path d="M8 16a5.500 5.500 0 0 1 0-8M16 8a5.500 5.500 0 0 1 0 8M5 19a10 10 0 0 1 0-14M19 5a10 10 0 0 1 0 14"/>',
+    'external' => '<path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
+    'sliders'  => '<path d="M4 8h9M19 8h1M4 16h1M11 16h9"/><circle cx="16" cy="8" r="2.500"/><circle cx="8" cy="16" r="2.500"/>',
+    'dojo'     => '<path d="M3 4.500c6 1.800 12 1.800 18 0M5 10h14M7.500 6v15M16.500 6v15"/>',
+    'palette'  => '<path d="M12 3a9 9 0 1 0 0 18c1.500 0 2-1 1.500-2.200-.6-1.600.4-2.800 2-2.800H18a3 3 0 0 0 3-3c0-5.500-4-10-9-10z"/><circle cx="8" cy="10" r="1"/><circle cx="12.500" cy="7.500" r="1"/><circle cx="16.500" cy="10.500" r="1"/>',
+    'key'      => '<circle cx="8" cy="15" r="4"/><path d="m11 12 8-8M16 7l3 3"/>',
+    'logout'   => '<path d="M10 4H5v16h5"/><path d="M14 8l4 4-4 4M18 12H9"/>',
     'edit'     => '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13 7 4 4"/>',
+    'home'     => '<path d="M3 11 12 4l9 7"/><path d="M6 9.500V20h12V9.500"/><path d="M10 20v-6h4v6"/>',
+    'gi'       => '<path d="M9 4 4 6.500 2.500 13H6v7h12v-7h3.500L20 6.500 15 4"/><path d="m9 4 6 8M15 4l-6 8"/><path d="M6 14.500h12"/>',
+    'list'     => '<path d="M8 5H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-2"/><path d="M9 3h6v4H9z"/><path d="M8.500 12h7M8.500 16h5"/>',
+    'calendar' => '<path d="M4 6h16v14H4z"/><path d="M4 10.500h16M8 3v5M16 3v5"/>',
+    'book'     => '<path d="M12 6c-2-1.500-5-2-9-2v14c4 0 7 .500 9 2 2-1.500 5-2 9-2V4c-4 0-7 .500-9 2z"/><path d="M12 6v14"/>',
+    'mail'     => '<path d="M3 6h18v12H3z"/><path d="m3 7 9 7 9-7"/>',
+    'star'     => '<path d="m12 3 2.700 5.800 6.300.800-4.600 4.300 1.200 6.200L12 17l-5.600 3.100 1.200-6.200L3 9.600l6.300-.800z"/>',
+    'help'     => '<circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.700.300-1 .800-1 1.700M12 16.800v.200"/>',
+    'link'     => '<path d="M10 14a4 4 0 0 0 6 .500l3-3a4 4 0 0 0-5.700-5.700L12 7"/><path d="M14 10a4 4 0 0 0-6-.500l-3 3a4 4 0 0 0 5.700 5.700L12 17"/>',
+    'cart'     => '<path d="M3 4h2.500L8 15h10l2.500-8H6.200"/><circle cx="9" cy="19" r="1.500"/><circle cx="17" cy="19" r="1.500"/>',
+    'receipt'  => '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
+    'bank'     => '<path d="M3 9 12 4l9 5z"/><path d="M5 9v9M10 9v9M14 9v9M19 9v9M3 20h18"/>',
+    'cup'      => '<path d="M8 4h8v6a4 4 0 0 1-8 0z"/><path d="M8 6H4c0 3 1.500 5 4 5M16 6h4c0 3-1.500 5-4 5M12 14v5M8 20h8"/>',
+    'tent'     => '<path d="M12 5 3 20h18z"/><path d="m12 11-4 9h8z"/><path d="M12 5l1.500-2"/>',
+    'cap'      => '<path d="M12 5 2 10l10 5 10-5z"/><path d="M6 12.500V17c2 1.700 10 1.700 12 0v-4.500M22 10v5"/>',
+    'pin'      => '<path d="M9 3h6l-1 6 3 3H7l3-3z"/><path d="M12 12v9"/>',
+    'family'   => '<circle cx="7.500" cy="7" r="3"/><circle cx="17" cy="11" r="2.200"/><path d="M2.500 20a5 5 0 0 1 10 0M13.500 20a3.500 3.500 0 0 1 7 0"/>',
 ];
+
+/** Meniu ženkliukai: emoji → linijinė piktograma. Ko čia nėra, lieka emoji. */
+const SIGN_ICONS = ['🏠' => 'home', '🥋' => 'gi', '📋' => 'list', '📅' => 'calendar', '👥' => 'users', '✅' => 'check', '💡' => 'bulb', '🔎' => 'search', '📄' => 'file', '🛒' => 'cart',
+    '🧾' => 'receipt', '✉️' => 'mail', '⭐' => 'star', '❓' => 'help', '📒' => 'book', '🏛️' => 'bank', '🔗' => 'link', '⚙️' => 'sliders', '🚪' => 'logout', '👪' => 'family', '🏆' => 'cup',
+    '🎓' => 'cap', '⛺' => 'tent', '📌' => 'pin', '📝' => 'edit', '✏️' => 'edit', '💬' => 'comment', '📘' => 'book'];
+
+function sign_icon(string $emoji): string
+{
+    return isset(SIGN_ICONS[$emoji]) ? icon(SIGN_ICONS[$emoji]) : $emoji;
+}
 
 /** Inline SVG piktograma; $label - tekstas ekrano skaitytuvui, kai mygtukas be teksto */
 function icon(string $name, string $label = ''): string

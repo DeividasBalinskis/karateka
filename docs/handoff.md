@@ -1,12 +1,24 @@
 # Handoff
-Updated: 2026-12-06 · version v2.18 · main
+Updated: 2026-12-15 · version v2.19 · main
 
 ## Pending asks (answer these first)
 | Asked | By | What | Status |
 |---|---|---|---|
-| 2026-12-06 | Dev → Deividas | Domains (he got the ltkf.lt login): steps in docs/domenai.md - 1) Budo subdomain `varzybos.karateka.lt` (name OK?) own folder, AutoSSL; 2) does ltkf.lt have e-mail (MX) or a site now? 3) add ltkf.lt as an extra domain (own folder); switch DNS only after D6 part 4 (LTKF still depends on karateka config, login, paths). His earlier message about the login was not in this chat | waiting |
+| 2026-12-15 | Dev → Deividas | v2.19: look at the private page „Dojo sistema“ (21 fighters, 15 pets: „Patinka“ / „Perpiešti“) and „Svetainės peržiūra“ (before / after, notes). Links are in his chat; answers are saved in those pages (`balsai`, `pastabos`) | waiting |
+| 2026-12-15 | Dev → Deividas | Voice recording with the 39 answers: it is in the session „LTKF domeno perkėlimas“, not transcribed yet (that session waits for his click). When the text is there, apply the answers | waiting |
+| 2026-12-15 | Dev → Deividas | Turn on the Budo address: `docs/domenai.md` → „Įjungti Budo šiuo adresu“ (two small files, one field in Nustatymai) | waiting |
+| 2026-12-15 | Dev → Deividas | Launch questions: `docs/paleidimo-patikra.md` part D (copy the test database or start empty; Dojo, SMS and 💡 on launch day; old site's database; @ltkf.lt mail; only approved competitions on LTKF) | waiting |
+| 2026-12-15 | Dev → Deividas | OK to delete unused files? `assets/game-tusas.js`, `img/zaidimas/daiktai/pirstines-*` and `kojos-*` (not in git), old theme pictures `img/temos/*.svg` that only the old pixel style uses | waiting |
+| 2026-12-15 | Dev → Deividas | `docs/privatumo-papildymai.md`: what the privacy page does not say yet (shop, invoices, exam link, LTKF registers, stream). Only facts; the „Neaišku“ column needs the club | waiting |
+| 2026-12-14 | Dev → Deividas | Drawing style: of 10 stickman dragons (`tools/zaidimo-stilius/drakonas.html`) he chose to focus on **ink brush**. Now 8 ink dragons and 12 ink animals / creatures, moving: `tools/zaidimo-stilius/tusas.html`, still picture `tusas-20.png`. Pick favourites and what to change. This is style A (Tušas) of the 2026-12-01 question, drawn much better. Nothing in the game changed | waiting |
+| 2026-12-14 | Dev → Deividas | Golden legendary fox, pixel art: pick 1 of 5 foxes and 1 of 5 backgrounds - `tools/pikseliai/auksine-lape/out/` (`apzvalga-lapes.png`, `apzvalga-fonai.png`, `langas-*.png`). 7 tails = the 7 belt colours in `app/belts.php`. Nothing in the game changed. This is pixel art, so it also bears on the game style question (2026-12-01) | waiting |
+| 2026-12-06, updated 2026-12-15 | Dev → Deividas | Domains: steps in docs/domenai.md, rewritten for DirectAdmin (the old ones were cPanel). ltkf.lt is registered at Interneto vizija (login klientams.iv.lt) and stays there; only its A records move. The plan allows one domain only (panel: Domenai 1 / 1), so ltkf.lt needs another plan or an alias: 1) Deividas writes to domenai.lt (letter in the doc), no payment yet; 2) does anyone use @ltkf.lt e-mail (MX records exist, the site is only „Jau greitai!“)? 3) subdomain `budo.karateka.lt` created 2026-12-15 (empty), SSL works (checked on all four names). DNS is switched last: after the new karateka.lt is live and D6 part 4. His screenshots of the login were not found in the PC chats | waiting |
 | 2026-12-06 | Dev → Denis | v2.18 Budo follow: on the spectators link „Rask save“ → „☆ Sekti“ (one or several kids), or type a club → „☆ Sekti visus“ (coach). ⭐ Mano shows for each person: next start, tatami, opponent, bouts left („Kovų iki starto: 3“ / „Ruoškis - tavo kova kita!“ / „Dabar ant tatamio!“). „🔗 Siųsti sąrašą“ moves the list to another phone. Try it on a phone: is it clear, what is missing? | waiting |
 | 2026-12-06 | Dev → Deividas | Accounts for participants: recommend no (public data; other clubs' parents would not register before a bout; the list stays on the phone and moves by link; no passwords, e-mail or GDPR work). Possible later without accounts: a phone notice „your bout soon“ (web push; iPhone only when the page is added to the home screen). Members with a karateka.lt account could see their own starts in Paskyra. Notice now or after the first real competition? | waiting |
+| 2026-12-01 | Dev → Deividas | „į main“ for branch `claude/ux-testai` (UX fixes + new tests, see Last session) | waiting |
+| 2026-12-01 | Dev → Deividas | Game style: A Tušas / B Gi linija (recommended, with A effects for legendary) / C Karpinys / D Šešėlis - `docs/zaidimo-dizainas.md`, `tools/zaidimo-stilius/variantai.html`, project report „Žaidimas“. Replaces the pixel-art decision when picked | waiting |
+| 2026-12-01 | Dev → Deividas, Denis | Budo „Grupė baigta“ card (#99) floats bottom-right on ≥1100 px and can cover the group's own buttons (Naujame lange ↗, Kita →, toolbar) - CI hit it twice (07zh, 06f). The open ↺ menu is now above it. Options: (A) fold the card by itself while the group header is on screen, (B) lower max height (now up to the screen height - 200 px), (C) keep as is (▾ folds it) | waiting |
+| 2026-12-01 | Dev → Deividas | Touch targets: standard says 44 px, most buttons are 40 px (07zu reports ~90 components). Make all 44 px on phones (visible change)? And Valdymas shows 3 floating buttons on a phone (💡, 🔔, 💬) - B4 agreed one: which stay? | waiting |
 | 2026-12-01 | Dev → Deividas | v2.16 (examiners, shop, invoices) was started in a cloud session from the phone; its transcript is not visible on the PC. Did Denis's list have more items? | answered by the cloud session: the list had 4 items (examiners average, protocol to LTKF, shop, invoices) - all done in v2.16 |
 | 2026-12-06 | Dev → Denis | v2.17 Budo spectators page redone after kumitetechnology / tg-app (numbers on top, tabs Dabar / Kategorijos / Rezultatai, ⭐ Mano on the phone, group full screen with a bracket tree and lines, 🔗 link to one group). Try it on a phone at the next competition: what is missing or in the way? Video replay with score marks (Kumite Technology) is still a separate decision (Next) | waiting |
 | 2026-12-01 | Dev → Denis | Invoices are written without VAT („Sąskaita faktūra“). Is the club a VAT payer (then „PVM sąskaita faktūra“ with VAT lines)? Also: address for the invoice, series (now „KA“), first number, payment term (now 14 d.) - Valdymas → Sąskaitos → Rekvizitai | waiting |
@@ -43,6 +55,18 @@ Updated: 2026-12-06 · version v2.18 · main
 | 2026-11-21 | Dev | Answers for not-started steps | answered 2026-11-21 (see decisions.md); waiting: Varžybos code on branch `varzybos-kodas` (D1), LibreSprite on PC (D8) |
 
 ## Last session
+- 2026-12-15 (PC), **v2.19**. What changed, by place: `docs/pakeitimai.md` v2.19. For the next developer:
+  - Theme colours: only `assets/temos.css` (rule: `docs/standartai.md` 8.1). It loads before `tokens.css` and before `varzybos.css`. No `body.theme-dark` exceptions in other files.
+    Theme landscapes: `img/temos/kalva-*.webp`, `tusas-*.webp`; the Dojo picks the same one (`BY_THEME` in `game-ink.js`).
+  - Game numbers and rules: `docs/dojo-progresija.md`. New fighter / pet pictures: `tools/zaidimo-stilius/kirpti.py`, items: `daiktai.py`. `pirstines-*` and `kojos-*` pictures are left over from the 5-slot version.
+  - Budo address: `app/budo_host.php` + `deploy/budo/`. LTKF address and draft switch: `ltkf/inc/adresai.php`.
+  - Game: `app/game_types.php` (5 types, items, cards, gifts, fight on the server), `app/game_duels.php` (board and cards),
+    `assets/game-langas.js|css` (the window, sheets, tutorial), `game-dvikovos.js`, `game-ink.js|css`, `game-tusas.js`. Active when `gt_on()` (`game_style` = `tusas`).
+    Old pages work unchanged with `pikseliai`; the old game tests switch to it in beforeAll. Balance: `tools/zaidimo-balansas.php`, `tools/zaidimo-balansas-stalo.php`.
+  - `site_setting()` used to cache the first caller's default; fixed (a missing setting is now cached as null).
+  - Backgrounds: `img/temos/kalva-*.webp`, built by `tools/fonas/`. The old `gamta.svg`, `sakura.svg`, `ruduo.svg`, `ziema.svg` are unused - delete only after Deividas's OK.
+  - Menu signs: `SIGN_ICONS` in `app/icons.php` maps an emoji to a line icon; an emoji without a pair stays an emoji.
+  - Bell 🔔: in the header on phones (≤768), bottom right elsewhere (`notify-popup.js` `place()`).
 - v1.52: the 43 answers applied (Šiandien start page, to-do red number, 1-year retention, exam page privacy, 10 kyu, secretariat 2 days,
   multi-tablet merge D4, Rask save by surname, device theme, LTKF approval, Dojo ranking rules, kid words).
 - v1.53: „Kas naujo“ (click the version number), code for another device (one-time, 10 min, revocable, logged; db/047),
@@ -381,7 +405,20 @@ Updated: 2026-12-06 · version v2.18 · main
   - 06z (Budo A1 restore) checked: the restore works, the test was wrong. Test tournaments fill bracket results without flag scores; when the first
     flag chip was for the side that had already won, only the score changed („2:1“), but the test compared winners only → about half the runs failed.
     Now it compares winners and scores and checks that the server ends with exactly the copy kept on the device. CI, A1 ×12: old test 6 of 12 failed
-    (run 46698343635), new 12 of 12 passed (run 46698351861). Fix on branch `claude/06z-tyrimas` (test file only), not in main yet.
+    (run 46698343635), new 12 of 12 passed (run 46698351861). In main 951af82.
+  - PC session, part 3 („peržiūrėk visus testus, pridėk, UX ir dizainas; visa projekto ataskaita; žaidimo dizaino planas“), branch `claude/ux-testai`
+    (not in main): 06y test follows #185 (next bout in view after a winner); 07zh was a real bug - on ≥1100 px the „Grupė baigta“ card (z 60)
+    covered the open „↺ Atstatyti“ menu: `.tool-menu-body` z-index 65, 06f no longer folds the card and checks the menu is on top.
+    New 07zu UX standard test (`tests/e2e/ux-audit.js`): every page each role finds × 375/768/1280/1440/2560; hard rules: sideways scroll,
+    hidden shown, floating button over a main button, field text < 16 px under 1100 px, contrast < 3, names for buttons/fields, broken images,
+    „undefined“, targets < 24 px; report-only: targets 24-44 px, contrast < 4.5, header > 160 px, several floating buttons. Fixes from it:
+    tokens.css 16 px fields under 1100 px; widgets.css `body:has(.chat-fab)` 80 px bottom room; colours (home editor save, „kitas“ belt tag,
+    LTKF medal headers); aria-labels (taškai, grupės, atsiliepimai, trial form); settings map shows text places as text (2 links led nowhere) +
+    EN/RU; 07zn now flags links that are not pages (the PHP test server answers 200 there). Screenshots of every page:
+    `tests/ekranai/visi-puslapiai.spec.js` (ekranai.yml timeout 45 min). Plan table fixed (C1, C3, D1, D3 done; C5, C6, D2 partly).
+    Game design proposal: `docs/zaidimo-dizainas.md` + `tools/zaidimo-stilius/`. Project report: https://claude.ai/artifact/EJDkrpFKVbkSERRrWswSfa (private; 201 pages with pictures and facts, open items, game plan).
+    CI on the branch: full suite 205 passed, 1 failed (06f:147 - the „Grupė baigta“ card covered „Naujame lange ↗“; the test now folds the card,
+    the card itself is a question in Pending asks). Not deployed to test yet (needs „į main“ first).
 - 2026-12-06 v2.17 (Denis: kumitetechnology.com draw + tg-app.pl „pažiūrėk kaip pas juos, galima patogiau pamaketuot puslapį“;
   Deividas: „jeigu pats nuspręsi - į main“). Branch `claude/budo-ziurovai` → main. Budo spectators page (varzybos-gyvai.php, viewer only;
   the tatami screen `&ekranas=1` and the OBS bar `&juosta=1` unchanged):
@@ -411,7 +448,7 @@ Updated: 2026-12-06 · version v2.18 · main
   (height 16 px, page not touched - same as v2.17). On main a510f00; deployed to test (run 47679522533): v2.18, no db files.
   Live karateka.lt not touched. Deividas asked mid-session for domain steps: docs/domenai.md (Budo subdomain, ltkf.lt as an extra domain).
 ## Open
-- Flaky on main too, not checked yet: 06y:93 (Budo centred on a wide screen / phone score cards) and 07zh (streaming, 2 min timeout).
+- 07zu report-only items wait for decisions: touch targets 24-44 px (~90 components, mostly 40 px buttons), header height on phones (member 180 px, LTKF 187-248 px), 3 floating buttons in Valdymas on phones.
 - C5 CSS cleanup: header.css done (v2.11), next app.css (one file per session). D4 same group on two tablets, D5 Budo live polish, D7 arena left hand UI, D8 pixel characters (PC + LibreSprite).
 - Parent payments for Budo registration need a payment provider (later).
 

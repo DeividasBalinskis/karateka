@@ -319,9 +319,9 @@
 .fa-f.hit .fa-body img{filter:brightness(1.6) saturate(1.5) drop-shadow(0 0 0 #ff3b30);}
 
 /* ---------- Kovos lentelė: popierinės juostelės (ofuda) ant medinės lentos; pasirinkta - antspaudas ---------- */
-.fa-board{display:grid !important; grid-template-columns:minmax(0,1fr) 54px minmax(0,1fr); gap:5px 6px; align-items:stretch;
+.fa-board{display:grid; grid-template-columns:minmax(0,1fr) 54px minmax(0,1fr); gap:5px 6px; align-items:stretch;
           background:#5A3A2A url(../img/zaidimas/tex/mediena-tamsi.png) 0 0/128px 64px; image-rendering:pixelated; padding:8px;
-          box-shadow:0 0 0 3px #1A100A, inset 0 3px 0 rgba(255,255,255,.15), inset 0 -4px 0 rgba(0,0,0,.3), 0 6px 0 3px rgba(20,12,8,.4) !important;}
+          box-shadow:0 0 0 3px #1A100A, inset 0 3px 0 rgba(255,255,255,.15), inset 0 -4px 0 rgba(0,0,0,.3), 0 6px 0 3px rgba(20,12,8,.4);}
 .fa-board > *{image-rendering:auto;}
 .fa-board .fb-h{height:auto; padding:2px 2px 4px; color:#FFE9C0; text-shadow:0 2px 0 #1A100A; font:700 .82rem 'Pixelify Sans',sans-serif; letter-spacing:.04em; text-transform:uppercase;}
 .fa-board .fb-h.h-att{justify-content:flex-end; color:#FFB4A0;} .fa-board .fb-h.h-def{color:#B4D8FF;}
@@ -330,7 +330,7 @@
 .fb-zone .px-ic{width:30px; height:30px;} .fb-zone small{font:600 .6rem 'Pixelify Sans',sans-serif; color:#FFE9C0; text-transform:uppercase; letter-spacing:.04em;}
 .fa-board .fa-chk{display:flex; align-items:center; gap:6px; padding:6px 22px 6px 9px; min-height:44px; color:#2A1A10; text-align:left; cursor:pointer; border:0; border-radius:0; position:relative;
                   background:#EADBB8 url(../img/zaidimas/tex/popierius.png) 0 0/64px 64px; image-rendering:pixelated;
-                  box-shadow:0 0 0 2px #1A100A, inset 0 -3px 0 rgba(120,90,50,.25) !important; transition:transform .08s;}
+                  box-shadow:0 0 0 2px #1A100A, inset 0 -3px 0 rgba(120,90,50,.25); transition:transform .08s;}
 .fa-board .fa-chk > *{image-rendering:auto;}
 .fa-board .fa-chk.def{border-left:6px solid #2E62B8;} .fa-board .fa-chk.att{border-right:6px solid #C0362F; padding:6px 9px 6px 22px; text-align:right; flex-direction:row-reverse;}
 .fa-board .fa-chk .tx{flex:1; min-width:0;}
@@ -345,11 +345,11 @@
 .fa-board .fa-chk.att .seal{left:5px; box-shadow:0 0 0 3px #C0362F, inset 0 0 0 2px rgba(192,54,47,.5); background:rgba(192,54,47,.14);}
 .fa-board .fa-chk .seal::after{content:"✓"; position:absolute; inset:0; display:grid; place-items:center; font:900 1.1rem 'Pixelify Sans',sans-serif;}
 .fa-board .fa-chk.def .seal::after{color:#2E62B8;} .fa-board .fa-chk.att .seal::after{color:#C0362F;}
-.fa-board .fa-chk.sel{background:#FFF4D8 url(../img/zaidimas/tex/popierius.png) 0 0/64px 64px; transform:translateY(-2px); box-shadow:0 0 0 2px #1A100A, 0 0 0 5px #FFD65C !important;}
+.fa-board .fa-chk.sel{background:#FFF4D8 url(../img/zaidimas/tex/popierius.png) 0 0/64px 64px; transform:translateY(-2px); box-shadow:0 0 0 2px #1A100A, 0 0 0 5px #FFD65C;}
 .fa-board .fa-chk.sel .seal{opacity:1; transform:scale(1) rotate(-14deg);}
 .fa-board .fa-chk.def.sel{padding-right:40px;} .fa-board .fa-chk.att.sel{padding-left:40px;}
 /* Ypatingi veiksmai - medinės lentelės */
-.fa-arena .fa-cards{background:#5A3A2A url(../img/zaidimas/tex/mediena-tamsi.png) 0 0/128px 64px; image-rendering:pixelated; box-shadow:0 0 0 3px #1A100A !important;}
+.fa-arena .fa-cards{background:#5A3A2A url(../img/zaidimas/tex/mediena-tamsi.png) 0 0/128px 64px; image-rendering:pixelated; box-shadow:0 0 0 3px #1A100A;}
 .fa-arena .fa-cards > *{image-rendering:auto;}
 .fa-arena .fa-card{background:#8A5A36 url(../img/zaidimas/tex/mediena.png) 0 0/128px 64px; image-rendering:pixelated; color:#FFF3DC; text-shadow:0 2px 0 #2A1A10; box-shadow:0 0 0 2px #1A100A, inset 0 3px 0 rgba(255,255,255,.2), inset 0 -3px 0 rgba(0,0,0,.3) !important;}
 .fa-arena .fa-card > *{image-rendering:auto;}
@@ -407,7 +407,7 @@
 .arena[data-view="lobby"] .g-hcard{background:rgba(255,250,236,.75); border-radius:0; box-shadow:0 0 0 2px rgba(90,56,32,.35);}
 .arena[data-view="lobby"] .g-hcard img.ga-hero{width:110px; height:96px; object-fit:contain;}
 .arena[data-view="lobby"] .g-empty{color:#6A4A2E;}
-.arena[data-view="lobby"] input[type=search]{border-radius:0 !important; border:2px solid #5A3820 !important; background:#FFF8E6;}
+.arena[data-view="lobby"] input[type=search]{border-radius:0; border:2px solid #5A3820; background:#FFF8E6;}
 @media (max-width:767px){ .arena[data-view="lobby"]{padding:8px; margin:0 -8px;} }
 
 .k4-hero img.ga-hero{width:100%; max-width:150px; height:130px; object-fit:contain; margin:0 auto;}
@@ -557,20 +557,20 @@
 .arena[data-view="lobby"] .ar-mode{border-radius:12px; background:#fff; box-shadow:0 0 0 1.5px rgba(43,38,96,.2);}
 .arena[data-view="lobby"] .g-hcard{background:#fff; border-radius:14px; box-shadow:0 0 0 1.5px rgba(43,38,96,.18), 0 4px 10px rgba(10,8,30,.08);}
 .arena[data-view="lobby"] .g-empty{color:#5E5A80;}
-.arena[data-view="lobby"] input[type=search]{border-radius:10px !important; border:1.5px solid rgba(43,38,96,.3) !important; background:#fff;}
+.arena[data-view="lobby"] input[type=search]{border-radius:10px; border:1.5px solid rgba(43,38,96,.3); background:#fff;}
 /* Žaidimų kortelės (Greita kova, Kata ritmas ir kt.) */
 .g-game, .g-game.kova, .g-game.keturi, .g-game.ritmas{background:var(--g-glass) !important; color:var(--g-ink); text-shadow:none; border-radius:14px; box-shadow:0 0 0 2px var(--g-line), inset 5px 0 0 #8B5CF6, 0 6px 14px rgba(10,8,30,.2) !important;}
 .g-game.kova{box-shadow:0 0 0 2px var(--g-line), inset 5px 0 0 #E0465A, 0 6px 14px rgba(10,8,30,.2) !important;}
 .g-game .gi{background:#EEEBFB; border-radius:10px; box-shadow:0 0 0 2px rgba(43,38,96,.25);}
 /* Kovos ekranas: pasirinkimų lenta, kortos, mygtukas */
-.fa-board, .fa-arena .fa-cards{background:var(--g-night) !important; border-radius:12px; box-shadow:0 0 0 2px #0F0E24 !important;}
+.fa-board, .fa-arena .fa-cards{background:var(--g-night); border-radius:12px; box-shadow:0 0 0 2px #0F0E24;}
 .fa-board .fa-chk{background:var(--g-glass); border-radius:10px; color:var(--g-ink);}
 .fa-board .fa-chk b{color:var(--g-ink);}
-.fa-board .fa-chk.sel{background:#fff; box-shadow:0 0 0 2px #0F0E24, 0 0 0 5px #8B5CF6 !important;}
-.fa-arena .fa-card{background:var(--g-glass); color:var(--g-ink); text-shadow:none; border-radius:10px; box-shadow:0 0 0 2px var(--g-line) !important;}
+.fa-board .fa-chk.sel{background:#fff; box-shadow:0 0 0 2px #0F0E24, 0 0 0 5px #8B5CF6;}
+.fa-arena .fa-card{background:var(--g-glass); color:var(--g-ink); text-shadow:none; border-radius:10px; box-shadow:0 0 0 2px var(--g-line);}
 .fa-arena .fa-go .px-btn.go{background:var(--g-btn); border-radius:12px; color:#fff;}
 /* Keturi iš eilės, greita kova, ritiniai (Kuprinė, Gyvūnėliai...) */
-.k4-bot{background:var(--g-glass) !important; border-radius:14px !important; box-shadow:0 0 0 2px var(--g-line), 0 6px 14px rgba(10,8,30,.2) !important;}
+.k4-bot{background:var(--g-glass); border-radius:14px; box-shadow:0 0 0 2px var(--g-line), 0 6px 14px rgba(10,8,30,.2);}
 .gr-b, .gr-b.blk, .gr-b.atk{background:var(--g-glass); border-radius:12px;}
 .sc-rod{background:var(--g-night); border-radius:6px;}
 .sc-paper{background:var(--g-glass); color:var(--g-ink); scrollbar-color:#8B5CF6 #EEEBFB; box-shadow:none;}

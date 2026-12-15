@@ -2,29 +2,33 @@
    Visų puslapių valdikliai (ir pagrindiniame): pokalbis su Deniu apačioje dešinėje, šventė (naujas lygis / išlaikytas egzaminas) */
 
 /* ---------- Pokalbis ---------- */
-.chat{--c-bg:#FBFAF6; --c-ink:#17140F; --c-muted:#5A5448; --c-line:rgba(23,20,15,0.09); --c-mine:#2F6B5A; --c-theirs:#EFEBE2; --c-accent:#A85C7E;}
+.chat{--c-bg:var(--card); --c-ink:var(--ink); --c-muted:var(--muted); --c-line:color-mix(in srgb, var(--ink) 11%, transparent); --c-mine:var(--fill); --c-theirs:color-mix(in srgb, var(--ink) 8%, var(--card)); --c-accent:var(--accent);}
 .chat-fab{
   position:fixed; right:max(18px, env(safe-area-inset-right)); bottom:max(18px, env(safe-area-inset-bottom)); z-index:950;
-  display:inline-flex; align-items:center; gap:9px; height:52px; padding:0 20px 0 16px; border-radius:26px; border:none; cursor:pointer;
+  display:inline-flex; align-items:center; gap:9px; height:52px; padding:0 20px 0 16px; border-radius:var(--radius); border:none; cursor:pointer;
   background:#17140F; color:#F7F4EC; font:600 15px/1 'Inter',sans-serif; text-decoration:none;
   box-shadow:0 10px 30px rgba(23,20,15,0.28), 0 2px 6px rgba(23,20,15,0.18); transition:transform .15s, box-shadow .15s;
 }
-.chat-fab:hover{transform:translateY(-2px); box-shadow:0 14px 34px rgba(23,20,15,0.32); color:#F7F4EC;}
+/* Std 8.8: pokalbio mygtukas neuždengia paskutinių puslapio mygtukų - po turiniu paliekama vietos (mygtukas 52-54 px + 18 px nuo krašto) */
+body:has(.chat-fab){padding-bottom:80px;}
+body:has(.chat-fab) .tr-save{padding-right:80px;}   /* lipni „Išsaugoti vertimus“ juosta dešinėje - mygtukas kairiau pokalbio mygtuko */
+@media (max-width:700px){ body:has(.chat-fab) .shop-cartbar{margin-right:72px;} }
+.chat-fab:hover{ box-shadow:0 14px 34px rgba(23,20,15,0.32); color:#F7F4EC;}
 .chat-fab:focus-visible{outline:3px solid #A85C7E; outline-offset:3px;}
 .chat-fab .count-badge, .chat-person .count-badge{display:inline-flex; align-items:center; justify-content:center; min-width:20px; height:20px; padding:0 6px; border-radius:10px; background:#D9534F; color:#fff; font:700 12px 'Inter',sans-serif;}
 .chat-fab .count-badge[hidden]{display:none;}
-.chat.open .chat-fab{background:#2F6B5A;}
+.chat.open .chat-fab{background:var(--fill);}
 .chat-hint{
   position:fixed; right:max(18px, env(safe-area-inset-right)); bottom:calc(max(18px, env(safe-area-inset-bottom)) + 64px); z-index:950;
   display:flex; gap:10px; align-items:flex-start; max-width:290px; padding:12px 12px 12px 16px; border-radius:16px 16px 4px 16px;
-  background:#fff; color:#17140F; font:14px/1.45 'Inter',sans-serif; box-shadow:0 14px 36px rgba(23,20,15,0.2); animation:chatIn .35s ease-out;
+  background:var(--card); color:var(--ink); font:14px/1.45 'Inter',sans-serif; box-shadow:0 14px 36px rgba(23,20,15,0.2); animation:chatIn .35s ease-out;
 }
 .chat-hint[hidden]{display:none;}
-.chat-hint-x{flex-shrink:0; border:none; background:none; font-size:20px; line-height:1; color:#4A453A; cursor:pointer; padding:0 2px;}
+.chat-hint-x{flex-shrink:0; min-width:32px; min-height:32px; border:none; background:none; font-size:20px; line-height:1; color:var(--muted); cursor:pointer; padding:0 2px;}
 .chat-panel{
   position:fixed; right:max(18px, env(safe-area-inset-right)); bottom:calc(max(18px, env(safe-area-inset-bottom)) + 64px); z-index:960;
   width:min(390px, calc(100vw - 36px)); height:min(600px, calc(100vh - 110px)); display:flex; flex-direction:column;
-  background:var(--c-bg); color:var(--c-ink); border-radius:20px; overflow:hidden; font:15px/1.5 'Inter',sans-serif;
+  background:var(--c-bg); color:var(--c-ink); border-radius:var(--radius); overflow:hidden; font:15px/1.5 'Inter',sans-serif;
   box-shadow:0 24px 60px rgba(23,20,15,0.28), 0 0 0 1px rgba(23,20,15,0.06); animation:chatIn .22s ease-out;
 }
 .chat-panel[hidden]{display:none;}
@@ -33,7 +37,7 @@
 .chat-head strong{display:block; font-family:'Space Grotesk',sans-serif; font-size:16px; line-height:1.2;}
 .chat-head .chat-sub{display:block; font-size:12px; opacity:0.75; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
 .chat-head > div{flex:1; min-width:0;}
-.chat-avatar{flex-shrink:0; width:36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:linear-gradient(135deg,#A85C7E,#5C68A0); color:#fff; font:700 14px 'Space Grotesk',sans-serif;}
+.chat-avatar{flex-shrink:0; width:36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:var(--slate); color:#fff; font:700 14px 'Space Grotesk',sans-serif;}
 .chat-avatar.small{width:34px; height:34px; font-size:12px;}
 .chat-close{border:none; background:none; color:inherit; font-size:26px; line-height:1; cursor:pointer; padding:0 4px; opacity:0.8;}
 .chat-close:hover{opacity:1;}
@@ -45,48 +49,48 @@
 .chat-pane{display:flex; flex-direction:column; gap:8px; padding:10px 12px 12px; min-height:0; flex:1;}
 .chat-pane[hidden]{display:none;}
 .chat-member{display:flex; align-items:center; gap:8px; font-size:13px; color:var(--c-muted);}
-.chat-member select{padding:5px 8px; border-radius:8px; border:1px solid rgba(23,20,15,0.15); font:inherit; background:#fff;}
+.chat-member select{padding:5px 8px; border-radius:8px; border:1px solid color-mix(in srgb, var(--ink) 15%, transparent); font:inherit; background:var(--card);}
 .chat-thread{flex:1; min-height:0; overflow-y:auto; display:flex; flex-direction:column; gap:8px; padding:6px 4px; overscroll-behavior:contain;}
 .chat-empty{margin:auto; color:var(--c-muted); font-size:13px; text-align:center; padding:12px;}
-.chat-msg{max-width:84%; padding:8px 12px; border-radius:16px; background:var(--c-theirs); align-self:flex-start; border-bottom-left-radius:5px;}
+.chat-msg{max-width:84%; padding:8px 12px; border-radius:var(--radius); background:var(--c-theirs); align-self:flex-start; border-bottom-left-radius:5px;}
 .chat-msg.mine{align-self:flex-end; background:var(--c-mine); color:#fff; border-bottom-left-radius:16px; border-bottom-right-radius:5px;}
 .chat-msg.is-new{box-shadow:0 0 0 2px rgba(217,83,79,0.45);}
 .chat-meta{font-size:11px; opacity:0.75; margin-bottom:2px; display:flex; flex-wrap:wrap; gap:4px 6px; align-items:center;}
-.chat-tag{font-size:10px; font-weight:700; padding:1px 6px; border-radius:6px; background:rgba(23,20,15,0.1);}
+.chat-tag{font-size:10px; font-weight:700; padding:1px 6px; border-radius:6px; background:color-mix(in srgb, var(--ink) 10%, transparent);}
 .chat-msg.mine .chat-tag{background:rgba(255,255,255,0.22);}
 .chat-tag.anon{background:#3E3A33; color:#fff;}
 .chat-ctx{display:inline-block; margin-bottom:3px; font-size:11px; font-weight:600; color:inherit; opacity:0.85; text-decoration:underline; text-underline-offset:2px;}
 span.chat-ctx{text-decoration:none;}
 .chat-text{white-space:pre-wrap; word-wrap:break-word; font-size:14px;}
 .chat-tools{display:flex; flex-wrap:wrap; gap:4px 12px; margin-top:4px;}
-.chat-tools .linklike{border:none; padding:0; font:600 11px 'Inter',sans-serif; color:#2F6B5A; text-decoration:underline; cursor:pointer;}
-.chat-reply-ctx{display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0 12px; padding:6px 10px; border-radius:10px; background:#E3EEE9; color:#204B3F; font-size:12px; font-weight:600;}
+.chat-tools .linklike{border:none; padding:0; font:600 11px 'Inter',sans-serif; color:var(--accent); text-decoration:underline; cursor:pointer;}
+.chat-reply-ctx{display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0 12px; padding:6px 10px; border-radius:10px; background:var(--card-2); color:var(--accent-dark); font-size:12px; font-weight:600;}
 .chat-reply-ctx[hidden]{display:none;}
 .chat-reply-ctx button{border:none; background:none; font-size:18px; line-height:1; cursor:pointer; color:inherit;}
 .chat-form{display:flex; align-items:flex-end; gap:8px; padding:10px 12px 12px; flex-shrink:0;}
 .chat-pane .chat-form{padding:0;}
-.chat-form textarea, .chat-anon textarea{flex:1; width:100%; min-height:42px; max-height:140px; padding:10px 14px; border-radius:21px; border:1px solid rgba(23,20,15,0.15); font:inherit; font-size:14px; background:#fff; resize:none; line-height:1.4;}
-.chat-anon textarea{border-radius:14px; min-height:96px;}
-.chat-form textarea:focus, .chat-anon textarea:focus, .chat-search:focus{outline:2px solid rgba(47,107,90,0.4); border-color:#2F6B5A;}
-.chat-form textarea:disabled{background:#F1EEE7;}
-.chat-send{flex-shrink:0; width:42px; height:42px; border-radius:50%; border:none; background:#2F6B5A; color:#fff; cursor:pointer; display:flex; align-items:center; justify-content:center;}
+.chat-form textarea, .chat-anon textarea{flex:1; width:100%; min-height:42px; max-height:140px; padding:10px 14px; border-radius:var(--radius); border:1px solid color-mix(in srgb, var(--ink) 15%, transparent); font:inherit; font-size:14px; background:var(--card); resize:none; line-height:1.4;}
+.chat-anon textarea{border-radius:var(--radius); min-height:96px;}
+.chat-form textarea:focus, .chat-anon textarea:focus, .chat-search:focus{outline:2px solid color-mix(in srgb, var(--accent) 40%, transparent); border-color:var(--accent);}
+.chat-form textarea:disabled{background:var(--card-2);}
+.chat-send{flex-shrink:0; width:42px; height:42px; border-radius:50%; border:none; background:var(--fill); color:#fff; cursor:pointer; display:flex; align-items:center; justify-content:center;}
 .chat-send:disabled{opacity:0.6; cursor:wait;}
 .chat-anon{display:flex; flex-direction:column; gap:8px;}
-.chat-anon .btn{align-self:flex-end; display:inline-flex; align-items:center; justify-content:center; padding:10px 16px; font:700 13px 'Inter',sans-serif; border-radius:10px; border:none; cursor:pointer; background:#2F6B5A; color:#fff;}
+.chat-anon .btn{align-self:flex-end; display:inline-flex; align-items:center; justify-content:center; padding:10px 16px; font:700 13px 'Inter',sans-serif; border-radius:10px; border:none; cursor:pointer; background:var(--fill); color:#fff;}
 .chat-note{margin:0; font-size:12px; color:var(--c-muted);}
-.chat-ok{margin:0; font-size:13px; font-weight:600; color:#204B3F;}
+.chat-ok{margin:0; font-size:13px; font-weight:600; color:var(--accent-dark);}
 .chat-ok[hidden]{display:none;}
 /* Treneriui: kairėje žmonės, dešinėje pokalbis */
 .chat-panel.wide{width:min(860px, calc(100vw - 36px)); height:min(640px, calc(100vh - 110px)); flex-direction:row;}
-.chat-side{width:290px; flex-shrink:0; display:flex; flex-direction:column; border-right:1px solid var(--c-line); background:#F4F1EA; min-height:0;}
+.chat-side{width:290px; flex-shrink:0; display:flex; flex-direction:column; border-right:1px solid var(--c-line); background:var(--card-2); min-height:0;}
 .chat-side-head{display:flex; align-items:center; justify-content:space-between; padding:14px 14px 8px; font-family:'Space Grotesk',sans-serif; font-size:17px;}
 .chat-side-head .chat-close{display:none; color:var(--c-ink);}
-.chat-search{margin:0 12px 8px; padding:9px 12px; border-radius:12px; border:1px solid rgba(23,20,15,0.15); font:inherit; font-size:14px; background:#fff;}
+.chat-search{margin:0 12px 8px; padding:9px 12px; border-radius:var(--radius); border:1px solid color-mix(in srgb, var(--ink) 15%, transparent); font:inherit; font-size:14px; background:var(--card);}
 .chat-list{flex:1; overflow-y:auto; padding:0 6px 10px; overscroll-behavior:contain;}
 .chat-list-label{font:700 10px 'JetBrains Mono',monospace; letter-spacing:0.12em; text-transform:uppercase; color:var(--c-muted); padding:12px 10px 4px;}
-.chat-person{display:flex; align-items:center; gap:10px; width:100%; padding:9px 8px; border:none; background:none; border-radius:12px; cursor:pointer; text-align:left; font:inherit; color:var(--c-ink);}
-.chat-person:hover{background:rgba(23,20,15,0.05);}
-.chat-person.on{background:#fff; box-shadow:0 1px 4px rgba(23,20,15,0.08);}
+.chat-person{display:flex; align-items:center; gap:10px; width:100%; padding:9px 8px; border:none; background:none; border-radius:var(--radius); cursor:pointer; text-align:left; font:inherit; color:var(--c-ink);}
+.chat-person:hover{background:color-mix(in srgb, var(--ink) 5%, transparent);}
+.chat-person.on{background:var(--card); box-shadow:0 1px 4px rgba(23,20,15,0.08);}
 .chat-person-text{flex:1; min-width:0; display:flex; flex-direction:column;}
 .chat-person-top{display:flex; justify-content:space-between; gap:6px; align-items:baseline;}
 .chat-person-top strong{font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
@@ -114,21 +118,21 @@ span.chat-ctx{text-decoration:none;}
 /* ---------- Šventė: naujas lygis / išlaikytas egzaminas ---------- */
 .celebrate{position:fixed; inset:0; z-index:1900; display:flex; align-items:center; justify-content:center; padding:20px; background:rgba(18,14,10,0.55); backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px); animation:celFade .25s ease-out;}
 @keyframes celFade{from{opacity:0;} to{opacity:1;}}
-.celebrate-card{position:relative; width:min(380px, 100%); padding:36px 28px 28px; text-align:center; border-radius:24px; background:#FBFAF6; color:#17140F; font-family:'Inter',sans-serif;
+.celebrate-card{position:relative; width:min(380px, 100%); padding:36px 28px 28px; text-align:center; border-radius:var(--radius); background:var(--card-2); color:var(--ink); font-family:'Inter',sans-serif;
   box-shadow:0 30px 80px rgba(0,0,0,0.35); overflow:hidden; animation:celPop .45s cubic-bezier(.2,1.4,.4,1);}
 @keyframes celPop{from{transform:scale(0.85); opacity:0;} to{transform:none; opacity:1;}}
 .celebrate-card::before{content:""; position:absolute; left:0; right:0; top:0; height:6px; background:var(--belt, #F0CB4E);}
 .celebrate-burst{position:absolute; left:50%; top:86px; width:220px; height:220px; margin-left:-110px; border-radius:50%;
   background:radial-gradient(circle, color-mix(in srgb, var(--belt, #F0CB4E) 38%, transparent) 0%, transparent 65%); pointer-events:none; animation:celPulse 2.4s ease-in-out infinite;}
 @keyframes celPulse{0%,100%{transform:scale(0.9); opacity:0.7;} 50%{transform:scale(1.08); opacity:1;}}
-.celebrate-kicker{position:relative; font:700 11px 'JetBrains Mono',monospace; letter-spacing:0.16em; text-transform:uppercase; color:#2F6B5A;}
+.celebrate-kicker{position:relative; font:700 11px 'JetBrains Mono',monospace; letter-spacing:0.16em; text-transform:uppercase; color:var(--accent);}
 .celebrate-big{position:relative; margin:10px 0 4px; font:700 46px/1.05 'Space Grotesk',sans-serif; letter-spacing:-0.02em;}
-.celebrate-belt{position:relative; display:inline-flex; align-items:center; gap:8px; margin:4px 0 2px; font-weight:600; color:#4A453A;}
+.celebrate-belt{position:relative; display:inline-flex; align-items:center; gap:8px; margin:4px 0 2px; font-weight:600; color:var(--muted);}
 .celebrate-belt svg{width:34px; height:auto;}
 .celebrate-text{position:relative; margin:12px 0 20px; font-size:15px; line-height:1.5;}
-.celebrate-text span{color:#4A453A; font-size:14px;}
-.celebrate .btn{display:inline-flex; align-items:center; justify-content:center; padding:13px 28px; font:700 15px 'Inter',sans-serif; border-radius:12px; border:none; cursor:pointer; background:#17140F; color:#F7F4EC;}
-.celebrate .btn:hover{background:#2F6B5A;}
+.celebrate-text span{color:var(--muted); font-size:14px;}
+.celebrate .btn{display:inline-flex; align-items:center; justify-content:center; padding:13px 28px; font:700 15px 'Inter',sans-serif; border-radius:var(--radius); border:none; cursor:pointer; background:#17140F; color:#F7F4EC;}
+.celebrate .btn:hover{background:var(--fill);}
 @media (prefers-reduced-motion: reduce){ .celebrate, .celebrate-card, .celebrate-burst, .chat-panel, .chat-hint{animation:none;} }
 
 /* Atšauktos treniruotės - įspėjimas virš tvarkaraščio (nario paskyra, pagrindinis puslapis) */
@@ -136,10 +140,10 @@ span.chat-ctx{text-decoration:none;}
 .cancel-note strong{font-weight:700;}
 
 /* Pokalbio šonas: skirtukai „Pokalbiai“ / „Visi nariai“ */
-.chat-side-tabs{display:flex; gap:4px; margin:0 12px 6px; padding:3px; border-radius:10px; background:rgba(23,20,15,0.06);}
+.chat-side-tabs{display:flex; gap:4px; margin:0 12px 6px; padding:3px; border-radius:10px; background:color-mix(in srgb, var(--ink) 6%, transparent);}
 .chat-side-tabs button{flex:1; padding:7px 8px; border:none; border-radius:8px; background:none; font:600 13px 'Inter',sans-serif; color:var(--c-muted); cursor:pointer;}
-.chat-side-tabs button.active{background:#fff; color:var(--c-ink); box-shadow:0 1px 3px rgba(23,20,15,0.08);}
-.chat-person-last.is-new{color:#2F6B5A;}
+.chat-side-tabs button.active{background:var(--card); color:var(--c-ink); box-shadow:0 1px 3px rgba(23,20,15,0.08);}
+.chat-person-last.is-new{color:var(--accent);}
 /* Antraštėje vardas - mygtukas: atidaro nario profilį */
 .chat-who{flex:1; min-width:0; display:flex; align-items:center; gap:12px; padding:0; border:none; background:none; color:inherit; font:inherit; text-align:left; cursor:pointer;}
 .chat-who:disabled{cursor:default;}
@@ -150,50 +154,49 @@ span.chat-ctx{text-decoration:none;}
 /* Nario profilis (treneriams) - langas virš visko */
 .mp-modal{position:fixed; inset:0; z-index:1200; display:flex; align-items:center; justify-content:center; padding:16px; background:rgba(17,15,12,0.5);}
 .mp-modal[hidden]{display:none;}
-.mp-box{position:relative; width:min(520px, 100%); max-height:calc(100vh - 32px); overflow:auto; background:#FBF9F4; border-radius:18px; box-shadow:0 30px 70px rgba(0,0,0,0.35); padding:22px 22px 18px; font-family:'Inter',sans-serif; color:#17140F;}
-.mp-close{position:absolute; top:10px; right:10px; width:34px; height:34px; border-radius:50%; border:none; background:rgba(23,20,15,0.07); font-size:20px; line-height:1; cursor:pointer;}
+.mp-box{position:relative; width:min(520px, 100%); max-height:calc(100vh - 32px); overflow:auto; background:var(--card-2); border-radius:var(--radius); box-shadow:0 30px 70px rgba(0,0,0,0.35); padding:22px 22px 18px; font-family:'Inter',sans-serif; color:var(--ink);}
+.mp-close{position:absolute; top:10px; right:10px; width:34px; height:34px; border-radius:50%; border:none; background:color-mix(in srgb, var(--ink) 7%, transparent); font-size:20px; line-height:1; cursor:pointer;}
 .mp-head{display:flex; gap:14px; align-items:center; padding-right:30px;}
-.mp-avatar{flex-shrink:0; width:54px; height:54px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:linear-gradient(135deg,#A85C7E,#5C68A0); color:#fff; font:700 19px 'Space Grotesk',sans-serif;}
+.mp-avatar{flex-shrink:0; width:54px; height:54px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:var(--slate); color:#fff; font:700 19px 'Space Grotesk',sans-serif;}
 .mp-head h3{margin:0; font:700 20px/1.2 'Space Grotesk',sans-serif;}
-.mp-sub{font-size:13px; color:#5A5448; margin:2px 0 6px;}
+.mp-sub{font-size:13px; color:var(--muted); margin:2px 0 6px;}
 .mp-chips{display:flex; flex-wrap:wrap; gap:6px; align-items:center;}
 .mp-stats{display:grid; grid-template-columns:repeat(auto-fit, minmax(100px, 1fr)); gap:8px; margin:16px 0 8px;}
-.mp-stats > div{background:#fff; border:1px solid rgba(23,20,15,0.08); border-radius:12px; padding:10px; display:flex; flex-direction:column; gap:2px;}
+.mp-stats > div{background:var(--card); border:1px solid color-mix(in srgb, var(--ink) 8%, transparent); border-radius:var(--radius); padding:10px; display:flex; flex-direction:column; gap:2px;}
 .mp-stats strong{font:700 19px 'Space Grotesk',sans-serif;}
-.mp-stats span{font-size:11.5px; color:#5A5448;}
+.mp-stats span{font-size:11.5px; color:var(--muted);}
 .mp-line{font-size:13px; margin:4px 0 0;}
-.mp-sec{margin-top:14px; padding-top:12px; border-top:1px solid rgba(23,20,15,0.08);}
+.mp-sec{margin-top:14px; padding-top:12px; border-top:1px solid color-mix(in srgb, var(--ink) 8%, transparent);}
 .mp-contact{margin-bottom:8px;}
-.mp-contact a{color:#2F6B5A;}
+.mp-contact a{color:var(--accent);}
 .mp-list{list-style:none; margin:0; padding:0; display:grid; gap:4px; font-size:13.5px;}
-.mp-note{margin:0; color:#3A352C;}
+.mp-note{margin:0; color:var(--muted);}
 .mp-actions{display:flex; flex-wrap:wrap; gap:8px; margin-top:16px;}
 .mp-actions .mp-del{margin:0 0 0 auto;}
 /* Vardas, atidarantis profilį */
-.profile-link{background:none; border:none; padding:0; font:inherit; font-weight:inherit; color:inherit; cursor:pointer; text-align:left; text-decoration:underline; text-decoration-color:rgba(47,107,90,0.35); text-underline-offset:3px;}
+.profile-link{background:none; border:none; padding:0; font:inherit; font-weight:inherit; color:inherit; cursor:pointer; text-align:left; text-decoration:underline; text-decoration-color:color-mix(in srgb, var(--accent) 35%, transparent); text-underline-offset:3px;}
 .profile-link:hover{text-decoration-color:#2F6B5A;}
 
 /* ---------- Atsiliepimas (apačioje kairėje, visose svetainėse): ryškus mygtukas, Ctrl+V nuotraukos, išsaugoma pati ---------- */
-.fb{--f-bg:#FFFDF7; --f-ink:#17140F; --f-muted:#5A5448; --f-line:rgba(23,20,15,0.12); --f-accent:#E8590C; --f-accent2:#C2410C;
+.fb{--f-bg:var(--card); --f-ink:var(--ink); --f-muted:var(--muted); --f-line:color-mix(in srgb, var(--ink) 14%, transparent); --f-accent:#E8590C; --f-accent2:#C2410C;
   position:fixed; left:16px; bottom:16px; z-index:1200; font:14.5px/1.45 'Inter', system-ui, sans-serif; color:var(--f-ink);}
 .fb-fab{display:inline-flex; align-items:center; gap:8px; height:48px; padding:0 18px 0 14px; border:0; border-radius:999px; cursor:pointer;
-  background:linear-gradient(135deg, #FF8A00, #E8590C 55%, #D6336C); color:#fff; font-weight:800; font-size:15px; letter-spacing:.01em;
+  background:#C2410C; color:#fff; font-weight:800; font-size:15px; letter-spacing:.01em;
   box-shadow:0 10px 26px rgba(232,89,12,0.38), 0 0 0 3px rgba(255,255,255,0.9); transition:transform .15s, box-shadow .15s;}
 .fb-fab svg{color:#FFF3BF; filter:drop-shadow(0 0 6px rgba(255,236,153,.8));}
-.fb-fab:hover{transform:translateY(-2px) scale(1.03); box-shadow:0 14px 32px rgba(232,89,12,0.5), 0 0 0 3px #fff;}
+.fb-fab:hover{ box-shadow:0 14px 32px rgba(232,89,12,0.5), 0 0 0 3px #fff;}
 .fb-fab:focus-visible{outline:3px solid #1C7ED6; outline-offset:3px;}
-.fb:not(.open) .fb-fab{animation:fbglow 3.2s ease-in-out infinite;}
 @keyframes fbglow{0%,100%{box-shadow:0 10px 26px rgba(232,89,12,0.38), 0 0 0 3px rgba(255,255,255,0.9);} 50%{box-shadow:0 10px 30px rgba(232,89,12,0.6), 0 0 0 6px rgba(255,170,90,0.35);}}
-@media (prefers-reduced-motion: reduce){ .fb:not(.open) .fb-fab{animation:none;} }
+@media (prefers-reduced-motion: reduce){ .fb-fab{animation:none;} }
 .fb.open .fb-fab{background:#17140F; box-shadow:0 6px 16px rgba(0,0,0,.25);}
 .fb-panel{position:absolute; left:0; bottom:60px; width:min(440px, calc(100vw - 32px)); max-height:min(80vh, 720px); display:flex; flex-direction:column;
-  background:var(--f-bg); border:1px solid var(--f-line); border-radius:18px; box-shadow:0 24px 60px rgba(23,20,15,0.3); overflow:hidden;}
+  background:var(--f-bg); border:1px solid var(--f-line); border-radius:var(--radius); box-shadow:0 24px 60px rgba(23,20,15,0.3); overflow:hidden;}
 .fb-panel[hidden]{display:none;}
 .fb-panel.drop{outline:3px dashed var(--f-accent); outline-offset:-6px;}
-.fb-head{flex-shrink:0; display:flex; align-items:center; gap:10px; padding:12px 14px 10px 16px; background:linear-gradient(135deg, #FFF1E6, #FFE3EC); border-bottom:1px solid var(--f-line);}
+.fb-head{flex-shrink:0; display:flex; align-items:center; gap:10px; padding:12px 14px 10px 16px; background:#FBF1E4; border-bottom:1px solid var(--f-line);}
 .fb-head strong{font:800 16px/1.2 'Inter',sans-serif; flex:1;}
 .fb-state{font-size:12px; font-weight:700; color:var(--f-muted); white-space:nowrap;}
-.fb-state.ok{color:#2B8A3E;} .fb-state.busy{color:#B26A00;} .fb-state.err{color:#C92A2A;}
+.fb-state.ok{color:var(--c-green);} .fb-state.busy{color:var(--c-amber);} .fb-state.err{color:var(--c-red);}
 .fb-close{border:none; background:none; font-size:26px; line-height:1; color:var(--f-muted); cursor:pointer; padding:0 4px;}
 .fb-scroll{flex:1 1 auto; min-height:0; overflow-y:auto; overflow-x:hidden; padding:12px 14px 14px;}
 /* minmax(0,1fr): ilgas tekstas (redaguojamo atsiliepimo juosta) nebeišplečia lango */
@@ -203,12 +206,12 @@ span.chat-ctx{text-decoration:none;}
 .fb-editing span{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
 .fb-editing[hidden]{display:none;}
 .fb-link{border:0; background:none; color:var(--f-accent2); font-weight:800; cursor:pointer; padding:2px 4px;}
-#fbText{width:100%; box-sizing:border-box; border:2px solid #FFD8A8; border-radius:14px; padding:10px 12px; font:inherit; background:#fff; color:inherit; resize:vertical; min-height:96px;}
+#fbText{width:100%; box-sizing:border-box; border:2px solid #FFD8A8; border-radius:var(--radius); padding:10px 12px; font:inherit; background:var(--card); color:inherit; resize:vertical; min-height:96px;}
 #fbText:focus{outline:none; border-color:var(--f-accent); box-shadow:0 0 0 3px rgba(232,89,12,.15);}
 #fbName{width:100%; box-sizing:border-box; border:1px solid var(--f-line); border-radius:10px; padding:8px 10px; font:inherit;}
 .fb-imgs{display:flex; flex-wrap:wrap; gap:6px;}
 .fb-imgs:empty{display:none;}
-.fb-img{position:relative; width:72px; height:54px; border-radius:8px; overflow:hidden; border:1px solid var(--f-line); background:#eee;}
+.fb-img{position:relative; width:72px; height:54px; border-radius:8px; overflow:hidden; border:1px solid var(--f-line); background:var(--card-2);}
 .fb-img img{width:100%; height:100%; object-fit:cover; display:block;}
 .fb-img[data-tmp] img{opacity:.5;}
 .fb-img-x{position:absolute; top:2px; right:2px; width:20px; height:20px; border-radius:50%; border:0; background:rgba(0,0,0,.65); color:#fff; font-size:14px; line-height:20px; cursor:pointer; padding:0;}
@@ -216,22 +219,22 @@ span.chat-ctx{text-decoration:none;}
 @keyframes fbspin{to{transform:rotate(360deg);}}
 .fb-actions{display:flex; align-items:center; gap:8px; flex-wrap:wrap;}
 .fb-attach{display:inline-flex; align-items:center; gap:4px; font-size:13px; font-weight:700; cursor:pointer; padding:5px 10px; border-radius:999px; background:#FFF1E6; color:#A23E05;}
-.fb-attach:hover{background:#FFE3CC;}
+.fb-attach:hover{background:color-mix(in srgb, #FF6300 18%, var(--card));}
 .fb-hint{flex:1; font-size:11.5px; color:var(--f-muted); min-width:120px;}
 .fb-send{background:var(--f-accent) !important; border-color:var(--f-accent) !important;}
 .fb-mine{margin-top:14px; padding-top:10px; border-top:1px solid var(--f-line);}
 .fb-mine[hidden]{display:none;}
 .fb-mine-title{font:800 11px/1 'Inter',sans-serif; letter-spacing:.08em; text-transform:uppercase; color:var(--f-muted); margin-bottom:8px;}
 .fb-list{list-style:none; margin:0; padding:0; display:grid; gap:6px;}
-.fb-item{background:#fff; border:1px solid var(--f-line); border-radius:12px; padding:8px 10px; font-size:13.5px; cursor:pointer; transition:border-color .12s;}
+.fb-item{background:var(--card); border:1px solid var(--f-line); border-radius:var(--radius); padding:8px 10px; font-size:13.5px; cursor:pointer; transition:border-color .12s;}
 .fb-item:hover, .fb-item:focus{border-color:var(--f-accent); outline:none;}
-.fb-item.on{border-color:var(--f-accent); background:#FFF6EE;}
+.fb-item.on{border-color:var(--f-accent); background:var(--card-2);}
 .fb-item-top{display:flex; justify-content:space-between; align-items:flex-start; gap:8px;}
 .fb-item-title{font-weight:700; min-width:0; overflow-wrap:anywhere;}
 .fb-item-img{flex-shrink:0; font-size:12px; font-weight:700; color:#A23E05; background:#FFF1E6; border-radius:999px; padding:1px 8px;}
 .fb-item-meta{display:flex; justify-content:space-between; gap:8px; margin-top:3px; font-size:12px; color:var(--f-muted);}
-.fb-st{font-weight:700;} .fb-st.st-done{color:#2B8A3E;} .fb-st.st-planned{color:#B26A00;} .fb-st.st-new{color:#C2255C;}
-.fb-reply{margin-top:6px; padding:6px 8px; border-radius:8px; background:#F1EEE6; font-size:13px;}
+.fb-st{font-weight:700;} .fb-st.st-done{color:var(--c-green);} .fb-st.st-planned{color:var(--c-amber);} .fb-st.st-new{color:var(--c-plum);}
+.fb-reply{margin-top:6px; padding:6px 8px; border-radius:8px; background:var(--card-2); font-size:13px;}
 .fb-admin{display:block; margin-top:12px; font-weight:700; font-size:13.5px; color:var(--f-accent2);}
 .fb-hp{position:absolute !important; left:-9999px !important; width:1px !important; height:1px !important; opacity:0;}
 @media (max-width:640px){
@@ -250,11 +253,16 @@ span.chat-ctx{text-decoration:none;}
 @media (max-width:640px){ .fb-panel{width:100%; max-height:calc(100dvh - 12px);} #fbText{min-height:110px;} }
 
 /* ---------- Iššokantys pranešimai treneriui (assets/notify-popup.js) ---------- */
-.ntf-pop{position:fixed; right:max(18px, env(safe-area-inset-right)); bottom:84px; z-index:9500; font:14px/1.4 'Inter', system-ui, sans-serif; color:#17140F;}
+.ntf-pop{position:fixed; right:max(18px, env(safe-area-inset-right)); bottom:84px; z-index:9500; font:14px/1.4 'Inter', system-ui, sans-serif; color:var(--ink);}
 /* v1.94 (#176): tik 🔔 su skaičiumi; paspaudus - sąrašas (vietoj kortelių iš šono) */
 .ntf-pop[hidden]{display:none;}
 .ntf-bell{position:relative; width:46px; height:46px; border-radius:50%; border:0; cursor:pointer; display:grid; place-items:center; font-size:20px; line-height:1;
-  background:#fff; color:#17140F; box-shadow:0 8px 22px rgba(23,20,15,.22), 0 0 0 1px rgba(23,20,15,.08);}
+  background:var(--card); color:var(--ink); box-shadow:0 8px 22px rgba(23,20,15,.22), 0 0 0 1px rgba(23,20,15,.08);}
+.ntf-bell .ico{width:22px; height:22px; display:block;} .ntf-pop.open .ntf-bell{color:#fff;}
+.site-header .ntf-pop{position:relative; right:auto; bottom:auto; z-index:auto; flex:none; margin-left:auto;}
+.site-header .ntf-pop ~ .m-dojo{margin-left:0;}
+.site-header .ntf-bell{width:44px; height:44px; border:1px solid var(--border); border-radius:var(--radius); background:var(--card); box-shadow:none;}
+.site-header .ntf-menu{position:fixed; left:12px; right:12px; top:68px; bottom:auto; width:auto;} .site-header:has(.m-tabbar) .ntf-menu{top:134px;}
 .ntf-bell:focus-visible{outline:3px solid #E8772E; outline-offset:3px;}
 .ntf-pop.open .ntf-bell{background:#17140F;}
 .ntf-n{position:absolute; top:-4px; right:-4px; min-width:20px; height:20px; padding:0 5px; box-sizing:border-box; border-radius:999px; background:#E8772E; color:#fff;
@@ -262,45 +270,46 @@ span.chat-ctx{text-decoration:none;}
 .ntf-bell.ring > span[aria-hidden]{animation:ntfring .9s ease 2; transform-origin:50% 10%;}
 @keyframes ntfring{0%,100%{transform:rotate(0)} 20%{transform:rotate(-16deg)} 40%{transform:rotate(13deg)} 60%{transform:rotate(-8deg)} 80%{transform:rotate(4deg)}}
 @media (prefers-reduced-motion: reduce){ .ntf-bell.ring > span[aria-hidden]{animation:none;} }
-.ntf-menu{position:absolute; right:0; bottom:56px; width:min(360px, calc(100vw - 32px)); max-height:min(70vh, 520px); overflow:auto; background:#fff; color:#17140F;
-  border-radius:16px; box-shadow:0 16px 40px rgba(23,20,15,.22), 0 0 0 1px rgba(23,20,15,.06);}
+.ntf-menu{position:absolute; right:0; bottom:56px; width:min(360px, calc(100vw - 32px)); max-height:min(70vh, 520px); overflow:auto; background:var(--card); color:var(--ink);
+  border-radius:var(--radius); box-shadow:0 16px 40px rgba(23,20,15,.22), 0 0 0 1px rgba(23,20,15,.06);}
 .ntf-menu[hidden]{display:none;}
-.ntf-head{position:sticky; top:0; z-index:1; display:flex; justify-content:space-between; align-items:center; gap:8px; padding:10px 12px 10px 14px; background:#fff; border-bottom:1px solid rgba(23,20,15,.08);}
-.ntf-all{border:0; background:none; font:inherit; font-size:12.5px; font-weight:700; color:#C2410C; cursor:pointer; padding:4px;}
+.ntf-head{position:sticky; top:0; z-index:1; display:flex; justify-content:space-between; align-items:center; gap:8px; padding:10px 12px 10px 14px; background:var(--card); border-bottom:1px solid color-mix(in srgb, var(--ink) 8%, transparent);}
+.ntf-all{border:0; background:none; font:inherit; font-size:12.5px; font-weight:700; color:var(--c-amber); cursor:pointer; padding:4px;}
 .ntf-list{list-style:none; margin:0; padding:2px 0;}
-.ntf-row{display:flex; gap:10px; align-items:flex-start; padding:9px 12px 9px 14px; border-bottom:1px solid rgba(23,20,15,.06);}
+.ntf-row{display:flex; gap:10px; align-items:flex-start; padding:9px 12px 9px 14px; border-bottom:1px solid color-mix(in srgb, var(--ink) 6%, transparent);}
 .ntf-row:last-child{border-bottom:0;}
 .ntf-icon{font-size:1.1rem; line-height:1.25;}
 .ntf-txt{flex:1; display:grid; gap:1px; font-size:12.5px; min-width:0;}
 .ntf-txt b{font-size:13.5px; line-height:1.3; overflow-wrap:anywhere;}
-.ntf-txt span{color:#5B5348; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
-.ntf-txt small{color:#8A8174; font-size:11.5px;}
+.ntf-txt span{color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.ntf-txt small{color:var(--muted); font-size:11.5px;}
 .ntf-btns{display:flex; gap:6px; align-items:center; flex-shrink:0;}
-.ntf-btns a, .ntf-btns button{font:inherit; font-size:12px; font-weight:700; border-radius:999px; padding:4px 10px; cursor:pointer; text-decoration:none; border:1px solid rgba(23,20,15,.15); background:#fff; color:#17140F;}
+.ntf-btns a, .ntf-btns button{font:inherit; font-size:12px; font-weight:700; border-radius:999px; padding:4px 10px; cursor:pointer; text-decoration:none; border:1px solid color-mix(in srgb, var(--ink) 15%, transparent); background:var(--card); color:var(--ink);}
 .ntf-btns .ntf-open{background:#E8772E; border-color:#E8772E; color:#fff;}
 @media print{.ntf-pop{display:none;}}
 body.chat-is-open .ntf-pop{display:none;}   /* kol atidarytas pokalbis - pranešimų burbulas neuždengia „Siųsti“ */
 
 /* ---------- Temos pasirinkimas (assets/theme-pick.js) - karateka.lt ir Taika ---------- */
 .theme-pick{position:relative; display:inline-block;}
-.tp-btn, .fp-btn{font:inherit; cursor:pointer; border:0; border-radius:10px; padding:7px 9px; background:rgba(23,20,15,0.06); line-height:1; display:inline-flex; gap:3px; align-items:center;}
-.tp-btn:hover, .fp-btn:hover{background:rgba(23,20,15,0.12);}
-.tp-now{font-size:.8em;}
-.tp-panel, .fp-panel{position:absolute; right:0; top:calc(100% + 8px); z-index:300; width:min(420px, calc(100vw - 24px)); padding:12px; border-radius:16px; background:#fff; color:#17140F;
-  border:1px solid rgba(23,20,15,0.1); box-shadow:0 18px 44px rgba(23,20,15,0.22);}
+.tp-btn, .fp-btn{font:inherit; cursor:pointer; border:0; border-radius:10px; padding:7px 9px; background:color-mix(in srgb, var(--ink) 6%, transparent); line-height:1; display:inline-flex; gap:3px; align-items:center;}
+.tp-btn .ico{width:18px; height:18px;}
+.tp-btn:hover, .fp-btn:hover{background:color-mix(in srgb, var(--ink) 12%, transparent);}
+.tp-panel, .fp-panel{position:absolute; right:0; top:calc(100% + 8px); z-index:300; width:min(420px, calc(100vw - 24px)); padding:12px; border-radius:var(--radius); background:var(--card); color:var(--ink);
+  border:1px solid color-mix(in srgb, var(--ink) 10%, transparent); box-shadow:0 18px 44px rgba(23,20,15,0.22);}
 .tp-title{font-weight:700; font-size:.85rem; margin:0 2px 10px;}
 .tp-grid{display:grid; grid-template-columns:repeat(auto-fill, minmax(92px, 1fr)); gap:8px;}
-.tp-sw{font:inherit; cursor:pointer; border:2px solid transparent; border-radius:12px; padding:4px; background:#F6F4F0; display:grid; gap:4px; text-align:center;}
-.tp-sw:hover{border-color:rgba(23,20,15,0.2);}
-.tp-sw.on{border-color:#E8772E; background:#FFF4EA;}
+.tp-sw{font:inherit; cursor:pointer; border:2px solid transparent; border-radius:var(--radius); padding:4px; background:var(--card-2); display:grid; gap:4px; text-align:center;}
+.tp-sw:hover{border-color:color-mix(in srgb, var(--ink) 20%, transparent);}
+.tp-sw.on{border-color:var(--primary, var(--accent)); background:var(--card);}
+.tp-err{margin:10px 2px 0; color:var(--c-red); font-size:.86rem; font-weight:600;}
 .tp-prev{display:block; height:52px; border-radius:8px; box-shadow:inset 0 0 0 1px rgba(0,0,0,.08);}
 .tp-name{font-size:.78rem; font-weight:600; white-space:nowrap;}
 @media (max-width:1100px){ .theme-li{display:flex; justify-content:center;} .tp-panel{right:auto; left:50%; transform:translateX(-50%);} }
 
 /* Kalba Taikos viršuje (tamsi juosta) */
 .vz-top .lang-switch{display:inline-flex; gap:2px; padding:3px; border-radius:10px; background:rgba(255,255,255,0.08);}
-.vz-top .lang-switch a{padding:5px 7px; border-radius:7px; font:700 11px/1 'Inter', sans-serif; letter-spacing:.04em; color:#AEB5C2; text-decoration:none;}
-.vz-top .lang-switch a.active{background:#fff; color:#12151C;}
+.vz-top .lang-switch a{padding:5px 7px; border-radius:7px; font:700 11px/1 'Inter', sans-serif; letter-spacing:.04em; color:#fff; text-decoration:none;}
+.vz-top .lang-switch a.active{background:var(--card); color:var(--ink);}
 /* Taikoje (tankus darbo langas) - 💡 mažas apskritimas be mirgėjimo, užrašas išsiskleidžia užvedus pelę: neuždengia lentelių */
 @media (min-width:641px){
   body.vz .fb-fab{height:44px; padding:0 13px; gap:0; font-size:14px;}
@@ -310,33 +319,34 @@ body.chat-is-open .ntf-pop{display:none;}   /* kol atidarytas pokalbis - praneš
   body.vz .fb-panel{bottom:54px;}
 }
 /* Kvietimas žaisti (žaidimas) - bet kuriame puslapyje */
-.g-invite{position:fixed; left:50%; bottom:22px; transform:translateX(-50%); z-index:2200; background:#17140F; color:#fff; padding:10px 14px; border-radius:14px; box-shadow:0 10px 30px rgba(0,0,0,.3); font-weight:600; max-width:min(94vw,560px); display:flex; gap:8px; align-items:center; flex-wrap:wrap;}
+.g-invite{position:fixed; left:50%; bottom:22px; transform:translateX(-50%); z-index:2200; background:#17140F; color:#fff; padding:10px 14px; border-radius:var(--radius); box-shadow:0 10px 30px rgba(0,0,0,.3); font-weight:600; max-width:min(94vw,560px); display:flex; gap:8px; align-items:center; flex-wrap:wrap;}
 .g-invite span{flex:1; min-width:180px;}
 .g-invite .g-btn{border:1px solid rgba(255,255,255,.3); background:rgba(255,255,255,.12); color:#fff; border-radius:8px; padding:5px 10px; font:inherit; font-size:.8rem; font-weight:700; cursor:pointer;}
-.g-invite .g-btn.gold{background:linear-gradient(180deg,#FFD75E,#F2A516); border-color:#D18E0C; color:#3A2600;}
+.g-invite .g-btn.gold{background:#FFD75E; border-color:#FFD75E; color:#3A2600;}
 
 /* Kalbos pasirinkimas: matoma tik pasirinkta, kitos išsiskleidžia (karateka.lt, Budo, LTKF) */
 .lang-dd{position:relative;}
-.lang-dd > summary{list-style:none; cursor:pointer; display:inline-flex; align-items:center; gap:4px; padding:7px 10px; border-radius:10px; background:rgba(23,20,15,0.06); font:700 12px/1 'Inter', sans-serif; letter-spacing:0.04em; color:#4A453A;}
+.lang-dd > summary{list-style:none; cursor:pointer; display:inline-flex; align-items:center; gap:4px; padding:7px 10px; border-radius:10px; background:color-mix(in srgb, var(--ink) 6%, transparent); font:700 12px/1 'Inter', sans-serif; letter-spacing:0.04em; color:var(--muted);}
 .lang-dd > summary::-webkit-details-marker{display:none;}
-.lang-dd > summary:hover{background:rgba(23,20,15,0.12);}
+.lang-dd > summary:hover{background:color-mix(in srgb, var(--ink) 12%, transparent);}
 .lang-caret{font-size:10px; opacity:.6;}
-.lang-dd > .lang-switch{position:absolute; top:calc(100% + 6px); left:0; z-index:60; display:flex !important; flex-direction:column; min-width:150px; padding:6px; background:#fff; box-shadow:0 10px 30px rgba(0,0,0,.14); border-radius:12px;}
+.lang-dd > .lang-switch{position:absolute; top:calc(100% + 6px); left:0; z-index:60; display:flex !important; flex-direction:column; min-width:150px; padding:6px; background:var(--card); box-shadow:0 10px 30px rgba(0,0,0,.14); border-radius:var(--radius);}
 .lang-dd > .lang-switch a{padding:9px 10px;}
-.lang-dd .lang-name{font-weight:500; letter-spacing:0; color:#8A8273; margin-left:4px;}
+.lang-dd .lang-name{font-weight:500; letter-spacing:0; color:var(--muted); margin-left:4px;}
 .vz-top .lang-dd > .lang-switch{left:auto; right:0;}
+.vz-top .lang-dd > .lang-switch a{color:var(--ink);}
 .vz-top .lang-dd > summary{background:rgba(255,255,255,.12); color:#fff;}
 /* Atsiliepimai: „Mano“ (taisyti) | „Visi“ (tik skaityti) */
 .fb-tabs{display:inline-flex; gap:2px; padding:2px; border-radius:9px; background:rgba(0,0,0,.06);}
 .fb-tabs button{border:0; background:transparent; padding:5px 12px; border-radius:7px; font:800 11px/1 'Inter',sans-serif; letter-spacing:.06em; text-transform:uppercase; color:var(--f-muted); cursor:pointer;}
-.fb-tabs button.on{background:#fff; color:var(--f-ink, #17140F); box-shadow:0 1px 2px rgba(0,0,0,.12);}
-.fb-item.fb-ro{cursor:pointer; background:#FAFAF7;}
+.fb-tabs button.on{background:var(--card); color:var(--f-ink, var(--ink)); box-shadow:0 1px 2px rgba(0,0,0,.12);}
+.fb-item.fb-ro{cursor:pointer; background:var(--card-2);}
 .fb-ro-body{margin-top:6px; padding-top:6px; border-top:1px dashed var(--f-line); white-space:normal; line-height:1.45;}
 .fb-ro-imgs{display:flex; flex-wrap:wrap; gap:6px; margin-top:6px;}
 .fb-ro-imgs img{width:64px; height:64px; object-fit:cover; border-radius:8px; border:1px solid var(--f-line);}
 /* v1.87: rašymo vaizdas - tik tekstas ir „Jūsų atsiliepimai“; personalui - „📋 Visi atsiliepimai“ (atskiras vaizdas: vieta, būsena, paieška) */
 .fb-write[hidden], .fb-all[hidden]{display:none;}
-.fb-all-btn{display:flex; align-items:center; gap:8px; width:100%; margin-top:12px; padding:10px 12px; border:1px solid var(--f-line); border-radius:12px; background:#fff;
+.fb-all-btn{display:flex; align-items:center; gap:8px; width:100%; margin-top:12px; padding:10px 12px; border:1px solid var(--f-line); border-radius:var(--radius); background:var(--card);
   font:800 13.5px/1.2 'Inter',sans-serif; color:var(--f-ink); cursor:pointer; text-align:left;}
 .fb-all-btn > span[aria-hidden]{margin-left:auto; color:var(--f-accent2);}
 .fb-all-btn:hover{border-color:var(--f-accent);}
@@ -344,23 +354,23 @@ body.chat-is-open .ntf-pop{display:none;}   /* kol atidarytas pokalbis - praneš
 .fb-all-n[hidden]{display:none;}
 .fb-back{border:0; background:none; padding:2px 0 10px; font:800 13px 'Inter',sans-serif; color:var(--f-accent2); cursor:pointer;}
 .fb-filters{display:grid; grid-template-columns:minmax(0, 1.4fr) minmax(0, 1fr); gap:6px; margin-bottom:10px;}
-.fb-filters select, .fb-filters input{height:36px; box-sizing:border-box; border:1px solid var(--f-line); border-radius:10px; padding:0 8px; font:600 13px 'Inter',sans-serif; background:#fff; color:var(--f-ink); min-width:0;}
+.fb-filters select, .fb-filters input{height:36px; box-sizing:border-box; border:1px solid var(--f-line); border-radius:10px; padding:0 8px; font:600 13px 'Inter',sans-serif; background:var(--card); color:var(--f-ink); min-width:0;}
 .fb-filters input{grid-column:1 / -1;}
 .fb-verdict{display:flex; align-items:center; flex-wrap:wrap; gap:6px; margin-top:8px; font-size:12.5px; font-weight:700; color:var(--f-muted);}
 .fb-verdict > span{flex:1 1 100%;}
-.fb-vbtn{height:32px; padding:0 12px; border-radius:999px; border:1px solid var(--f-line); background:#fff; font:800 12.5px 'Inter',sans-serif; cursor:pointer;}
-.fb-vbtn.ok{background:#EBFBEE; border-color:#8CE99A; color:#2B8A3E;}
+.fb-vbtn{height:32px; padding:0 12px; border-radius:999px; border:1px solid var(--f-line); background:var(--card); font:800 12.5px 'Inter',sans-serif; cursor:pointer;}
+.fb-vbtn.ok{background:var(--card-2); border-color:#8CE99A; color:var(--c-green);}
 .fb-vbtn.back{background:#FFF4E6; border-color:#FFC078; color:#B35C00;}
-.fb-verdict.done{color:#2B8A3E;}
+.fb-verdict.done{color:var(--c-green);}
 /* v1.90: klausimas jums - ryškiai, su atsakymo laukeliu; ant 💡 - ❓ skaičius */
-.fb-item.fb-qitem{cursor:default; border:2px solid #F59F00; background:#FFF9DB; box-shadow:0 0 0 3px rgba(245,159,0,.15); display:grid; gap:6px;}
-.fb-qhead{font:800 13px/1.2 'Inter',sans-serif; color:#B35C00; text-transform:uppercase; letter-spacing:.04em;}
+.fb-item.fb-qitem{cursor:default; border:2px solid #F59F00; background:color-mix(in srgb, #FFDE37 18%, var(--card)); box-shadow:0 0 0 3px rgba(245,159,0,.15); display:grid; gap:6px;}
+.fb-qhead{font:800 13px/1.2 'Inter',sans-serif; color:var(--c-amber); text-transform:uppercase; letter-spacing:.04em;}
 .fb-qtext{font-size:14px; line-height:1.45;}
-.fb-qans{width:100%; box-sizing:border-box; border:2px solid #FFD8A8; border-radius:10px; padding:8px 10px; font:inherit; background:#fff; resize:vertical;}
+.fb-qans{width:100%; box-sizing:border-box; border:2px solid #FFD8A8; border-radius:10px; padding:8px 10px; font:inherit; background:var(--card); resize:vertical;}
 .fb-qans:focus{outline:none; border-color:var(--f-accent);}
 .fb-qsend{justify-self:end; background:var(--f-accent) !important; border-color:var(--f-accent) !important;}
-.fb-myanswer{margin-top:6px; padding:6px 8px; border-radius:8px; background:#FFF4DB; font-size:13px;}
-.fb-fab-n.q{background:#F59F00; color:#17140F; min-width:28px; padding:0 5px; box-sizing:border-box;}
+.fb-myanswer{margin-top:6px; padding:6px 8px; border-radius:8px; background:color-mix(in srgb, #FFC237 18%, var(--card)); font-size:13px;}
+.fb-fab-n.q{background:#F59F00; color:var(--ink); min-width:28px; padding:0 5px; box-sizing:border-box;}
 .fb.has-q .fb-fab, .fb-fab.has-q{animation:fbglow 1.6s ease-in-out infinite;}
 .fb-where{font-weight:600;}
 .fb-where.here{color:var(--f-accent2);}
@@ -385,7 +395,7 @@ body.m-more-open .fb, body.m-more-open .chat-fab, body.m-more-open .ntf-pop{disp
 }
 /* C8: trenerio atsakymas - laiškas tik pažymėjus */
 .chat-form:has(.chat-mail){flex-wrap:wrap;}
-.chat-mail{flex-basis:100%; display:flex; align-items:center; gap:6px; font-size:12px; color:#6B6458; min-height:28px; cursor:pointer;}
+.chat-mail{flex-basis:100%; display:flex; align-items:center; gap:6px; font-size:12px; color:var(--muted); min-height:28px; cursor:pointer;}
 .chat-mail input{width:16px; height:16px;}
 
 /* v1.94 (#172): 💡 visur apačioje kairėje (dešinė - 💬 ir 🔔). Kompiuteryje Valdymo šoninis meniu baigiasi virš 💡, kad jo neuždengtų. */
@@ -399,19 +409,19 @@ body.m-more-open .fb, body.m-more-open .chat-fab, body.m-more-open .ntf-pop{disp
 .fp-btn{font-weight:800; font-size:.9rem; letter-spacing:-.02em; min-width:36px; justify-content:center;}
 .fp-panel{width:min(440px, calc(100vw - 24px));}
 .fp-list{display:grid; gap:6px; max-height:min(62vh, 560px); overflow:auto; padding-right:2px;}
-.fp-item{display:flex; align-items:center; gap:8px; border-radius:12px; background:#F6F4F0; border:2px solid transparent; padding:2px 8px 2px 2px;}
+.fp-item{display:flex; align-items:center; gap:8px; border-radius:var(--radius); background:var(--card-2); border:2px solid transparent; padding:2px 8px 2px 2px;}
 .fp-item.on{border-color:#E8772E; background:#FFF4EA;}
-.fp-sw{flex:1; min-width:0; text-align:left; border:0; background:none; cursor:pointer; padding:8px 10px; display:grid; gap:2px; color:#17140F; border-radius:10px;}
-.fp-sw:hover{background:rgba(23,20,15,.05);}
+.fp-sw{flex:1; min-width:0; text-align:left; border:0; background:none; cursor:pointer; padding:8px 10px; display:grid; gap:2px; color:var(--ink); border-radius:10px;}
+.fp-sw:hover{background:color-mix(in srgb, var(--ink) 5%, transparent);}
 .fp-name{font-size:1.02rem; font-weight:700; line-height:1.2;}
-.fp-sample{font-size:.84rem; color:#5A5448; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
-.tp-item{display:grid; gap:3px;}
+.fp-sample{font-size:.84rem; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.tp-item{display:grid; gap:0; border-radius:var(--radius); background:var(--card-2);}
 .tp-item .tp-sw{width:100%;}
-.dl-like{display:inline-flex; align-items:center; gap:4px; font-size:.78rem; font-weight:700; color:#6B6458; cursor:pointer; padding:3px 6px; border-radius:999px; white-space:nowrap; user-select:none;}
+.dl-like{display:inline-flex; align-items:center; gap:4px; font-size:.78rem; font-weight:700; color:var(--muted); cursor:pointer; padding:3px 6px; border-radius:999px; white-space:nowrap; user-select:none;}
 .dl-like input{width:15px; height:15px; margin:0; accent-color:#2F9E44;}
-.dl-like.on{color:#2B8A3E; background:#EBFBEE;}
+.dl-like.on{color:var(--c-green); background:var(--card-2);}
 .dl-who{font-weight:600; font-size:.72rem; max-width:110px; overflow:hidden; text-overflow:ellipsis;}
-.tp-item .dl-like{justify-content:center;}
+.tp-item .dl-like{justify-content:center; min-height:32px; background:none;}
 @media (max-width:1100px){ .fp-panel{right:auto; left:50%; transform:translateX(-50%);} }
 .nav-prefs .theme-li{display:inline-flex; align-items:center; gap:4px;}
 /* v1.95: telefone 🎨 ir „Aa“ langai - per visą plotį po antrašte (neišlenda už krašto) */

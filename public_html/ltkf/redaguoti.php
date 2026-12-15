@@ -1,7 +1,8 @@
 <?php
 // LTKF redagavimo veiksmai (JSON): išsaugoti puslapį, atšaukti, įkelti nuotrauką ar failą, meniu, išvaizda ir kontaktai,
 // nauji puslapiai, failų dėžė. Gali karateka.lt adminas arba redaktorius su nuoroda (admin/ltkf-perziura.php).
-require dirname(__DIR__) . '/app/bootstrap.php';
+require_once __DIR__ . '/inc/adresai.php';
+require ltkf_klubo_dir() . '/app/bootstrap.php';
 require_once APP_DIR . '/images.php';
 require_once __DIR__ . '/inc/bendri.php';
 

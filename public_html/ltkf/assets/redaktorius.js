@@ -27,6 +27,10 @@
     '<span class="ed-status" id="edStatus">Spauskite bet kurį tekstą (ir meniu) ir rašykite. Prie skilties - 🎨 fonas, 🙈 slėpti, 🗑 ištrinti; tarp skilčių - „+ Pridėti“.</span>' +
     '<button type="button" class="ed-b ed-exit" data-a="exit">✓ Baigti</button>';
   document.body.appendChild(bar);
+  // Std 8.8: juosta apačioje neuždengia puslapio pabaigos - po turiniu tiek vietos, kokio aukščio juosta (telefone ji eina į kelias eilutes)
+  function room() { document.body.style.paddingBottom = (bar.offsetHeight + 16) + 'px'; }
+  room(); window.addEventListener('resize', room);
+  if (window.ResizeObserver) new ResizeObserver(room).observe(bar);
   var statusEl = bar.querySelector('#edStatus');
   function say(t, bad) { statusEl.textContent = t; statusEl.className = 'ed-status' + (bad ? ' bad' : ''); }
   function mark() { if (!dirty) { dirty = true; say('Yra neišsaugotų pakeitimų - spauskite „Išsaugoti“.'); bar.classList.add('dirty'); } }

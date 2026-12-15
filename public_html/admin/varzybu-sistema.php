@@ -276,12 +276,12 @@ $dates = fmt_date($t['starts_on'], true) . ($t['ends_on'] ? ' – ' . fmt_date($
 <link rel="icon" type="image/png" sizes="32x32" href="<?= url('favicon-32.png?v=2') ?>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="<?= e(asset_url('assets/varzybos.css')) ?>">
+<link rel="stylesheet" href="<?= e(asset_url('assets/temos.css')) ?>"><link rel="stylesheet" href="<?= e(asset_url('assets/varzybos.css')) ?>">
 <link rel="stylesheet" href="<?= e(asset_url('assets/widgets.css')) ?>">
 <?= tl_script() ?>
 </head>
-<body<?= theme_body_attrs(varz_ui()['theme'], 'vz' . (get('langas') ? ' vz-popup' : '')) ?>>
-<header class="vz-top">
+<body<?= theme_body_attrs(budo_theme(), 'vz' . (get('langas') ? ' vz-popup' : '')) ?>>
+<header class="vz-top vz-app">
   <div class="vz-top-row">
     <?php if (!$asSekr): ?><a class="vz-back" href="<?= url('admin/varzybos.php') ?>" title="Visos varžybos">←</a><?php endif; ?>
     <a class="vz-brand" href="<?= url($asSekr ? 'admin/varzybu-sistema.php?id=' . (int) $t['id'] . ($preview ? '&kaip=sekretoriatas' : '') : 'admin/varzybos.php') ?>" title="<?= $asSekr ? 'Šios varžybos' : 'Visos varžybos' ?>"><span class="vz-logo" aria-hidden="true"></span><?= e(VARZ_NAME) ?></a>
@@ -296,34 +296,47 @@ $dates = fmt_date($t['starts_on'], true) . ($t['ends_on'] ? ' – ' . fmt_date($
       </div>
       <div class="sub"><?= e($dates) ?><?= $t['location'] ? ' · ' . e($t['location']) : '' ?><?= $t['is_test'] ? ' <span class="vz-test">TEST</span>' : '' ?></div>
     </div>
-    <div class="vz-top-right">
-      <?= render_lang_switch(tl_lang()) ?>
-      <span class="save-state ok" id="save-state" role="status">Išsaugota ✓</span>
-      <?= theme_picker_html($asSekr ? 'device' : 'taika', varz_ui()['theme'], 'vz-link') ?>
-      <?php if ($sekr): ?><span class="vz-link vz-sekr-who" title="Prisijungta per sekretoriato nuorodą - šis vardas įrašomas prie kiekvieno pakeitimo">🧑‍💼 <?= e($me['first_name']) ?></span>
-        <form method="post" action="<?= url('varzybos-sekretoriatas.php') ?>" class="inline-form" onsubmit="return confirm('Baigti darbą šiame įrenginyje?')"><?= csrf_field() ?><input type="hidden" name="action" value="end"><input type="hidden" name="id" value="<?= (int) $t['id'] ?>"><button class="vz-link" type="submit" id="sekr-end">Baigti darbą</button></form>
-        <a class="vz-link" href="<?= url('irenginys.php?r=' . rawurlencode($_SERVER['REQUEST_URI'] ?? '')) ?>" title="Administratoriaus kodas: šiame įrenginyje įjungti visą valdymą">🔑<span class="hide-sm"> Admin kodas</span></a><?php endif; ?>
-      <?php if (!$sekr && ($dc = device_code_current())): ?><span class="vz-link" title="Šis įrenginys prisijungęs su administratoriaus kodu (Nustatymai → Kodas kitam įrenginiui)">🔑<span class="hide-sm"> iki <?= e(date('H:i', strtotime((string) $dc['session_until']))) ?></span></span><?php endif; ?>
-      <?php if (!$asSekr && !$demo): ?><button type="button" class="vz-link" id="sekr-toggle" aria-expanded="false" title="Nuoroda sekretoriatui be paskyros">🧑‍💼<span class="hide-sm"> Sekretoriatas</span></button><?php endif; ?>
-      <?php if (!$sekr): /* C3: sekretoriatas istorijos neatkuria (sprendimas 2026-11-20) */ ?><button type="button" class="vz-link" id="hist-toggle" aria-expanded="false" title="Atkurti, kaip buvo anksčiau">⟲<span class="hide-sm"> Istorija</span></button><?php endif; ?>
-      <?php if ($linksOk): ?><button type="button" class="vz-link" id="share-toggle" aria-expanded="false" title="Transliacija, ekranai, apdovanojimai, registracija">📡<span class="hide-sm"> Transliacija ir registracija</span></button><?php endif; ?>
-      <a class="vz-link" href="<?= url('varzybu-rezultatai.php?id=' . (int) $t['id']) ?>" target="_blank" rel="noopener" title="Viešas rezultatų puslapis"><span class="hide-sm">Viešas puslapis </span>↗</a>
-    </div>
+    <span class="save-state ok" id="save-state" role="status">Išsaugota ✓</span>
+    <?php if ($sekr): ?><span class="vz-link vz-sekr-who" title="Prisijungta per sekretoriato nuorodą - šis vardas įrašomas prie kiekvieno pakeitimo"><?= icon('users') ?> <?= e($me['first_name']) ?></span><?php endif; ?>
+    <button type="button" class="vz-more-btn" id="more-toggle" aria-expanded="false" aria-controls="vz-more"><?= icon('menu') ?> <span>Meniu</span></button>
   </div>
   <!-- Pagrindinė vieta - tvarkaraštis (ten dirba ir sekretoriatas); paruošimas (klubai, komandos, dalyviai, kategorijos) - viename skirtuke „Administracija“ -->
   <nav class="tabs" id="tabs" role="tablist" aria-label="Dalys">
     <button role="tab" id="tab-live" aria-selected="false" aria-controls="v-live" class="tab-live"><span class="live-dot" aria-hidden="true"></span>Tvarkaraštis</button>
-    <button role="tab" id="tab-rezultatai" aria-selected="false" aria-controls="v-rezultatai"><span class="tab-n">🏅</span>Rezultatai</button>
+    <button role="tab" id="tab-rezultatai" aria-selected="false" aria-controls="v-rezultatai">Rezultatai</button>
     <span class="tabs-sep" aria-hidden="true"></span>
-    <button role="tab" id="tab-admin" aria-selected="false"<?= $asSekr ? ' hidden' : '' ?> class="tab-admin" title="Paruošimas: klubai, komandos, dalyviai, kategorijos, tinklai"><span class="tab-n">🗂</span>Administracija</button>
-    <button type="button"<?= $asSekr ? ' hidden' : '' ?> class="tab-cfg" id="menu-cfg" aria-expanded="false" title="Meniu: pervadinti, sukeisti vietomis">⚙</button>
+    <button role="tab" id="tab-admin" aria-selected="false"<?= $asSekr ? ' hidden' : '' ?> class="tab-admin" title="Paruošimas: klubai, komandos, dalyviai, kategorijos, tinklai">Administracija</button>
   </nav>
+  <!-- Visa kita - viena vieta: plačiame ekrane eilutė dešinėje, siauresniame - „Meniu“ lapas su užrašais (visada tie patys mygtukai) -->
+  <div class="vz-more" id="vz-more">
+    <div class="vm-group">
+      <b class="vm-h">Varžybos</b>
+      <?php if ($linksOk): ?><button type="button" class="vz-link" id="share-toggle" aria-expanded="false" title="Transliacija, ekranai, apdovanojimai, registracija"><?= icon('broadcast') ?> <span>Transliacija ir registracija</span></button><?php endif; ?>
+      <?php if (!$asSekr && !$demo): ?><button type="button" class="vz-link" id="sekr-toggle" aria-expanded="false" title="Nuoroda sekretoriatui be paskyros"><?= icon('users') ?> <span>Sekretoriatas</span></button><?php endif; ?>
+      <?php if (!$sekr): /* C3: sekretoriatas istorijos neatkuria (sprendimas 2026-11-20) */ ?><button type="button" class="vz-link" id="hist-toggle" aria-expanded="false" title="Atkurti, kaip buvo anksčiau"><?= icon('history') ?> <span>Istorija</span></button><?php endif; ?>
+      <a class="vz-link" href="<?= url('varzybu-rezultatai.php?id=' . (int) $t['id']) ?>" target="_blank" rel="noopener" title="Viešas rezultatų puslapis"><?= icon('external') ?> <span>Viešas puslapis</span></a>
+    </div>
+    <div class="vm-group">
+      <b class="vm-h">Nustatymai</b>
+      <?= theme_picker_html($asSekr ? 'device' : 'budo', budo_theme(), 'vz-link') ?>
+      <button type="button"<?= $asSekr ? ' hidden' : '' ?> class="vz-link" id="menu-cfg" aria-expanded="false" title="Meniu: pervadinti, sukeisti vietomis"><?= icon('sliders') ?> <span>Skirtukų tvarka</span></button>
+      <?php if ($sekr): ?><a class="vz-link" href="<?= url('irenginys.php?r=' . rawurlencode($_SERVER['REQUEST_URI'] ?? '')) ?>" title="Administratoriaus kodas: šiame įrenginyje įjungti visą valdymą"><?= icon('key') ?> <span>Admin kodas</span></a>
+        <form method="post" action="<?= url('varzybos-sekretoriatas.php') ?>" class="inline-form" onsubmit="return confirm('Baigti darbą šiame įrenginyje?')"><?= csrf_field() ?><input type="hidden" name="action" value="end"><input type="hidden" name="id" value="<?= (int) $t['id'] ?>"><button class="vz-link" type="submit" id="sekr-end"><?= icon('logout') ?> <span>Baigti darbą</span></button></form><?php endif; ?>
+      <?php if (!$sekr && ($dc = device_code_current())): ?><span class="vz-link" title="Šis įrenginys prisijungęs su administratoriaus kodu (Nustatymai → Kodas kitam įrenginiui)"><?= icon('key') ?> <span>iki <?= e(date('H:i', strtotime((string) $dc['session_until']))) ?></span></span><?php endif; ?>
+      <?= render_lang_switch(tl_lang()) ?>
+    </div>
+    <?php if (!$asSekr && !$demo && can('valdymas')): ?><div class="vm-group vm-sites">
+      <b class="vm-h">Kitos svetainės</b>
+      <a class="vz-link" href="<?= url('admin/') ?>"><?= icon('arrow-right') ?> <span>Karateka valdymas</span></a>
+      <a class="vz-link" href="<?= url('ltkf/') ?>"><?= icon('arrow-right') ?> <span>LTKF</span></a>
+    </div><?php endif; ?>
+  </div>
   <nav class="tabs tabs-sub" id="tabs-sub" role="tablist" aria-label="Administracija" hidden>
     <button role="tab" id="tab-klubai" aria-selected="false" aria-controls="v-klubai"><span class="tab-n">1</span>Klubai</button>
     <button role="tab" id="tab-komandos" aria-selected="false" aria-controls="v-komandos"><span class="tab-n">2</span>Komandos</button>
     <button role="tab" id="tab-dalyviai" aria-selected="false" aria-controls="v-dalyviai"><span class="tab-n">3</span>Dalyviai</button>
     <button role="tab" id="tab-kategorijos" aria-selected="false" aria-controls="v-kategorijos"><span class="tab-n">4</span>Kategorijos</button>
-    <button role="tab" id="tab-tinklai" aria-selected="false" aria-controls="v-tinklai" title="Kiekvienos kategorijos burtų lentelė (medis): kas su kuo kovoja ir kas laimėjo"><span class="tab-n">🤼</span>Tinklai</button>
+    <button role="tab" id="tab-tinklai" aria-selected="false" aria-controls="v-tinklai" title="Kiekvienos kategorijos burtų lentelė (medis): kas su kuo kovoja ir kas laimėjo"><span class="tab-n">5</span>Tinklai</button>
     <span class="tabs-sub-hint">Paruošimas prieš varžybas. Varžybų dieną dirbama „Tvarkaraštyje“.</span>
   </nav>
 </header>
@@ -546,7 +559,7 @@ foreach (take_flashes() as $f): ?>
         <div class="dk-head">
           <div class="dk-title" id="dk-title"></div>
           <label class="dk-start small">Pradžia <input type="time" id="dk-start"></label>
-          <input type="search" class="sel dk-q" id="dk-q" placeholder="🔍 Rask dalyvį, klubą ar kategoriją" aria-label="Paieška tvarkaraštyje" autocomplete="off">
+          <input type="search" class="sel dk-q" id="dk-q" placeholder="Rask dalyvį, klubą ar kategoriją" aria-label="Paieška tvarkaraštyje" autocomplete="off">
           <b class="live-clock" id="dk-clock" title="Dabar"></b>
           <button type="button" class="btn btn-primary dk-focus-btn" id="dk-focus" data-focus-toggle title="Tik šio tatamio grupės per visą ekraną: lentelė telpa, nieko nereikalingo (išeiti - ✕ arba Esc)">⛶ Darbo režimas</button>
         </div>
@@ -561,13 +574,12 @@ foreach (take_flashes() as $f): ?>
       <div class="toolbar live-bar">
         <button type="button" class="btn btn-primary" id="desk-back" hidden title="Grįžti į savo tatamio darbastalį">📋 Mano tatamis</button>
         <b class="live-clock" id="live-clock" title="Dabar"></b>
-        <input type="search" class="sel sched-q" id="sched-q" placeholder="🔍 Rask dalyvį, klubą ar kategoriją" aria-label="Paieška tvarkaraštyje" autocomplete="off">
+        <input type="search" class="sel sched-q" id="sched-q" placeholder="Rask dalyvį, klubą ar kategoriją" aria-label="Paieška tvarkaraštyje" autocomplete="off">
         <span class="seg area-seg" id="area-seg" role="group" aria-label="Rodomas tatamis" title="Pasirinkus tatamį - jo darbastalis šiame kompiuteryje (planšetėje); „Visi“ - visų tatamių tvarkaraštis"></span>
         <span class="muted small" id="live-legend">Paspauskite rungtį - atsidarys jos valdymas. Tempkite rungtis tarp tatamių.</span>
         <span class="spacer"></span>
-        <button class="btn" id="auto-balance" type="button">Paskirstyti tolygiai</button>
         <details class="live-settings">
-          <summary class="btn">⚙ Tatamiai ir kovų trukmė</summary>
+          <summary class="btn"><?= icon('sliders') ?> Tatamiai ir kovų trukmė</summary>
       <div class="toolbar settings">
       <button class="btn btn-primary" id="area-new" type="button">+ Tatamis</button>
       <span class="muted small">Kovos trukmė, min:</span>
@@ -577,6 +589,7 @@ foreach (take_flashes() as $f): ?>
       <label class="small"><span class="disc d-kihon"></span>Kihon <input type="number" min="1" max="15" step="0.5" id="m-kihon"></label>
       <label class="small"><span class="disc d-enbu"></span>Enbu <input type="number" min="1" max="15" step="0.5" id="m-enbu"></label>
       <label class="small"><span class="disc d-sumo"></span>Sumo <input type="number" min="1" max="15" step="0.5" id="m-sumo"></label>
+      <button class="btn" id="auto-balance" type="button" title="Visos grupės iš naujo padalijamos tatamiams. Nepatiko - „Istorija“">Paskirstyti tolygiai</button>
       </div>
         </details>
       </div>

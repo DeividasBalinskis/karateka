@@ -103,7 +103,7 @@ page_start(t('Tėvų sutikimas'), ['narrow' => true, 'noindex' => true]);
           <label><?= te('Pavardė') ?> <input type="text" name="last_name" value="<?= e($v['last_name'] ?? '') ?>" autocomplete="family-name"></label>
         </div>
         <label><?= te('Telefonas') ?> <input type="tel" name="phone" value="<?= e($v['phone'] ?? '') ?>" autocomplete="tel"></label>
-        <label><?= te('Slaptažodis') ?> <span class="hint">bent <?= MIN_PASSWORD ?> simboliai</span>
+        <label><?= te('Slaptažodis') ?> <span class="hint"><?= te('bent {n} simboliai', ['n' => MIN_PASSWORD]) ?></span>
           <input type="password" name="password" autocomplete="new-password"></label>
       </div>
       <script>

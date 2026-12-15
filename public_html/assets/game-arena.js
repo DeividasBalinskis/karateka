@@ -59,7 +59,7 @@
     html += '<section class="g-card ar-pick"><h3>🎮 ' + T('Ką žaisi?') + '</h3>' +
       '<div class="ar-games">' + GAMES.map(function (g) {
         return '<button type="button" class="ar-game' + (g.k === arPick.game ? ' on' : '') + '" data-pick-game="' + g.k + '" aria-pressed="' + (g.k === arPick.game) + '">' +
-          '<span class="gi">' + g.ic + '</span><b>' + g.n + '</b><small>' + g.d + '</small></button>';
+          '<span class="gi">' + (A.ink ? A.icon({ power: 'kova', fair: 'taikinys', keturi: 'keturi', greita: 'greita', ritmas: 'ritmas' }[g.k]) : g.ic) + '</span><b>' + g.n + '</b><small>' + g.d + '</small></button>';
       }).join('') + '</div>' +
       '<div class="ar-levels"' + (needsBot(arPick.game) ? '' : ' hidden') + '><span class="ar-lbl">' + T('Priešininkas') + '</span>' + LEVELS.map(function (l) {
         return '<button type="button" class="ar-lvl' + (l.k === arPick.level ? ' on' : '') + '" data-pick-level="' + l.k + '" aria-pressed="' + (l.k === arPick.level) + '">' + l.n + '</button>';

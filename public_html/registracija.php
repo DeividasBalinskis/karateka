@@ -56,6 +56,7 @@ if (is_post() && in_array($type, ['tevai', 'pats'], true)) {
         $errors[] = t('Įveskite teisingą el. paštą.');
     } elseif (q_value('SELECT 1 FROM accounts WHERE email = ?', [$email])) {
         $errors[] = t('Šis el. paštas jau registruotas. Prisijunkite arba atkurkite slaptažodį.');
+        $haveAccount = true;
     }
     $password = check_password($errors);
     if (empty($_POST['data_consent'])) {
@@ -131,6 +132,7 @@ if (is_post() && in_array($type, ['tevai', 'pats'], true)) {
 
         $account = q_one('SELECT * FROM accounts WHERE id = ?', [$accountId]);
         send_verification_email($account);
+        $_SESSION['reg_email'] = $email;   // „Beveik baigta“ puslapyje: kur siųsta ir „Siųsti dar kartą“
         if ($type === 'pats' && $under14) {
             send_parent_consent_email($parentEmail, $account, q_one('SELECT * FROM members WHERE id = ?', [$mid]));
         }
@@ -145,13 +147,18 @@ page_start(t('Registracija'), ['narrow' => $type === '', 'noindex' => true,
 if (get('ok') !== '') { ?>
   <div class="panel card">
     <h1 class="styled"><?= te('Beveik baigta!') ?></h1>
-    <p><?= te('Išsiuntėme laišką su nuoroda -') ?> <strong><?= te('patvirtinkite savo el. paštą') ?></strong>.</p>
-    <?php if (get('ok') === '2'): ?>
-      <p><?= te('Taip pat išsiuntėme laišką tavo tėvams: kai jie patvirtins, paskyrą peržiūrės treneris.') ?></p>
-    <?php else: ?>
-      <p><?= te('Po to paskyrą peržiūrės treneris ir priskirs grupę. Apie patvirtinimą pranešime el. paštu.') ?></p>
-    <?php endif; ?>
+    <?php $regEmail = (string) ($_SESSION['reg_email'] ?? ''); ?>
+    <ol class="reg-steps">
+      <li><strong><?= te('Patvirtinkite savo el. paštą') ?></strong><span><?= te('Paspauskite nuorodą laiške, kurį ką tik išsiuntėme') ?><?= $regEmail !== '' ? ': ' . e($regEmail) : '' ?>.</span></li>
+      <?php if (get('ok') === '2'): ?><li><strong><?= te('Tėvai patvirtina sutikimą') ?></strong><span><?= te('Jiems išsiuntėme atskirą laišką.') ?></span></li><?php endif; ?>
+      <li><strong><?= te('Treneris priskiria grupę') ?></strong><span><?= te('Kai paskyra bus patvirtinta, pranešime el. paštu.') ?></span></li>
+      <li><strong><?= te('Prisijunkite') ?></strong><span><?= te('Matysite savo tvarkaraštį, renginius ir egzaminus.') ?></span></li>
+    </ol>
     <p class="muted small" style="margin-top:14px;"><?= te('Laiško nematote? Patikrinkite „Spam“ / „Reklamos“ aplanką.') ?></p>
+    <?php if ($regEmail !== ''): ?>
+      <form method="post" action="<?= url('prisijungti.php') ?>" style="margin-top:10px;"><?= csrf_field() ?><input type="hidden" name="action" value="resend"><input type="hidden" name="email" value="<?= e($regEmail) ?>">
+        <button class="btn btn-ghost btn-sm" type="submit"><?= te('Siųsti laišką dar kartą') ?></button></form>
+    <?php endif; ?>
   </div>
 <?php
     page_end();
@@ -162,7 +169,7 @@ if (get('ok') !== '') { ?>
 if (!in_array($type, ['tevai', 'pats'], true)) { ?>
   <div class="panel card">
     <h1 class="styled"><?= te('Registracija') ?></h1>
-    <p class="muted" style="margin-bottom:20px;"><?= te('Narių paskyroje matysite savo grupės tvarkaraštį, artėjančius egzaminus ir varžybas.') ?></p>
+    <p class="muted" style="margin-bottom:20px;"><?= te('Paskyra skirta klubo nariams ir jų tėvams: tvarkaraštis, egzaminai, renginiai.') ?></p>
     <div class="choice-cards">
       <a class="choice-card" href="?tipas=tevai">
         <strong><?= te('Esu tėvai / globėjai') ?></strong>
@@ -174,7 +181,11 @@ if (!in_array($type, ['tevai', 'pats'], true)) { ?>
       </a>
     </div>
     <hr class="divider">
-    <p class="small"><?= te('Jau turite paskyrą?') ?> <a href="<?= url('prisijungti.php') ?>"><?= te('Prisijunkite') ?></a></p>
+    <ul class="reg-other small">
+      <li><?= te('Dar nesitreniruojate?') ?> <a href="<?= url('index.php#registracija') ?>"><?= te('Pirmiausia užsirašykite į 2 nemokamas treniruotes') ?></a></li>
+      <li><?= te('Vaikas jau turi vardą ir PIN?') ?> <a href="<?= url('prisijungti.php?kaip=vaikas') ?>"><?= te('Prisijungti su PIN') ?></a></li>
+      <li><?= te('Jau turite paskyrą?') ?> <a href="<?= url('prisijungti.php') ?>"><?= te('Prisijunkite') ?></a></li>
+    </ul>
   </div>
 <?php
     page_end();
@@ -188,6 +199,9 @@ $kidsInput = array_values((array) ($v['kids'] ?? [[]])) ?: [[]];
   <h1 class="styled" style="margin-top:8px;"><?= $type === 'tevai' ? t('Tėvų registracija') : t('Nario registracija') ?></h1>
 </div>
 <?= form_errors($errors) ?>
+<?php if (!empty($haveAccount)): ?>
+  <p class="row" style="gap:10px; margin-bottom:16px;"><a class="btn btn-primary btn-sm" href="<?= url('prisijungti.php') ?>"><?= te('Prisijungti') ?></a> <a class="btn btn-ghost btn-sm" href="<?= url('slaptazodis.php') ?>"><?= te('Atkurti slaptažodį') ?></a></p>
+<?php endif; ?>
 
 <form method="post" class="form" id="regForm">
   <?= csrf_field() ?>
@@ -197,6 +211,7 @@ $kidsInput = array_values((array) ($v['kids'] ?? [[]])) ?: [[]];
   <div class="grid-2">
     <div class="panel card">
       <h2><?= $type === 'tevai' ? t('Jūsų duomenys') : t('Tavo duomenys') ?></h2>
+      <p class="hint reg-also"><?= $type === 'tevai' ? te('Treniruojatės ir patys? Save pridėsite po registracijos, Nustatymuose.') : te('Turi vaikų klube? Juos pridėsi po registracijos, Nustatymuose.') ?></p>
       <div class="form">
         <div class="form-row">
           <label><?= te('Vardas') ?> <input type="text" name="first_name" value="<?= e($v['first_name'] ?? '') ?>" autocomplete="given-name" required></label>
@@ -210,14 +225,14 @@ $kidsInput = array_values((array) ($v['kids'] ?? [[]])) ?: [[]];
             <select name="belt_level"><?= belt_options(!empty($v['belt_level']) ? (int) $v['belt_level'] : null, t('— nežinau / dar neturiu —')) ?></select>
           </label>
         <?php endif; ?>
-        <label><?= te('El. paštas') ?> <span class="hint">juo prisijungsite</span>
+        <label><?= te('El. paštas') ?> <span class="hint"><?= $type === 'tevai' ? te('juo prisijungsite') : te('juo prisijungsi') ?></span>
           <input type="email" name="email" value="<?= e($v['email'] ?? '') ?>" autocomplete="email" required>
         </label>
         <label><?= te('Telefonas') ?> <?= $type === 'pats' ? ('<span class="hint">' . t('nebūtina') . '</span>') : '' ?>
           <input type="tel" name="phone" value="<?= e($v['phone'] ?? '') ?>" autocomplete="tel" <?= $type === 'tevai' ? 'required' : '' ?>>
         </label>
         <div class="form-row">
-          <label><?= te('Slaptažodis') ?> <span class="hint">bent <?= MIN_PASSWORD ?> simboliai</span>
+          <label><?= te('Slaptažodis') ?> <span class="hint"><?= te('bent {n} simboliai', ['n' => MIN_PASSWORD]) ?></span>
             <input type="password" name="password" autocomplete="new-password" minlength="<?= MIN_PASSWORD ?>" required>
           </label>
           <label><?= te('Pakartokite') ?>
@@ -261,7 +276,7 @@ $kidsInput = array_values((array) ($v['kids'] ?? [[]])) ?: [[]];
       <?php endif; ?>
       <hr class="divider">
       <label class="check"><input type="checkbox" name="data_consent" value="1" required <?= !empty($v['data_consent']) ? 'checked' : '' ?>>
-        <span><?= te('Susipažinau su') ?> <a href="<?= url('privatumas.php') ?>" target="_blank">privatumo politika</a> <?= te('- kaip klubas tvarko pateiktus duomenis.') ?></span></label>
+        <span><?= te('Susipažinau su') ?> <a href="<?= url('privatumas.php') ?>" target="_blank"><?= te('privatumo politika') ?></a> <?= te('- kaip klubas tvarko pateiktus duomenis.') ?></span></label>
       <button class="btn btn-primary btn-block" type="submit" style="margin-top:18px;"><?= te('Registruotis') ?></button>
       <p class="hint" style="margin-top:10px;"><?= te('Paskyrą patvirtins treneris ir priskirs grupę.') ?></p>
     </div>

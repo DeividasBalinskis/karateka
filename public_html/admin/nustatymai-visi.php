@@ -49,7 +49,9 @@ page_start(t('Visi nustatymai'), ['admin' => true]);
     <?php foreach ($list as $d): ?>
       <li><span class="set-l"><?= te($d['label']) ?> <code class="small muted"><?= e($d['name']) ?><?= !empty($d['prefix']) ? '…' : '' ?></code></span>
         <span class="set-v"><?= e($d['show']) ?></span>
-        <span class="set-w"><?= $d['where'] !== '' ? '<a href="' . e(url($d['where'])) . '">' . te('Keisti →') . '</a>' : '<span class="muted small">' . te('automatiškai') . '</span>' ?></span></li>
+        <?php // Vieta - puslapio adresas (nuoroda „Keisti →“) arba aprašymas, kur tai keičiama (pvz. „🎨 ir Aa viršuje“ - ne puslapis, nuoroda vestų niekur) ?>
+        <span class="set-w"><?= $d['where'] === '' ? '<span class="muted small">' . te('automatiškai') . '</span>'
+          : (preg_match('~^[a-z0-9_./-]+([?#].*)?$~i', $d['where']) ? '<a href="' . e(url($d['where'])) . '">' . te('Keisti →') . '</a>' : '<span class="small">' . te($d['where']) . '</span>') ?></span></li>
     <?php endforeach; ?>
   </ul>
 </div>

@@ -20,8 +20,9 @@ const SETTINGS = [
     'admin_menu'       => ['label' => 'Valdymo meniu: grupės, tvarka, pavadinimai', 'group' => 'Svetainė', 'type' => 'json', 'where' => 'Valdymas → ✎ šoniniame meniu', 'owner' => 'admin', 'restore' => true],
     'feedback_api_key' => ['label' => 'Atsiliepimų API raktas', 'group' => 'Svetainė', 'type' => 'secret', 'where' => 'admin/atsiliepimai.php', 'owner' => 'admin', 'restore' => false],
     // Klubas
-    'xp_level_base'    => ['label' => 'Pirmų 5 lygių kaina (XP)', 'group' => 'Klubas', 'type' => 'number', 'where' => 'admin/taskai.php', 'owner' => 'admin', 'restore' => true],
-    'xp_level_step'    => ['label' => 'Kiek XP lygis brangsta kas 5 lygius', 'group' => 'Klubas', 'type' => 'number', 'where' => 'admin/taskai.php', 'owner' => 'admin', 'restore' => true],
+    'xp_level_base'    => ['label' => 'Pirmo lygio kaina (XP)', 'group' => 'Klubas', 'type' => 'number', 'where' => 'admin/taskai.php', 'owner' => 'admin', 'restore' => true],
+    'xp_level_step'    => ['label' => 'Keliais XP lygis pabrangsta', 'group' => 'Klubas', 'type' => 'number', 'where' => 'admin/taskai.php', 'owner' => 'admin', 'restore' => true],
+    'xp_level_every'   => ['label' => 'Kas kiek lygių kaina padidėja', 'group' => 'Klubas', 'type' => 'number', 'where' => 'admin/taskai.php', 'owner' => 'admin', 'restore' => true],
     'exam_prices'      => ['label' => 'Egzaminų kainos', 'group' => 'Klubas', 'type' => 'json', 'where' => 'admin/egzaminai.php', 'owner' => 'admin', 'restore' => true],
     'exam_pay_info'    => ['label' => 'Egzamino mokėjimo informacija', 'group' => 'Klubas', 'type' => 'text', 'where' => 'admin/egzaminai.php', 'owner' => 'admin', 'restore' => true],
     'exam_waitlist_token' => ['label' => 'Egzaminų registracijos nuoroda (laukiantieji)', 'group' => 'Klubas', 'type' => 'secret', 'where' => 'admin/egzaminai.php', 'owner' => 'coach', 'restore' => false],
@@ -36,8 +37,10 @@ const SETTINGS = [
     'shop_info'        => ['label' => 'Parduotuvės tekstas viršuje (atsiėmimas, apmokėjimas)', 'group' => 'Klubas', 'type' => 'text', 'where' => 'admin/parduotuve.php?skiltis=nustatymai', 'owner' => 'admin', 'restore' => true],
     'invoice_seller'   => ['label' => 'Sąskaitų rekvizitai (pardavėjas, numeracija, mokėjimo terminas)', 'group' => 'Klubas', 'type' => 'json', 'where' => 'admin/saskaitos.php?skiltis=rekvizitai', 'owner' => 'admin', 'restore' => true],
     // Žaidimas
+    'game_style'       => ['label' => 'Žaidimo piešimo stilius (tušas / pikseliai)', 'group' => 'Žaidimas', 'type' => 'choice', 'where' => 'dojo.php (Pagalba, Testavimas)', 'owner' => 'admin', 'restore' => true],
     'game_access'      => ['label' => 'Kas mato žaidimą (Dojo)', 'group' => 'Žaidimas', 'type' => 'choice', 'where' => 'admin/testavimas.php', 'owner' => 'admin', 'restore' => true],
     // Budo
+    'budo_url'         => ['label' => 'Budo adresas (tuščia - Budo veikia pagrindinės svetainės adresu)', 'group' => 'Budo', 'type' => 'text', 'where' => 'admin/nustatymai.php#budo', 'owner' => 'admin', 'restore' => false],
     'taika_ui'         => ['label' => 'Budo išvaizda ir meniu (visiems treneriams)', 'group' => 'Budo', 'type' => 'json', 'where' => 'admin/varzybos.php', 'owner' => 'coach', 'restore' => false],
     'taika_diploma'    => ['label' => 'Budo diplomo šablonas', 'group' => 'Budo', 'type' => 'json', 'where' => 'admin/varzybos.php', 'owner' => 'coach', 'restore' => false],
     'taika_demo_token' => ['label' => 'Budo bandymo nuoroda', 'group' => 'Budo', 'type' => 'secret', 'where' => 'admin/varzybos.php', 'owner' => 'admin', 'restore' => false],

@@ -30,11 +30,11 @@ $medal = function (int $p): string { return '<span class="medal ' . ['', 'g', 's
 <link rel="icon" type="image/png" sizes="32x32" href="<?= url('favicon-32.png?v=2') ?>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="<?= e(asset_url('assets/varzybos.css')) ?>">
+<link rel="stylesheet" href="<?= e(asset_url('assets/temos.css')) ?>"><link rel="stylesheet" href="<?= e(asset_url('assets/varzybos.css')) ?>">
 <link rel="stylesheet" href="<?= e(asset_url('assets/widgets.css')) ?>">
 <?= tl_script() ?>
 </head>
-<body<?= theme_body_attrs(varz_ui()['theme'], 'vz vz-public') ?>>
+<body<?= theme_body_attrs(budo_theme(), 'vz vz-public') ?>>
 <header class="vz-top">
   <div class="vz-top-row">
     <a class="vz-brand" href="<?= url('varzybu-rezultatai.php') ?>"><span class="vz-logo" aria-hidden="true"></span><?= e(VARZ_NAME) ?></a>
@@ -55,7 +55,7 @@ $medal = function (int $p): string { return '<span class="medal ' . ['', 'g', 's
       <a class="panel pub-item" href="<?= url('varzybu-rezultatai.php?id=' . (int) $x['id']) ?>">
         <span class="pub-date"><?= e(fmt_date($x['starts_on'], true)) ?></span>
         <strong><?= e($x['title']) ?><?= $x['is_test'] ? ' <span class="vz-test">TEST</span>' : '' ?></strong>
-        <span class="muted small"><?= e((string) $x['location']) ?> · <?= count((array) ($rx['medals'] ?? [])) ?> <?= te('klubai su medaliais') ?></span>
+        <span class="muted small"><?= $x['location'] ? e((string) $x['location']) . ' · ' : '' ?><?= count((array) ($rx['medals'] ?? [])) ?> <?= te('klubai su medaliais') ?></span>
       </a>
     <?php endforeach; ?>
     <?php if (!$all): ?><div class="panel pub-empty"><p class="muted"><?= te('Paskelbtų varžybų rezultatų dar nėra.') ?></p></div><?php endif; ?>
@@ -83,7 +83,7 @@ $medal = function (int $p): string { return '<span class="medal ' . ['', 'g', 's
       <div class="res-cats">
         <?php foreach ($cats as $c): ?>
           <div class="res-cat">
-            <div class="res-cat-top"><strong><span class="disc d-<?= e($c['discipline']) ?>"></span><?= e($c['name']) ?></strong>
+            <div class="res-cat-top"><strong><span class="disc d-<?= e((string) ($c['discipline'] ?? '')) ?>"></span><?= e($c['name']) ?></strong>
               <?= !empty($c['finished']) ? '<span class="pill ok">' . te('Baigta') . '</span>' : (!empty($c['done']) ? '<span class="pill warn">' . te('Vyksta') . ' ' . (int) $c['done'] . '/' . (int) $c['total'] . '</span>' : '<span class="pill">' . te('Nepradėta') . '</span>') ?></div>
             <?php foreach ((array) $c['places'] as $p): ?>
               <div class="rp"><?= $medal((int) $p['place']) ?><span><?= e($name($p)) ?> <span class="club"><?= e($p['club']) ?></span></span></div>

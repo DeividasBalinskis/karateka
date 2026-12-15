@@ -161,7 +161,7 @@ page_start(t('Paskyros'), ['admin' => true]);
             <?php else: ?>
               <form method="post" class="inline-form form">
                 <?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $r['id'] ?>"><input type="hidden" name="action" value="role">
-                <select name="role" data-cur="<?= e($r['role']) ?>" data-ask="<?= e(t('Pakeisti rolę: {name} → ', ['name' => trim($r['first_name'] . ' ' . $r['last_name']) ?: $r['email']])) ?>" onchange="if (confirm(this.dataset.ask + this.options[this.selectedIndex].text + '?')) this.form.submit(); else this.value = this.dataset.cur;" style="padding:8px 36px 8px 10px; font-size:14px;">
+                <select name="role" aria-label="<?= te('Rolė') ?>" data-cur="<?= e($r['role']) ?>" data-ask="<?= e(t('Pakeisti rolę: {name} → ', ['name' => trim($r['first_name'] . ' ' . $r['last_name']) ?: $r['email']])) ?>" onchange="if (confirm(this.dataset.ask + this.options[this.selectedIndex].text + '?')) this.form.submit(); else this.value = this.dataset.cur;" style="padding:8px 36px 8px 10px;">
                   <?php foreach ($roleLabel as $k => $label): ?><option value="<?= $k ?>" <?= $r['role'] === $k ? 'selected' : '' ?>><?= $label ?></option><?php endforeach; ?>
                 </select>
               </form>
