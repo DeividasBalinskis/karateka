@@ -57,7 +57,7 @@ Updated: 2026-12-15 · version v2.20 · main
 | 2026-11-21 | Dev | Answers for not-started steps | answered 2026-11-21 (see decisions.md); waiting: Varžybos code on branch `varzybos-kodas` (D1), LibreSprite on PC (D8) |
 
 ## Last session
-- 2026-12-15 (PC), **v2.20** (his second look at v2.19: backgrounds too alike, Dojo must be a page like any other, clear fight, simpler Budo bar, UI bugs). What changed, by place: `docs/pakeitimai.md` v2.20; decisions: `docs/decisions.md`. For the next developer:
+- 2026-12-15 (PC), **v2.20** (his second look at v2.19: backgrounds too alike, Dojo must be a page like any other, clear fight, simpler Budo bar, UI bugs). On main ba0173e, all 217 tests green on GitHub (run 49618833888), deployed to test (run 49618833453). Live site not touched. What changed, by place: `docs/pakeitimai.md` v2.20; decisions: `docs/decisions.md`. For the next developer:
   - Theme pictures: `img/temos/vieta-<theme>{,-s,-m}.webp` (wide, phone, small), cut by `tools/fonas/vietos.py`. One geometry for all 13: the ground's crest is at .80 of the height (phone .67, dunes .735); the CSS puts it at the same place on every page, `GameArt.scena()` moves it only for a duel.
     Nature frames for the Dojo (`remas-`, `vainikas-`, `dalele-<theme>.webp`): `tools/fonas/remai.py`. All are variables in `assets/temos.css`.
   - Fighters: one sheet with 8 poses per fighter (`img/zaidimas/veikejai/<key>.webp`, belt layer `-d`, small `-m`), pets 2 poses; cut by `tools/zaidimo-stilius/lapai.py`. Movement, hit marks, reach: `assets/game-ink.js` (`act`, `mark`, `reach`, `petAct`).
