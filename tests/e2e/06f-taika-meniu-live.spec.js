@@ -29,7 +29,7 @@ test('Taika home, switcher, menu order, live schedule with current category and 
   // Live tvarkaraštis: dabartinė rungtis, varžybų dieną - ar tatamis vėluoja
   await a.click('#tab-live');
   if (await a.locator('#run').isVisible()) await a.click('#run-back');
-  await a.waitForSelector('#sched .card');
+  await a.waitForSelector('#sched .card >> visible=true');   // varžybos atsitiktinės: pirma grupė gali būti jau baigta ir suskleista
   check('current category marked', await a.locator('#sched .card.st-now').count() >= 1);
   check('finished categories dimmed', await a.locator('#sched .card.st-done').count() >= 1);
   check('delay shown on competition day', await a.locator('#sched .delay').count() >= 1);

@@ -211,7 +211,13 @@ test('Budo spectators: find yourself in the schedule, YouTube stream with start 
   await scr.goto(`varzybos-gyvai.php?k=${share}&ekranas=1&tatami=1`);
   await scr.waitForSelector('.scr-stage');
   check('screen: no groups list', await scr.locator('.scr-groups').count() === 0);
-  check('screen: who is preparing', await scr.locator('.scr-prep').count() >= 1);
+  // Varžybos atsitiktinės: tatamyje gali likti tik viena kova - tada „Ruošiasi“ nėra ką rodyti; tikrinami visi tatamiai
+  let prep = 0;
+  for (let n = 1; n <= 4 && !prep; n++) {
+    if (n > 1) { await scr.goto(`varzybos-gyvai.php?k=${share}&ekranas=1&tatami=${n}`); await scr.waitForSelector('.scr-stage, .gv-area, .gv-empty', { timeout: 5000 }).catch(() => {}); }
+    prep = await scr.locator('.scr-prep').count();
+  }
+  check('screen: who is preparing', prep >= 1);
   sql('DELETE FROM tournaments WHERE is_test = 1');
   noJsErrors(a, v, scr);
 });
