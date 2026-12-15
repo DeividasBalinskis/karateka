@@ -55,7 +55,7 @@ Updated: 2026-12-15 · version v2.19 · main
 | 2026-11-21 | Dev | Answers for not-started steps | answered 2026-11-21 (see decisions.md); waiting: Varžybos code on branch `varzybos-kodas` (D1), LibreSprite on PC (D8) |
 
 ## Last session
-- 2026-12-15 (PC), **v2.19**. What changed, by place: `docs/pakeitimai.md` v2.19. For the next developer:
+- 2026-12-15 (PC), **v2.19**. On main 17a68ea, all 212 tests green on GitHub, deployed to test (run 49562033386). Live site not touched. What changed, by place: `docs/pakeitimai.md` v2.19. For the next developer:
   - Theme colours: only `assets/temos.css` (rule: `docs/standartai.md` 8.1). It loads before `tokens.css` and before `varzybos.css`. No `body.theme-dark` exceptions in other files.
     Theme landscapes: `img/temos/kalva-*.webp`, `tusas-*.webp`; the Dojo picks the same one (`BY_THEME` in `game-ink.js`).
   - Game numbers and rules: `docs/dojo-progresija.md`. New fighter / pet pictures: `tools/zaidimo-stilius/kirpti.py`, items: `daiktai.py`. `pirstines-*` and `kojos-*` pictures are left over from the 5-slot version.
