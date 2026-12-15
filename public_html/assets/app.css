@@ -259,7 +259,7 @@ legend{font-family:'Space Grotesk',sans-serif; font-weight:700; padding:0 6px;}
 :where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"], [type="submit"], [type="button"], [type="image"]), select, textarea){
   border:1px solid color-mix(in srgb, var(--ink) 18%, transparent); border-radius:var(--radius-md); background-color:var(--card); color:var(--ink);}
 :is(.fb-admin-filters, .fb-status, .fb-reply-field, .lk-row, .sa-cat-form, .inv-search) :is(input:not([type="checkbox"], [type="radio"], [type="hidden"]), select, textarea){min-height:40px; padding:8px 12px; font:inherit; font-size:16px;}
-.site-footer{padding:24px 32px 30px; background:linear-gradient(to bottom, transparent, color-mix(in srgb, var(--paper) 88%, transparent) 22px);}   /* piešinys po tekstu neužgožia */
+.site-footer{padding:24px 32px 30px;}
 .footer-bottom{max-width:1120px; margin:0 auto; border-top:1px solid color-mix(in srgb, var(--ink) 12%, transparent); padding-top:16px; display:flex; justify-content:space-between; font-size:0.78rem; color:var(--muted); flex-wrap:wrap; gap:10px;}
 
 /* ---------- Mobilieji ---------- */
@@ -1767,7 +1767,7 @@ input.tg:focus-visible{outline:2px solid var(--accent); outline-offset:2px;}
 .nr-ev.is-past{opacity:.78;}
 .nr-ph{display:block; height:100%; overflow:hidden; background:var(--card-2);}
 .nr-ph img{width:100%; height:100%; object-fit:cover; display:block;}
-.nr-ph.no-ph, .ev-ph.no-ph{display:grid; place-items:center; background:#4A5F78 url(../img/temos/kalva-ziema.webp) 12% 70% / 260% auto; background-blend-mode:multiply; color:#fff;}
+.nr-ph.no-ph, .ev-ph.no-ph{display:grid; place-items:center; align-content:center; background:#4A5F78 url(../img/temos/vieta-mountains-m.webp) 50% 62% / cover; background-blend-mode:multiply; color:#fff;}
 .nr-ph.no-ph.t-exam{background-color:#3C7A68;}
 .nr-ph.no-ph.t-competition{background-color:#A8383C;}
 .nr-ph.no-ph.t-seminar{background-color:#41658A;}

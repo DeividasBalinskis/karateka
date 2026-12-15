@@ -150,11 +150,13 @@ html{scrollbar-gutter:stable;}
 .site-header .fold-ic{opacity:.6; font-weight:700;}
 
 /* Logotipo meniu: Karateka, Budo, LTKF (#91/#92); rodyklė - aiškiai matoma (#104) */
-.site-switch{position:relative; margin-left:-6px; z-index:60;}
-.site-switch > summary{list-style:none; cursor:pointer; width:30px; height:30px; display:grid; place-items:center; border-radius:50%; font-size:0;
-  color:var(--ink); background:var(--card); border:1.5px solid color-mix(in srgb, var(--ink) 22%, transparent); box-shadow:0 2px 6px rgba(23,20,15,.12);}
+.site-switch{position:relative; margin:0 -7px 0 -13px; z-index:60;}
+.site-switch > summary{list-style:none; cursor:pointer; width:44px; height:44px; display:grid; place-items:center; font-size:0; color:var(--ink);}   /* pirštui 44 px, matomas skritulys mažesnis */
+.site-switch > summary > *{grid-area:1 / 1; z-index:1;}
+.site-switch > summary::before{content:""; grid-area:1 / 1; width:30px; height:30px; box-sizing:border-box; border-radius:50%; background:var(--card); border:1.5px solid color-mix(in srgb, var(--ink) 22%, transparent);}
 .site-switch > summary::-webkit-details-marker{display:none;}
-.site-switch > summary:hover{background:var(--card); border-color:var(--accent, #204B3F); color:var(--accent, var(--accent-dark)); transform:translateY(1px);}
+.site-switch > summary:hover{color:var(--accent);}
+.site-switch > summary:hover::before{border-color:var(--accent);}
 .site-switch > summary svg{transition:transform .2s ease;}
 .site-switch[open] > summary svg{transform:rotate(180deg);}
 .ss-panel{position:absolute; left:0; top:calc(100% + 8px); width:250px; display:grid; gap:var(--sp-1); padding:var(--sp-2); background:var(--card-2); border-radius:var(--radius); box-shadow:0 14px 36px rgba(23,20,15,.18); border:1px solid var(--border-soft);}
@@ -348,7 +350,6 @@ header.site-header.is-bare .nav-prefs{margin-left:auto; margin-right:0;}   /* ka
 @media(max-width:1099px){
   .site-header .burger{min-width:var(--tap); min-height:var(--tap); justify-content:center; align-items:center;}
   .site-header .nav-cta, .site-header .nav-cta.mobile-only{min-height:40px; display:inline-flex; align-items:center; justify-content:center; padding-top:0; padding-bottom:0; line-height:1.15;}
-  .site-header .lang-dd > summary{min-width:40px; min-height:40px; display:inline-flex; align-items:center; justify-content:center;}
   .lang-dd a{min-height:40px; display:flex; align-items:center;}
 }
 

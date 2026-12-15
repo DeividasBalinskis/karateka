@@ -303,7 +303,7 @@ body.ins-lock{overflow:hidden;}
 .group-price{font-family:'Space Grotesk',sans-serif; font-size:1.6em; color:#F7F4EC; display:flex; flex-direction:column; gap:0;}
 .group-price .price-condition{display:block; text-align:left; margin-top:-2px;}
 .group-price .price-condition{font-family:'Inter',sans-serif; font-size:0.44em;   /* = 0.7 pagrindinio dydžio */ font-weight:500; color:#F7F4EC;}
-.group-price-alt{font-family:'Inter',sans-serif; font-size:0.78em; color:#B9B2A0; margin-top:3px;}
+.group-price-alt{font-family:'Inter',sans-serif; font-size:0.78em; color:#D8D2C2; margin-top:3px;}
 
 /* left/right controls + bottom dots for the horizontal scroll window */
 .group-arrow{

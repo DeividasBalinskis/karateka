@@ -1,22 +1,22 @@
 <?php
-// Temos (vienas sąrašas karateka.lt, Budo ir Dojo): tušo piešinys popieriuje (img/temos/) ir spalvos (assets/temos.css). Tamsiosioms - klasė theme-dark.
+// Temos (vienas sąrašas karateka.lt, Budo ir Dojo): vietos piešinys (img/temos/vieta-*.webp, „-m“ - mažas, pasirinkimui) ir spalvos (assets/temos.css). Tamsiosioms - klasė theme-dark.
 // karateka.lt tema - site_settings „site_theme“ (keičia adminas viršuje, 🎨), Taikos - „taika_ui“ (keičia treneriai Taikoje, 🎨 ir pradžioje, ir varžybose).
 
-// id => [ženkliukas, pavadinimas, tamsi, peizažas]
+// id => [ženkliukas, pavadinimas, tamsi, mažas paveikslėlis]
 const THEMES = [
-    'light'     => ['☀️', 'Šviesi', false, 'kalva-pavasaris.webp'],
-    'nature'    => ['🌿', 'Gamta', false, 'kalva-vasara.webp'],
-    'mountains' => ['🏔️', 'Kalnai', false, 'tusas-kalnai.webp'],
-    'sea'       => ['🌊', 'Jūra', false, 'tusas-jura.webp'],
-    'dunes'     => ['🏜️', 'Kopos', false, 'tusas-kopos.webp'],
-    'sakura'    => ['🌸', 'Sakura', false, 'kalva-sakura.webp'],
-    'autumn'    => ['🍂', 'Ruduo', false, 'kalva-ruduo.webp'],
-    'winter'    => ['❄️', 'Žiema', false, 'kalva-ziema.webp'],
-    'dojo'      => ['🥋', 'Dojo', false, 'tusas-dojo.webp'],
-    'dark'      => ['🌙', 'Tamsi', true, 'kalva-naktis.webp'],
-    'aurora'    => ['🌌', 'Pašvaistė', true, 'tusas-pasvaiste.webp'],
-    'space'     => ['🪐', 'Kosmosas', true, 'tusas-kosmosas.webp'],
-    'volcano'   => ['🌋', 'Vulkanas', true, 'tusas-vulkanas.webp'],
+    'light'     => ['☀️', 'Šviesi', false, 'vieta-light-m.webp'],
+    'nature'    => ['🌿', 'Gamta', false, 'vieta-nature-m.webp'],
+    'mountains' => ['🏔️', 'Kalnai', false, 'vieta-mountains-m.webp'],
+    'sea'       => ['🌊', 'Jūra', false, 'vieta-sea-m.webp'],
+    'dunes'     => ['🏜️', 'Kopos', false, 'vieta-dunes-m.webp'],
+    'sakura'    => ['🌸', 'Sakura', false, 'vieta-sakura-m.webp'],
+    'autumn'    => ['🍂', 'Ruduo', false, 'vieta-autumn-m.webp'],
+    'winter'    => ['❄️', 'Žiema', false, 'vieta-winter-m.webp'],
+    'dojo'      => ['🥋', 'Dojo', false, 'vieta-dojo-m.webp'],
+    'dark'      => ['🌙', 'Tamsi', true, 'vieta-dark-m.webp'],
+    'aurora'    => ['🌌', 'Pašvaistė', true, 'vieta-aurora-m.webp'],
+    'space'     => ['🪐', 'Kosmosas', true, 'vieta-space-m.webp'],
+    'volcano'   => ['🌋', 'Vulkanas', true, 'vieta-volcano-m.webp'],
 ];
 
 /** Temos spalva pasirinkimo paveikslėlyje - tokia pat, kaip --p-fill assets/temos.css */
@@ -196,7 +196,7 @@ function theme_picker_html(string $scope, string $current, string $btnClass = ''
     $named = $likes ? design_likes_named() : [];
     $me = (int) (current_account()['id'] ?? 0);
     foreach (THEMES as $id => [$icon, $name, $dark, $scene]) {
-        $bg = THEME_PAPER[$id] . " url('" . url('img/temos/' . $scene) . "') left bottom/auto 118% no-repeat";
+        $bg = THEME_PAPER[$id] . " url('" . url('img/temos/' . $scene) . "') center/cover no-repeat";
         $btn = '<button type="button" class="tp-sw' . ($id === $current ? ' on' : '') . '" data-theme-id="' . $id . '" data-dark="' . ($dark ? 1 : 0) . '" aria-pressed="' . ($id === $current ? 'true' : 'false') . '">'
             . '<span class="tp-prev" style="background:' . e($bg) . '; --sw:' . e(THEME_ACCENTS[$id] ?? 'transparent') . '"></span><span class="tp-name">' . e(t($name)) . '</span></button>';
         $html .= $likes ? '<div class="tp-item">' . $btn . design_like_html('theme', $id, $named, $me) . '</div>' : $btn;

@@ -3,16 +3,29 @@
 body{color:var(--ink);}
 
 /* ---------- Fonas ----------
-   Piešinys stovi vietoje (fixed), turinys slenka virš jo; telefone - apačioje, kad tekstas viršuje būtų ant švaraus popieriaus.
-   --fonas-jega: kiek ryškus. Puslapiuose - blankus, Dojo - visu ryškumu (ta pati vieta, tik atsiranda veikėjas). */
-body{--fonas:var(--p-img); --fonas-jega:.26; background:var(--paper);}
-body.theme-dark{--fonas-jega:.34;}
-body:has(> main.narrow){--fonas-jega:.6;}   /* viena maža kortelė (prisijungimas, registracija) */
-body.is-admin{--fonas-jega:.13;}            /* darbo puslapiai - vos matomas */
-body::before{content:""; position:fixed; inset:0; z-index:-1; pointer-events:none;
-  background:var(--fonas) left bottom / cover no-repeat; opacity:var(--fonas-jega);}
-@media (max-width:768px){ body::before{top:auto; height:min(58vh, 520px); background-size:auto 100%;} }
+   Kiekvienos temos vieta (img/temos/vieta-*.webp): viduryje - kalva, uola, terasa ar kopa, ant kurios Dojo stovi veikėjas. Stačiame ekrane - atskiras stačias piešinys.
+   Piešinys stovi vietoje, turinys slenka virš jo. Puslapiuose virš piešinio - popieriaus šydas: per vidurį tirštesnis (ten tekstas), kraštuose piešinys ryškus.
+   Dojo šydo nėra: tas pats vaizdas, tik atsiranda veikėjas. Kur jis stovi, nustato GameArt.scena() (game-ink.js) per --sc-*. */
+body{--fonas:var(--p-img); --sydas:80%; --sydas-k:8%; background:var(--paper);}
+body.theme-dark{--sydas:70%; --sydas-k:8%;}
+body:has(> main.narrow){--sydas:30%; --sydas-k:0%;}   /* viena maža kortelė (prisijungimas, registracija) */
+body.is-admin{--sydas:90%; --sydas-k:78%;}            /* darbo puslapiai - ramūs */
+body::before{content:""; position:fixed; inset:0; z-index:-1; pointer-events:none; background:
+  linear-gradient(90deg, color-mix(in srgb, var(--paper) var(--sydas-k), transparent), color-mix(in srgb, var(--paper) var(--sydas), transparent) 13%, color-mix(in srgb, var(--paper) var(--sydas), transparent) 87%, color-mix(in srgb, var(--paper) var(--sydas-k), transparent)),
+  var(--fonas) center 78% / cover no-repeat;}
+@media (orientation:portrait){ body{--fonas:var(--p-imgs); --sydas-k:var(--sydas);} body.scena{--zeme-sp:var(--p-zeme); background:var(--p-zeme);} }   /* žemiau piešinio - ta pati žemė */
+body.scena::before{inset:0 auto auto 50%; width:var(--sc-w); height:var(--sc-h); background:linear-gradient(transparent 86%, var(--zeme-sp, transparent)), var(--fonas) center / 100% 100% no-repeat; transform:translate(-50%, var(--sc-y)); transition:transform .5s cubic-bezier(.2,.7,.2,1), width .5s, height .5s;}
+@media (prefers-reduced-motion:reduce){ body.scena::before{transition:none;} }
 @media print{ body::before{display:none;} }
+/* Perėjimas į kitą puslapį: viršus ir piešinys stovi vietoje, susikeičia tik turinys */
+@media (prefers-reduced-motion:no-preference){
+  @view-transition{navigation:auto;}
+  .site-header{view-transition-name:virsus;}
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*){animation-duration:.22s;}
+  ::view-transition-old(virsus){animation:none; opacity:0;}
+  ::view-transition-new(virsus){animation:none;}
+}
+body :is(.eyebrow, .crumbs a, .nr-h > a, .ev-ics > summary){color:color-mix(in srgb, var(--accent) 55%, var(--ink));}   /* smulkus tekstas tiesiai ant piešinio - tamsesnis */
 
 /* ---------- Viršutinė juosta: to paties popieriaus, persišviečia slenkant ---------- */
 .site-header{background:color-mix(in srgb, var(--paper) 88%, transparent); backdrop-filter:blur(14px) saturate(1.2); -webkit-backdrop-filter:blur(14px) saturate(1.2);}
