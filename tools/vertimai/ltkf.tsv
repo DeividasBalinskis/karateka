@@ -224,3 +224,50 @@ LTKF svetainės juodraštis peržiūrai. Pastabas palikite per 💡 apačioje ka
 🔗 Peržiūros nuoroda	🔗 Review link	🔗 Ссылка для просмотра
 dienų iki pradžios	days until start	дней до начала
 diena iki pradžios	day until start	день до начала
+vas.	Feb	фев.
+bal.	Apr	апр.
+geg.	May	май
+birž.	Jun	июн.
+rugp.	Aug	авг.
+rugs.	Sep	сен.
+spal.	Oct	окт.
+Vasaris	February	Февраль
+Balandis	April	Апрель
+Gegužė	May	Май
+Birželis	June	Июнь
+Rugpjūtis	August	Август
+Rugsėjis	September	Сентябрь
+Spalis	October	Октябрь
+Seminaras	Seminar	Семинар
+✓ galioja iki	✓ valid until	✓ действителен до
+Puslapis nerastas	Page not found	Страница не найдена
+Puslapis nerastas – LTKF	Page not found – LTKF	Страница не найдена – LTKF
+Galbūt jis ištrintas.	It may have been deleted.	Возможно, она удалена.
+Į pradžią	To the home page	На главную
+Naujiena nerasta – LTKF	News item not found – LTKF	Новость не найдена – LTKF
+Renginys nerastas – LTKF	Event not found – LTKF	Событие не найдено – LTKF
+← Visos naujienos	← All news	← Все новости
+← Į kalendorių	← To the calendar	← К календарю
+Visos →	All →	Все →
+Visi rezultatai ↗	All results ↗	Все результаты ↗
+Žiūrėti rezultatus	View results	Смотреть результаты
+Renginys įvyko.	The event has taken place.	Событие состоялось.
+Į varžybų sistemą ↗	To the competition system ↗	В систему соревнований ↗
+Klubo treneris registruoja sportininkus varžybų sistemoje. Klubai, naudojantys karateka.lt, registruoja tiesiai iš narių sąrašo.	The club coach registers athletes in the competition system. Clubs that use karateka.lt register straight from their member list.	Тренер клуба регистрирует спортсменов в системе соревнований. Клубы, использующие karateka.lt, регистрируют прямо из списка членов.
+Registruoja klubo treneris. Klausimai –	The club coach registers participants. Questions –	Регистрирует тренер клуба. Вопросы –
+Kai prisijungs varžybų sistema, jos varžybos čia atsiras automatiškai. Dabar rodomi tik federacijos įvesti renginiai.	When the competition system is connected, its competitions will appear here automatically. Now only events entered by the federation are shown.	Когда подключится система соревнований, её соревнования появятся здесь автоматически. Сейчас показаны только события, внесённые федерацией.
+Sąrašas atsinaujina pats: karateka.lt pažymėjus narį „Teisėju“, jis atsiranda čia; testas galioja 12 mėn. Kitų klubų teisėjus į registrą įrašo federacija (kategorija ir galiojimas).	The list updates by itself: when a member is marked as a referee on karateka.lt, they appear here; the test is valid for 12 months. Referees of other clubs are entered in the register by the federation (category and validity).	Список обновляется сам: когда на karateka.lt член клуба отмечен как судья, он появляется здесь; тест действителен 12 месяцев. Судей других клубов в реестр вносит федерация (категория и срок действия).
+Naujienų dar nėra.	No news yet.	Новостей пока нет.
+Rezultatų dar nėra.	No results yet.	Результатов пока нет.
+Failų dėžė – LTKF	File box – LTKF	Ящик для файлов – LTKF
+📥 Failų dėžė	📥 File box	📥 Ящик для файлов
+Redaktoriams	For editors	Для редакторов
+Neradote, kur įdėti? Įmeskite failus čia ir parašykite, kam jie skirti - vėliau sudėsime į reikiamą vietą.	Not sure where to put it? Drop the files here and write what they are for - we will put them in the right place later.	Не нашли, куда положить? Загрузите файлы сюда и напишите, для чего они - позже мы разместим их в нужном месте.
+Failų dėžė - tik redaktoriams. Atidarykite savo redaktoriaus nuorodą.	The file box is for editors only. Open your editor link.	Ящик для файлов - только для редакторов. Откройте свою ссылку редактора.
+✏️ Redaguoti puslapį	✏️ Edit page	✏️ Редактировать страницу
+LTKF svetainė išjungta - mato tik administratorius ir redaktoriai	LTKF website is off - only the administrator and editors can see it	Сайт LTKF выключен - его видят только администратор и редакторы
+LTKF svetainė - juodraštis (paieškose nerodomas)	LTKF website - a draft (not shown in search engines)	Сайт LTKF - черновик (в поиске не показывается)
+LTKF svetainė - vieša	LTKF website - public	Сайт LTKF - открыт для всех
+LTKF svetainė - juodraštis: pažymėta „Vieša“, bet serverio config.php dar laiko juodraštį (ltkf_draft)	LTKF website - a draft: marked as public, but config.php on the server still keeps it a draft (ltkf_draft)	Сайт LTKF - черновик: отмечен как открытый, но config.php на сервере ещё держит черновик (ltkf_draft)
+⚙ Būsena ir nuorodos	⚙ Status and links	⚙ Состояние и ссылки
+Būsena (išjungta / juodraštis / vieša), peržiūros ir redaktorių nuorodos	Status (off / draft / public), review and editor links	Состояние (выключен / черновик / открыт), ссылки для просмотра и редакторов
