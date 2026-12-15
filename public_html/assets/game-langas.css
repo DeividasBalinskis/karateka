@@ -14,7 +14,7 @@ body.dl-page .fb{z-index:15;}
 body.dl-page .m-dojo{box-shadow:0 0 0 3px color-mix(in srgb, var(--seal) 45%, transparent);}
 
 .dl{--mig:var(--p-bg); --ruk1:radial-gradient(closest-side, color-mix(in srgb, var(--mig) 93%, transparent) 0 50%, color-mix(in srgb, var(--mig) 84%, transparent) 64%, color-mix(in srgb, var(--mig) 46%, transparent) 80%, color-mix(in srgb, var(--mig) 14%, transparent) 92%, transparent); --rukas:radial-gradient(35% 50% at 36% 50%, color-mix(in srgb, var(--mig) 93%, transparent) 0 50%, color-mix(in srgb, var(--mig) 84%, transparent) 64%, color-mix(in srgb, var(--mig) 46%, transparent) 80%, color-mix(in srgb, var(--mig) 14%, transparent) 92%, transparent), radial-gradient(35% 50% at 64% 50%, color-mix(in srgb, var(--mig) 93%, transparent) 0 50%, color-mix(in srgb, var(--mig) 84%, transparent) 64%, color-mix(in srgb, var(--mig) 46%, transparent) 80%, color-mix(in srgb, var(--mig) 14%, transparent) 92%, transparent); --zenklas:var(--seal); --potepis:url("../img/potepis.svg") left center / 100% 100% no-repeat;
-  --t-ugnis:#B3261E; --t-zeme:#7A4A1E; --t-vanduo:#1D5C8F; --t-vejas:#2B6F57; --t-zaibas:#7A5A00; position:relative; flex:1; min-height:0; overflow:hidden; color:var(--ink); font:400 1rem/1.4 var(--font-body); -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent;}
+  --t-ugnis:#B3261E; --t-zeme:#7A4A1E; --t-vanduo:#1D5C8F; --t-vejas:#2B6F57; --t-zaibas:#7A5A00; position:relative; flex:1; min-height:0; overflow:hidden; overflow:clip; color:var(--ink); font:400 1rem/1.4 var(--font-body); -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent;}
 body.theme-dark .dl{--zenklas:#FF9A93; --paper:var(--p-card2); --border:color-mix(in srgb, var(--p-ink) 22%, transparent); --border-soft:color-mix(in srgb, var(--p-ink) 12%, transparent); --t-ugnis:#FF8A7A; --t-zeme:#DDA775; --t-vanduo:#8DC1EE; --t-vejas:#86CDB0; --t-zaibas:#E8C558;}
 :where(.dl) :is(button, input, select){font:inherit; color:inherit;}
 :where(.dl) button{cursor:pointer; background:none; border:0; padding:0;}
@@ -150,6 +150,7 @@ body.theme-dark .dl{--zenklas:#FF9A93; --paper:var(--p-card2); --border:color-mi
 
 /* ---------- Langas ant scenos: vienas ramus popieriaus lapas, kaip kitų puslapių turinys. Plačiame ekrane - dešinėje, kad kovotojas liktų matomas ---------- */
 .dl-sheet{position:absolute; z-index:20; inset:16px 20px 16px auto; width:min(480px, calc(100% - 32px)); height:fit-content; max-height:calc(100% - 32px); margin-block:auto; display:flex; flex-direction:column; background:var(--card); border-radius:22px; box-shadow:var(--shadow-lg); animation:dl-in .2s ease-out;}
+@media (min-width:769px){ .dl-sheet:has(.tb){width:560px;} }   /* keturi lyderių skirtukai - vienoje eilutėje */
 .dl-sheet[data-s="inv"]{width:min(960px, calc(100% - 396px)); height:min(690px, 100% - 32px);}
 .dl-sheet[data-s="play"]{width:min(760px, calc(100% - 396px));}
 @keyframes dl-in{from{transform:translateX(24px); opacity:0;}}
