@@ -102,7 +102,7 @@ test('Budo: centred on a wide screen; phone score cards keep the view in place',
 
   const st = JSON.parse(sql(`SELECT state FROM tournaments WHERE id = ${tid}`));
   const kata = st.categories.find(c => c.discipline === 'kata' && !c.team && c.competitors.length >= 3);
-  const kumite = st.categories.find(c => c.discipline === 'kumite' && !c.team && c.competitors.length >= 5);
+  const kumite = st.categories.filter(c => c.discipline === 'kumite' && !c.team).sort((x, y) => y.competitors.length - x.competitors.length)[0];   // dalyviai atsitiktiniai - imama didžiausia grupė
   const p = await login(browser, 'info@karateka.lt', 390, 844);
   await p.goto(`admin/varzybu-sistema.php?id=${tid}`);
   await p.waitForTimeout(1500);

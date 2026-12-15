@@ -1335,7 +1335,7 @@ span.req-check:hover{transform:none;}
 .chip-tabs{display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 16px;}
 .chip-tab{display:inline-flex; align-items:center; gap:6px; padding:7px 13px; border-radius:999px; background:color-mix(in srgb, var(--ink) 5%, transparent); color:var(--muted); font-weight:600; font-size:0.9rem; text-decoration:none;}
 .chip-tab:hover{background:color-mix(in srgb, var(--ink) 9%, transparent); color:var(--ink); text-decoration:none;}
-.chip-tab.active{background:#17140F; color:#F7F4EC;}
+.chip-tab.active{background:var(--ink); color:var(--paper);}
 .chip-tab .chip-n{font-size:0.8rem; opacity:0.7;}
 .fb-admin-list{display:grid; gap:12px; margin-bottom:16px;}
 .fb-card{display:grid; gap:10px;}
@@ -2364,7 +2364,8 @@ a.kid-mini:hover{border-color:var(--accent);}
 .inv-issue p{margin:0;}
 .inv-del{margin-top:10px;}
 .inv-top{gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:10px;}
-.inv-search{display:flex; gap:6px; align-items:center;}
+.inv-search{display:flex; gap:6px; align-items:center; min-width:0; max-width:100%;}
+.inv-search input{flex:1 1 auto; min-width:0;}
 .inv-list .num, .inv-view-lines .num{text-align:right; white-space:nowrap;}
 .inv-actions{gap:8px; flex-wrap:wrap; margin-bottom:10px;}
 .inv-actions form{margin:0;}

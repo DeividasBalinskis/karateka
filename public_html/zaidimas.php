@@ -60,7 +60,7 @@ if (!is_post()) {
         $out(['ok' => true, 'items' => game_invites_list($mine)]);
     }
     if (isset($in['match'])) {
-        $m = fight_match((int) $in['match']);
+        $m = fight_match_lock((int) $in['match']);
         if (!$m) {
             $out(['ok' => false], 404);
         }
@@ -211,7 +211,7 @@ switch ($action) {
     case 'accept':
     case 'decline':
     case 'cancel':
-        $m = fight_match((int) ($in['id'] ?? 0));
+        $m = fight_match_lock((int) ($in['id'] ?? 0));
         $ids = array_map(function ($h) { return (int) $h['id']; }, $mine);
         if (!$m || $m['status'] !== 'invited') {
             $out(['ok' => false, 'error' => t('Kvietimas nebegalioja.')]);
@@ -234,7 +234,7 @@ switch ($action) {
     case 'card':
     case 'react':
     case 'forfeit':
-        $m = fight_match((int) ($in['match'] ?? 0));
+        $m = fight_match_lock((int) ($in['match'] ?? 0));
         $side = null;
         foreach ($mine as $h) {
             $side = $side ?? ($m ? fight_side_of($m, (int) $h['id']) : null);

@@ -365,6 +365,13 @@ function fight_match(int $id): ?array
     return $m;
 }
 
+/** Kova pakeitimui: kol ši užklausa dirba, kitas žaidėjas palaukia - kitaip du ėjimai tą pačią akimirką ištrintų vienas kitą (atrakinama užklausai pasibaigus) */
+function fight_match_lock(int $id): ?array
+{
+    q_value('SELECT GET_LOCK(?, 5)', ['karateka_match_' . $id]);
+    return fight_match($id);
+}
+
 function fight_store(array $m): void
 {
     q('UPDATE game_matches SET state = ?, status = ?, winner = ?, updated_at = NOW() WHERE id = ?',

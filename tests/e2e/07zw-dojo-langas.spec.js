@@ -157,6 +157,30 @@ test('Dojo window: inviting a friend - both see the same game', async ({ browser
   noJsErrors(a); noJsErrors(b);
 });
 
+test('Dojo window: two moves at the same moment are both kept', async ({ browser }) => {
+  const a = await login(browser, 'info@karateka.lt', 1440, 900);
+  const b = await login(browser, 'jaunuolis@karateka.test', 375, 812);
+  for (const p of [a, b]) { await p.goto('dojo.php'); await p.waitForSelector('.dl-hero canvas'); }
+  const hb = await b.evaluate(() => DL.hero().id);
+  let lost = 0, sent = 0;
+  for (let game = 0; game < 4; game++) {
+    sql(`UPDATE game_matches SET status = 'cancelled' WHERE status IN ('invited', 'active')`);
+    const { id } = await api(a, { action: 'invite', to: hb, game: 'kortos' });
+    await api(b, { action: 'accept', id });
+    for (let round = 1; round <= 5; round++) {
+      const look = (p) => p.evaluate(async (m) => (await DL.api({ match: m })).match, id);
+      const ma = await look(a); if (ma.status !== 'active') break;
+      const free = (m, x) => m.state.sides[x].deck.find((c) => !m.state.used[x].includes(c));
+      const ca = free(ma, 'a'), cb = free(await look(b), 'b');
+      await Promise.all([api(a, { action: 'card', match: id, card: ca }), api(b, { action: 'card', match: id, card: cb })]);
+      sent++;
+      const now = await look(a);
+      if (now.status === 'active' && now.state.used.a.length !== round) { lost++; break; }
+    }
+  }
+  check('no move is lost', sent >= 12 && lost === 0, `${lost} lost of ${sent}`);
+});
+
 test('Dojo window: an administrator can start again as a new child', async ({ browser }) => {
   const p = await login(browser, 'info@karateka.lt', 1440, 900);
   await p.goto('dojo.php');

@@ -359,12 +359,19 @@ function videoOf(c, key) {
 }
 // #185: dabartinė kova - į matomą vietą (lentelė gali būti plati ir ilga) ir trumpai sumirksi
 export function goNext() {
+  if (!showNext('smooth')) return;
+  // Perpiešus lentelę (išsaugojus, atėjus kito sekretoriaus duomenims) slinkimas nutrūksta pusiaukelėje - po akimirkos patikrinama dar kartą
+  var again = setTimeout(function () { showNext('auto'); }, 900), stop = function () { clearTimeout(again); };
+  ['pointerdown', 'wheel'].forEach(function (ev) { window.addEventListener(ev, stop, { once: true, passive: true }); });
+}
+function showNext(how) {
   var n = document.querySelector('#draw-view .match.is-cur');
-  if (!n || !n.offsetParent) return;
+  if (!n || !n.offsetParent) return false;
   var r = n.getBoundingClientRect(), wrap = n.closest('.bracket-wrap'), wr = wrap ? wrap.getBoundingClientRect() : null;
   var outY = r.top < 60 || r.bottom > window.innerHeight - 20, outX = wr ? (r.left < wr.left || r.right > wr.right) : (r.left < 0 || r.right > window.innerWidth);
-  if (outY || outX) n.scrollIntoView({ block: outY ? 'center' : 'nearest', inline: outX ? 'center' : 'nearest', behavior: 'smooth' });
-  n.classList.add('next-pulse');
+  if (outY || outX) n.scrollIntoView({ block: outY ? 'center' : 'nearest', inline: outX ? 'center' : 'nearest', behavior: how });
+  if (how === 'smooth') n.classList.add('next-pulse');
+  return true;
 }
 document.getElementById('draw-view').addEventListener('change', function (e) {
   var t = e.target, c = cat(S.selected); if (!c) return;

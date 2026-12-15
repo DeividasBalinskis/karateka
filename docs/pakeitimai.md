@@ -21,6 +21,7 @@ Jei svetainėje matai senesnį numerį nei čia viršuje - naujausia versija dar
 - **Karate kova perdaryta** kaip combats.ru, tik paprasčiau: smūgis į vieną iš 4 vietų, blokas dengia 2. Blokas sulaiko viską. Kovos eiga aprašoma žodžiais.
 - **Kata ritmas** perpieštas tuo pačiu stiliumi. Senas pikselių stilius liko: nustatymas `game_style`.
 - **Lygiai:** pirmas kainuoja 2 taškus, kas 2 lygius brangsta po 1, nuo 60 lygio nebebrangsta. Valdymas → Aktyvumo taškai - trys laukeliai.
+- Pataisyta: du žaidėjai, paėję tą pačią akimirką, ištrindavo vienas kito ėjimą ir laukdavo be galo; „Budo“ po „Laimėjo“ kartais sustodavo pusiaukelėje iki kitos kovos.
 - Pataisyta: nustatymas be reikšmės kartais grįždavo su svetima numatyta reikšme (dėl to galėjo neteisingai rodyti lygį).
 - Duomenų bazės pakeitimų nėra.
 

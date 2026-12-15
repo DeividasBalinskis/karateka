@@ -1,6 +1,5 @@
 /* Dojo langas: visas ekranas - svetainės kalva, ant jos tavo kovotojas, o meniu ir žaidimai plaukia virš jo.
    Skydeliai - popierius su tušo kraštu; raudona - tik „Žaisti“ ir naujiena. Veikia su game-langas.js ir game-dvikovos.js. */
-@view-transition{navigation:auto;}
 html:has(body.dl-page){scrollbar-gutter:auto; overflow:hidden;}
 
 body.dl-page{--scena:100dvh; --zeme:max(12.24vw, 18.36dvh); --fonas-jega:1; margin:0; height:100dvh; overflow:hidden; overscroll-behavior:none;}
