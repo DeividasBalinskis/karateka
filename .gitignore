@@ -32,6 +32,9 @@ desktop.ini
 # Įkėlimo paketai (generuojami)
 /ikelimui/
 
+# Dojo bandymų puslapis be prisijungimo - tik šiame kompiuteryje, niekada neįkeliamas
+/public_html/dojo-preview.html
+
 # C4 vaizdinė apsauga - nuotraukos tik kompiuteryje
 tests/visual/__baseline__/
 tests/visual-results/

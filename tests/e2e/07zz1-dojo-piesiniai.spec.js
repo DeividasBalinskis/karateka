@@ -14,7 +14,8 @@ const put = (rel, data) => { const f = path.join(OUT, rel), b = Buffer.from(data
 test('Dojo pictures: cut the new originals', async ({ page }) => {
   test.skip(!fs.existsSync(path.join(SRC, 'glacier-dragon.png')), 'no originals here');
   test.setTimeout(600_000);
-  const mark = path.join(OUT, 'zaidimas', 'veikejai', 'icepanda-r.webp'), newest = Math.max(fs.statSync(CUT).mtimeMs, fs.statSync(__filename).mtimeMs, ...fs.readdirSync(SRC).filter(f => /^glacier/.test(f)).map(f => fs.statSync(path.join(SRC, f)).mtimeMs));
+  const mark = path.join(OUT, 'zaidimas', 'veikejai', 'icepanda-r.webp'), newest = Math.max(...fs.readdirSync(SRC)   // patvirtinti piešiniai perkerpami tik pasikeitus originalams, ne kirptuvui
+.filter(f => /^glacier/.test(f)).map(f => fs.statSync(path.join(SRC, f)).mtimeMs));
   test.skip(fs.existsSync(mark) && fs.statSync(mark).mtimeMs > newest, 'already cut');
   await page.goto('about:blank'); await page.addScriptTag({ path: CUT });
   const log = {}, kb = {};

@@ -218,35 +218,44 @@
     },
     late() { pick.att = pick.att || rnd(Object.keys(F.att)); pick.def = pick.def || rnd(Object.keys(F.def)); draw(); this.go(); },
     go() { $('.kv').classList.add('off'); return send({ action: 'turn', pick: { att: pick.att, def: pick.def, ki: pick.ki ? 1 : 0, n: st().turn } }); },
-    /** Ėjimas parodomas paeiliui: mano smūgis, jo smūgis, atsakomieji, deriniai. Visas - ne ilgiau kaip 4,5 s */
+    /** Vienas smūgis. Rezultatas (k) iš serverio žinomas iš karto, todėl viskas - puolančio judesys, ginančio kūnas, ženklas, garsas, gyvybės ir užrašas - nutinka tą pačią akimirką, kai smūgis pasiekia.
+        Blokas pakeliamas ir išsisukama truputį anksčiau, todėl baigtį matyti ir be užrašo. land - kas dar parodoma tą akimirką. false - žaidimas uždarytas */
+    async blow(x, name, k, zone, land) {
+      const y = other(x), S = A.SMUGIS, go = act(x, name, { to: host(y), res: k, hold: S.hold }), lead = k === 'block' ? 90 : k === 'miss' ? 110 : 0; snd('swing');
+      await nap(Math.max(0, go.hit - lead)); if (!M) return false;
+      if (lead) { act(y, k === 'block' ? 'block' : 'dodge', { hold: S.hold + 40, res: k }); await nap(Math.min(lead, go.hit)); if (!M) return false; }
+      A.land(host(x)); if (!lead) act(y, 'hit', { hold: S.hold, res: k });
+      if (k !== 'miss') A.mark(host(y), zone, k, S.hold + S.back + 180, go.at);
+      snd(k); land(S.hold + S.back + 170); await nap(S.hold + S.back); return !!M;
+    },
+    /** Ėjimas parodomas paeiliui: mano smūgis, jo smūgis, atsakomieji, deriniai. Vienas smūgis - apie 0,8 s, visas ėjimas - ne ilgiau kaip 4,5 s */
     async show(now) {
       const s = st(), l = s.last; pick = {}; if (!now || !l || !l.kind || (s.end && s.end.forfeit)) return;
       $('.kv').classList.add('off'); if (L.infoHide) L.infoHide(); this.unlit(); this.cover(l[side].def);
       box().querySelectorAll('[data-att],[data-def]').forEach(b => b.setAttribute('aria-pressed', b.dataset.att ? l[side].att === b.dataset.att : l[side].def === b.dataset.def));
       const fx = l.fx || [], endFx = fx.filter(f => !fxAt(f)), back = [side, opp].filter(x => l.back[x]), shout = ['a', 'b'].some(x => l[x].ki);
-      let total = (note ? 800 : 0) + (shout ? 350 : 0) + 2 * 1270 + fx.length * 350 + back.length * 900 + endFx.length * 500 + 300; const q = Math.min(1, 4400 / total), hold = ms => fast ? 120 : ms * q;
+      const S = A.SMUGIS, GAP = 170, one = S.up + S.wait + S.go + S.hold + S.back + GAP, rest = (note ? 800 : 0) + (shout ? 350 : 0) + fx.length * 420 + endFx.length * 900 + 320, q = Math.min(1, Math.max(.35, (4400 - (2 + back.length) * one) / rest)), hold = ms => fast ? 120 : ms * q;   // smūgiai visada to paties tempo, trumpėja tik pauzės tarp jų
       const combo = f => { const v = f.v, o = other(f.s); snd('combo'); tag(f.s, f.f.split('+').map(t => L.sign(t)).join('') + '<b>' + esc(C.combos[f.f][0]) + '</b>', 'fx', hold(1300)); if (f.f === 'ugnis+vanduo' || f.f === 'vanduo+vejas' || f.f === 'zeme+vanduo') this.hit(f.s, -v); else if (f.f === 'zeme+zaibas' || f.f === 'vejas+zaibas') this.hit(o, v); else if (f.f === 'vanduo+zaibas') { this.hit(o, v); this.hit(f.s, -v); } };
       if (note) { this.say(note); await nap(hold(800)); if (!M) return; }
       if (shout) { snd('kiai'); ['a', 'b'].forEach(x => l[x].ki && tag(x, 'Kiai!', 'kiai', hold(1100))); await nap(hold(350)); if (!M) return; }
       for (const x of [side, opp]) {
-        const y = other(x), k = l.kind[x], z = zoneOf(l[x].att), d = l.blow[x], at = F.at[z], mine = x === side, my = fx.filter(f => fxAt(f) === x), stay = hold(900) + my.length * hold(350);
+        const y = other(x), k = l.kind[x], z = zoneOf(l[x].att), d = l.blow[x], at = F.at[z], mine = x === side, my = fx.filter(f => fxAt(f) === x);
         this.say(mine ? T('Tavo smūgis: {t}', { t: attName(l[x].att) }) : T('Priešininko smūgis: {t}', { t: attName(l[x].att) }));
-        const go = act(x, A.attMove(l[x].att), { to: host(y), hold: stay }); await nap(go.hit); if (!M) return;
-        const end = go.end - go.hit; act(y, hurt(k) ? 'hit' : k === 'block' ? 'block' : 'dodge', { hold: stay });
-        if (k !== 'miss') A.mark(host(y), z, k, end);
-        tag(y, '<b>' + (hurt(k) ? '−' + d + (k === 'crit' ? '!' : '') : k === 'block' ? T('Blokas!') : y === side ? T('Išsisukai!') : T('Išsisuko!')) + '</b>' + (k === 'miss' ? '' : '<span>' + esc(F.zones[z]) + '</span>'), k, end);
-        if (hurt(k)) this.hit(y, d);
-        snd(k); this.lit(l, x); if (hurt(k)) { petDo(x, 'cheer'); petDo(y, 'hurt'); } else if (k === 'block') petDo(y, 'guard');   // mygtukas nušvinta tą akimirką, kai smūgis pasiekia
-        // Mygtukų tuo metu nematyti, todėl eilutėje - ir mano pasirinkimas, jei sakinys jo nepasako
-        this.say((mine ? (k === 'miss' ? this.word('att', l[x].att) : '') : k === 'block' ? '' : this.word('def', l[side].def)) + esc(mine ? (k === 'hit' ? T('Pataikei {z}. −{d}', { z: at, d: d }) : k === 'crit' ? T('Itin stiprus smūgis {z}! −{d}', { z: at, d: d }) : k === 'block' ? T('{a} užblokavo tavo smūgį {z}.', { a: oppName(), z: at }) : T('{a} išsisuko nuo tavo smūgio.', { a: oppName() }))
-          : (k === 'hit' ? T('{a} pataikė tau {z}. −{d}', { a: oppName(), z: at, d: d }) : k === 'crit' ? T('{a} itin stipriai pataikė {z}! −{d}', { a: oppName(), z: at, d: d }) : k === 'block' ? T('Tu užblokavai smūgį {z}!', { z: at }) : T('Tu išsisukai nuo smūgio!'))), true);
-        for (const f of my) { await nap(hold(350)); if (!M) return; combo(f); }
-        await nap(stay + 60); if (!M) return;
+        if (!await this.blow(x, A.attMove(l[x].att), k, z, ms => {
+          tag(y, '<b>' + (hurt(k) ? '−' + d + (k === 'crit' ? '!' : '') : k === 'block' ? T('Blokas!') : y === side ? T('Išsisukai!') : T('Išsisuko!')) + '</b>' + (k === 'miss' ? '' : '<span>' + esc(F.zones[z]) + '</span>'), k, ms);
+          if (hurt(k)) this.hit(y, d); this.lit(l, x); if (hurt(k)) { petDo(x, 'cheer'); petDo(y, 'hurt'); } else if (k === 'block') petDo(y, 'guard');   // mygtukas nušvinta tą akimirką, kai smūgis pasiekia
+          // Mygtukų tuo metu nematyti, todėl eilutėje - ir mano pasirinkimas, jei sakinys jo nepasako
+          this.say((mine ? (k === 'miss' ? this.word('att', l[x].att) : '') : k === 'block' ? '' : this.word('def', l[side].def)) + esc(mine ? (k === 'hit' ? T('Pataikei {z}. −{d}', { z: at, d: d }) : k === 'crit' ? T('Itin stiprus smūgis {z}! −{d}', { z: at, d: d }) : k === 'block' ? T('{a} užblokavo tavo smūgį {z}.', { a: oppName(), z: at }) : T('{a} išsisuko nuo tavo smūgio.', { a: oppName() }))
+            : (k === 'hit' ? T('{a} pataikė tau {z}. −{d}', { a: oppName(), z: at, d: d }) : k === 'crit' ? T('{a} itin stipriai pataikė {z}! −{d}', { a: oppName(), z: at, d: d }) : k === 'block' ? T('Tu užblokavai smūgį {z}!', { z: at }) : T('Tu išsisukai nuo smūgio!'))), true);
+        })) return;
+        for (const f of my) { combo(f); await nap(hold(420)); if (!M) return; }
+        await nap(GAP); if (!M) return;
       }
       for (const x of back) {   // užblokavęs iškart atsako
-        const y = other(x), go = act(y, 'punch', { to: host(x), hold: hold(480) }); await nap(go.hit); if (!M) return;
-        snd('hit'); petDo(x, 'hurt'); act(x, 'hit', { hold: hold(480) }); A.mark(host(x), 'krutine', 'hit', go.end - go.hit); tag(x, '<b>−' + l.back[x] + '</b><span>' + T('Atsakas') + '</span>', 'hit', go.end - go.hit); this.hit(x, l.back[x]);
-        this.say(y === side ? T('Užblokavai ir iškart atsakei! −{d}', { d: l.back[x] }) : T('{a} užblokavo ir iškart atsakė. −{d}', { a: oppName(), d: l.back[x] })); await nap(hold(500)); if (!M) return;
+        const y = other(x); if (!await this.blow(y, 'punch', 'hit', 'krutine', ms => {
+          petDo(x, 'hurt'); tag(x, '<b>−' + l.back[x] + '</b><span>' + T('Atsakas') + '</span>', 'hit', ms); this.hit(x, l.back[x]);
+          this.say(y === side ? T('Užblokavai ir iškart atsakei! −{d}', { d: l.back[x] }) : T('{a} užblokavo ir iškart atsakė. −{d}', { a: oppName(), d: l.back[x] }));
+        })) return; await nap(GAP); if (!M) return;
       }
       for (const f of endFx) { combo(f); this.say(C.combos[f.f][0] + '! ' + C.combos[f.f][1]); await nap(hold(900)); if (!M) return; }
       HP.a = s.hp.a; HP.b = s.hp.b; this.bar('a'); this.bar('b'); await nap(hold(320)); L.emit('round');
@@ -262,8 +271,9 @@
         x = Math.min(W * .23, free - k * .33) - k * .43; kt = Math.max(t + 58, Math.min(gy - k * .405 - rh * 2 - hh, low - 10 - rh * 4 - hh)); p = Math.max(84, k * .40); heel = x + k * .095 - 4; room = heel - 6;   // gyvūnėlis - trečdalis kovotojo ūgio, už jo nugaros, truputį arčiau mūsų
         if (!ended) { if (room < k * .20) { ground = Math.max(0, low - gy - 8); p = Math.max(84, k * .25, Math.min(p, (ground - 4) / .66)); heel = room = 0; } else ground = Math.min(Math.max(0, low - gy - 10), k * .13); }   // planšetėje šone vietos nėra - gyvūnėlis stovi priešais
       } else {   // telefonas: siauras stulpelis viduryje, galva, kumščiai ir pėdos laisvi; gyvūnėliai - ant žemės priešais
-        const free = W / 2 - 52; gy = ended ? low - 10 : Math.min(low - 8, Math.max(t + 50 + hh + rh * 4 + 20, low - 125));
-        k = Math.max(90, ended ? Math.min((low - t - 70) / .80, W / 2 / .72) : Math.min((gy - t - 50) / .80, free / .62)); x = ended ? W / 2 - k * .72 : free - k * .68; kt = gy - 20 - rh * 4 - hh; p = ended ? k * .34 : Math.min(112, k * .50); ground = ended ? 0 : low - gy - 6; high = ended ? 0 : Math.max(52, ground + 4);
+        // Užpakalinės pėdos - bent 10 px nuo ekrano krašto (matuojama iš piešinio: lokio stovėsena platesnė negu gervės)
+        const free = W / 2 - 52, heelOf = q => { const h = A.heel ? A.heel(host(q)) : .086; if (!h) setTimeout(() => { if (M) place(); }, 300); return h || .086; }, hl = Math.min(heelOf(side), heelOf(opp)); gy = ended ? low - 10 : Math.min(low - 8, Math.max(t + 50 + hh + rh * 4 + 20, low - 125));
+        k = Math.max(90, ended ? Math.min((low - t - 70) / .80, W / 2 / .72) : Math.min((gy - t - 50) / .80, (free - 10) / (.68 - hl))); x = ended ? W / 2 - k * .72 : 10 - hl * k; kt = gy - 20 - rh * 4 - hh; p = ended ? k * .34 : Math.min(112, k * .50); ground = ended ? 0 : low - gy - 6; high = ended ? 0 : Math.max(52, ground + 4);
       }
       return { '--gy': gy, '--k': k, '--x': x, '--p': p, '--px': wide ? Math.max(4, x - p * .55) : 2, '--mt': t + (wide ? 12 : 5), '--mw': Math.min(wide ? 480 : W - 16, W - 16), '--kt': kt, '--rh': rh, '--ic': ico, '--hh': hh, low: wide ? 0 : low, ground: ground, heel: heel, high: high };
     }

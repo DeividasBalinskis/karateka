@@ -119,6 +119,80 @@ function design_likes_named(): array
     return $out;
 }
 
+// ---------- v2.22: dizaino vertinimas - „Patinka“ ir pastaba kiekvienam kovotojui ir gyvūnėliui, pastaba temai (tik administratoriai) ----------
+// Saugoma lentelėje review_marks (db/060) atskiru sąrašu: rev = „dizainas“, change_id = „fighter:kitsune“. Vienam žmogui ir dalykui - viena eilutė,
+// todėl du greiti išsaugojimai vienas kito neperrašo. Temų „👍“ lieka, kur buvo (design_likes).
+const DESIGN_REV = 'dizainas';
+const DESIGN_NOTE_MAX = 1000;
+
+/** Ką galima vertinti: [rūšis => [id => pavadinimas]] */
+function design_items(): array
+{
+    require_once APP_DIR . '/game.php';
+    return ['fighter' => array_map('t', GAME_INK), 'pet' => array_map(function ($k) { return t(GAME_PETS[$k][0] ?? $k); }, array_combine(array_keys(GT_PETS), array_keys(GT_PETS))),
+            'theme' => array_map(function ($x) { return t($x[1]); }, THEMES)];
+}
+
+/** Sutvarko pastabos tekstą: vienodos eilučių pabaigos, be valdymo ženklų. null - ne tekstas (tada nieko nekeičiame) */
+function design_note_clean($note): ?string
+{
+    if (!is_string($note) || !mb_check_encoding($note, 'UTF-8')) {
+        return null;
+    }
+    return trim((string) preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', '', str_replace(["\r\n", "\r"], "\n", $note)));
+}
+
+/** Išsaugo vieno administratoriaus vertinimą. Nei „Patinka“, nei pastabos - eilutė ištrinama */
+function design_review_set(string $kind, string $id, int $accountId, bool $like, string $note): void
+{
+    $key = [DESIGN_REV, $kind . ':' . $id, $accountId];
+    if (!$like && $note === '') {
+        q('DELETE FROM review_marks WHERE rev = ? AND change_id = ? AND account_id = ?', $key);
+        return;
+    }
+    q('INSERT INTO review_marks (rev, change_id, account_id, mark, comment) VALUES (?, ?, ?, ?, ?)
+       ON DUPLICATE KEY UPDATE mark = VALUES(mark), comment = VALUES(comment), updated_at = NOW()', array_merge($key, [$like ? 'good' : null, $note !== '' ? $note : null]));
+}
+
+/** Visi vertinimai: [['kind','id','me' (paskyros id),'who','like','note','at'], ...] */
+function design_reviews(): array
+{
+    if (!review_ready()) {
+        return [];
+    }
+    return array_map(function ($r) {
+        [$kind, $id] = explode(':', $r['change_id'], 2) + [1 => ''];
+        return ['kind' => $kind, 'id' => $id, 'me' => (int) $r['account_id'], 'who' => (string) $r['first_name'], 'like' => $r['mark'] === 'good', 'note' => (string) $r['comment'], 'at' => (string) $r['updated_at']];
+    }, q_all('SELECT m.change_id, m.account_id, m.mark, m.comment, m.updated_at, a.first_name FROM review_marks m JOIN accounts a ON a.id = m.account_id
+              WHERE m.rev = ? ORDER BY m.change_id, a.first_name, m.account_id', [DESIGN_REV]));
+}
+
+/** Vertinimų duomenys naršyklei (assets/design-notes.js): mano ir kitų administratorių. null - neleidžiama arba dar be db/060 */
+function design_review_cfg(): ?array
+{
+    if (!can('design') || !review_ready()) {
+        return null;
+    }
+    $me = (int) current_account()['id'];
+    $out = ['api' => url('tema.php'), 'csrf' => csrf_token(), 'me' => $me, 'max' => DESIGN_NOTE_MAX, 'mine' => [], 'others' => []];
+    foreach (design_reviews() as $r) {
+        $key = $r['kind'] . ':' . $r['id'];
+        if ($r['me'] === $me) {
+            $out['mine'][$key] = ['like' => $r['like'], 'note' => $r['note']];
+        } else {
+            $out['others'][$key][] = ['who' => $r['who'], 'like' => $r['like'], 'note' => $r['note']];
+        }
+    }
+    return ['mine' => (object) $out['mine'], 'others' => (object) $out['others']] + $out;
+}
+
+/** Vertinimų eilė puslapiui - tik administratoriams (kitiems - nieko). Įterpiama prieš theme-pick.js */
+function design_notes_script(): string
+{
+    $cfg = design_review_cfg();
+    return $cfg ? '<script src="' . e(asset_url('assets/design-notes.js')) . '" data-cfg="' . e(json_encode($cfg, JSON_UNESCAPED_UNICODE)) . '" defer></script>' : '';
+}
+
 /** „👍“ varnelė (tik administratoriui) */
 function design_like_html(string $kind, string $id, array $named, int $me): string
 {
@@ -206,6 +280,10 @@ function theme_picker_html(string $scope, string $current, string $btnClass = ''
     }
     if ($scope === 'me' && can('design')) {
         $html .= '</div><label class="tp-all small"><input type="checkbox" class="tp-all-chk"> ' . e(t('Ir numatytoji visiems lankytojams')) . '</label><div>';
+    }
+    if ($likes && review_ready()) {   // v2.22: pastaba apie dabar pasirinktą temą (assets/design-notes.js)
+        $html .= '</div><div class="tp-note"><label><span>' . te('Pastaba apie temą') . ': <b></b></span><textarea rows="2" maxlength="' . DESIGN_NOTE_MAX . '" placeholder="' . te('Kas gerai, ką pakeisti?') . '"></textarea></label>'
+            . '<p class="tp-ns" role="status"></p><ul></ul></div><div>';
     }
     return $html . '</div><p class="tp-err" role="alert" hidden>' . e(t('Temos išsaugoti nepavyko. Patikrinkite ryšį ir pasirinkite dar kartą.')) . '</p></div></div>';
 }

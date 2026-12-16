@@ -27,10 +27,22 @@
       return;
     }
     var f = new FormData(); f.append('_csrf', box.dataset.csrf); f.append('scope', box.dataset.scope); f.append('theme', id); if (all && all.checked) f.append('all', '1');
-    save(box, f);
+    save(box, f); note();
     // Pasirinkus temą langelis užsidaro pats (#127)
     panel.hidden = true; box.querySelector('.tp-btn').setAttribute('aria-expanded', 'false');
   });
+  // v2.22: pastaba apie dabar pasirinktą temą (administratoriams; išsaugo assets/design-notes.js). Pakeitus temą ankstesnės pastaba nedingsta
+  var N = window.DesignNotes, nb = N && document.querySelector('.theme-pick .tp-note');
+  function note() {
+    var sw = nb && nb.closest('.theme-pick').querySelector('.tp-sw.on'); if (!sw) return;
+    var k = 'theme:' + sw.dataset.themeId, ul = nb.querySelector('ul'); if (nb.dataset.k && nb.dataset.k !== k) N.send(nb.dataset.k); nb.dataset.k = k;
+    nb.querySelector('b').textContent = sw.querySelector('.tp-name').textContent; nb.querySelector('textarea').value = N.get(k).note; N.show(nb.querySelector('.tp-ns'), k); ul.textContent = '';
+    N.others(k).forEach(function (o) { var li = document.createElement('li'), b = document.createElement('b'); if (!o.note) return; b.textContent = o.who + ':'; li.append(b, ' ' + o.note); ul.appendChild(li); });
+  }
+  if (nb) {
+    note(); N.on(function (k) { if (k === nb.dataset.k) N.show(nb.querySelector('.tp-ns'), k); });
+    nb.addEventListener('input', function (e) { N.set(nb.dataset.k, false, e.target.value); });
+  }
   // „Ir numatytoji visiems“ pažymėjus jau PO pasirinkimo - dabartinė tema iš karto tampa numatytąja (anksčiau reikėjo spausti temą dar kartą)
   document.addEventListener('change', function (e) {
     var chk = e.target.closest && e.target.closest('.tp-all-chk'), box = chk && chk.closest('.theme-pick');

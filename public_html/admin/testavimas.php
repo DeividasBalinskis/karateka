@@ -33,9 +33,10 @@ page_start(t('Testavimas'), ['admin' => true]);
 <a class="small" href="<?= url('admin/nustatymai.php') ?>"><?= te('← Nustatymai') ?></a>
 <h1 class="styled" style="margin-top:8px;"><?= te('Testavimas') ?></h1>
 <p class="muted" style="margin-bottom:var(--sp-4);"><?= te('Čia - tik testiniai nariai. Tikri žmonės, naujienos, renginiai ir pamokos šiame puslapyje nekeičiami.') ?></p>
-<?php require_once APP_DIR . '/game.php'; if (game_ready() && !game_public() && can('dojo_admin')): ?>
-  <p class="panel card game-hidden-note">🏯 <?= te('Dojo (žaidimas) kol kas paslėptas - meniu jo nemato niekas. Administratoriai jį gali išbandyti:') ?>
-    <a class="btn btn-sm" href="<?= url('dojo.php') ?>"><?= te('Atidaryti Dojo →') ?></a></p>
+<?php require_once APP_DIR . '/game.php'; if (game_ready() && can('dojo_admin')): ?>
+  <p class="panel card game-hidden-note">🏯 <?= game_public() ? te('Dojo') : te('Dojo (žaidimas) kol kas paslėptas - meniu jo nemato niekas. Administratoriai jį gali išbandyti:') ?>
+    <a class="btn btn-sm" href="<?= url('dojo.php') ?>"><?= te('Atidaryti Dojo →') ?></a>
+    <a class="btn btn-ghost btn-sm" href="<?= url('dojo.php#vertinimas') ?>"><?= te('Kovotojų vertinimas') ?></a></p>
 <?php endif; ?>
 
 <?php if (function_exists('review_ready') && review_ready()): ?>

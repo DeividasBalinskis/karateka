@@ -61,9 +61,8 @@ const GAME_INK = [
     'kitsune' => 'Kitsunė', 'swolf' => 'Vilkas', 'scat' => 'Tigras', 'ghost' => 'Tengu', 'tree' => 'Tušo drakonas', 'shark' => 'Vėjo drakonas',
     'moonwolf' => 'Nakties drakonas', 'lava' => 'Raudonasis drakonas', 'stone' => 'Lokys', 'turtle' => 'Vėžlys', 'frog' => 'Beždžionė', 'deer' => 'Elnias',
     'wdragon' => 'Vandens drakonas', 'ram' => 'Kalnų drakonas', 'weasel' => 'Kiškis', 'crane' => 'Gervė', 'oni' => 'Oni',
-    'phoenix' => 'Feniksas', 'moth' => 'Maldininkas', 'kitsune9' => 'Saulės drakonas', 'gdragon' => 'Auksinis drakonas',
-    // 2026-12-16 (patvirtintas ledyno paveikslas): dar turi poilsio (-r) ir glostymo (-g) lapus
-    'icedragon' => 'Ledyno drakonas', 'icepanda' => 'Ledyno panda',
+    'phoenix' => 'Feniksas', 'moth' => 'Maldininkas', 'kitsune9' => 'Devynuodegė kitsunė', 'gdragon' => 'Auksinis drakonas',
+    'icedragon' => 'Ledyno drakonas', 'icepanda' => 'Ledyno panda', 'kangaroo' => 'Kengūra', 'hedgehog' => 'Ežys',   // nuo 2026-12-16 visi turi ir poilsio (-r) bei glostymo (-g) lapus
 ];
 // Pirmą kovotoją vaikas renkasi pats iš devynių - kad 100 vaikų nepradėtų visi vienodi; kiti ateina dovanose
 const GAME_INK_START = ['kitsune', 'swolf', 'scat', 'stone', 'turtle', 'frog', 'weasel', 'crane', 'oni'];
@@ -681,7 +680,7 @@ function game_chars_owned(array $hero): array
     }
     foreach (q_all('SELECT item_key FROM game_boxes WHERE hero_id = ? AND reason LIKE "ch:%" AND item_key LIKE "ch\_%"', [(int) $hero['id']]) as $r) {
         $k = substr((string) $r['item_key'], 3);
-        if (isset(GAME_PX_CHARS[$k])) {
+        if (isset(GAME_PX_CHARS[$k]) || isset(GAME_INK[$k])) {   // naujausi kovotojai yra tik antrame sąraše - be jo gauta dovana dingtų
             $own[] = $k;
         }
     }
@@ -864,7 +863,8 @@ function game_catalog_json(): array
     $chars = GAME_PX_CHARS + array_map(function ($n) { return [$n, 'r']; }, $ink);   // naujausi kovotojai turi tik tušo piešinį
     $pic = PUBLIC_DIR . '/img/zaidimas/';   // inkV - pasikeitus piešiniams, naršyklė juos pasiima iš naujo
     $full = array_values(array_filter(array_keys($ink), function ($k) use ($pic) { return is_file($pic . 'veikejai/' . $k . '-r.webp') && is_file($pic . 'veikejai/' . $k . '-g.webp'); }));   // turi ir poilsio, ėjimo, glostymo piešinius
-    return ['ink' => array_fill_keys(array_keys($ink), 1), 'inkFull' => (object) array_fill_keys($full, 1), 'inkImg' => url('img/zaidimas/'), 'inkV' => max((int) @filemtime($pic . 'veikejai/kitsune.webp'), (int) @filemtime($pic . 'veikejai/icepanda-g.webp'), (int) @filemtime($pic . 'gyvuneliai/jellyfish.webp')), 'style' => game_style(), 'items' => $items, 'species' => $species, 'pets' => $pets, 'fur' => GAME_FUR, 'flame' => GAME_FLAME, 'skin' => GAME_SKIN, 'eyes' => GAME_EYES, 'hair' => GAME_HAIR,
+    $ver = max(array_map(function ($f) use ($pic) { return (int) @filemtime($pic . $f . '.webp'); }, array_merge(['gyvuneliai/jellyfish', 'veikejai/icepanda-g'], array_map(function ($k) { return 'veikejai/' . $k; }, array_keys($ink)))));
+    return ['ink' => array_fill_keys(array_keys($ink), 1), 'inkFull' => (object) array_fill_keys($full, 1), 'inkImg' => url('img/zaidimas/'), 'inkV' => $ver, 'style' => game_style(), 'items' => $items, 'species' => $species, 'pets' => $pets, 'fur' => GAME_FUR, 'flame' => GAME_FLAME, 'skin' => GAME_SKIN, 'eyes' => GAME_EYES, 'hair' => GAME_HAIR,
             'stats' => array_map('t', GAME_STATS), 'rarity' => array_map('t', GAME_RARITY), 'slots' => array_map('t', GAME_SLOTS), 'decorMax' => GAME_DECOR_MAX,
             'belts' => array_map(function ($b) { return [$b[0], t($b[1]), $b[2]]; }, BELTS), 'scenes' => url('img/temos/'), 'unlockAll' => GAME_UNLOCK_ALL,
             'chars' => array_combine(array_keys($chars), array_map(function ($c, $k) use ($ink) { $sk = GAME_CHAR_SKILL[$k] ?? 'focus'; return ['n' => t($ink[$k] ?? $c[0]), 'f' => $c[1], 's' => t(GAME_SKILLS[$sk][0]), 'sd' => t(GAME_SKILLS[$sk][1])]; }, $chars, array_keys($chars))), 'charImg' => url('img/zaidimas/herojai/')];
@@ -882,7 +882,7 @@ function game_save_hero(array $hero, array $in): array
             $upd['name'] = mb_substr($n, 0, 24);
         }
     }
-    if (isset($in['species']) && isset(GAME_PX_CHARS[$in['species']]) && in_array($in['species'], game_chars_owned($hero), true)) {
+    if (isset($in['species']) && (isset(GAME_PX_CHARS[$in['species']]) || isset(GAME_INK[$in['species']])) && in_array($in['species'], game_chars_owned($hero), true)) {
         $upd['species'] = $in['species'];
     } elseif (isset($in['species']) && isset(GAME_SPECIES[$in['species']]) && (!isset(GAME_SPECIES_LOCK[$in['species']]) || !empty($owned['sp_' . $in['species']]))) {
         $upd['species'] = $in['species'];

@@ -65,7 +65,8 @@ const GT_PET_FLY = ['owlet', 'phoenix', 'bat', 'dragonling', 'jellyfish', 'octop
 // Kovotojo mėgstamiausias gyvūnėlis: kartu jie džiaugiasi (širdelės, bendras judesys). Galios neduoda - tik draugystė. Rasti galima dovanoje arba išmainyti.
 const GT_FAVORITE = ['kitsune' => 'foxcub', 'swolf' => 'puppy', 'scat' => 'kitten', 'ghost' => 'owlet', 'tree' => 'tanuki', 'shark' => 'jellyfish', 'moonwolf' => 'bat', 'lava' => 'dragonling',
                      'stone' => 'hedgehog', 'turtle' => 'turtle', 'frog' => 'crab', 'deer' => 'squirrel', 'wdragon' => 'octopus', 'ram' => 'hedgehog', 'weasel' => 'bunny', 'crane' => 'axolotl',
-                     'oni' => 'tanuki', 'phoenix' => 'phoenix', 'moth' => 'squirrel', 'kitsune9' => 'phoenix', 'gdragon' => 'dragonling', 'icedragon' => 'clouddragon', 'icepanda' => 'pandacub'];
+                     'oni' => 'tanuki', 'phoenix' => 'phoenix', 'moth' => 'squirrel', 'kitsune9' => 'phoenix', 'gdragon' => 'dragonling', 'icedragon' => 'clouddragon', 'icepanda' => 'pandacub',
+                     'kangaroo' => 'bunny', 'hedgehog' => 'squirrel'];
 
 // ---------- Kortos: 5 tipai × 20 piešinių = 100 ----------
 const GT_BEATS = ['ugnis' => 'vejas', 'vejas' => 'zeme', 'zeme' => 'zaibas', 'zaibas' => 'vanduo', 'vanduo' => 'ugnis'];

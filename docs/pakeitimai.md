@@ -4,6 +4,18 @@ Versija rodoma šalia logotipo (tik test svetainėje ir kompiuteryje, oficialioj
 Numeris saugomas faile `public_html/app/VERSION`. Kiekvienas įkėlimas į test = nauja versija.
 Jei svetainėje matai senesnį numerį nei čia viršuje - naujausia versija dar neįkelta.
 
+## v2.22 - 2026-12-16 (visi kovotojai nauju piešiniu, kova be žodžių, kovotojų vertinimas)
+- **Kovotojų vertinimas** (mato tik administratoriai): Dojo → „?“ → „Kovotojų vertinimas“ arba Valdymas → Nustatymai → Testavimas → „Kovotojų vertinimas“. Kiekvienas iš 25 kovotojų (ir dar neatrakinti) bei 18 gyvūnėlių rodomas dideliu vaizdu, šalia - varnelė „Patinka“ ir laukas pastabai. Pastabą galima palikti ir be varnelės, vėliau pataisyti ar ištrinti. Viskas išsisaugo savaime ir tai parašyta šalia, viršuje matosi, kiek jau įvertinta. „Kopijuoti pastabas“ - visas sąrašas vienu paspaudimu.
+- **Pastaba ir apie temą:** 🎨 viršuje → po temų sąrašu, apie tuo metu pasirinktą temą. „👍“ prie temų veikia kaip anksčiau.
+- **Visi 25 kovotojai nupiešti iš naujo**, kiekvienas po 16 piešinių: kova, žingsniai, meditacija, miegas, glostymas. Du nauji: **Kengūra ir Ežys**. Diržas - tikras vaiko diržas, kaip visada. „Saulės drakonas“ dabar vadinasi „Devynuodegė kitsunė“, nes tokia ir nupiešta.
+- **Kova suprantama be žodžių:** staigus šuolis, akimirka įtampos, kirtis. Pataikė - priešininkas bloškiamas atgal, šiltas pliūpsnis. Užblokavo - dilbis pakeltas, žydras lankas, atšoka puolantis. Kiekvienai baigčiai savas garsas.
+- **Ramesnis Dojo skydelis:** vienas ryškus mygtukas „Žaisti“, kita - ikona ir žodis. Žiedas aplink lygį rodo, kiek liko iki dovanos.
+- Kovotojas geriau dera su vieta: jos šviesa ir šešėliai ant kimono, šešėlis po kiekviena pėda. Gyvūnėlis nebeužlipa ant uodegos.
+- Žingsniai trumpesni ir lėtesni, miegant kyla „Zzz“, glostant - širdelės, kiekvienas gyvūnėlis džiaugiasi savaip.
+- **Pataisyta:** dovanoje gauti Ledyno drakonas ir Ledyno panda dingdavo iš kolekcijos. Dabar lieka ir juos galima pasirinkti. Jau gauti atsiras patys.
+- Pievos ir jūros fone nebėra tiesios linijos per visą žemę.
+- Duomenų bazė: naujų failų nėra.
+
 ## v2.21 - 2026-12-16 (13 gyvų vietų, dvi vietos vienoje kovoje, gyvi gyvūnėliai ir glostymas, mainai, maži žaidimai, garsai, nauja LTKF išvaizda)
 - **Žiemos tema - užšalęs ežeras** pagal Deivido patvirtintą piešinį: saulė kairėje, ledo arka dešinėje, kovotojai atsispindi lede, valdikliai - tylus tamsus stiklas plonu krašteliu.
 - **Du nauji kovotojai: Ledyno drakonas ir Ledyno panda** (iš viso 23). Savi piešiniai kovai, žingsniams, apsisukimui, meditacijai, miegui ir glostymui. Diržas - tikras vaiko diržas, kaip visų.

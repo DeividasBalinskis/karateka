@@ -17,12 +17,25 @@ test('Dojo places: cut the new originals', async ({ page }) => {
   test.skip(fs.existsSync(mark) && fs.statSync(mark).mtimeMs > newest, 'already cut');
   await page.goto('about:blank'); await page.addScriptTag({ path: CUT }); const log = {};
   for (const [th, at] of Object.entries(AT)) {
-    const s = b64('map-' + th), a = await page.evaluate(([s, x]) => KIRPTI.half(s, 0, x, 1920), [s, at - 5]), b = await page.evaluate(([s, x]) => KIRPTI.half(s, x, 0, 940), [s, at + 5]);
+    const s = b64('map-' + th), m = [SEAM[th] || 0, th === 'light'], a = await page.evaluate(([s, x, m]) => KIRPTI.half(s, 0, x, 1920, ...m), [s, at - 5, m]), b = await page.evaluate(([s, x, m]) => KIRPTI.half(s, x, 0, 940, ...m), [s, at + 5, m]);
     log[th] = { kb: [put('temos/vieta-' + th + '.webp', a.a), put('temos/vieta-' + th + '-s.webp', b.a), put('temos/vieta-' + th + '-m.webp', await page.evaluate(([s, x]) => KIRPTI.halfThumb(s, x, 480, 320), [s, at - 5]))], size: [a.size, b.size], src: [a.src, b.src], zeme: b.zeme };
   }
   const w = await page.evaluate(s => KIRPTI.wild(s), b64('map-wild')); log.gyva = { kb: put('zaidimas/gyva.webp', w.a), meta: w.meta };
   fs.writeFileSync(path.join(ROOT, '.ai', 'jobs', 'vietos.json'), JSON.stringify(log, null, 1)); console.log(JSON.stringify(log));
   expect(Object.keys(log).length).toBe(13);
+});
+
+/** Du originalai suklijuoti iš dviejų dalių: per pievą (light) ir tarp putų ir smėlio (sea) ėjo tiesi linija. Siūlė užtaisoma minkštu perėjimu (kirpti-narsykleje.js mend).
+    Kitur tiesus kraštas - tikras: akmeninė krantinė, terasa, grindys, kraterio dugnas, horizontas */
+const SEAM = { light: .7566, sea: .7350 };
+test('Dojo places: no straight seam across the ground', async ({ page }) => {
+  test.setTimeout(300_000); await page.goto('about:blank'); await page.addScriptTag({ path: CUT }); const uri = f => 'data:image/webp;base64,' + fs.readFileSync(path.join(OUT, 'temos', f)).toString('base64'), log = {}, files = ['winter', ...Object.keys(AT)].flatMap(t => ['vieta-' + t + '.webp', 'vieta-' + t + '-s.webp']);
+  for (const f of files) log[f] = await page.evaluate(s => KIRPTI.seamOf(s), uri(f));
+  const line = f => log[f][0] > .42 /* prieš taisymą buvo .45-.71, po jo - .18-.39, akimi linijos nematyti */ && Math.abs(log[f][1] - SEAM[f.split(/[-.]/)[1]]) < .006;
+  for (const t of Object.keys(SEAM)) if (['', '-s'].some(s => line('vieta-' + t + s + '.webp')) && fs.existsSync(path.join(SRC, 'map-' + t + '.png'))) {
+    const s = b64('map-' + t), at = AT[t]; for (const [name, a, b, w] of [['', 0, at - 5, 1920], ['-s', at + 5, 0, 940]]) { const f = 'vieta-' + t + name + '.webp'; put('temos/' + f, (await page.evaluate(([s, a, b, w, v, road]) => KIRPTI.half(s, a, b, w, v, road), [s, a, b, w, SEAM[t], t === 'light'])).a); log[f] = [...await page.evaluate(s => KIRPTI.seamOf(s), uri(f)), 'mended, was', ...log[f]]; }
+  }
+  console.log(JSON.stringify(log)); check('the meadow and the beach have no straight line across the ground', files.filter(f => /-(light|sea)/.test(f)).every(f => !line(f)), JSON.stringify(log));
 });
 
 // ---------- Žaidime ----------

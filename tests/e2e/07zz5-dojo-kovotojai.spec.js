@@ -1,43 +1,14 @@
-// Dojo kovotojai nauju piešiniu (po ledyno drakono ir pandos): Kitsunė. Kovos lapas - fighter-<raktas>.png, gyvenimo lapas - fighter-<raktas>-life.png (viršuje poilsis ir žingsniai, apačioje glostymas).
-// Kai šalia yra originalai (.ai/pictures), pirmas testas juos iškerpa. Antras tikrina, kas guli svetainėje. Trečias ir ketvirtas - glostymą, apsisukimą ir gyvūnėlių dydį tikrame Dojo.
+// Kovotojas su savais piešiniais tikrame Dojo: glosto įvairaus ūgio gyvūnėlius, apsisuka per priekį, uodega atsilieka, o kovoje matyti visi 18 gyvūnėlių.
+// Piešinius iškerpa ir patikrina 07zz7-dojo-kovotoju-piesiniai.spec.js.
 const { test, expect } = require('@playwright/test');
 const fs = require('fs'), path = require('path');
 const { login, check, noJsErrors, gameStyle } = require('./helpers');
 
-const ROOT = path.join(__dirname, '..', '..'), SRC = path.join(ROOT, '.ai', 'pictures'), OUT = path.join(ROOT, 'public_html', 'img', 'zaidimas', 'veikejai'), SHOTS = path.join(ROOT, '.ai', 'shots'), CUT = path.join(ROOT, 'tools', 'zaidimo-stilius', 'kirpti-narsykleje.js');
-const FIGHTERS = { kitsune: .92 };   // raktas: kiek gyvenimo lapas piešiamas mažiau už kovos lapą (kad galva būtų to paties dydžio)
-const b64 = f => 'data:image/png;base64,' + fs.readFileSync(path.join(SRC, f + '.png')).toString('base64');
-const put = (name, data) => fs.writeFileSync(path.join(OUT, name + '.webp'), Buffer.from(data.split(',')[1], 'base64'));
+const SHOTS = path.join(__dirname, '..', '..', '.ai', 'shots');
 const snap = (p, n) => fs.existsSync(SHOTS) ? p.screenshot({ path: path.join(SHOTS, n + '.png') }) : null;
 const api = (p, data) => p.evaluate(d => DL.api(d), data);
 const ready = p => p.waitForFunction(() => window.DL && DL.hero && DL.hero() && document.querySelector('.dl-hero canvas'));
 const winter = p => p.evaluate(() => { document.body.dataset.theme = 'winter'; document.body.classList.remove('theme-dark'); });
-
-test('New fighters: cut the originals', async ({ page }) => {
-  test.setTimeout(300_000);
-  const todo = Object.keys(FIGHTERS).filter(k => { const a = path.join(SRC, `fighter-${k}.png`), b = path.join(SRC, `fighter-${k}-life.png`), o = path.join(OUT, k + '-g.webp'); return fs.existsSync(a) && fs.existsSync(b) && !(fs.existsSync(o) && fs.statSync(o).mtimeMs > Math.max(fs.statSync(a).mtimeMs, fs.statSync(b).mtimeMs, fs.statSync(CUT).mtimeMs)); });
-  test.skip(!todo.length, 'already cut or no originals here');
-  await page.goto('about:blank'); await page.addScriptTag({ path: CUT }); const log = {};
-  for (const k of todo) {
-    const life = b64(`fighter-${k}-life`), s = FIGHTERS[k];
-    const r = await page.evaluate(o => KIRPTI.fighter(o), { sheets: [{ name: '', src: b64('fighter-' + k), cells: [0, 1, 2, 3, 4, 5, 6, 7] }, { name: '-r', src: life, cells: [0, 1, 2, 3], k: s, lie: [1] }, { name: '-g', src: life, cells: [4, 5, 6, 7], k: s }] });
-    for (const n in r.res) { put(k + n, r.res[n][0]); put(k + n + '-d', r.res[n][1]); } log[k] = r.meta;
-  }
-  fs.writeFileSync(path.join(ROOT, '.ai', 'jobs', 'kirpimas-kovotojai.json'), JSON.stringify(log));
-});
-
-test('New fighters: 16 whole frames, no green, feet on one line', async ({ page }) => {
-  await page.goto('about:blank');
-  for (const k of Object.keys(FIGHTERS)) for (const [sheet, cells, lie] of [['', 8, []], ['-r', 4, [1]], ['-g', 4, []]]) {
-    const src = 'data:image/webp;base64,' + fs.readFileSync(path.join(OUT, k + sheet + '.webp')).toString('base64');
-    const r = await page.evaluate(async ([src, cells]) => {
-      const im = new Image(); im.src = src; await im.decode(); const w = im.naturalWidth / 4, c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); const out = [];
-      for (let i = 0; i < cells; i++) { const d = x.getImageData(i % 4 * w, (i >> 2) * w, w, w).data; let low = 0, edge = 0, green = 0, n = 0; for (let p = 0; p < d.length; p += 4) if (d[p + 3] > 60) { const X = (p >> 2) % w, Y = (p >> 2) / w | 0; n++; if (d[p + 3] > 150) low = Math.max(low, Y); if (X < 1 || Y < 1 || X > w - 2 || Y > w - 2) edge++; if (d[p + 1] > d[p] + 60 && d[p + 1] > d[p + 2] + 60) green++; } out.push({ low: +(low / w).toFixed(3), edge, green, fill: +(n / w / w).toFixed(3) }); }
-      return out;
-    }, [src, cells]);
-    check(`${k}${sheet}: whole frames, clean edges`, r.every((f, i) => f.fill > .08 && f.edge === 0 && f.green < 40 && Math.abs(f.low - .95) < (lie.includes(i) ? .03 : .015)), JSON.stringify(r));
-  }
-});
 
 /** Plaštaka ir artimiausias gyvūnėlio taškas - iš pikselių (kaip 07zz2) */
 const touch = p => p.evaluate(() => {
@@ -80,7 +51,7 @@ test.describe('in the Dojo', () => {
       const turn = await p.evaluate(() => new Promise(done => {
         const c = document.querySelector('.dl-hero canvas'), at = [0, 90, 170, 250, 340, 430, 520, 700], S = 400, o = document.createElement('canvas'), x = o.getContext('2d'); o.width = S * 4; o.height = S * 2; x.fillStyle = '#EAF1F8'; x.fillRect(0, 0, o.width, o.height); x.font = '20px sans-serif';
         c._act = null; c._next = 1e12; c._walk = { t0: performance.now(), d: -.05, n: 2, rest: 1400 }; const t0 = c._walk.t0, r = { root: 0, tip: 0, rest: 0, curl: 0, gap: 0 }; let i = 0, last = 0;
-        requestAnimationFrame(function f() { const u = performance.now() - t0, T = c._tw; r.gap = Math.max(r.gap, Math.round(u - last)); last = u; if (T) { if (!r.root && T.at(30) < 0) r.root = u; if (!r.tip && T.at(230) < 0) r.tip = u; r.curl = Math.max(r.curl, Math.abs(T.x)); } else if (r.tip && !r.rest) r.rest = u;
+        requestAnimationFrame(function f() { const u = performance.now() - t0, T = c._tw; r.gap = Math.max(r.gap, Math.round(u - last)); last = u; if (T) { if (!r.root && T.at(30) < 0) r.root = u; if (!r.tip && T.at(230) < 0) r.tip = u; r.curl = Math.max(r.curl, Math.abs(T.x)); if (Math.abs(T.x) >= .05 || T.k >= .02) r.rest = u; }   /* rest - kada paskutinį kartą dar buvo užsirietusi ar su šereliais (uodega lieka atskira ir ramybėje) */
           while (i < 8 && u >= at[i]) { x.drawImage(c, i % 4 * S, (i >> 2) * S, S, S); x.fillStyle = '#14121A'; x.fillText(at[i] + ' ms', i % 4 * S + 12, (i >> 2) * S + 28); i++; } if (u < 2300) requestAnimationFrame(f); else { c._next = 0; done(Object.assign(r, { img: o.toDataURL('image/png') })); } });
       }));
       if (fs.existsSync(SHOTS)) fs.writeFileSync(path.join(SHOTS, 'posukis_' + name + '.png'), Buffer.from(turn.img.split(',')[1], 'base64')); delete turn.img;

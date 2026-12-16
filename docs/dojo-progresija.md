@@ -37,12 +37,12 @@ Papildomi XP - nustatymas `game_bonus_week` (Valdymas → Aktyvumo taškai → �
 Riba 1 per savaitę retai sportuojančiam pridėtų iki +78 %, aktyviam - iki +23 %, todėl daugiau kaip 1 nerekomenduojama. Gautų tik tas, kas per 7 dienas buvo treniruotėje.
 
 ## Mėgstamiausi draugai (`GT_FAVORITE`)
-Kiekvienas iš 23 kovotojų turi vieną mėgstamiausią gyvūnėlį (Ledyno drakonas - Debesų drakoniuką, Ledyno panda - Panduką). Kai jis šalia - abu džiaugiasi kartu. Galios ir XP tai neprideda: tai priežastis ieškoti ir mainytis, ne pranašumas.
+Kiekvienas iš 25 kovotojų turi vieną mėgstamiausią gyvūnėlį (Ledyno drakonas - Debesų drakoniuką, Ledyno panda - Panduką). Kai jis šalia - abu džiaugiasi kartu. Galios ir XP tai neprideda: tai priežastis ieškoti ir mainytis, ne pranašumas.
 
 ## Gyvūnėliai (2026-12-16)
 18 rūšių, po 4 pozas (`img/zaidimas/gyvuneliai/<rūšis>.webp`: ramus, veikia, miega, glostomas; `-d` - skarelė, nudažoma jo tipo spalva). Savas būdas, kai niekas neliečia - `WAY` faile `assets/game-ink.js`.
-Glostymas (`GameArt.pat`): kovotojas su savo piešiniais (`-r` žingsniai ir poilsis, `-g` glostymas) prieina ir priklaupia; kiti atsisėda šalia ir apkabina. Naujam kovotojui užtenka įdėti abu lapus - kodas juos randa pats.
-Piešinius iš originalų kerpa `tools/zaidimo-stilius/kirpti-narsykleje.js` (paleidžia testas 07zz1, kai yra `.ai/pictures`).
+Glostymas (`GameArt.pat`): kovotojas su savo piešiniais (`-r` žingsniai ir poilsis, `-g` glostymas) prieina ir priklaupia. Nuo 2026-12-16 vakaro savus 16 piešinių turi visi 25; naujam užtenka įdėti abu lapus - kodas juos randa pats.
+Piešinius iš originalų kerpa `tools/zaidimo-stilius/kirpti-narsykleje.js` (paleidžia testai 07zz1 ir 07zz7, kai yra `.ai/pictures`).
 
 ## Mainai (`app/game_trade.php`, Inventorius → Mainai)
 1. Pradžioje išjungta; įsijungia pats vaikas. Išsijungus visi laukiantys prašymai atšaukiami.
@@ -70,6 +70,9 @@ Abu slapta renkasi **vieną smūgį** (galva, krūtinė, pilvas, kojos) ir **vie
 4. Užblokavus kartais atsakoma smūgiu (12 žalos).
 5. **Kiai:** pataikei ar užblokavai - gauni susikaupimo tašką; 3 taškai = vienas × 1,5 smūgis, kada pats nori.
 Kova trunka apie 6 ėjimus, ilgiausiai 15. Po kiekvieno ėjimo kovos eiga parašoma žodžiais. Viską skaičiuoja serveris.
+
+**Smūgis suprantamas be žodžių (2026-12-16):** staigus šuolis 105 ms → įtampa 150 ms (beveik nejuda) → kirtis 50 ms → baigtis 250 ms → ramus grįžimas 230 ms. Skaičiai: `T_UP`, `T_WAIT`, `T_GO`, `T_BACK` faile `assets/game-ink.js`.
+Pataikė - liemuo bloškiamas atgal, šiltas pliūpsnis, vieta parausta, žemas dūžis. Užblokavo - blokas pakeltas dar prieš smūgį, vėsus lankas, kūnas stovi, atšoka puolantis, medžio garsas su antru atgarsiu. Išsisuko - smūgis pro šalį, tik oras. Viską lemia tikras serverio rezultatas (`blow()` faile `assets/game-dvikovos.js`).
 Ėjimui - **30 s** (`GT_TURN_SEC`). Keturiems iš eilės su draugu ir kortoms palikta **45 s** (`GT_TABLE_SEC`): ten reikia perskaityti kortas arba pasirinkti gyvūnėlio galią (2-3 paspaudimai), 30 s jaunesniam vaikui per mažai.
 
 ## Kiek turinio reikia (100 vaikų)
@@ -81,8 +84,8 @@ Skaičiuota pagal tikras dovanų taisykles. Vaikas po 1 / 2 / 3 metų turi:
 | 2 k. per savaitę | 21 / 30 / 37 | 5 / 7 / 8 | 8 / 12 / 14 | 27 / 47 / 73 | 14 / 20 / 20 |
 | 3 k. ir renginiai | 27 / 39 / 48 | 6 / 8 / 10 | 10 / 14 / 15 | 33 / 68 / 100 | 18 / 20 / 20 |
 
-Išvada: 23 kovotojų, 18 gyvūnėlių, 100 kortų ir 20 daiktų paleidimui užtenka. Lentelė skaičiuota su 21 kovotoju ir 15 gyvūnėlių. Uoliausiems vaikams gyvūnėliai, daiktai ir kortos baigiasi trečiais metais - iki tol pridėti naujų.
-Pirmą kovotoją vaikas renkasi iš 9 - iš 100 vaikų tą patį turi apie 11. Tuos 9 pradinius galima keisti bet kada (v2.20), kiti 12 - dovanose.
+Išvada: 25 kovotojų, 18 gyvūnėlių, 100 kortų ir 20 daiktų paleidimui užtenka. Lentelė skaičiuota su 21 kovotoju ir 15 gyvūnėlių. Uoliausiems vaikams gyvūnėliai, daiktai ir kortos baigiasi trečiais metais - iki tol pridėti naujų.
+Pirmą kovotoją vaikas renkasi iš 9 - iš 100 vaikų tą patį turi apie 11. Tuos 9 pradinius galima keisti bet kada (v2.20), kiti 16 - dovanose.
 
 ## Knyga
 Keturi skyriai: kovotojai (30 vietų), gyvūnėliai (20), kortos (100), daiktai (20). Turimi - spalvoti, dar negauti - šešėliai, dar nenupiešti - paslapties ženklas.

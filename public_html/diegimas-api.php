@@ -1,6 +1,7 @@
 <?php
 // Be naršyklės, po automatinio įkėlimo į test svetainę (.github/workflows/ikelti-i-test.yml):
 //   GET                          - kokia versija įkelta ir ar trūksta duomenų bazės failų; „👍“ temos ir šriftai
+//   GET ?dizainas=1              - kovotojų, gyvūnėlių ir temų vertinimai: kam „Patinka“ ir kokios pastabos (v2.22)
 //   POST {"action":"dbupdate"}   - duomenų bazės atnaujinimas (kaip Valdymas → Nustatymai → „Atnaujinti duomenų bazę“; prieš tai - kopija)
 // Prieiga - tik su „API prieigos“ raktu (Valdymas → Atsiliepimai), antraštė X-Api-Key. Oficialioje svetainėje rakto nėra - neveikia.
 require __DIR__ . '/app/bootstrap.php';
@@ -28,6 +29,13 @@ if (is_post()) {
         exit(json_encode(['ok' => false, 'error' => $ex->getMessage()] + $state(), JSON_UNESCAPED_UNICODE));
     }
     exit(json_encode(['ok' => true, 'applied' => $res['files'], 'backup' => $res['backup'] ? basename((string) $res['backup']) : null] + $state(), JSON_UNESCAPED_UNICODE));
+}
+// v2.22: ?dizainas=1 - kovotojų, gyvūnėlių ir temų vertinimai su pastabomis. Tik paprašius: įprastas versijos patikrinimas pastabų nerodo
+if (get('dizainas') === '1') {
+    $names = design_items();
+    exit(json_encode(['ok' => true, 'fighters' => count($names['fighter']), 'design_likes' => design_likes_named(), 'design_reviews' => array_map(function ($r) use ($names) {
+        return ['kind' => $r['kind'], 'id' => $r['id'], 'name' => $names[$r['kind']][$r['id']] ?? '', 'who' => $r['who'], 'like' => $r['like'], 'note' => $r['note'], 'at' => $r['at']];
+    }, design_reviews())], JSON_UNESCAPED_UNICODE));
 }
 // v1.95: kurios temos ir šriftai pažymėti „👍 Patinka“ (kas pažymėjo)
 exit(json_encode(['ok' => true] + $state() + ['design_likes' => design_likes_named()], JSON_UNESCAPED_UNICODE));

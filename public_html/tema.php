@@ -17,6 +17,23 @@ if (post('action') === 'like') {   // v1.95: „👍 Patinka“ temai ar šriftu
     design_like_set($kind, $id, (int) current_account()['id'], post('on') === '1');
     exit(json_encode(['ok' => true]));
 }
+if (post('action') === 'review') {   // v2.22: kovotojo, gyvūnėlio ar temos vertinimas - „Patinka“ ir pastaba (administratoriai, assets/design-notes.js)
+    $deny = function (int $code, string $error = '') { http_response_code($code); exit(json_encode(['ok' => false, 'error' => $error], JSON_UNESCAPED_UNICODE)); };
+    if (!can('design')) {
+        $deny(403);
+    }
+    $kind = post('kind');
+    $id = post('id');
+    $note = design_note_clean($_POST['note'] ?? null);
+    if ($note === null || !isset(design_items()[$kind][$id]) || !review_ready()) {
+        $deny(400);
+    }
+    if (mb_strlen($note) > DESIGN_NOTE_MAX) {   // per ilga - pasakoma, o ne tyliai nukerpama
+        $deny(422, t('Pastaba per ilga: daugiausia {n} ženklų.', ['n' => DESIGN_NOTE_MAX]));
+    }
+    design_review_set($kind, $id, (int) current_account()['id'], $kind !== 'theme' && post('like') === '1', $note);
+    exit(json_encode(['ok' => true]));
+}
 $theme = (string) post('theme');
 if (!isset(THEMES[$theme])) {
     http_response_code(400);

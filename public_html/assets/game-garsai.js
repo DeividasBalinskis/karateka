@@ -1,7 +1,7 @@
 /* Dojo garsai: sava bambuko fleitos (šakuhači) melodija ir minkšti veiksmų garsai. Viskas skaičiuojama naršyklėje, garso failų nėra.
      DojoSound.on            ar įjungta (įsimenama: localStorage „dojo-garsas“)
      DojoSound.toggle()      įjungia arba išjungia, grąžina naują būseną
-     DojoSound.play(vardas)  trumpas garsas: tap open close hit crit block miss kiai card draw combo win lose drop gift trade star step breath
+     DojoSound.play(vardas)  trumpas garsas: tap open close swing hit crit block miss kiai card draw combo win lose drop gift trade star step breath
      DojoSound.theme(tema)   rami temos melodija ir fonas; '' - švelniai nutyla
      DojoSound.volume        bendras garsumas 0-1 (pradžioje tyliai: .16)
    Naršyklė leidžia garsą tik po pirmo paspaudimo, todėl viskas sukuriama tada. Nėra AudioContext - niekas nesugenda, tiesiog tylu. */
@@ -55,8 +55,10 @@
     close: function (r) { air(1300 * r, { f2: 380, a: .03, d: .18, g: .14, q: .9 }); wood(430 * r, .16, .07); },
     hit: function (r) { drum(74 * r, .66, .20); air(1050 * r, { f2: 420, d: .07, g: .24, q: .6 }); wood(290 * r, .20, .004); },
     crit: function (r) { drum(60 * r, .82, .42); air(1300 * r, { f2: 380, d: .13, g: .28, q: .5 }); wood(270 * r, .34, .004); pluck(p5(5) * r, .13, .05, .9); pluck(p5(7) * r, .10, .10, .9); },
-    block: function (r) { wood(520 * r, .50, 0, .2); wood(785 * r, .30, .018, .2); drum(118 * r, .30, .09); },
-    miss: function (r) { air(520 * r, { f2: 1900 * r, a: .07, d: .20, g: .26, q: 1.6 }); },
+    swing: function (r) { air(640 * r, { f2: 1350 * r, a: .03, d: .09, g: .11, q: 1.2 }); },   // staigus šuolis prieš smūgį - tylus oras
+    // Pataikė - vienas žemas dūžis lygiai smūgio akimirką; blokas - aštrus medis, po 60 ms atsako antras, aukštesnis; pro šalį - tik oras, truputį vėliau
+    block: function (r) { wood(520 * r, .50, 0, .2); wood(835 * r, .34, .060, .25); drum(118 * r, .24, .09); },
+    miss: function (r) { air(520 * r, { f2: 1900 * r, a: .07, d: .20, g: .26, q: 1.6, at: .035 }); },
     kiai: function (r) { air(480 * r, { f2: 1250 * r, a: .05, d: .38, g: .36, q: 1.1, w: .40 }); drum(66 * r, .85, .42, .02); drum(88 * r, .35, .20, .19); },
     card: function (r) { air(1900 * r, { f2: 1100, a: .012, d: .06, g: .22, q: .7 }); wood(520 * r, .12, .04); },
     draw: function (r) { air(1200 * r, { f2: 2300 * r, a: .06, d: .13, g: .16, q: .9 }); },

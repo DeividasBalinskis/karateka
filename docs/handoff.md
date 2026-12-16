@@ -1,5 +1,5 @@
 # Handoff
-Updated: 2026-12-16 · version v2.20 on main and test; v2.21 is ready on branch `gpt-darbas` (`VERSION` = 2.21; at the time of writing not committed, not uploaded)
+Updated: 2026-12-16 evening · version v2.22 is ready on branch `gpt-darbas` (25 redrawn fighters, readable fight, calmer Dojo, design review); main and test have v2.21 until it is moved there
 
 ## Pending asks (answer these first)
 | Asked | By | What | Status |
@@ -61,7 +61,21 @@ Updated: 2026-12-16 · version v2.20 on main and test; v2.21 is ready on branch 
 | 2026-11-21 | Dev | Answers for not-started steps | answered 2026-11-21 (see decisions.md); waiting: Varžybos code on branch `varzybos-kodas` (D1), LibreSprite on PC (D8) |
 
 ## Last session
-- 2026-12-16 (PC), **v2.21 in preparation**, branch `gpt-darbas`, nothing committed. What changed, by place: `docs/pakeitimai.md` v2.21; decisions: `docs/decisions.md`. For the next developer:
+- 2026-12-16 evening (PC), **v2.22**, branch `gpt-darbas`. No database file. What changed, by place: `docs/pakeitimai.md` v2.22. For the next developer:
+  - **Design review** (real admins only, right `design`): Dojo → „?“ → „Kovotojų vertinimas“, or Valdymas → Nustatymai → Testavimas, or the link `dojo.php#vertinimas`. A tick „Patinka“ and a note (up to 1000 characters) for 25 fighters and 18 pets; the same note for the chosen theme under the theme list (🎨). Theme and font 👍 stay where they were (`design_likes`).
+  - **Where the notes are:** table `review_marks` (db/060), own list `rev` = `dizainas`, `change_id` = `fighter:<key>` / `pet:<key>` / `theme:<key>`, one row per admin and thing; no tick and an empty note = the row is deleted. Peržiūra uses other `rev` values, so the two never mix. Code: end of `app/themes.php`; saving: `tema.php` `action=review`.
+  - **Reading the notes:** the button „Kopijuoti pastabas“ in the window, or `GET diegimas-api.php?dizainas=1` with the API key (`design_reviews`: kind, id, name, who, like, note, at). Without `dizainas=1` the API does not send notes.
+  - **No lost notes:** one queue per page, `assets/design-notes.js` (`window.DesignNotes`): one request per thing at a time, the newest text wins, an unsent text waits in the browser (`dizaino-pastabos-<account id>`) and is sent when the network is back. Test 07zza.
+  - **25 fighters, all with 16 own drawings** (new keys `kangaroo`, `hedgehog`, at the end of `GAME_INK`; `kitsune9` is now called „Devynuodegė kitsunė“, as it is drawn). Cut by test 07zz7 from `.ai/pictures/fighter-<key>.png` and `-life.png`; the tiger (`scat`) from `tiger-final*.png`. `figures()` in the cutter separates figures by their own outline, so uneven gaps between them are fine. Approved pictures are cut again only when the original changes.
+  - A new fighter needs: one name in `GAME_INK`, one friend in `GT_FAVORITE`, EN and RU, one word in `HTAIL` (what is soft) and, for a long tail, one row in `TAILS`. Belt height (`ties`), hit places (`zones`), strike point (`spot`), outer feet and tail (`brink`) are measured from the picture; `BIG`, `OFF`, `HITS` are empty or gone.
+  - **Fixed, it was in v2.21:** `game_chars_owned()` and `game_save_hero()` knew only the old list `GAME_PX_CHARS`, so a fighter that exists only in ink (ice dragon, ice panda) vanished after the gift was opened. Gifts already opened come back by themselves. Test in 07zz7.
+  - **A blow** is one function for both directions: `blow()` in `assets/game-dvikovos.js`. The server's result goes into `A.act(…, {res})`: launch 105, tension 150, snap 50, result 250, return 230 ms (`A.SMUGIS`). Marks: `splash` (hit), `shield` (block), `tint` (where). `A.land()` keeps picture and result together when someone taps to hurry. Reduced motion: two still poses, 0.7 s. Test 07zz8 plays real rounds and compares body, mark, sound and label with the server.
+  - A turn: in the front view the drawing's own tail is used, mirrored to the side where the tail still is (`around`). `HAZE` = the air of each place on the fighter, `soles` = the shadow under each foot.
+  - **Petting:** the arm bends to the height of the pet's head (`joint`, found in the drawing), and the picture area is moved toward the pet (`pad` in `A.pat`), otherwise a long arm reaching to the left was cut off. Test 07zz9 measures all 25 fighters with three pets.
+  - `public_html/dojo-preview.html` is a local playground without login. It is **untracked on purpose** (and in `.gitignore`): never add it to git, never upload it. 07zz9 skips itself when the file is missing.
+  - Home panel: one rule set at the top of `assets/game-langas.css`; the ring around the level is `--pr`; leaders are shown only when there are any (the cup always opens them).
+  - Places „light“ and „sea“ had a straight seam in the drawing itself; `mend()` in the cutter softens it (test 07zz4), `?v=222` in `assets/temos.css`.
+- 2026-12-16 (PC), **v2.21** (on main a6c94d5 and on test), branch `gpt-darbas`, nothing committed. What changed, by place: `docs/pakeitimai.md` v2.21; decisions: `docs/decisions.md`. For the next developer:
   - New database file `db/067_zaidimo_mainai.sql` (two new tables, nothing existing is changed). Back up before the upload, as always.
   - Pictures: `img/zaidimas/veikejai/icedragon|icepanda|kitsune` with `-r` (meditates, sleeps, two steps) and `-g` (turns, reaches, kneels, strokes), belt layers `-d`. 18 pets with 4 poses (15 old files overwritten, old ones are in git). `img/zaidimas/pedsakai.webp` = movement strokes. `img/temos/vieta-winter*` = the frozen lake.
     They are cut in the browser by `tools/zaidimo-stilius/kirpti-narsykleje.js` (run by test 07zz1 when the originals are in `.ai/pictures`; no Python on this PC).

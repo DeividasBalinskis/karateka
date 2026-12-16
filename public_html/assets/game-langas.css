@@ -24,7 +24,7 @@ body.dl-page[data-theme="sea"]{--tn:#0C2C44; --go:#1E6F9E;}
 body.dl-page[data-theme="dunes"]{--tn:#3A2218; --go:#B4572E;}
 body.dl-page[data-theme="sakura"]{--tn:#2E1A3C; --go:#B4436F;}
 body.dl-page[data-theme="autumn"]{--tn:#3B1F18; --go:#B5541F;}
-body.dl-page[data-theme="winter"]{--tn:#1A1F3C; --go:#33669A; --pn:66%;}
+body.dl-page[data-theme="winter"]{--tn:#111C36; --go:#33669A; --pn:74%;}
 body.dl-page[data-theme="dojo"]{--tn:#2E1420; --go:#A8352F; --pn:72%;}
 body.dl-page[data-theme="dark"]{--tn:#0D1730; --go:#2C7562; --pn:70%;}
 body.dl-page[data-theme="aurora"]{--tn:#0A1E3A; --go:#1C7F5E; --pn:70%;}
@@ -35,18 +35,21 @@ body.dl-page .dl{color-scheme:dark; --mig:var(--tn); --ink:var(--gl-ink); --mute
 /* Ledas, šlapias akmuo ir lakuotos grindys atspindi kojas; kovoje kiekvieno pusė - savaip (data-viesa - priešininko vieta). Skrendančio gyvūnėlio atspindys neuždengia veido */
 body:is([data-theme="winter"], [data-theme="dojo"], [data-theme="volcano"], [data-theme="sea"], [data-theme="sakura"]) :is(.dl-fig, .dl-game) :is(.ink-hero, .ink-pet):not([data-viesa]), .dl-game canvas:is([data-viesa="winter"], [data-viesa="dojo"], [data-viesa="volcano"], [data-viesa="sea"], [data-viesa="sakura"]){-webkit-box-reflect:below -10% linear-gradient(transparent 44%, rgba(0, 0, 0, .30));}
 body.dl-page .dl .ink-pet.kyla{-webkit-box-reflect:initial;}   /* žodžio none naršyklė čia nesupranta */
-body.dl-page .dl-pan::before{inset:-24px -26px; background:color-mix(in srgb, var(--tn) var(--pn), transparent); border:1px solid var(--gl-line); border-radius:18px; -webkit-mask:none; mask:none; -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px);}
-body.dl-page .dl-pan > :is(.dl-st, .dl-lead)::before{height:1px; background:var(--border); -webkit-mask:none; mask:none;}
+/* Namų skydelis - vienas ramus tušo stiklas (#111C36 su trupučiu vietos atspalvio), visur 16 px tarpai. Užpildytas tik vienas mygtukas - „Žaisti“; kita - ikona ir žodis be dėžutės. Žiedas aplink lygį rodo, kiek nueita iki dovanos */
+body.dl-page .dl-pan::before{inset:-24px; background:color-mix(in srgb, color-mix(in srgb, #111C36 62%, var(--tn)) var(--pn), transparent); border:1px solid rgba(246, 238, 222, .16); border-radius:24px; -webkit-mask:none; mask:none; -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);}
+body.dl-page .dl-pan > :is(.dl-st, .dl-lead)::before{height:1px; background:rgba(246, 238, 222, .14); -webkit-mask:none; mask:none;}
 body.dl-page :is(.dl-play, .dl-bag) .tep, body.dl-page .dl-play::after{display:none;}
-body.dl-page .dl-ctl button{border:1px solid var(--gl-line); border-radius:12px; background:var(--gl-soft); transition:background .15s;}
-body.dl-page .dl-ctl .dl-play{background:var(--fill);}
+body.dl-page .dl-ctl button{border-radius:16px; transition:background .15s;}
+body.dl-page .dl-ctl button:hover{background:var(--gl-soft);}
+body.dl-page .dl-ctl .dl-play{background:var(--fill); box-shadow:inset 0 1px 0 rgba(255, 255, 255, .18), 0 12px 28px -14px #000;}
 body.dl-page .dl-ctl .dl-play:hover{background:var(--fill-dark);}
-body.dl-page .dl-lv > b::after{border:1px solid var(--gl-line); border-radius:50%;}
-body.dl-page .dl-ib::before{inset:0; background:var(--gl-bg); border:1px solid var(--gl-line); border-radius:50%;}
+body.dl-page .dl-lv > b::after{background:conic-gradient(var(--accent) calc(var(--pr, 0) * 1%), rgba(246, 238, 222, .20) 0); border-radius:50%; -webkit-mask:radial-gradient(closest-side, transparent calc(100% - 4.5px), #000 calc(100% - 4px)); mask:radial-gradient(closest-side, transparent calc(100% - 4.5px), #000 calc(100% - 4px));}
+body.dl-page .dl-ib::before{inset:0; background:color-mix(in srgb, color-mix(in srgb, #111C36 62%, var(--tn)) 66%, transparent); border-radius:50%;}
 body.dl-page .dl-ib[data-s="gift"]::after{inset:-5px; border:1.5px solid var(--zenklas); border-radius:50%;}
 body.dl-page .dl-sheet{background:color-mix(in srgb, var(--tn) 96%, transparent); border:1px solid var(--gl-line);}
-@media (max-width:1099px){ body.dl-page .dl-pan::before{inset:-12px -100vw 0; border-width:1px 0 0; border-radius:0;} }
-@media (max-width:1099px) and (max-height:560px) and (orientation:landscape){ body.dl-page .dl-pan::before{inset:0 0 0 -14px; border-width:0 0 0 1px;} }
+@media (max-width:1099px){ body.dl-page .dl-pan::before{inset:-14px -100vw 0; border-width:1px 0 0; border-radius:0;} }
+@media (max-width:768px){ body.dl-page .dl-pan::before{inset:-14px 0 0; border-radius:22px 22px 0 0;} }
+@media (max-width:1099px) and (max-height:560px) and (orientation:landscape){ body.dl-page .dl-pan::before{inset:0 0 0 -14px; border-width:0 0 0 1px; border-radius:0;} }
 :where(.dl) :is(button, input, select){font:inherit; color:inherit;}
 :where(.dl) button{cursor:pointer; background:none; border:0; padding:0;}
 .dl button:disabled{cursor:default;}
@@ -96,7 +99,7 @@ body.dl-page .dl-sheet{background:color-mix(in srgb, var(--tn) 96%, transparent)
 .dl-hero, .dl-pet{position:absolute; pointer-events:none;}
 .dl-hero{left:calc(var(--kov) * -.43); top:calc(var(--kov) * -.95); width:var(--kov); height:var(--kov);}   /* kūno vidurys - ties 43 % piešinio, pėdos - ties 95 % */
 .dl-fig.glosto .dl-hero{z-index:3;}   /* glostant ranka - virš gyvūnėlio */
-.dl-pet{z-index:2; left:calc(var(--kov) * -.28 - var(--pw) * .88); top:calc(var(--pw) * -.95 + var(--kov) * .02); width:var(--pw); height:var(--pw);}   /* priekyje, kad uodega neužstotų */
+.dl-pet{z-index:2; left:calc(var(--kov) * -1 * var(--pl, .385) - var(--pw) * .88); top:calc(var(--pw) * -.95 + var(--kov) * .065); width:var(--pw); height:var(--pw);}   /* žingsniu arčiau žiūrovo ir atskirai nuo uodegos - kad piešiniai nesusiliptų; matai ir layout() */
 .dl .dl-hit{position:absolute; inset:14% 27% 3% 15%; pointer-events:auto; border-radius:40% 40% 12% 12%;}
 .dl .dl-pet .dl-hit{inset:12% 8% 2%;}
 .dl.enter .dl-hero{animation:dl-rise .42s ease-out both;}
@@ -113,22 +116,20 @@ body.dl-page .dl-sheet{background:color-mix(in srgb, var(--tn) 96%, transparent)
 @keyframes dl-fall{25%{transform:translate(calc(var(--dr) * .7), calc(var(--st-h) * .27)) rotate(80deg);} 50%{transform:translate(calc(var(--dr) * .2), calc(var(--st-h) * .54)) rotate(170deg);} 75%{transform:translate(var(--dr), calc(var(--st-h) * .81)) rotate(250deg);} 100%{transform:translate(calc(var(--dr) * .6), calc(var(--st-h) * 1.09)) rotate(350deg);}}
 @keyframes dl-drift{from{opacity:0; transform:none;} 15%{opacity:1;} to{opacity:0; transform:translate(calc(var(--dr) * .4), 120px) rotate(200deg);}}
 /* Skydelis: popieriaus rūkas minkštais kraštais. Plačiame ekrane - dešinėje, siaurame - apačioje (žr. „Pločiai“) */
-.dl-pan{position:absolute; z-index:5; top:calc(50% + 26px); right:7%; width:max(25%, 330px); max-height:calc(100% - 92px); transform:translateY(-50%); display:flex; flex-direction:column; gap:18px; isolation:isolate; --mx:linear-gradient(90deg, transparent, #000 46px calc(100% - 46px), transparent); --my:linear-gradient(transparent, #000 40px calc(100% - 40px), transparent);}
+.dl-pan{position:absolute; z-index:5; top:calc(50% + 26px); right:7%; width:max(25%, 330px); max-height:calc(100% - 92px); transform:translateY(-50%); display:flex; flex-direction:column; gap:16px; isolation:isolate; --mx:linear-gradient(90deg, transparent, #000 46px calc(100% - 46px), transparent); --my:linear-gradient(transparent, #000 40px calc(100% - 40px), transparent);}
 .dl-pan::before{content:""; position:absolute; z-index:-1; inset:-40px -46px; background:color-mix(in srgb, var(--card) 95%, transparent); -webkit-mask:var(--mx), var(--my); -webkit-mask-composite:source-in; mask:var(--mx), var(--my); mask-composite:intersect; pointer-events:none;}
-.dl-pan > :is(.dl-st, .dl-lead){position:relative; padding-top:20px;}
+.dl-pan > :is(.dl-st, .dl-lead){position:relative; padding-top:16px;}
 .dl-pan > :is(.dl-st, .dl-lead)::before{content:""; position:absolute; top:0; left:0; right:0; height:5px; background:color-mix(in srgb, var(--ink) 34%, transparent); -webkit-mask:var(--potepis); mask:var(--potepis);}
 .in-mini :is(.dl-pan, .dl-tools, .dl-call){visibility:hidden;}
-/* Kas tu: lygis vainike, vardas, plonas potėpis iki dovanos; po jais - ženklų taškai */
-.dl-id{display:grid; gap:10px;}
-.dl .dl-lv{display:flex; align-items:center; gap:14px; width:100%; min-height:92px; text-align:left; border-radius:46px 20px 20px 46px;}
-.dl-lv > b{position:relative; isolation:isolate; display:grid; place-items:center; flex:none; width:92px; height:92px; font:700 2.125rem/1 var(--font-head);}
+/* Kas tu: lygis žiede, vardas, kiek iki dovanos; po jais - ženklų taškai */
+.dl-id{display:grid; gap:12px;}
+.dl .dl-lv{display:flex; align-items:center; gap:16px; width:100%; min-height:68px; text-align:left; border-radius:34px 20px 20px 34px;}
+.dl-lv > b{position:relative; isolation:isolate; display:grid; place-items:center; flex:none; width:68px; height:68px; font:700 1.75rem/1 var(--font-head);}
 :is(.dl-lv > b, .dl-ib[data-s="gift"])::after{content:""; position:absolute; z-index:-1; inset:0; background:var(--p-vainikas, none) center / 100% 100% no-repeat; pointer-events:none; transition:transform .25s ease-out;}
 .dl-lv:hover > b::after{transform:scale(1.05) rotate(4deg);}
 .dl-lv > span{display:grid; gap:5px; flex:1; min-width:0;}
 .dl-lv strong{font:700 1.25rem/1.15 var(--font-head); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding-block:2px;}
-.dl-lv small{font-weight:600; line-height:1.2; text-wrap:balance;}
-.pr{display:block; height:11px; background:color-mix(in srgb, var(--ink) 30%, transparent); -webkit-mask:var(--potepis); mask:var(--potepis);}
-.pr u{display:block; height:100%; min-width:8px; background:var(--seal);}
+.dl .dl-lv small{font-weight:500; line-height:1.2; color:var(--muted); text-wrap:balance;}
 .tps{display:inline-flex; align-items:center; gap:12px; font-weight:700; font-size:1rem;}
 .tps em{font-style:normal;}
 .tp{display:inline-flex; align-items:center; gap:4px;}
@@ -162,10 +163,10 @@ body.dl-page .dl-sheet{background:color-mix(in srgb, var(--tn) 96%, transparent)
 :is(.dl-lead, .ld) li.me{font-weight:700; color:var(--zenklas);}
 .ld{margin-top:12px;}
 .ld li{min-height:44px; border-top:1px solid var(--border-soft);}
-/* Du teptuko potėpiai: „Žaisti“ - temos spalvos, „Inventorius“ - švelnus. Gale - temos lapelis; užvedus potėpis pailgėja */
-.dl-ctl{display:grid; gap:10px;}
-.dl .dl-ctl button{position:relative; isolation:isolate; display:flex; align-items:center; justify-content:center; gap:12px; min-height:56px; border-radius:16px; font:700 1.25rem/1 var(--font-head);}
-.dl .dl-ctl .dl-play{min-height:76px; color:#fff; font-size:1.75rem;}
+/* „Žaisti“ - vienintelis užpildytas mygtukas, „Inventorius“ - tik ikona ir žodis */
+.dl-ctl{display:grid; gap:8px;}
+.dl .dl-ctl button{position:relative; isolation:isolate; display:flex; align-items:center; justify-content:center; gap:12px; min-height:48px; border-radius:16px; font:600 1.0625rem/1 var(--font-body);}
+.dl .dl-ctl .dl-play{min-height:68px; color:#fff; font:700 1.625rem/1 var(--font-head);}
 .tep{position:absolute; z-index:-1; inset:0 -8px; width:calc(100% + 16px); height:100%; fill:var(--soft); transition:fill .15s, transform .16s ease-out;}
 .dl-play .tep{fill:var(--fill);}
 .dl-ctl button:is(:hover, :focus-visible) .tep{transform:scaleX(1.03);}
@@ -375,12 +376,46 @@ body.dl-page .dl-sheet{background:color-mix(in srgb, var(--tn) 96%, transparent)
 .tr-b{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px;}
 .tr .tr-w{margin-top:10px; font-weight:600; color:var(--zenklas);}
 .dl .tr :is(.tl-p, .tr-p > span) > img{background:#F5F0E4; border-radius:50%; padding:7%;}
-/* Visi kovotojai ir judesiai (administratoriui) */
-.sk{display:grid; grid-template-columns:min(44%, 260px) minmax(0, 1fr); gap:18px; align-items:start;}
-.sk-p{position:sticky; top:0;}
-.dl .sk h3{margin-top:8px;}
-.sk-m{display:flex; flex-wrap:wrap; gap:8px; margin:10px 0 14px;}
+/* Kovotojų vertinimas (administratoriui): didelis vaizdas, šalia - „Patinka“ ir pastaba, po jais - judesiai. Rodyklės - po vaizdu arba šonuose, veido neuždengia */
+.sk{display:grid; grid-template-columns:min(46%, 280px) minmax(0, 1fr); gap:10px 20px; align-items:start;}
+.sk-v{display:grid; grid-template-columns:44px minmax(0, 1fr) 44px; align-items:center; text-align:center;}
+.sk-p{grid-area:1 / 1 / 2 / -1;}
+.sk-v > span{grid-area:2 / 2; color:var(--muted); font-weight:600; font-variant-numeric:tabular-nums;}
+.dl .sk-n{display:grid; place-items:center; grid-area:2 / 1; width:44px; height:44px; background:var(--card-2); border-radius:50%;}
+.dl .sk-p + .sk-n{grid-column:3;}
+.dl .sk-n:hover{background:var(--soft);}
+.dl .sk h3{margin:8px 0 2px; font-size:1.375rem; line-height:1.2;}
+.sk-m{display:flex; flex-wrap:wrap; gap:8px; grid-column:1 / -1; margin:4px 0 14px;}
 .dl .sk-m .dl-b{padding:0 12px; font-size:.9375rem;}
+.rv-l{display:inline-flex; align-items:center; gap:10px; min-height:44px; margin-top:14px; padding:0 18px 0 12px; border:1.5px solid var(--p-line2); border-radius:999px; font-weight:600; cursor:pointer;}
+.rv-l:hover{border-color:var(--ink);}
+.rv-l input{appearance:none; -webkit-appearance:none; display:grid; place-items:center; width:22px; height:22px; margin:0; border:2px solid var(--muted); border-radius:6px; background:none; cursor:pointer;}
+.rv-l input:checked{background:var(--fill); border-color:var(--fill);}
+.rv-l input:checked::after{content:""; width:11px; height:6px; border:solid #fff; border-width:0 0 2.5px 2.5px; transform:translateY(-2px) rotate(-45deg);}
+.rv-l:has(:checked){background:var(--soft); border-color:var(--zenklas);}
+.rv-l:has(:focus-visible){outline:2px solid var(--zenklas); outline-offset:2px;}
+.rv-n{display:grid; gap:6px; margin-top:14px; font-weight:600;}
+.dl .rv-n textarea{width:100%; min-height:104px; padding:10px 14px; background:var(--card); border:1.5px solid var(--border); border-radius:var(--radius); color:var(--ink); font:400 1rem/1.4 var(--font-body); resize:vertical; -webkit-user-select:text; user-select:text;}
+.dl .rv-n textarea::placeholder{color:var(--muted); opacity:1;}
+.rv-s{min-height:24px; margin-top:6px; color:var(--muted); font-size:.9375rem;}
+.rv-s[data-st="ok"]{color:var(--c-green); font-weight:600;}
+.rv-s[data-st="err"]{color:var(--c-red); font-weight:600;}
+.dl .rv-s button{display:inline-flex; align-items:center; min-height:44px; color:var(--ink); font-weight:600; text-decoration:underline; text-underline-offset:3px;}
+.rv-o{margin-top:10px; border-top:1px solid var(--border-soft);}
+.rv-o li{display:flex; gap:8px; padding-top:10px; font-size:.9375rem; line-height:1.4; overflow-wrap:anywhere; white-space:pre-line;}
+.dl .rv-o .px-ic{width:18px; height:18px; margin-top:1px; color:var(--zenklas);}
+.rv-m{position:absolute; z-index:2; top:2px; right:4px; display:grid; place-items:center; width:24px; height:24px; background:var(--fill); border-radius:50%; color:#fff;}
+.rv-m:empty{display:none;}
+.dl .rv-m .px-ic{width:15px; height:15px; stroke-width:2.2;}
+.dl-wide small{color:var(--muted); font-weight:600; font-variant-numeric:tabular-nums;}
+.dl-wide + .ls{margin-top:10px;}
+@media (min-width:1100px){   /* plačiame ekrane vertinamas kovotojas stovi pačioje scenoje - lange lieka tik vardas, rodyklės ir pastaba per visą plotį */
+  .sk.fighter{grid-template-columns:minmax(0, 1fr);}
+  .sk.fighter .sk-p{display:none;}
+  .sk.fighter .sk-v{position:relative; z-index:1; grid-area:1 / 1; align-self:start; justify-self:end; grid-template-columns:44px 76px 44px; margin-top:4px;}
+  .sk.fighter .sk-t{grid-area:1 / 1;}
+  .sk.fighter .sk-t > div{min-height:52px; padding-right:180px;}
+}
 
 /* ---------- Žaisti: trys žaidimai, tada priešininkas. Užvedus aplink paveikslėlį - vainikas ---------- */
 .gm, .bt{display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:12px;}
@@ -500,7 +535,7 @@ body.dl-page .dl-sheet{background:color-mix(in srgb, var(--tn) 96%, transparent)
 
 /* ---------- Pločiai ---------- */
 @media (max-width:1099px), (max-height:820px){ .dl-home .dl-lead{display:none;} }   /* lyderiai - ir po taurės ženklu */
-@media (min-width:1100px) and (max-height:700px){ .dl-pan{gap:10px;} .dl .dl-lv{min-height:72px;} .dl-lv > b{width:72px; height:72px; font-size:1.625rem;} .dl .dl-ctl .dl-play{min-height:64px;} .dl .dl-ctl button{min-height:50px;} }
+@media (min-width:1100px) and (max-height:700px){ .dl-pan{gap:12px;} .dl .dl-lv{min-height:60px;} .dl-lv > b{width:60px; height:60px; font-size:1.5rem;} .dl .dl-ctl .dl-play{min-height:60px;} }
 /* Planšetė ir telefonas: skydelis - žemas lapas apačioje, langas - per vidurį, ant pritemdytos scenos */
 @media (max-width:1099px){
   .dl-pan{inset:auto 0 0; width:auto; max-width:760px; max-height:none; margin-inline:auto; padding:12px 20px 18px; transform:none; gap:12px;}
@@ -509,7 +544,7 @@ body.dl-page .dl-sheet{background:color-mix(in srgb, var(--tn) 96%, transparent)
   .dl-heroes{grid-column:1 / -1;}
   .dl .dl-lv{min-height:64px;}
   .dl-lv > b{width:64px; height:64px; font-size:1.5rem;}
-  .dl-ctl{grid-template-columns:1.25fr 1fr; align-items:stretch;}
+  .dl-ctl{grid-template-columns:1.5fr 1fr; align-items:stretch;}
   .dl .dl-ctl button, .dl .dl-ctl .dl-play{min-height:60px;}
   .dl-pan > .dl-st{padding-top:12px;}
   .dl-tools{top:12px; right:16px;}
@@ -534,12 +569,11 @@ body.dl-page .dl-sheet{background:color-mix(in srgb, var(--tn) 96%, transparent)
   body:has(.dl:is(.has-sheet, .in-mini)) .fb:not(.open){display:none;}
   body.dl-page:has(.dl.in-game) .site-header nav.m-tabbar{display:none;}   /* žaidžiant telefone - daugiau vietos lentai */
   .dl-home small{font-size:.8125rem;}
-  .dl-pan{padding:8px 14px 12px; gap:10px;}
-  .dl .dl-lv{gap:10px; min-height:58px;}
-  .dl-lv > b{width:58px; height:58px; font-size:1.375rem;}
+  .dl-pan{padding:6px 16px 12px; gap:12px;}
+  .dl .dl-lv{gap:12px; min-height:56px;}
+  .dl-lv > b{width:56px; height:56px; font-size:1.375rem;}
   .dl-lv > span{gap:3px;}
-  .dl-lv strong{font-size:1.0625rem;}
-  .pr{height:9px;}
+  .dl-lv strong{font-size:1.125rem;}
   .dl-ty .tps{gap:8px; font-size:.9375rem;}
   .dl-ty .tps em{display:none;}
   .dl-ty .sg{width:20px; height:20px;}
@@ -570,8 +604,20 @@ body.dl-page .dl-sheet{background:color-mix(in srgb, var(--tn) 96%, transparent)
   .pv-p{width:132px; height:132px;}
   .tr{padding:14px 14px 28px;}
   .tr-p > span > :is(img, canvas, .kc){width:88px;}
-  .sk{grid-template-columns:1fr;}
-  .sk-p{position:static; width:200px; margin-inline:auto;}
+  .sk{grid-template-columns:minmax(0, 1fr); gap:4px;}   /* rodyklės - vaizdo šonuose, vardas ir „Patinka“ - vienoje eilutėje, pastaba po jais */
+  .dl-sheet[data-s="skins"] header .dl-x{margin-left:0;}
+  .dl-sheet[data-s="skins"] h2{font-size:1.125rem; line-height:1.2;}
+  .dl-sheet[data-s="skins"] h2 small{display:block; margin:0; font-size:.875rem;}
+  .sk-p{grid-area:1 / 2; width:100%;}
+  .sk-v > span{grid-area:2 / 1 / 3 / -1;}
+  .dl .sk-n{grid-row:1;}
+  .sk-t{display:grid; grid-template-columns:minmax(0, 1fr) auto; align-items:center; gap:0 12px;}
+  .sk-t > :is(.rv-n, .rv-s, .rv-o){grid-column:1 / -1;}
+  .rv-l{margin-top:0;}
+  .rv-n{margin-top:8px;}
+  .dl .rv-n textarea{min-height:84px;}
+  .rv-m{top:0; right:0; width:20px; height:20px;}
+  .dl .rv-m .px-ic{width:13px; height:13px;}
   .iv:not(.iv-cards) .pv-p::before{width:132px;}
   .pv-p > :is(canvas, img){width:100px; height:100px;}
   .iv-items .pv-p > img{width:84px; height:84px;}

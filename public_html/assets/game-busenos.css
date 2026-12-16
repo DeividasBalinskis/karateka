@@ -16,6 +16,7 @@
 .bs-b[aria-pressed="true"]::before{opacity:1; transform:none;}
 @media (hover:hover){ .bs-b:not([aria-pressed="true"]):hover::before{opacity:.35; transform:scaleX(.7);} }
 .bs-s{display:flex; align-items:center; gap:4px; min-height:13px;}
+.bs-s:not(:has(.on)){display:none;}   /* kol žvaigždučių nėra - tik ikona ir žodis */
 .bs-s .st{gap:1px;}
 .bs-s .st i{width:11px; height:11px; background:color-mix(in srgb, var(--ink) 26%, transparent);}
 .bs-s .st i.on{background:var(--ink);}
@@ -31,7 +32,8 @@
 @media (max-width:768px){ .bs.has .bs-b > b{font-size:.75rem;} .bs.has .bs-b{padding-inline:2px;} }
 @media (min-width:769px){
   .bs{flex-direction:column; align-items:stretch; gap:8px;}
-  .bs-b{min-height:70px;}
+  .bs-r{gap:8px;}
+  .bs-b{flex-basis:0; gap:6px; min-height:68px;}
   .bs-b > b{font-size:.875rem;}
   .bs-i .px-ic:not(.bs-ok .px-ic){width:30px; height:30px;}
   .bs-go:not([hidden]){justify-content:center; min-height:44px;}

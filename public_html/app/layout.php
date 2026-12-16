@@ -86,7 +86,7 @@ function page_end(): void
 <?php if (!empty($GLOBALS['page_app'])): /* antraštei reikia: temų pasirinkimo, varpelio (telefone jis antraštėje) ir skaičiukų */ ?>
 <?= feedback_widget_html() . notify_popup_html() ?>
 <script src="<?= e(asset_url('assets/header.js')) ?>"></script>
-<script src="<?= e(asset_url('assets/theme-pick.js')) ?>" defer></script>
+<?= design_notes_script() ?><script src="<?= e(asset_url('assets/theme-pick.js')) ?>" defer></script>
 <script src="<?= e(asset_url('assets/pulse.js')) ?>" data-api="<?= e(url('pulsas.php')) ?>" defer></script>
 </body>
 </html>
