@@ -1,13 +1,17 @@
 # Handoff
-Updated: 2026-12-15 · version v2.20 · main
+Updated: 2026-12-16 · version v2.20 on main and test; v2.21 is ready on branch `gpt-darbas` (`VERSION` = 2.21; at the time of writing not committed, not uploaded)
 
 ## Pending asks (answer these first)
 | Asked | By | What | Status |
 |---|---|---|---|
+| 2026-12-16 | Dev → Deividas | Trading: today a friend is found only by the exact game name („Jonas P.“) and only if that friend switched trading on. He also asked for „see all players“. Recommended: keep the exact name - a list of all children would show members' data to everyone | waiting |
+| 2026-12-16 | Dev → Deividas | Two fighters from the same place: he asked for a „special chance bonus“. Today it is beauty only (one picture, one light, a short show). Recommended: keep it so - the child with more places would win more | waiting |
+| 2026-12-16 | Dev → Deividas | Bonus XP for the small games (training, meditation, sleep): built, **off**. Numbers: `docs/dojo-progresija.md`. Recommended: 0, at most 1 a week | waiting |
+| 2026-12-16 | Dev → Deividas | Budo as a separate system: plan only, nothing moved. Waits for his „taip“ | waiting |
 | 2026-12-15 | Dev → Deividas | v2.20: try the Dojo, the three games and the new Budo bar on the test site (phone and computer) and write what is wrong in 💡 | waiting |
 | 2026-12-15 | Dev → Deividas | v2.19: the private pages „Dojo sistema“ and „Svetainės peržiūra“ | closed: he answered in the chat instead; all his points went into v2.20 (the pages show the older pictures) |
 | 2026-12-15 | Dev → Deividas | Voice recording with the 39 answers: it is in the session „LTKF domeno perkėlimas“, not transcribed yet (that session waits for his click). When the text is there, apply the answers | waiting |
-| 2026-12-15 | Dev → Deividas | Turn on the Budo address: `docs/domenai.md` → „Įjungti Budo šiuo adresu“ (two small files, one field in Nustatymai) | waiting |
+| 2026-12-15 | Dev → Deividas | Turn on the Budo address: `docs/domenai.md` → „Įjungti Budo šiuo adresu“ (two small files, one field in Nustatymai) | **stop, do not upload yet** (2026-12-16): `deploy/budo/index.php` gives out files from `uploads/` (except `kopijos/`) without signing in, e.g. excuse letters. First the file is repaired, then the address. If it is already uploaded: empty „Budo adresas“ in Nustatymai, then delete both files |
 | 2026-12-15 | Dev → Deividas | Launch questions: `docs/paleidimo-patikra.md` part D (copy the test database or start empty; Dojo, SMS and 💡 on launch day; old site's database; @ltkf.lt mail; only approved competitions on LTKF) | waiting |
 | 2026-12-15 | Dev → Deividas | OK to delete unused files? `assets/game-tusas.js`, `pirstines-*`, `kojos-*` | answered 2026-12-15 („gali istrint nenaudojamus failus“) - deleted in v2.20 |
 | 2026-12-15 | Dev → Deividas | More files that nothing uses after v2.20 - delete too? `img/temos/kalva-*.webp` (6) and `tusas-*.webp` (7), the old 3-pose fighters `img/zaidimas/veikejai/<key>-1\|2\|3(-d).webp` (126 files), `img/temos/*.svg` that only the old pixel style uses, old cutting tools `tools/fonas/kalva.py`, `peizazai.py`, `tools/zaidimo-stilius/kirpti.py`, `i-svetaine.py`. The pixel style itself (`game_style` = `pikseliai`): keep or remove? | waiting |
@@ -57,6 +61,19 @@ Updated: 2026-12-15 · version v2.20 · main
 | 2026-11-21 | Dev | Answers for not-started steps | answered 2026-11-21 (see decisions.md); waiting: Varžybos code on branch `varzybos-kodas` (D1), LibreSprite on PC (D8) |
 
 ## Last session
+- 2026-12-16 (PC), **v2.21 in preparation**, branch `gpt-darbas`, nothing committed. What changed, by place: `docs/pakeitimai.md` v2.21; decisions: `docs/decisions.md`. For the next developer:
+  - New database file `db/067_zaidimo_mainai.sql` (two new tables, nothing existing is changed). Back up before the upload, as always.
+  - Pictures: `img/zaidimas/veikejai/icedragon|icepanda|kitsune` with `-r` (meditates, sleeps, two steps) and `-g` (turns, reaches, kneels, strokes), belt layers `-d`. 18 pets with 4 poses (15 old files overwritten, old ones are in git). `img/zaidimas/pedsakai.webp` = movement strokes. `img/temos/vieta-winter*` = the frozen lake.
+    They are cut in the browser by `tools/zaidimo-stilius/kirpti-narsykleje.js` (run by test 07zz1 when the originals are in `.ai/pictures`; no Python on this PC).
+  - Movement: all in `assets/game-ink.js` - `bend`/`sway`/`spring` (flexible tails, tentacles), `trail` (strokes), `WAY` (a pet's own manner), `A.pat` (petting). A fighter with both `-r` and `-g` files gets the full set by itself (`inkFull` in `game_catalog_json()`); the others use parts of their fight pictures and hug the pet sitting.
+    A turn: `follow` remembers where the body looked, `trailing` draws what lags behind it (the tail cut into 18 pieces, ink hairs, shadows). A new fighter with a tail needs one row in `TAILS` (outline and middle line of the tail in the 600 px cell), a kneeling arm that is too high or low one row in `ARM`.
+  - Pet sizes: `SEEN` in `game-ink.js` = the visible part of each pet picture and its factor, so all 18 look equally big. `A.petSize`, `A.petBox`, `A.heel` are used by `lay()`/`place()` in `game-dvikovos.js` (a third of the fighter on a computer, in front of the fighter on a phone).
+  - Places: all 13 `img/temos/vieta-*` are new (cut by test 07zz4 from `.ai/pictures/map-*.png`); `?v=221` in `assets/temos.css` makes browsers take them again - raise it when a picture changes. `PLACE` in `game-ink.js` = each picture's proportions and ground line, `A.scena({y, bottom, foe})` places one or two of them and writes `A.kadras`.
+  - Living scenery, the seam and the merge: `assets/game-vieta.js` (one canvas behind the fighters, `LIFE` = what lives where, places in parts of the picture). Small animals: `img/zaidimas/gyva.webp` (4 x 3). `GameArt.gyva()` tells the tests what is on the screen. It lowers its own sharpness on a slow device.
+  - The rival's place comes from the server: `fight_view()` → `vieta` (`gt_place()` = the account's theme; computer rivals `GT_BOT_PLACE`). Souvenirs: `gt_souvenir()`, kept in `game_heroes.home.vietos`, no new table. Totals of the collection: `GT_BOOK`.
+  - The dark glass look of the Dojo is now one set of rules for all places: `--tn` (tint), `--go` (Play colour), `--pn` (panel density) at the top of `assets/game-langas.css`.
+  - Trading `app/game_trade.php`, small games `app/game_states.php` + `assets/game-busenos.js`, sound `assets/game-garsai.js` (own synth, no sound files).
+  - Tests: 07zy (states), 07zz (trading), 07zz1 (pictures), 07zz2 (petting and a real fight, measures hands and places), 07zz3 (contact sheets: 13 themes, 18 pets), 07zz4 (places: cutting, smoke moves, two places, one place, souvenir, totals, a friend in the mountains), 07zz5 (new fighters: cutting, whole frames, paw on the pet, the turn, size of all 18 pets in a fight), 07zv-ltkf (LTKF).
 - 2026-12-15 (PC), **v2.20** (his second look at v2.19: backgrounds too alike, Dojo must be a page like any other, clear fight, simpler Budo bar, UI bugs). On main ba0173e, all 217 tests green on GitHub (run 49618833888), deployed to test (run 49618833453). Live site not touched. What changed, by place: `docs/pakeitimai.md` v2.20; decisions: `docs/decisions.md`. For the next developer:
   - Theme pictures: `img/temos/vieta-<theme>{,-s,-m}.webp` (wide, phone, small), cut by `tools/fonas/vietos.py`. One geometry for all 13: the ground's crest is at .80 of the height (phone .67, dunes .735); the CSS puts it at the same place on every page, `GameArt.scena()` moves it only for a duel.
     Nature frames for the Dojo (`remas-`, `vainikas-`, `dalele-<theme>.webp`): `tools/fonas/remai.py`. All are variables in `assets/temos.css`.

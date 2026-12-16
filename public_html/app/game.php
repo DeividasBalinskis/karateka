@@ -6,6 +6,7 @@
 // Paveikslėliai piešiami naršyklėje (assets/game-art.js) pagal tuos pačius raktus.
 
 require_once __DIR__ . '/game_types.php';   // „5 tipų“ sistema: daiktai, gyvūnėliai, kortos
+require_once __DIR__ . '/game_states.php';  // būsenos namie (treniruotė, meditacija, miegas) ir jų maži žaidimai
 
 const GAME_SPECIES = [
     'tiger'  => ['Tigras', '🐯', '#E8892B'],
@@ -61,6 +62,8 @@ const GAME_INK = [
     'moonwolf' => 'Nakties drakonas', 'lava' => 'Raudonasis drakonas', 'stone' => 'Lokys', 'turtle' => 'Vėžlys', 'frog' => 'Beždžionė', 'deer' => 'Elnias',
     'wdragon' => 'Vandens drakonas', 'ram' => 'Kalnų drakonas', 'weasel' => 'Kiškis', 'crane' => 'Gervė', 'oni' => 'Oni',
     'phoenix' => 'Feniksas', 'moth' => 'Maldininkas', 'kitsune9' => 'Saulės drakonas', 'gdragon' => 'Auksinis drakonas',
+    // 2026-12-16 (patvirtintas ledyno paveikslas): dar turi poilsio (-r) ir glostymo (-g) lapus
+    'icedragon' => 'Ledyno drakonas', 'icepanda' => 'Ledyno panda',
 ];
 // Pirmą kovotoją vaikas renkasi pats iš devynių - kad 100 vaikų nepradėtų visi vienodi; kiti ateina dovanose
 const GAME_INK_START = ['kitsune', 'swolf', 'scat', 'stone', 'turtle', 'frog', 'weasel', 'crane', 'oni'];
@@ -147,6 +150,10 @@ const GAME_PETS = [
     'crab'       => ['Krabiukas', '🦀', 'shield', false],
     'tanuki'     => ['Usūriukas', '🦝', 'trick', false],
     'bat'        => ['Šikšniukas', '🦇', 'dodge', false],
+    // Nuo 2026-12-16
+    'clouddragon' => ['Debesų drakoniukas', '☁️', 'dodge', false],
+    'octopus'     => ['Aštuonkojukas', '🐙', 'trick', false],
+    'jellyfish'   => ['Medūzėlė', '🪼', 'guard', false],
 ];
 const GAME_PET_ABILITY = [
     'scratch' => 'Įdrėskia priešininkui (2-5 žalos)', 'guard' => 'Kartais pagauna smūgį už šeimininką', 'trick' => 'Suklaidina - priešininko smūgis gali nepataikyti',
@@ -854,10 +861,13 @@ function game_catalog_json(): array
     foreach (GAME_PETS as $k => $p) {
         $pets[$k] = ['n' => t($p[0]), 'e' => $p[1], 'ab' => $p[2], 'abn' => t(GAME_PET_ABILITY[$p[2]]), 'start' => $p[3] || GAME_UNLOCK_ALL];
     }
-    return ['ink' => array_fill_keys(array_keys($ink), 1), 'inkImg' => url('img/zaidimas/'), 'inkV' => (int) @filemtime(PUBLIC_DIR . '/img/zaidimas/veikejai/kitsune.webp'), 'style' => game_style(), 'items' => $items, 'species' => $species, 'pets' => $pets, 'fur' => GAME_FUR, 'flame' => GAME_FLAME, 'skin' => GAME_SKIN, 'eyes' => GAME_EYES, 'hair' => GAME_HAIR,
+    $chars = GAME_PX_CHARS + array_map(function ($n) { return [$n, 'r']; }, $ink);   // naujausi kovotojai turi tik tušo piešinį
+    $pic = PUBLIC_DIR . '/img/zaidimas/';   // inkV - pasikeitus piešiniams, naršyklė juos pasiima iš naujo
+    $full = array_values(array_filter(array_keys($ink), function ($k) use ($pic) { return is_file($pic . 'veikejai/' . $k . '-r.webp') && is_file($pic . 'veikejai/' . $k . '-g.webp'); }));   // turi ir poilsio, ėjimo, glostymo piešinius
+    return ['ink' => array_fill_keys(array_keys($ink), 1), 'inkFull' => (object) array_fill_keys($full, 1), 'inkImg' => url('img/zaidimas/'), 'inkV' => max((int) @filemtime($pic . 'veikejai/kitsune.webp'), (int) @filemtime($pic . 'veikejai/icepanda-g.webp'), (int) @filemtime($pic . 'gyvuneliai/jellyfish.webp')), 'style' => game_style(), 'items' => $items, 'species' => $species, 'pets' => $pets, 'fur' => GAME_FUR, 'flame' => GAME_FLAME, 'skin' => GAME_SKIN, 'eyes' => GAME_EYES, 'hair' => GAME_HAIR,
             'stats' => array_map('t', GAME_STATS), 'rarity' => array_map('t', GAME_RARITY), 'slots' => array_map('t', GAME_SLOTS), 'decorMax' => GAME_DECOR_MAX,
             'belts' => array_map(function ($b) { return [$b[0], t($b[1]), $b[2]]; }, BELTS), 'scenes' => url('img/temos/'), 'unlockAll' => GAME_UNLOCK_ALL,
-            'chars' => array_combine(array_keys(GAME_PX_CHARS), array_map(function ($c, $k) use ($ink) { $sk = GAME_CHAR_SKILL[$k] ?? 'focus'; return ['n' => t($ink[$k] ?? $c[0]), 'f' => $c[1], 's' => t(GAME_SKILLS[$sk][0]), 'sd' => t(GAME_SKILLS[$sk][1])]; }, GAME_PX_CHARS, array_keys(GAME_PX_CHARS))), 'charImg' => url('img/zaidimas/herojai/')];
+            'chars' => array_combine(array_keys($chars), array_map(function ($c, $k) use ($ink) { $sk = GAME_CHAR_SKILL[$k] ?? 'focus'; return ['n' => t($ink[$k] ?? $c[0]), 'f' => $c[1], 's' => t(GAME_SKILLS[$sk][0]), 'sd' => t(GAME_SKILLS[$sk][1])]; }, $chars, array_keys($chars))), 'charImg' => url('img/zaidimas/herojai/')];
 }
 
 /** Išsaugoti išvaizdą / daiktus / namus (tik tai, ką turi) */

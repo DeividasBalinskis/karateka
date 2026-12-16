@@ -11,10 +11,10 @@ puslapis_pradzia('Klubams: narystė', 'klubai');
 
 <section class="wrap section">
   <div class="benefits">
-    <div class="benefit"><h3>Varžybos</h3><p>Sportininkai dalyvauja federacijos varžybose ir čempionate, registracija – per varžybų sistemą.</p></div>
-    <div class="benefit"><h3>Teisėjai</h3><p>Klubo teisėjai mokosi seminaruose ir gauna nacionalinę kvalifikaciją.</p></div>
-    <div class="benefit"><h3>Egzaminai</h3><p>Viena kyu ir dan egzaminų programa visoje Lietuvoje.</p></div>
-    <div class="benefit"><h3>Rinktinė</h3><p>Geriausi sportininkai atrenkami į tarptautines varžybas.</p></div>
+    <div class="benefit"><h2>Varžybos</h2><p>Sportininkai dalyvauja federacijos varžybose ir čempionate, registracija – per varžybų sistemą.</p></div>
+    <div class="benefit"><h2>Teisėjai</h2><p>Klubo teisėjai mokosi seminaruose ir gauna nacionalinę kvalifikaciją.</p></div>
+    <div class="benefit"><h2>Egzaminai</h2><p>Viena kyu ir dan egzaminų programa visoje Lietuvoje.</p></div>
+    <div class="benefit"><h2>Rinktinė</h2><p>Geriausi sportininkai atrenkami į tarptautines varžybas.</p></div>
   </div>
 
   <h2 class="mt">Kaip įstoti</h2>

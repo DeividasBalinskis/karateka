@@ -7,6 +7,7 @@ require_once APP_DIR . '/game.php';
 require_once APP_DIR . '/game_fight.php';
 require_once APP_DIR . '/game_board.php';
 require_once APP_DIR . '/game_duels.php';
+require_once APP_DIR . '/game_trade.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
@@ -57,7 +58,10 @@ if (!is_post()) {
         $out($other ? ['ok' => true, 'hero' => game_hero_view($other, false)] : ['ok' => false], $other ? 200 : 404);
     }
     if (isset($in['invites'])) {   // kvietimai ir vykstančios kovos visiems mano personažams
-        $out(['ok' => true, 'items' => game_invites_list($mine)]);
+        $out(['ok' => true, 'items' => game_invites_list($mine), 'trades' => gt_on() ? trade_waiting(array_map(function ($h) { return (int) $h['id']; }, $mine)) : []]);
+    }
+    if (isset($in['trade']) && gt_on()) {   // Inventorius → Mainai
+        $out(['ok' => true, 'trade' => trade_view($hero)]);
     }
     if (isset($in['match'])) {
         $m = fight_match_lock((int) $in['match']);
@@ -95,6 +99,26 @@ switch ($action) {
         $out($key ? ['ok' => true, 'item' => $key, 'hero' => game_hero_view(game_hero_row($hid))] : ['ok' => false, 'error' => t('Dėžė jau atidaryta.')]);
     case 'gt':   // „5 tipų“ sistema: apsirengti, kaladė, gyvūnėlis, mokymas
         $out(['ok' => true, 'hero' => game_hero_view(gt_save($hero, (array) ($in['data'] ?? [])))]);
+    case 'state':        // ką kovotojas veikia namie
+    case 'mini_start':   // mažas būsenos žaidimas
+    case 'mini_end':
+    case 'trade_set':    // mainai: įsijungti, pažymėti atliekamą
+    case 'trade_find':
+    case 'trade_ask':
+    case 'trade_answer':
+    case 'trade_cancel':
+        if (!gt_on()) {
+            $out(['ok' => false, 'error' => t('Negalima.')], 400);
+        }
+        $r = $action === 'state' ? game_state_set($hero, (string) ($in['state'] ?? ''))
+            : ($action === 'mini_start' ? game_mini_start($hero, (string) ($in['state'] ?? ''))
+            : ($action === 'mini_end' ? game_mini_end($hero, $in)
+            : ($action === 'trade_set' ? trade_set($hero, $in)
+            : ($action === 'trade_find' ? trade_find($hero, (string) ($in['name'] ?? ''))
+            : ($action === 'trade_ask' ? trade_ask($hero, (int) ($in['to'] ?? 0), (string) ($in['give'] ?? ''), (string) ($in['want'] ?? ''))
+            : ($action === 'trade_answer' ? trade_answer($hero, (int) ($in['id'] ?? 0), !empty($in['yes'])) : trade_cancel($hero, (int) ($in['id'] ?? 0))))))));
+        $h = game_hero_row($hid);
+        $out($r + ['hero' => game_hero_view($h)] + (strpos($action, 'trade') === 0 ? ['trade' => trade_view($h)] : []));
     case 'pet_adopt':
         $pets = game_pets($hid);
         $sp = (string) ($in['species'] ?? '');
@@ -141,6 +165,9 @@ switch ($action) {
         }
         if (isset($in['style'])) {
             set_site_setting('game_style', $in['style'] === 'pikseliai' ? 'pikseliai' : 'tusas');
+        }
+        if (isset($in['try'], GAME_INK[$in['try']])) {   // administratorius pasimatuoja bet kurį kovotoją - kolekcija nesikeičia
+            q('UPDATE game_heroes SET species = ? WHERE id = ?', [$in['try'], $hid]);
         }
         if (array_key_exists('level', $in)) {
             q('UPDATE game_heroes SET test_level = ? WHERE id = ?', [$in['level'] === '' || $in['level'] === null ? null : max(1, min(99, (int) $in['level'])), $hid]);

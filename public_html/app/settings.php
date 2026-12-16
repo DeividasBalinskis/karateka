@@ -38,6 +38,7 @@ const SETTINGS = [
     'invoice_seller'   => ['label' => 'Sąskaitų rekvizitai (pardavėjas, numeracija, mokėjimo terminas)', 'group' => 'Klubas', 'type' => 'json', 'where' => 'admin/saskaitos.php?skiltis=rekvizitai', 'owner' => 'admin', 'restore' => true],
     // Žaidimas
     'game_style'       => ['label' => 'Žaidimo piešimo stilius (tušas / pikseliai)', 'group' => 'Žaidimas', 'type' => 'choice', 'where' => 'dojo.php (Pagalba, Testavimas)', 'owner' => 'admin', 'restore' => true],
+    'game_bonus_week'  => ['label' => 'Dojo maži žaidimai: daugiausia papildomų XP per savaitę (0 - išjungta)', 'group' => 'Žaidimas', 'type' => 'number', 'where' => 'admin/taskai.php#dojo-xp', 'owner' => 'admin', 'restore' => true],
     'game_access'      => ['label' => 'Kas mato žaidimą (Dojo)', 'group' => 'Žaidimas', 'type' => 'choice', 'where' => 'admin/testavimas.php', 'owner' => 'admin', 'restore' => true],
     // Budo
     'budo_url'         => ['label' => 'Budo adresas (tuščia - Budo veikia pagrindinės svetainės adresu)', 'group' => 'Budo', 'type' => 'text', 'where' => 'admin/nustatymai.php#budo', 'owner' => 'admin', 'restore' => false],

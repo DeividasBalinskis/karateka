@@ -70,15 +70,15 @@ function game_window_html(array $hero, array $heroes, array $open = []): string
     ] + $open;
     unset($cfg['catalog']['items'], $cfg['catalog']['species'], $cfg['hero']['owned'], $cfg['hero']['stats']);
     $js = '';
-    foreach (['game-art', 'game-px-data', 'game-pixel', 'game-ink'] as $f) {
+    foreach (['game-art', 'game-px-data', 'game-pixel', 'game-ink', 'game-vieta', 'game-garsai'] as $f) {
         $js .= '<script src="' . e(asset_url('assets/' . $f . '.js')) . '"></script>';
     }
-    return '<link rel="stylesheet" href="' . e(asset_url('assets/game-langas.css')) . '"><link rel="stylesheet" href="' . e(asset_url('assets/game-dvikovos.css')) . '">'
+    return '<link rel="stylesheet" href="' . e(asset_url('assets/game-langas.css')) . '"><link rel="stylesheet" href="' . e(asset_url('assets/game-dvikovos.css')) . '"><link rel="stylesheet" href="' . e(asset_url('assets/game-busenos.css')) . '">'
         // Slinkties juostos čia nėra, o kituose puslapiuose jai palikta vietos - tiek pat paliekame antraštei, kad meniu nepasislinktų
         . '<script>(function(){var d=document.createElement("div");d.style.cssText="position:absolute;overflow-y:scroll;width:50px;height:50px;visibility:hidden";document.body.appendChild(d);document.documentElement.style.setProperty("--sbw",d.offsetWidth-d.clientWidth+"px");d.remove();})();</script>'
         . '<div class="dl" id="dl"><noscript>' . e(t('Žaidimui reikia JavaScript.')) . '</noscript></div>'
         . '<script>window.GAME=' . json_encode($cfg, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) . ';</script>' . $js
-        . '<script src="' . e(asset_url('assets/game-langas.js')) . '"></script><script src="' . e(asset_url('assets/game-dvikovos.js')) . '"></script>';
+        . '<script src="' . e(asset_url('assets/game-langas.js')) . '"></script><script src="' . e(asset_url('assets/game-busenos.js')) . '"></script><script src="' . e(asset_url('assets/game-dvikovos.js')) . '"></script>';
 }
 
 /** Lyderių skiltys langui: pergalės prieš draugus šį sezoną (be lygio - jis lange rodomas mėnesio taškais) */

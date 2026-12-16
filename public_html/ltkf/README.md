@@ -22,6 +22,8 @@ Nebūtini klubo `config.php` laukai (čia - tik pavyzdžiai):
 
 Budo adresas - Valdymas → Nustatymai → „Budo adresas“ (bendras visai sistemai). Tuščias - varžybų puslapiai klubo svetainėje.
 
+„Kitos svetainės“ (viršuje, telefono meniu ir apačioje) - `KITOS_SVETAINES` faile `inc/isdestymas.php`. Adresai ten santykiniai, todėl test svetainėje veda į test.
+
 Jei LTKF failai guli atskirame domeno aplanke ir klubo svetainė ne šalia (`domains/karateka.lt/public_html`):
 `inc/nustatymai.local.php` (neįkeliamas į git) → `<?php return ['klubo_dir' => '/kelias/iki/public_html'];`
 

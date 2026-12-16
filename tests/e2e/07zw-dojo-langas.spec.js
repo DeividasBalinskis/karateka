@@ -42,7 +42,7 @@ test('Dojo window: a new child learns by doing, on a phone', async ({ browser })
     await p.click('[data-first="foxcub"]');
     await p.click('[data-buddy="foxcub"]');
     await expect.poll(() => p.evaluate(() => DL.hero().pets.length)).toBe(1);
-  }
+  } else { await expect.poll(() => tip(p)).toContain('uždaryk'); await p.click('.dl-x'); }   // gyvūnėlis buvo dovanoje - rinktis nebereikia
   await expect.poll(() => tip(p)).toContain('Žaisti');
   await p.click('.dl-play');
   await expect.poll(() => p.evaluate(() => DL.seen('dojo'))).toBe(true);
@@ -58,7 +58,12 @@ test('Dojo window: a new child learns by doing, on a phone', async ({ browser })
   if (await p.locator('.dl-skip').isVisible()) await p.click('.dl-skip');
   await p.evaluate(() => DL.close());
   await p.click('.dl-bag');
-  check('one inventory with four parts', await p.locator('.iv-t [role="tab"]').count() === 4);
+  check('one inventory with six parts', await p.locator('.iv-t [role="tab"]').count() === 6);
+  // Telefono „Atgal“ uždaro langą ir palieka Dojo
+  await p.goBack();
+  await expect(p.locator('.dl-sheet')).toBeHidden();
+  check('the phone\'s Back closes the panel and stays in the Dojo', /dojo\.php/.test(p.url()) && await p.locator('.dl-bag').isVisible());
+  await p.click('.dl-bag');
   await p.click('.iv-t [data-s="chars"]');
   await p.locator('.iv-r [data-pick].no').first().click();
   check('a fighter not yet earned cannot be used', await p.locator('.iv-l [data-use]').count() === 0);
@@ -84,8 +89,8 @@ test('Dojo: changing the fighter works, also for an account that played the old 
   await p.reload();
   await p.waitForSelector('.dl-hero canvas');
   check('the new fighter stands in the Dojo after a reload', await p.locator('.dl-hero canvas').getAttribute('data-ink') === next);
-  // Užvedus ant savęs - kas užsidėta ir ką tai duoda
-  await p.hover('.dl-hero .dl-hit');
+  // Užvedus ant savęs - kas užsidėta ir ką tai duoda. Reikia tikro pelės judesio: langui užsidarius po stovinčia pele debesėlis neiššoka
+  await p.mouse.move(700, 300); await p.hover('.dl-hero .dl-hit');
   await expect(p.locator('.dl-info-w')).toBeVisible();
   noJsErrors(p);
 });
@@ -100,7 +105,7 @@ test('Dojo window: deck, secret combo and all three games against the computer',
   for (const k of ['ginklas_ugnis', 'raistis_ugnis', 'kimono_vejas', 'amuletas_vejas']) if (!await p.evaluate(k => Object.values(DL.hero().gt.on).includes('i_' + k), k)) await api(p, { action: 'gt', data: { wear: 'i_' + k } });
   const g = await p.evaluate(() => DL.hero().gt);
   check('2 + 2 items make a secret combo and it is written down', g.combo === 'ugnis+vejas' && g.scroll.includes('ugnis+vejas'), JSON.stringify([g.combo, g.scroll]));
-  for (const t of ['kova', 'keturi', 'kortos']) await api(p, { action: 'gt', data: { tut: t } });
+  for (const t of ['kova', 'keturi', 'kortos2']) await api(p, { action: 'gt', data: { tut: t } });
   // Kaladė: „Sudėk už mane“ visada sudeda tinkamą
   await p.evaluate(() => DL.open('cards'));
   await p.click('[data-auto]');
@@ -149,9 +154,12 @@ test('Dojo window: deck, secret combo and all three games against the computer',
 
   await p.evaluate(() => DL.start('kortos', 'easy'));
   await p.waitForSelector('.kd-hand [data-play]:not([disabled])');
-  for (let i = 0; i < 45 && !await p.locator('.gl-end').count(); i++) {
+  for (let i = 0; i < 90 && !await p.locator('.gl-end').count(); i++) {   // iki 10 raundų
     const c = p.locator('[data-play]:not([disabled])');
-    if (i === 0) check('what beats what is on the screen and conditions say \"jei\"', await p.locator('.kd-ring').isVisible() && (await p.locator('.kd-hand [data-play]').allInnerTexts()).every(t => /jei/.test(t)));
+    if (i === 0) {
+      check('what beats what is on the screen and conditions say \"jei\"', await p.locator('.kd-ring').isVisible() && (await p.locator('.kd-hand [data-play]').allInnerTexts()).every(t => /jei/.test(t)));
+      check('three cards in the hand, seven wait in the pile', await p.locator('.kd-hand [data-play]').count() === 3 && /7/.test(await p.locator('.kd-pile').innerText()));
+    }
     if (await c.count()) { await c.first().click({ timeout: 2000 }).catch(() => {}); await p.locator('[data-put]').click({ timeout: 2000 }).catch(() => {}); }
     await p.waitForTimeout(900);
   }
@@ -165,7 +173,7 @@ test('Dojo window: deck, secret combo and all three games against the computer',
 test('Dojo window: inviting a friend - both see the same game', async ({ browser }) => {
   const a = await login(browser, 'info@karateka.lt', 1440, 900);
   const b = await login(browser, 'jaunuolis@karateka.test', 375, 812);
-  for (const p of [a, b]) { await p.goto('dojo.php'); await skipTut(p); for (const t of ['kova', 'keturi', 'kortos']) await api(p, { action: 'gt', data: { tut: t } }); }
+  for (const p of [a, b]) { await p.goto('dojo.php'); await skipTut(p); for (const t of ['kova', 'keturi', 'kortos2']) await api(p, { action: 'gt', data: { tut: t } }); }
   const hb = await b.evaluate(() => DL.hero().id);
   sql(`UPDATE game_matches SET status = 'cancelled' WHERE status IN ('invited', 'active')`);
   await a.evaluate(() => DL.open('play'));
@@ -177,7 +185,7 @@ test('Dojo window: inviting a friend - both see the same game', async ({ browser
   await a.locator('[data-play]').first().click(); await a.click('[data-put]');
   await b.locator('[data-play]:not([disabled])').last().click(); await b.click('[data-put]');
   await expect.poll(() => b.locator('.kd-eq .tot:not(.nx)').count(), { timeout: 15_000 }).toBe(2);
-  check('the other player\'s cards are never sent', await b.evaluate(async () => { const d = await DL.api({ match: new URLSearchParams(location.search).get('m') }); return !d.match.state.sides.a.deck; }));
+  check('the other player\'s cards are never sent', await b.evaluate(async () => { const d = await DL.api({ match: new URLSearchParams(location.search).get('m') }); const o = d.match.state.sides.a; return !o.deck && !o.hand && !o.pile && o.handN === 3; }));
   noJsErrors(a); noJsErrors(b);
 });
 
@@ -205,10 +213,10 @@ test('Dojo window: two moves at the same moment are both kept', async ({ browser
     sql(`UPDATE game_matches SET status = 'cancelled' WHERE status IN ('invited', 'active')`);
     const { id } = await api(a, { action: 'invite', to: hb, game: 'kortos' });
     await api(b, { action: 'accept', id });
-    for (let round = 1; round <= 5; round++) {
+    for (let round = 1; round <= 10; round++) {
       const look = (p) => p.evaluate(async (m) => (await DL.api({ match: m })).match, id);
       const ma = await look(a); if (ma.status !== 'active') break;
-      const free = (m, x) => m.state.sides[x].deck.find((c) => !m.state.used[x].includes(c));
+      const free = (m, x) => m.state.sides[x].hand[0];
       const ca = free(ma, 'a'), cb = free(await look(b), 'b');
       await Promise.all([api(a, { action: 'card', match: id, card: ca }), api(b, { action: 'card', match: id, card: cb })]);
       sent++;

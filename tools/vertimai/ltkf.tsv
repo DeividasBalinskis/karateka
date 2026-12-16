@@ -271,3 +271,8 @@ LTKF svetainė - vieša	LTKF website - public	Сайт LTKF - открыт дл�
 LTKF svetainė - juodraštis: pažymėta „Vieša“, bet serverio config.php dar laiko juodraštį (ltkf_draft)	LTKF website - a draft: marked as public, but config.php on the server still keeps it a draft (ltkf_draft)	Сайт LTKF - черновик: отмечен как открытый, но config.php на сервере ещё держит черновик (ltkf_draft)
 ⚙ Būsena ir nuorodos	⚙ Status and links	⚙ Состояние и ссылки
 Būsena (išjungta / juodraštis / vieša), peržiūros ir redaktorių nuorodos	Status (off / draft / public), review and editor links	Состояние (выключен / черновик / открыт), ссылки для просмотра и редакторов
+Karate klubo svetainė	Karate club website	Сайт клуба каратэ
+Varžybų sistema ir rezultatai	Competition system and results	Система соревнований и результаты
+Atsisiųsti	Download	Скачать
+Šiuo metu tokių renginių nėra.	No such events at the moment.	Сейчас таких событий нет.
+Teisėjų sąrašas dar tuščias.	The list of referees is still empty.	Список судей пока пуст.

@@ -1,0 +1,139 @@
+/* Dojo būsenos ir maži žaidimai (assets/game-busenos.js). Bendri dydžiai, mygtukai ir spalvos - game-langas.css.
+   .bs - trys pasirinkimai skydelyje, .dl-mini - žaidimas virš scenos: taikiniai, kvėpavimas, sapnai. Po tekstais - rūkas (--ruk1) arba popierius. */
+
+/* ---------- Trys pasirinkimai ---------- */
+.bs{display:flex; align-items:center; gap:6px;}
+.bs-r{flex:1 1 auto; display:flex; gap:2px; min-width:0;}
+.bs-b{position:relative; flex:1 1 auto; display:grid; justify-items:center; align-content:center; gap:2px; min-width:48px; min-height:62px; padding:4px 3px 9px; border-radius:16px; line-height:1.15;}
+.bs-b > b{font-weight:600; font-size:.8125rem;}
+.bs-i{position:relative; display:block;}
+.bs-i .px-ic{display:block; width:26px; height:26px;}
+.bs-ok{position:absolute; top:-3px; right:-15px; display:none; place-items:center; width:18px; height:18px; background:var(--fill); border-radius:50%; color:#fff;}
+.bs-ok .px-ic{width:11px; height:11px; stroke-width:4;}
+.bs-b[aria-pressed="true"] .bs-ok{display:grid;}
+.bs-b[aria-pressed="true"] > b{font-weight:700;}
+.bs-b::before{content:""; position:absolute; left:8%; right:8%; bottom:0; height:8px; background:var(--seal); -webkit-mask:var(--potepis); mask:var(--potepis); opacity:0; transform:scaleX(.3); transform-origin:0 50%; transition:transform .18s ease-out, opacity .12s ease-out; pointer-events:none;}
+.bs-b[aria-pressed="true"]::before{opacity:1; transform:none;}
+@media (hover:hover){ .bs-b:not([aria-pressed="true"]):hover::before{opacity:.35; transform:scaleX(.7);} }
+.bs-s{display:flex; align-items:center; gap:4px; min-height:13px;}
+.bs-s .st{gap:1px;}
+.bs-s .st i{width:11px; height:11px; background:color-mix(in srgb, var(--ink) 26%, transparent);}
+.bs-s .st i.on{background:var(--ink);}
+/* Šią savaitę sužaista - temos žiedlapis (kur jo nėra - raudonas taškas) */
+.bs-w{flex:none; display:none; width:15px; height:15px; background:var(--p-dalele, radial-gradient(closest-side, var(--seal) 78%, transparent)) 0 0 / 600% 100% no-repeat;}
+.bs-w.on{display:block;}
+.bs-go:not([hidden]){flex:0 1 auto; display:flex; align-items:center; gap:7px; min-height:48px; padding:4px 12px 4px 10px; background:var(--card); border:1.5px solid var(--ink); border-radius:var(--radius); text-align:left; text-shadow:none; line-height:1.15; transition:background .15s, transform .15s ease-out;}
+.bs-go:hover{background:var(--paper);}
+.bs-go:active{transform:scale(.97);}
+.bs-go .px-ic{width:18px; height:18px; color:var(--zenklas);}
+.bs-go span{display:grid; font-size:.875rem;}
+.bs-go em{font-style:normal;}
+@media (max-width:768px){ .bs.has .bs-b > b{font-size:.75rem;} .bs.has .bs-b{padding-inline:2px;} }
+@media (min-width:769px){
+  .bs{flex-direction:column; align-items:stretch; gap:8px;}
+  .bs-b{min-height:70px;}
+  .bs-b > b{font-size:.875rem;}
+  .bs-i .px-ic:not(.bs-ok .px-ic){width:30px; height:30px;}
+  .bs-go:not([hidden]){justify-content:center; min-height:44px;}
+  .bs-go span{display:block; font-size:1rem;}
+}
+
+/* ---------- Žaidimo langas ---------- */
+.dl-mini{position:absolute; inset:0; z-index:28; overflow:hidden; color:var(--ink); -webkit-touch-callout:none;}
+.mn-a{position:absolute; inset:0; touch-action:none;}
+.dl .mn-a:focus-visible{outline:none;}
+.mn-top{position:absolute; z-index:5; top:12px; left:12px; right:12px; display:flex; align-items:center; gap:16px; pointer-events:none;}
+.dl .mn-q{pointer-events:auto; padding:0 16px 0 10px; box-shadow:var(--shadow);}
+.mn-p{flex:1; max-width:620px; height:14px; margin-right:auto; background:color-mix(in srgb, var(--mig) 70%, var(--ink)); -webkit-mask:var(--potepis); mask:var(--potepis); opacity:0; transition:opacity .2s ease-out;}
+.play .mn-p{opacity:1;}
+.mn-p u{display:block; height:100%; background:var(--seal); transform:scaleX(0); transform-origin:0 50%;}
+/* 3-2-1 */
+.mn-c{position:absolute; inset:0; display:grid; place-items:center; pointer-events:none;}
+.mn-c:empty{display:none;}
+.mn-c b{display:grid; place-items:center; width:260px; height:260px; background:var(--ruk1); font:700 7rem/1 var(--font-head); animation:mn-pop .2s ease-out;}
+@keyframes mn-pop{from{opacity:0; transform:scale(1.25);}}
+/* Kortelė prieš žaidimą ir po jo */
+.mn-k{position:absolute; z-index:6; left:68%; top:50%; transform:translate(-50%, -50%); display:grid; justify-items:center; gap:12px; width:min(400px, calc(100% - 24px)); max-height:calc(100% - 24px); overflow:auto; padding:24px 22px 22px; background:var(--card); border-radius:22px; box-shadow:var(--shadow-lg); text-align:center; animation:dl-fade .18s ease-out;}
+.mn-k p{font-size:1.0625rem; line-height:1.4; text-wrap:balance;}
+.mn-k small{display:block; margin-top:4px; font-size:.9375rem;}
+.mn-i .px-ic{display:block; width:60px; height:60px; stroke-width:1.500;}
+.mn-f{display:flex; gap:10px; width:100%; margin-top:4px;}
+.dl .mn-f .dl-b{flex:1; min-height:52px; padding:0 10px; font-size:1.0625rem;}
+.mn-f .px-ic{width:18px; height:18px;}
+.st.big{gap:8px;}
+.st.big i{width:52px; height:52px; background:color-mix(in srgb, var(--ink) 16%, transparent);}
+.st.big i.on{background:var(--zenklas); animation:mn-star .2s ease-out both;}
+.st.big i:nth-child(2){animation-delay:.2s;}
+.st.big i:nth-child(3){animation-delay:.4s;}
+@keyframes mn-star{from{opacity:0; transform:scale(1.8) rotate(-20deg);}}
+.mn-best{display:flex; align-items:center; gap:8px;}
+.mn-xp{font:700 1.375rem var(--font-head); color:var(--accent);}
+.mn-wk{display:flex; gap:22px;}
+.mn-wk span{position:relative; opacity:.5;}
+.mn-wk .on{opacity:1;}
+.mn-wk .px-ic{display:block; width:36px; height:36px;}
+.mn-wk .bs-w{position:absolute; right:-12px; bottom:-5px; width:22px; height:22px;}
+
+/* ---------- Taikiniai: medinis stulpas su keturiais taikiniais ---------- */
+.mn-post{position:absolute; background:linear-gradient(90deg, #8A5A2E, #C08A4E 38%, #A97440 62%, #6F4520); border:3px solid #1B1714; border-radius:9px 9px 5px 5px; pointer-events:none;}
+.mn-post::after{content:""; position:absolute; z-index:-1; left:50%; bottom:-9px; width:420%; height:18px; transform:translateX(-50%); background:radial-gradient(closest-side, rgba(18, 16, 28, .5), rgba(18, 16, 28, .26) 55%, transparent);}
+.mn-t{position:absolute; border-radius:50%; touch-action:none;}
+.mn-t svg{position:relative; display:block; width:100%; height:100%; overflow:visible; transition:transform .12s ease-out;}
+.mn-t .p{fill:var(--card);}
+.mn-t .i{fill:none; stroke:var(--ink); stroke-width:6; stroke-linecap:round;}
+.mn-t .o{fill:none; stroke:var(--muted); stroke-width:5;}
+.mn-t .c{fill:var(--muted);}
+.mn-t:is(.lit, .tap) .p{fill:var(--seal);}
+.mn-t:is(.lit, .tap) .o{stroke:#fff;}
+.mn-t:is(.lit, .tap) .c{fill:#fff;}
+.mn-t.lit svg{transform:scale(1.05);}
+.mn-t.tap svg{transform:scale(.9);}
+.mn-ring{position:absolute; inset:-1px; border:4px solid var(--zenklas); border-radius:50%; box-shadow:0 0 0 1.5px var(--mig), inset 0 0 0 1.5px var(--mig); opacity:0; pointer-events:none;}
+.lit .mn-ring{opacity:1;}
+.mn-t.lit{z-index:2;}
+.mn-t kbd{position:absolute; left:-9px; top:-5px; display:none; place-items:center; width:26px; height:26px; background:var(--card); border:1.5px solid var(--ink); border-radius:50%; font:700 .875rem/1 var(--font-body);}
+@media (hover:hover) and (min-width:769px){ .mn-t kbd{display:grid;} }
+.mn-b{position:absolute; inset:-30% -40% auto; display:flex; justify-content:center; pointer-events:none;}
+.mn-b i{width:34px; height:34px; background:var(--zenklas); clip-path:polygon(50% 0, 62% 35%, 100% 37%, 70% 59%, 81% 97%, 50% 75%, 19% 97%, 30% 59%, 0 37%, 38% 35%); animation:mn-up .75s ease-out both;}
+.b1 i:nth-child(n+2), .b2 i:nth-child(n+3){display:none;}
+@keyframes mn-up{from{opacity:0; transform:translateY(34px) scale(.4);} 25%{opacity:1; transform:translateY(0) scale(1.1);} 70%{opacity:1;} to{opacity:0; transform:translateY(-26px);}}
+
+/* ---------- Kvėpavimas ---------- */
+.mn-o{position:absolute;}
+.mn-o::before{content:""; position:absolute; inset:-9%; background:var(--ruk1);}
+.mn-o svg{position:relative; display:block; width:100%; height:100%; overflow:visible;}
+.mn-o .g{fill:none; stroke:var(--ink); stroke-width:2; stroke-dasharray:.1 8; stroke-linecap:round; opacity:.6;}
+.mn-o .f{fill:var(--p-accent); fill-opacity:.16; transition:fill-opacity .2s ease-out;}
+.mn-o.in .f{fill-opacity:.42;}
+.mn-o :is(.e, .e2){fill:none; stroke:var(--ink); stroke-width:8; stroke-linecap:round;}
+.mn-o .e2{stroke-width:3; opacity:.55;}
+.mn-o.held .e{stroke:var(--p-accent);}
+.mn-o .sp circle{fill:var(--p-accent); opacity:.75;}
+.mn-w{position:absolute; inset:0; display:grid; place-items:center; font:700 calc(var(--d, 330px) * .082)/1 var(--font-head); text-shadow:0 0 4px var(--mig), 0 0 10px var(--mig); pointer-events:none;}
+.mn-n{position:absolute; left:0; right:0; bottom:1%; display:flex; justify-content:center; gap:9px; pointer-events:none;}
+.mn-n i{width:13px; height:13px; background:var(--mig); border:2px solid var(--ink); border-radius:50%;}
+.mn-n i.on{background:var(--ink);}
+
+/* ---------- Sapnai ---------- */
+.mn-d{position:absolute; left:0; top:0; border-radius:50%; touch-action:none; will-change:transform;}
+.mn-d::before{content:""; position:absolute; inset:-8%; background:var(--ruk1); opacity:.85;}
+.mn-d svg{position:relative; display:block; width:76%; height:76%; margin:12%;}
+.mn-d path{stroke:var(--ink); stroke-width:3; stroke-linejoin:round; stroke-linecap:round;}
+.k-star path{fill:#F2BF2E;}
+.k-moon path{fill:#A9C8EE;}
+.k-crane path{fill:#F6B7B2;}
+.k-cloud path{fill:#9A9894;}
+.k-cloud .z{fill:none;}
+.mn-d:is(.got, .puff){opacity:0; transition:transform .38s ease-in, opacity .38s ease-in; pointer-events:none;}
+
+/* Telefonas: kovotojas viršuje, kortelė ir žaidimas - apačioje, kur pasiekia nykštys */
+@media (max-width:768px) and (orientation:portrait){
+  .mn-k{left:12px; right:12px; top:auto; bottom:14px; width:auto; max-width:460px; margin-inline:auto; transform:none; gap:9px; padding:18px 18px 16px;}
+  .mn-i .px-ic{width:48px; height:48px;}
+  .st.big i{width:44px; height:44px;}
+}
+@media (max-height:520px){ .mn-k{gap:6px; padding:14px 18px;} .mn-i{display:none;} .st.big i{width:34px; height:34px;} .mn-c b{width:180px; height:180px; font-size:5rem;} }
+@media (prefers-reduced-motion:reduce){
+  .mn-c b, .mn-k, .st.big i.on{animation:none;}
+  .mn-b i{animation:dl-fade .2s ease-out both;}
+}

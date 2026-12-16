@@ -77,6 +77,14 @@ if (is_post()) {
         flash('ok', t('Taškų vertės išsaugotos. Jos galioja naujiems skyrimams.'));
     }
 
+    // Dojo maži žaidimai: daugiausia papildomų taškų per savaitę (0 - neduodama)
+    if ($action === 'save_dojo' && can('xp_settings') && can('dojo')) {
+        $cap = max(0, min(3, (int) post('game_bonus_week')));
+        set_site_setting('game_bonus_week', (string) $cap);
+        flash('ok', $cap ? t('Išsaugota. Už mažus žaidimus - daugiausia {n} tšk. per savaitę.', ['n' => $cap]) : t('Išsaugota. Už mažus žaidimus taškų neduodama.'));
+        redirect('admin/taskai.php#dojo-xp');
+    }
+
     if ($action === 'add_category' && can('xp_settings') && post('new_name') !== '') {
         q('INSERT INTO point_categories (name, points, sort_order) VALUES (?, ?, 100)', [post('new_name'), (int) post('new_points')]);
         flash('ok', t('Kategorija pridėta.'));
@@ -90,7 +98,22 @@ if (is_post()) {
 }
 
 [$from, $to, $seasonLabel] = season_bounds();
-$categories = q_all('SELECT * FROM point_categories ORDER BY sort_order, id');
+$categories = q_all('SELECT * FROM point_categories WHERE code IS NULL OR code <> "game_bonus" ORDER BY sort_order, id');   // Dojo taškai - atskirame langelyje, testuotojai jų nemato
+
+// Dojo maži žaidimai: skaičiai, pagal kuriuos sprendžiama, ar už juos duoti taškų
+$dojo = null;
+if (can('xp_settings') && can('dojo')) {
+    require_once dirname(__DIR__) . '/app/game.php';
+    try {
+        $dojo = q_one('SELECT COUNT(*) AS games, COUNT(DISTINCT gm.hero_id) AS heroes FROM game_minis gm WHERE gm.finished_at >= CURDATE() - INTERVAL 28 DAY')
+            + ['avg' => (float) q_value('SELECT COALESCE(AVG(x.s), 0) / 4 FROM (SELECT pa.member_id, SUM(pa.points) AS s FROM point_awards pa JOIN point_categories pc ON pc.id = pa.category_id
+                                           WHERE pa.awarded_on > CURDATE() - INTERVAL 28 DAY AND pa.awarded_on <= CURDATE() AND (pc.code IS NULL OR pc.code <> "game_bonus") GROUP BY pa.member_id) x'),
+               'given' => (int) q_value('SELECT COALESCE(SUM(pa.points), 0) FROM point_awards pa JOIN point_categories pc ON pc.id = pa.category_id WHERE pc.code = "game_bonus" AND pa.awarded_on > CURDATE() - INTERVAL 28 DAY'),
+               'cap' => game_bonus_cap()];
+    } catch (PDOException $ex) {
+        $dojo = null;   // dar neimportuotas db/067
+    }
+}
 $autoCats = array_values(array_filter($categories, function ($c) { return isset(XP_AUTO_RULES[(string) $c['code']]); }));
 $handCats = array_values(array_filter($categories, function ($c) { return !isset(XP_AUTO_RULES[(string) $c['code']]); }));
 $giveCats = manual_xp_categories();
@@ -106,7 +129,7 @@ $recent = q_all('SELECT pa.*, pc.name AS category_name, m.first_name, m.last_nam
                    JOIN point_categories pc ON pc.id = pa.category_id
                    JOIN members m ON m.id = pa.member_id
                    LEFT JOIN events e ON e.id = pa.event_id
-                  WHERE pc.code IS NULL OR pc.code <> "attendance"
+                  WHERE pc.code IS NULL OR pc.code NOT IN ("attendance", "game_bonus")
                   ORDER BY pa.created_at DESC, pa.id DESC LIMIT 30');
 
 page_start(t('Aktyvumo taškai'), ['admin' => true]);
@@ -222,6 +245,26 @@ page_start(t('Aktyvumo taškai'), ['admin' => true]);
           <label><?= te('Taškai') ?> <input type="number" name="new_points" value="5" required></label>
         </div>
         <div><button class="btn btn-ghost" type="submit"><?= te('Pridėti') ?></button></div>
+      </form>
+    <?php endif; ?>
+
+    <?php if ($dojo): ?>
+      <form method="post" class="panel card form" id="dojo-xp">
+        <?= csrf_field() ?>
+        <input type="hidden" name="action" value="save_dojo">
+        <h2><?= te('Dojo maži žaidimai') ?></h2>
+        <p class="hint"><?= te('Mato tik administratorius. Pradžioje taškų už mažus žaidimus neduodama - pirmiausia pažiūrėkite skaičius.') ?></p>
+        <ul class="list small">
+          <li><?= te('Už klubo veiklą narys vidutiniškai gauna {n} tšk. per savaitę (paskutinės 4 savaitės).', ['n' => str_replace('.', ',', (string) round($dojo['avg'], 1))]) ?></li>
+          <li><?= te('Maži žaidimai baigti {n} k., žaidė kovotojų: {m}.', ['n' => (int) $dojo['games'], 'm' => (int) $dojo['heroes']]) ?></li>
+          <li><?= te('Už juos skirta taškų: {n}.', ['n' => (int) $dojo['given']]) ?></li>
+          <?php if ($dojo['avg'] > 0): ?><li><?= te('Jei riba būtų 1, narys gautų daugiausia {p} % daugiau nei dabar.', ['p' => (int) round(100 / $dojo['avg'])]) ?></li><?php endif; ?>
+        </ul>
+        <label class="xp-setting"><?= te('Daugiausia taškų per savaitę') ?>
+          <input type="number" name="game_bonus_week" min="0" max="3" value="<?= (int) $dojo['cap'] ?>"> <span class="hint"><?= te('0 - neduodama') ?></span>
+        </label>
+        <p class="hint"><?= te('Gauna tik tas, kas per paskutines 7 dienas buvo treniruotėje.') ?></p>
+        <div><button class="btn btn-primary" type="submit"><?= te('Išsaugoti') ?></button></div>
       </form>
     <?php endif; ?>
   </div>

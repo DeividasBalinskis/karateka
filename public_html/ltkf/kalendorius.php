@@ -27,7 +27,7 @@ puslapis_pradzia('Kalendorius', 'kalendorius');
   <p class="lead">Varžybos, seminarai, teisėjų mokymai ir egzaminai visiems federacijos klubams.</p>
 </div></section>
 
-<section class="wrap section">
+<section class="wrap section cal">
   <div class="filters" role="navigation" aria-label="Filtrai">
     <div class="seg">
       <a href="?rodyti=busimi<?= $tipas ? '&tipas=' . e($tipas) : '' ?>"<?= $rodyti === 'busimi' ? ' aria-current="true"' : '' ?>>Būsimi</a>

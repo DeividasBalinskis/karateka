@@ -1,7 +1,7 @@
 <?php
 // Dojo „5 tipų“ sistemos žaidimai prie stalo (2026-12-15):
 //   „Keturi iš eilės“ su gyvūnėliu - kiekvienas iš 10 gyvūnėlių moka savo veiksmą, vieną kartą per partiją (kartais - dar kartą),
-//   „Kortų dvikova“ - po 5 kortas (visi tipai ir visi skaičiai po vieną), abu renkasi slapta, laimi pirmas surinkęs 3 taškus.
+//   „Kortų dvikova“ - 10 kortų krūvelė (5 savos ir 5 paprastos), rankoje trys, abu renkasi slapta, laimi pirmas surinkęs 3 taškus.
 // Lenta, laimėjimo tikrinimas ir boto mąstymas - iš game_board.php. Karate kova - game_types.php.
 
 // ---------- Gyvūnėlių veiksmai ----------
@@ -22,7 +22,12 @@ const GT_POWERS = [
     'crab'       => ['Į šoną', 'Pastumia visą apatinę eilę per vieną langelį', false],
     'tanuki'     => ['Persirengėlis', 'Vieną priešininko žetoną paverčia akmeniu', false],
     'bat'        => ['Aukštyn kojom', 'Apverčia visą stulpelį', false],
+    // Nuo 2026-12-16 - tokio pat stiprumo kaip voveriuko, lapiuko ir šuniuko
+    'clouddragon' => ['Debesų gūsis', 'Nupučia viršutinį pasirinkto stulpelio žetoną', false],
+    'octopus'     => ['Čiuptuvas', 'Paima vieną priešininko žetoną', false],
+    'jellyfish'   => ['Dilgėlė', 'Du ėjimus neleidžia priešininkui į stulpelį', true],
 ];
+const GT_GUARDS = ['puppy', 'jellyfish'];   // saugo stulpelį du priešininko ėjimus
 const GT_POWER_AGAIN = 20;   // % - gyvūnėlis „įsismagina“ ir galia lieka dar kartui (vieną kartą per partiją)
 
 function gt_board_side(array $hero): array
@@ -36,7 +41,7 @@ function gt_board_side(array $hero): array
 function gt_board_state(array $a, array $b): array
 {
     return ['v' => 2, 'board' => array_fill(0, BOARD_H, array_fill(0, BOARD_W, 0)), 'turn' => 'a', 'sides' => ['a' => $a, 'b' => $b], 'wall' => null, 'two' => 0, 'twoCol' => -1, 'moves' => 0,
-            'last' => null, 'line' => null, 'hint' => null, 'past' => [], 'log' => [], 'fx' => null, 'seq' => [], 'reactions' => [], 'deadline' => time() + GT_TURN_SEC, 'end' => null];
+            'last' => null, 'line' => null, 'hint' => null, 'past' => [], 'log' => [], 'fx' => null, 'seq' => [], 'reactions' => [], 'deadline' => time() + GT_TABLE_SEC, 'end' => null];
 }
 
 function gt_board_bot(string $lvl): array
@@ -59,6 +64,7 @@ function gt_power_board(array $b, string $pet, array $mv, int $p)
     $col = function (int $x): bool { return $x >= 0 && $x < BOARD_W; };
     switch ($pet) {
         case 'foxcub':
+        case 'octopus':
             [$r, $k] = array_map('intval', (array) ($mv['t'] ?? []) + [-1, -1]);
             if (($b[$r][$k] ?? 0) !== $o) {
                 return t('Pasirink priešininko žetoną.');
@@ -102,13 +108,14 @@ function gt_power_board(array $b, string $pet, array $mv, int $p)
             }
             return $b;
         case 'squirrel':
+        case 'clouddragon':
         case 'hedgehog':
         case 'bat':
             $tok = $col($c) ? array_values(array_filter(array_column($b, $c))) : [];   // stulpelio žetonai nuo viršaus
             if (count($tok) < ($pet === 'bat' ? 2 : 1)) {
                 return $pet === 'bat' ? t('Pasirink stulpelį, kuriame yra bent du žetonai.') : t('Pasirink stulpelį, kuriame yra žetonų.');
             }
-            $tok = $pet === 'squirrel' ? array_slice($tok, 1) : ($pet === 'hedgehog' ? array_slice($tok, 0, -1) : array_reverse($tok));
+            $tok = in_array($pet, ['squirrel', 'clouddragon'], true) ? array_slice($tok, 1) : ($pet === 'hedgehog' ? array_slice($tok, 0, -1) : array_reverse($tok));
             foreach (array_pad($tok, -BOARD_H, 0) as $r => $v) {
                 $b[$r][$c] = $v;
             }
@@ -147,7 +154,7 @@ function gt_board_move(array $m, string $side, array $mv): array
             return ['error' => t('Gyvūnėlis jau padėjo.')];
         }
         $act = GT_POWERS[$sp];
-        if ($sp === 'puppy') {
+        if (in_array($sp, GT_GUARDS, true)) {
             $c = (int) ($mv['c'] ?? -1);
             if ($c < 0 || $c >= BOARD_W) {
                 return ['error' => t('Pasirink stulpelį.')];
@@ -193,7 +200,7 @@ function gt_board_move(array $m, string $side, array $mv): array
             return ['error' => t('Pasirink stulpelį.')];
         }
         if ($st['wall'] && $st['wall']['side'] === $side && $st['wall']['col'] === $c) {
-            return ['error' => t('Šį stulpelį saugo šuniukas.')];
+            return ['error' => t('Šį stulpelį saugo gyvūnėlis.')];
         }
         if ($st['two'] === 1 && $st['twoCol'] === $c) {
             return ['error' => t('Antrą žetoną mesk į kitą stulpelį.')];
@@ -240,7 +247,7 @@ function gt_board_move(array $m, string $side, array $mv): array
         unset($st['wallNext']);
         $st['turn'] = $opp;
     }
-    $st['deadline'] = time() + GT_TURN_SEC + GT_SHOW_SEC;
+    $st['deadline'] = time() + GT_TABLE_SEC + GT_SHOW_SEC;
     $st['log'] = array_slice($st['log'], -20);
     $m['state'] = $st;
     if ($st['end']) {
@@ -321,6 +328,7 @@ function gt_board_think(array $st, string $side, string $lvl): array
     };
     switch ($S['pet']) {
         case 'foxcub':
+        case 'octopus':
         case 'tanuki':
         case 'pandacub':
             for ($r = 0; $r < BOARD_H; $r++) {
@@ -345,6 +353,7 @@ function gt_board_think(array $st, string $side, string $lvl): array
         case 'turtle':
         case 'axolotl':
         case 'squirrel':
+        case 'clouddragon':
         case 'hedgehog':
         case 'bat':
             foreach (in_array($S['pet'], ['turtle', 'axolotl'], true) ? $free : range(0, BOARD_W - 1) as $c) {
@@ -356,7 +365,8 @@ function gt_board_think(array $st, string $side, string $lvl): array
                 $try(['c' => $c, 'c2' => $c + 1]);
             }
             break;
-        case 'puppy':   // saugo stulpelį, kuriame priešininkas laimėtų - arba kuriame turėtų gintis nuo manęs
+        case 'puppy':
+        case 'jellyfish':   // saugo stulpelį, kuriame priešininkas laimėtų - arba kuriame turėtų gintis nuo manęs
             foreach (range(0, BOARD_W - 1) as $c) {
                 $r = board_drop_row($after, $c);
                 if ($r >= 0) {
@@ -442,7 +452,7 @@ function gt_board_tick(array $m): array
         $m['state']['turn'] = $x === 'a' ? 'b' : 'a';
         $m['state']['wall'] = null;
         $m['state']['two'] = 0;
-        $m['state']['deadline'] = time() + GT_TURN_SEC;
+        $m['state']['deadline'] = time() + GT_TABLE_SEC;
         fight_store($m);
         return $m;
     }
@@ -451,16 +461,29 @@ function gt_board_tick(array $m): array
     return isset($r['error']) ? $m : $r;
 }
 
-// ---------- Kortų dvikova ----------
+// ---------- Kortų dvikova (v2, 2026-12-16) ----------
+// Krūvelėje 10 kortų: penkios pasirinktos ir penkios paprastos. Rankoje trys. Abu deda po vieną, atverčia kartu, didesnė suma laimi, tada abu paima po naują.
+// Maišo, dalija ir tikrina tik serveris; naršyklė gauna savo ranką, o visa kita - tik skaičiais (gt_view_filter).
 
 const GT_DUEL_WIN = 3;      // tiek taškų - pergalė
-const GT_DUEL_BEAT = 2;     // tipas įveikia tipą
-const GT_DUEL_RULE = 2;     // suveikė kortos taisyklė
-const GT_DUEL_CHAIN = 1;    // grandinė: žaidi tipą, kurį tavo ankstesnė korta įveikia
+const GT_DUEL_HAND = 3;     // tiek kortų rankoje
+// Visi priedai vienodi (+2), kad vaikui užtektų vienos taisyklės:
+// ženklas įveikia ženklą | kortos sąlyga „jei …“ | „Laiptai“ - skaičius vienetu didesnis už tavo praeitos kortos | „Dvyniai“ - toks pat ženklas kaip tavo praeitos
+const GT_DUEL_ADD = ['beat' => 2, 'rule' => 2, 'lad' => 2, 'twin' => 2];
+
+/** Sumaišo penkias savo ir penkias paprastas kortas: trys - į ranką, kitos - į užverstą krūvelę */
+function gt_duel_deal(array $side, array $own): array
+{
+    $pile = array_merge(array_values($own), gt_start_deck());
+    shuffle($pile);
+    $hand = array_splice($pile, 0, GT_DUEL_HAND);
+    return $side + ['hand' => $hand, 'pile' => $pile];
+}
 
 function gt_duel_side(array $hero): array
 {
-    return ['hero' => (int) $hero['id'], 'name' => game_public_name($hero), 'deck' => gt_deck($hero), 'art' => ['species' => $hero['species'], 'belt' => game_belt($hero), 'name' => $hero['name']]];
+    $buddy = $hero['pet_id'] ? (string) q_value('SELECT species FROM game_pets WHERE id = ?', [(int) $hero['pet_id']]) : '';   // čia nepadeda - tik sėdi šalia
+    return gt_duel_deal(['hero' => (int) $hero['id'], 'name' => game_public_name($hero), 'buddy' => isset(GT_PETS[$buddy]) ? $buddy : '', 'art' => ['species' => $hero['species'], 'belt' => game_belt($hero), 'name' => $hero['name']]], gt_deck($hero));
 }
 
 function gt_duel_bot(string $lvl): array
@@ -477,13 +500,13 @@ function gt_duel_bot(string $lvl): array
         }
     }
     $art = gt_bot_art($lvl);
-    return ['hero' => 0, 'bot' => $lvl, 'name' => $art['name'], 'deck' => $deck, 'art' => $art];
+    return gt_duel_deal(['hero' => 0, 'bot' => $lvl, 'name' => $art['name'], 'buddy' => ['easy' => 'owlet', 'normal' => 'puppy', 'hard' => 'dragonling'][$lvl], 'art' => $art], $deck);
 }
 
 function gt_duel_state(array $a, array $b): array
 {
-    return ['v' => 1, 'round' => 1, 'sides' => ['a' => $a, 'b' => $b], 'picks' => ['a' => null, 'b' => null], 'used' => ['a' => [], 'b' => []], 'pts' => ['a' => 0, 'b' => 0], 'pot' => 1,
-            'prev' => '', 'last' => null, 'log' => [], 'reactions' => [], 'deadline' => time() + GT_TURN_SEC, 'end' => null];
+    return ['v' => 2, 'round' => 1, 'sides' => ['a' => $a, 'b' => $b], 'picks' => ['a' => null, 'b' => null], 'used' => ['a' => [], 'b' => []], 'pts' => ['a' => 0, 'b' => 0], 'pot' => 1,
+            'add' => GT_DUEL_ADD, 'prev' => '', 'last' => null, 'log' => [], 'reactions' => [], 'deadline' => time() + GT_TABLE_SEC, 'end' => null];
 }
 
 /** Kortos vertė prieš kitą kortą: [suma, [priežastys]]. $x - kieno korta; $st['prev'] - kas laimėjo praeitą raundą. */
@@ -492,21 +515,27 @@ function gt_card_value(array $my, array $op, string $x, array $st): array
     $why = [];
     $n = $my['num'];
     if (GT_BEATS[$my['type']] === $op['type']) {
-        $n += GT_DUEL_BEAT;
+        $n += GT_DUEL_ADD['beat'];
         $why[] = 'beat';
     }
     $y = $x === 'a' ? 'b' : 'a';
     $rule = ['ugnis' => $st['prev'] === $x, 'vanduo' => $st['prev'] === $y, 'zeme' => $op['num'] >= 4, 'vejas' => $my['num'] < $op['num'],
              'zaibas' => $st['round'] > 1 && $st['pts']['a'] === $st['pts']['b']][$my['type']];
     if ($rule) {
-        $n += GT_DUEL_RULE;
+        $n += GT_DUEL_ADD['rule'];
         $why[] = 'rule';
     }
     $used = $st['used'][$x];
-    $lastK = $used ? end($used) : '';
-    if ($lastK && GT_BEATS[gt_cards()[$lastK]['type']] === $my['type']) {
-        $n += GT_DUEL_CHAIN;
-        $why[] = 'chain';
+    if ($used) {   // derinys su savo praeita korta
+        $was = gt_cards()[end($used)];
+        if ($my['num'] === $was['num'] + 1) {
+            $n += GT_DUEL_ADD['lad'];
+            $why[] = 'lad';
+        }
+        if ($my['type'] === $was['type']) {
+            $n += GT_DUEL_ADD['twin'];
+            $why[] = 'twin';
+        }
     }
     return [$n, $why];
 }
@@ -527,34 +556,51 @@ function gt_duel_resolve(array $st): array
         $st['pot']++;   // lygu - kitas raundas vertas daugiau
     }
     $st['prev'] = $w;
-    $st['used']['a'][] = $ka;
-    $st['used']['b'][] = $kb;
+    foreach (['a' => $ka, 'b' => $kb] as $x => $k) {   // korta - prie sužaistų, į jos vietą rankoje - nauja iš savo krūvelės
+        $hand = $st['sides'][$x]['hand'];
+        $at = (int) array_search($k, $hand, true);
+        $new = array_shift($st['sides'][$x]['pile']);
+        if ($new === null) {
+            array_splice($hand, $at, 1);
+        } else {
+            $hand[$at] = $new;
+        }
+        $st['sides'][$x]['hand'] = $hand;
+        $st['used'][$x][] = $k;
+    }
     $st['picks'] = ['a' => null, 'b' => null];
     $st['round']++;
-    $st['deadline'] = time() + GT_TURN_SEC + GT_SHOW_SEC;
-    if (max($st['pts']) >= GT_DUEL_WIN || $st['round'] > 5) {
+    $st['deadline'] = time() + GT_TABLE_SEC + GT_SHOW_SEC;
+    if (max($st['pts']) >= GT_DUEL_WIN || !$st['sides']['a']['hand'] || !$st['sides']['b']['hand']) {   // trys taškai arba kortos baigėsi
         $st['end'] = ['winner' => $st['pts']['a'] === $st['pts']['b'] ? 0 : ($st['pts']['a'] > $st['pts']['b'] ? 1 : 2)];
     }
     return $st;
 }
 
-/** Boto korta: lengvas - bet kuri; kiti skaičiuoja prieš viską, ką priešininkas dar gali turėti (tipai ir skaičiai nesikartoja) */
+/**
+ * Boto korta: lengvas - bet kuri; kiti skaičiuoja prieš viską, ką priešininkas dar gali turėti. Į jo ranką nežiūri - žino tik tai, ką mato ir žmogus:
+ * kiekvieno ženklo ir kiekvieno skaičiaus krūvelėje po du, o sužaistos kortos guli atverstos.
+ */
 function gt_duel_think(array $st, string $side, string $lvl): string
 {
-    $hand = array_values(array_diff($st['sides'][$side]['deck'], $st['used'][$side]));
+    $hand = $st['sides'][$side]['hand'];
     if ($lvl === 'easy' || ($lvl === 'normal' && random_int(1, 100) <= 45)) {
         return $hand[random_int(0, count($hand) - 1)];
     }
     $cards = gt_cards();
     $o = $side === 'a' ? 'b' : 'a';
-    $types = array_keys(GT_TYPES);
-    $nums = [1, 2, 3, 4, 5];
+    $types = array_merge(array_keys(GT_TYPES), array_keys(GT_TYPES));
+    $nums = [1, 2, 3, 4, 5, 1, 2, 3, 4, 5];
     foreach ($st['used'][$o] as $k) {
-        $types = array_diff($types, [$cards[$k]['type']]);
-        $nums = array_diff($nums, [$cards[$k]['num']]);
+        if (($i = array_search($cards[$k]['type'], $types, true)) !== false) {
+            unset($types[$i]);
+        }
+        if (($i = array_search($cards[$k]['num'], $nums, true)) !== false) {
+            unset($nums[$i]);
+        }
     }
     $best = [];
-    foreach ($hand as $k) {
+    foreach (array_unique($hand) as $k) {
         $s = 0;
         $n = 0;
         foreach ($types as $t) {
@@ -570,14 +616,25 @@ function gt_duel_think(array $st, string $side, string $lvl): string
     return (string) array_key_first($best);
 }
 
+/** Iki 2026-12-16 pradėtas žaidimas (v1, kitos taisyklės) tiesiog atšaukiamas: niekas nelaimi ir nepralaimi */
+function gt_duel_old(array $m): array
+{
+    $m['status'] = 'cancelled';
+    fight_store($m);
+    return $m;
+}
+
 function gt_duel_pick(array $m, string $side, string $card, int $round = 0): array
 {
     $st = $m['state'];
+    if ($m['status'] === 'active' && ($st['v'] ?? 1) < 2) {
+        return gt_duel_old($m);
+    }
     if ($m['status'] !== 'active' || $st['end'] || !empty($st['picks'][$side]) || ($round && $round !== (int) $st['round'])) {   // raundas jau kitas - laikas ką tik baigėsi
         return $m;
     }
-    if (!in_array($card, $st['sides'][$side]['deck'], true) || in_array($card, $st['used'][$side], true)) {
-        return ['error' => t('Ši korta jau panaudota.')];
+    if (!in_array($card, $st['sides'][$side]['hand'], true)) {
+        return ['error' => t('Šios kortos rankoje nėra.')];
     }
     $st['picks'][$side] = $card;
     if (!empty($st['bot'])) {
@@ -594,6 +651,9 @@ function gt_duel_tick(array $m): array
     $st = $m['state'];
     if ($m['status'] !== 'active' || !empty($st['end'])) {
         return $m;
+    }
+    if (($st['v'] ?? 1) < 2) {
+        return gt_duel_old($m);
     }
     foreach (['a', 'b'] as $x) {
         if (empty($st['picks'][$x]) && empty($st['bot']) && time() > (int) $st['deadline']) {
@@ -621,9 +681,12 @@ function gt_duel_tick(array $m): array
 /** Baigtas žaidimas: savaitės dovana abiem, ne tik laimėtojui */
 function gt_finish(array $m): void
 {
-    foreach (array_filter([(int) $m['a_hero'], (int) $m['b_hero']]) as $hid) {
+    foreach (array_filter(['a' => (int) $m['a_hero'], 'b' => (int) $m['b_hero']]) as $x => $hid) {
         if ($h = game_hero_row($hid)) {
             gt_week_box($h);
+            if (($m['state']['end']['forfeit'] ?? '') !== $x) {   // pasidavęs žaidimo nebaigė
+                gt_souvenir($hid);
+            }
             if ($m['game'] === 'kova' && (int) $m['winner'] === ((int) $m['a_hero'] === $hid ? 1 : 2)) {
                 game_char_win($hid);
             }
@@ -661,14 +724,19 @@ function gt_begin(array $m): array
     return $m;
 }
 
-/** Ko žiūrintysis neturi matyti: priešininko kortos, įžvalgos, praeities lentos */
+/** Ko žiūrintysis neturi matyti: priešininko rankos, krūvelių eilės (net savo - tik kiek liko), įžvalgos, praeities lentos */
 function gt_view_filter(array $st, string $game, ?string $side): array
 {
     if ($game === 'kortos') {
         foreach (['a', 'b'] as $x) {
+            $S = $st['sides'][$x] ?? [];
+            $S['handN'] = count($S['hand'] ?? []);
+            $S['pileN'] = count($S['pile'] ?? []);
+            unset($S['pile'], $S['deck']);
             if ($x !== $side) {
-                unset($st['sides'][$x]['deck']);
+                unset($S['hand']);
             }
+            $st['sides'][$x] = $S;
         }
     }
     if ($game === 'keturi') {

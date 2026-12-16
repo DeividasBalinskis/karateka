@@ -3,8 +3,8 @@
 Dabar galioja šis skyrius (2026-12-15). Žemiau palikta senoji 2026-11-25 sistema - ji veikia tik pikselių stiliuje (`game_style` = `pikseliai`).
 
 ## Trumpai
-Klube gauni XP (aktyvumo taškus) → kyla lygis → lygis duoda dovaną → dovanoje daiktas, korta ar žvaigždutė → su jais žaidi Dojo.
-Žaidimas XP neduoda: lygį kelia tik treniruotės, egzaminai, varžybos ir kita veikla klube.
+Klube gauni XP (aktyvumo taškus) → kyla lygis → lygis duoda dovaną → dovanoje daiktas, korta, gyvūnėlis ar žvaigždutė → su jais žaidi Dojo.
+Lygį kelia treniruotės, egzaminai, varžybos ir kita veikla klube. Žaidimai XP neduoda: maži žaidimai galėtų duoti kelis taškus per savaitę, bet tai **išjungta**, kol Deividas pamatys skaičius (žr. „Būsenos“).
 
 ## Lygiai
 Lygis n → n+1 kainuoja `2 + floor((n-1) / 2)` XP: 2, 2, 3, 3, 4, 4 … Nuo 60 lygio kaina nebekyla (31 XP). Dovana - už kiekvieną lygį, be pabaigos.
@@ -26,7 +26,30 @@ Jei bazėje buvo išsaugoti tik du senieji skaičiai, lieka senoji taisyklė „
 - Kiekvienas lygis - dovana. 3, 8 ir 15 lygis - dar ir gyvūnėlio kiaušinis. Kas 5 lygius - naujas kovotojas.
 - Renginys su „Buvo“ - dovana.
 - 3 baigti žaidimai per savaitę - 1 dovana (laimėti nebūtina; pats pasidavęs žaidimo nebaigė). Skaičiuoja serveris, „Greita kova“ neįskaitoma.
+- Visi trys maži žaidimai (treniruotė, meditacija, miegas) per tą pačią savaitę - kartu kaip vienas baigtas žaidimas. Savaitės dovana vis tiek viena.
 - „Kata ritmas“: S įvertinimas - dovana, vieną kartą už kiekvieną katą.
+- Dovanoje pasitaikęs antras toks pat gyvūnėlis lieka **atliekamas mainams** (`game_items` raktas `p_<rūšis>`).
+
+## Būsenos ir maži žaidimai (2026-12-16, `app/game_states.php`)
+Kovotojas namie stovi, treniruojasi, medituoja arba miega - vaikas pasirenka skydelyje. Kiekviena būsena turi mažą žaidimą (apie pusę minutės): „Taikiniai“, „Kvėpavimas“, „Sapnai“.
+Tai tik žaidimas: apie tikrą miegą ar sveikatą nieko neklausiama ir nesaugoma. Laiką skaičiuoja serveris, rezultatas įrašomas vieną kartą (`game_minis`).
+Papildomi XP - nustatymas `game_bonus_week` (Valdymas → Aktyvumo taškai → „Dojo maži žaidimai“), 0-3 per savaitę, **pradžioje 0**. Skaičiai, kodėl taip: retai sportuojantis vaikas per mėnesį gauna apie 5,5 XP, aktyvus - apie 18.
+Riba 1 per savaitę retai sportuojančiam pridėtų iki +78 %, aktyviam - iki +23 %, todėl daugiau kaip 1 nerekomenduojama. Gautų tik tas, kas per 7 dienas buvo treniruotėje.
+
+## Mėgstamiausi draugai (`GT_FAVORITE`)
+Kiekvienas iš 23 kovotojų turi vieną mėgstamiausią gyvūnėlį (Ledyno drakonas - Debesų drakoniuką, Ledyno panda - Panduką). Kai jis šalia - abu džiaugiasi kartu. Galios ir XP tai neprideda: tai priežastis ieškoti ir mainytis, ne pranašumas.
+
+## Gyvūnėliai (2026-12-16)
+18 rūšių, po 4 pozas (`img/zaidimas/gyvuneliai/<rūšis>.webp`: ramus, veikia, miega, glostomas; `-d` - skarelė, nudažoma jo tipo spalva). Savas būdas, kai niekas neliečia - `WAY` faile `assets/game-ink.js`.
+Glostymas (`GameArt.pat`): kovotojas su savo piešiniais (`-r` žingsniai ir poilsis, `-g` glostymas) prieina ir priklaupia; kiti atsisėda šalia ir apkabina. Naujam kovotojui užtenka įdėti abu lapus - kodas juos randa pats.
+Piešinius iš originalų kerpa `tools/zaidimo-stilius/kirpti-narsykleje.js` (paleidžia testas 07zz1, kai yra `.ai/pictures`).
+
+## Mainai (`app/game_trade.php`, Inventorius → Mainai)
+1. Pradžioje išjungta; įsijungia pats vaikas. Išsijungus visi laukiantys prašymai atšaukiami.
+2. Draugas randamas tik parašius **tikslų** jo vardą žaidime („Jonas P.“) arba jei su juo jau žaista, ir tik jei jis pats įsijungęs mainus. Žaidėjų sąrašo nėra; per 10 minučių - ne daugiau kaip 20 paieškų.
+3. Matosi tik tai, ką draugas pats pažymėjo mainams. Pažymėti galima tik atliekamus: pats daiktas ar korta ir pasiektos žvaigždutės visada lieka.
+4. Korta keičiama į kortą, daiktas į daiktą, gyvūnėlis į gyvūnėlį. Įvyksta tik draugui sutikus: abi pusės viena duomenų bazės operacija arba visai ne.
+5. Neatsakytas prašymas po 7 dienų nebegalioja. Vienu metu - ne daugiau kaip 5 prašymai.
 
 ## 5 tipai
 Ugnis, Žemė, Vanduo, Vėjas, Žaibas. Tas pats tipas kiekviename žaidime daro vis kitką:
@@ -34,8 +57,8 @@ Ugnis, Žemė, Vanduo, Vėjas, Žaibas. Tas pats tipas kiekviename žaidime daro
 | Žaidimas | Kas padeda | Kaip |
 |---|---|---|
 | Karate kova | 20 daiktų: 4 vietos (ginklas, raištis, kimono, medalionas) × 5 tipai | Tipas keičia šansus, smūgio jėgą ir gyvybes; 2 + 2 skirtingų tipų daiktai - vienas iš 10 slaptų derinių, suveikia kartą per kovą |
-| Keturi iš eilės | Gyvūnėlis (15, po 3 kiekvieno tipo) | Viena galia per žaidimą; gyvūnėlis niekada neužbaigia ketverto už tave |
-| Kortų dvikova | Kortos (100 = 20 piešinių × 5 tipai; piešiniai - daiktai ir vaizdai, ne kovotojai), kaladė iš 5 | Visi tipai ir visi skaičiai 1-5; tipas nugali tipą, +2 pagal savo sąlygą |
+| Keturi iš eilės | Gyvūnėlis (18, po 3-4 kiekvieno tipo) | Viena galia per žaidimą; gyvūnėlis niekada neužbaigia ketverto už tave |
+| Kortų dvikova | Kortos (100 = 20 piešinių × 5 tipai; piešiniai - daiktai ir vaizdai, ne kovotojai), krūvelė iš 10: 5 savos ir 5 paprastos, rankoje 3 | Tipas nugali tipą, +2 pagal savo sąlygą, +2 už „Laiptus“ (skaičius vienetu didesnis už praeitos kortos) ir „Dvynius“ (toks pat ženklas kaip praeitos) |
 
 Žvaigždutė (1-3) šiek tiek sustiprina daiktą. Prieš draugą visi daiktai skaičiuojami kaip trijų žvaigždučių, o tuščios vietos užpildomos pasiskolintais - laimi ne tas, kas ilgiau renka. Prieš kompiuterį galioja tikri daiktai.
 
@@ -47,6 +70,7 @@ Abu slapta renkasi **vieną smūgį** (galva, krūtinė, pilvas, kojos) ir **vie
 4. Užblokavus kartais atsakoma smūgiu (12 žalos).
 5. **Kiai:** pataikei ar užblokavai - gauni susikaupimo tašką; 3 taškai = vienas × 1,5 smūgis, kada pats nori.
 Kova trunka apie 6 ėjimus, ilgiausiai 15. Po kiekvieno ėjimo kovos eiga parašoma žodžiais. Viską skaičiuoja serveris.
+Ėjimui - **30 s** (`GT_TURN_SEC`). Keturiems iš eilės su draugu ir kortoms palikta **45 s** (`GT_TABLE_SEC`): ten reikia perskaityti kortas arba pasirinkti gyvūnėlio galią (2-3 paspaudimai), 30 s jaunesniam vaikui per mažai.
 
 ## Kiek turinio reikia (100 vaikų)
 Skaičiuota pagal tikras dovanų taisykles. Vaikas po 1 / 2 / 3 metų turi:
@@ -57,7 +81,7 @@ Skaičiuota pagal tikras dovanų taisykles. Vaikas po 1 / 2 / 3 metų turi:
 | 2 k. per savaitę | 21 / 30 / 37 | 5 / 7 / 8 | 8 / 12 / 14 | 27 / 47 / 73 | 14 / 20 / 20 |
 | 3 k. ir renginiai | 27 / 39 / 48 | 6 / 8 / 10 | 10 / 14 / 15 | 33 / 68 / 100 | 18 / 20 / 20 |
 
-Išvada: 21 kovotojo, 15 gyvūnėlių, 100 kortų ir 20 daiktų paleidimui užtenka. Uoliausiems vaikams gyvūnėliai ir kortos baigiasi trečiais metais - iki tol pridėti 5 gyvūnėlius.
+Išvada: 23 kovotojų, 18 gyvūnėlių, 100 kortų ir 20 daiktų paleidimui užtenka. Lentelė skaičiuota su 21 kovotoju ir 15 gyvūnėlių. Uoliausiems vaikams gyvūnėliai, daiktai ir kortos baigiasi trečiais metais - iki tol pridėti naujų.
 Pirmą kovotoją vaikas renkasi iš 9 - iš 100 vaikų tą patį turi apie 11. Tuos 9 pradinius galima keisti bet kada (v2.20), kiti 12 - dovanose.
 
 ## Knyga

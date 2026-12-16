@@ -13,7 +13,8 @@ const GT_TYPES = [   // raktas => [pavadinimas, spalva popieriuje (kontrastas �
     'vejas'  => ['Vėjas', '#1B705F', 'Išsisuku nuo smūgio', 'Vėją'],
     'zaibas' => ['Žaibas', '#815A00', 'Pataikau itin stipriai', 'Žaibą'],
 ];
-const GT_TURN_SEC = 45;            // tiek laiko vienam pasirinkimui; prieš kompiuterį tą patį laiką skaičiuoja naršyklė („Keturi iš eilės“ - tik su draugu)
+const GT_TURN_SEC = 30;            // karate kova: tiek laiko vienam ėjimui (2026-12-15); prieš kompiuterį tą patį laiką skaičiuoja naršyklė
+const GT_TABLE_SEC = 45;           // „Keturi iš eilės“ (tik su draugu) ir kortos: čia reikia perskaityti kortas ar parinkti kelis langelius, todėl ilgiau
 const GT_SHOW_SEC = 5;             // tiek trunka parodyti praėjusį ėjimą - pridedama prie laiko, kad rinktis liktų visas
 const GT_SLOTS = ['ginklas' => 'Ginklas', 'raistis' => 'Raištis', 'kimono' => 'Kimono', 'amuletas' => 'Medalionas'];
 const GT_ITEM_NAMES = [   // eilė kaip GT_TYPES
@@ -57,8 +58,14 @@ const GT_COMBOS = [   // slapti deriniai 2 + 2 (tvarka nesvarbi): [pavadinimas, 
 // ---------- Gyvūnėliai: tipas ir veiksmas „Keturi iš eilės“ ----------
 const GT_PETS = ['foxcub' => 'ugnis', 'dragonling' => 'ugnis', 'puppy' => 'zeme', 'turtle' => 'zeme', 'axolotl' => 'vanduo', 'pandacub' => 'vanduo',
                  'bunny' => 'vejas', 'kitten' => 'vejas', 'owlet' => 'zaibas', 'phoenix' => 'zaibas',
-                 'squirrel' => 'ugnis', 'hedgehog' => 'zeme', 'crab' => 'vanduo', 'tanuki' => 'vejas', 'bat' => 'zaibas'];
+                 'squirrel' => 'ugnis', 'hedgehog' => 'zeme', 'crab' => 'vanduo', 'tanuki' => 'vejas', 'bat' => 'zaibas',
+                 'clouddragon' => 'vejas', 'octopus' => 'vanduo', 'jellyfish' => 'zaibas'];
 const GT_PET_START = ['foxcub', 'puppy', 'pandacub', 'bunny', 'owlet'];   // pirmą draugą vaikas renkasi iš šių - po vieną kiekvieno tipo
+const GT_PET_FLY = ['owlet', 'phoenix', 'bat', 'dragonling', 'jellyfish', 'octopus'];   // skraido ar plūduriuoja, o ne stovi ant žemės
+// Kovotojo mėgstamiausias gyvūnėlis: kartu jie džiaugiasi (širdelės, bendras judesys). Galios neduoda - tik draugystė. Rasti galima dovanoje arba išmainyti.
+const GT_FAVORITE = ['kitsune' => 'foxcub', 'swolf' => 'puppy', 'scat' => 'kitten', 'ghost' => 'owlet', 'tree' => 'tanuki', 'shark' => 'jellyfish', 'moonwolf' => 'bat', 'lava' => 'dragonling',
+                     'stone' => 'hedgehog', 'turtle' => 'turtle', 'frog' => 'crab', 'deer' => 'squirrel', 'wdragon' => 'octopus', 'ram' => 'hedgehog', 'weasel' => 'bunny', 'crane' => 'axolotl',
+                     'oni' => 'tanuki', 'phoenix' => 'phoenix', 'moth' => 'squirrel', 'kitsune9' => 'phoenix', 'gdragon' => 'dragonling', 'icedragon' => 'clouddragon', 'icepanda' => 'pandacub'];
 
 // ---------- Kortos: 5 tipai × 20 piešinių = 100 ----------
 const GT_BEATS = ['ugnis' => 'vejas', 'vejas' => 'zeme', 'zeme' => 'zaibas', 'zaibas' => 'vanduo', 'vanduo' => 'ugnis'];
@@ -79,7 +86,12 @@ const GT_CARD_NAMES = [   // eilė - kaip paveikslėlių: img/zaidimas/kortos/<t
 ];
 
 // ---------- Knyga: kiek vietų kiekviename skyriuje. Ko dar nėra nupiešta, rodoma paslapties ženklu ----------
-const GT_BOOK = ['chars' => 30, 'pets' => 20];   // kovotojai - po 10 kiekvieno piešinio, gyvūnėliai - po 4 kiekvieno tipo
+const GT_BOOK = ['chars' => 30, 'pets' => 20, 'items' => 20, 'cards' => 100, 'places' => 13];   // kovotojai - po 10 kiekvieno piešinio, gyvūnėliai - po 4 kiekvieno tipo, daiktai - 4 vietos × 5 ženklai, kortos - 5 × 20, vietos - svetainės temos
+
+// ---------- Vietos: 13 temų. Baigus bet kurį iš trijų žaidimų, iš tos vietos lieka prisiminimas. Tik kolekcijai: nei taškų, nei galios, nei dovanų ----------
+const GT_PLACES = ['light' => 'Beržo lapas', 'nature' => 'Paparčio lapas', 'mountains' => 'Erelio plunksna', 'sea' => 'Jūros kriauklė', 'dunes' => 'Smėlio rožė', 'sakura' => 'Vyšnios žiedas', 'autumn' => 'Klevo lapas',
+                   'winter' => 'Ledo žvaigždė', 'dojo' => 'Popierinis žibintas', 'dark' => 'Bambuko ūglis', 'aurora' => 'Šiaurės šviesa', 'space' => 'Violetinis kristalas', 'volcano' => 'Lavos akmuo'];
+const GT_BOT_PLACE = ['easy' => 'dark', 'normal' => 'dojo', 'hard' => 'volcano'];   // Senpai Bambukas - bambukų miške, Sensei Makivara - dojo, Meistras Drakonas - prie ugnikalnio
 
 // ---------- Dovanos ----------
 const GT_BOX_MIX = ['lvl' => [55, 10, 35], 'ev' => [35, 20, 45], 'wk' => [20, 10, 70]];   // [daiktai, gyvūnėliai, kortos] %
@@ -212,7 +224,7 @@ function gt_fight_bot(string $lvl): array
 function gt_bot_art(string $lvl): array
 {
     $n = ['easy' => t('Senpai Bambukas'), 'normal' => t('Sensei Makivara'), 'hard' => t('Meistras Drakonas')];
-    return ['species' => ['easy' => 'turtle', 'normal' => 'frog', 'hard' => 'gdragon'][$lvl], 'belt' => ['easy' => 3, 'normal' => 7, 'hard' => 12][$lvl], 'name' => $n[$lvl]];
+    return ['species' => ['easy' => 'turtle', 'normal' => 'icepanda', 'hard' => 'gdragon'][$lvl], 'belt' => ['easy' => 3, 'normal' => 7, 'hard' => 12][$lvl], 'name' => $n[$lvl]];
 }
 
 function gt_fight_state(array $a, array $b): array
@@ -462,7 +474,9 @@ function gt_box_roll(array $hero, string $reason): ?string
         return array_values(array_filter($all, function ($k) use ($owned, $max, $fresh) { $q = $owned[$k] ?? 0; return $fresh ? $q === 0 : $q > 0 && $q < $max; }));
     };
     foreach ([$fresh, !$fresh] as $fresh) {   // jei tokių nebėra (viskas surinkta arba dar nėra kas kartojasi) - kitokia dovana
-        $pool = ['i' => $want(array_keys(gt_items())), 'p' => $fresh ? $petNew : [], 'c' => []];
+        // Pasikartojantis gyvūnėlis - atliekamas: jo reikia mainams (kitam vaikui tai gali būti kovotojo mėgstamiausias)
+        $petTwin = $fresh ? [] : array_values(array_diff(array_intersect($pets, array_keys(GT_PETS)), gt_pet_spare($hid)));
+        $pool = ['i' => $want(array_keys(gt_items())), 'p' => $fresh ? $petNew : $petTwin, 'c' => []];
         $cards = gt_cards();
         foreach ($want(array_keys($cards)) as $k) {
             $pool['c'] = array_merge($pool['c'], array_fill(0, [1 => 25, 2 => 16, 3 => 7, 4 => 2][$cards[$k]['r']], $k));   // 50 / 32 / 14 / 4
@@ -494,7 +508,7 @@ function gt_box_open(array $hero, array $box): ?string
         return $key === null ? 'viskas' : null;
     }
     if (strpos($key, 'p_') === 0) {
-        gt_pet_add($hero, substr($key, 2));
+        gt_pet_give($hero, substr($key, 2), 'box');
     } else {
         q('INSERT INTO game_items (hero_id, item_key, qty, source) VALUES (?, ?, 1, "box") ON DUPLICATE KEY UPDATE qty = qty + 1', [$hid, $key]);
     }
@@ -511,12 +525,31 @@ function gt_pet_add(array $hero, string $species): void
     q('UPDATE game_heroes SET pet_id = ? WHERE id = ? AND pet_id IS NULL', [(int) db()->lastInsertId(), $hid]);
 }
 
+/** Atliekami gyvūnėliai (game_items raktas p_<rūšis>) - rūšių sąrašas */
+function gt_pet_spare(int $heroId): array
+{
+    return array_map(function ($k) { return substr((string) $k, 2); }, q('SELECT item_key FROM game_items WHERE hero_id = ? AND item_key LIKE "p\_%" AND qty > 0', [$heroId])->fetchAll(PDO::FETCH_COLUMN));
+}
+
+/** Gyvūnėlis iš dovanos ar mainų: naujas - apsigyvena, antras toks pat - lieka atliekamas mainams */
+function gt_pet_give(array $hero, string $species, string $source): void
+{
+    if (!isset(GT_PETS[$species])) {
+        return;
+    }
+    if (q_value('SELECT 1 FROM game_pets WHERE hero_id = ? AND species = ?', [(int) $hero['id'], $species])) {
+        q('INSERT INTO game_items (hero_id, item_key, qty, source) VALUES (?, ?, 1, ?) ON DUPLICATE KEY UPDATE qty = qty + 1', [(int) $hero['id'], 'p_' . $species, $source]);
+        return;
+    }
+    gt_pet_add($hero, $species);
+}
+
 /** Kiek šią savaitę baigta žaidimų (kova, keturi, kortos) - prieš draugą ar partnerį, laimėta ar ne */
 function gt_week_games(int $heroId): int
 {
     return (int) q_value('SELECT COUNT(*) FROM game_matches WHERE status = "done" AND game IN ("kova", "keturi", "kortos") AND YEARWEEK(updated_at, 3) = YEARWEEK(CURDATE(), 3)
                            AND ((a_hero = ? AND COALESCE(state, "") NOT LIKE ?) OR (b_hero = ? AND COALESCE(state, "") NOT LIKE ?))',   // pats pasidavęs žaidimo nebaigė
-                          [$heroId, '%"forfeit":"a"%', $heroId, '%"forfeit":"b"%']);
+                          [$heroId, '%"forfeit":"a"%', $heroId, '%"forfeit":"b"%']) + game_mini_week($heroId);   // visi trys būsenų žaidimai kartu - dar vienas
 }
 
 function gt_week_box(array $hero): void
@@ -575,7 +608,7 @@ function gt_save(array $hero, array $in): array
     if (isset($in['deck']) && is_array($in['deck']) && gt_deck_ok($d = array_values(array_filter($in['deck'], 'is_string')), $owned)) {
         $eq['t_deck'] = $d;
     }
-    if (isset($in['tut']) && in_array($in['tut'], ['dojo', 'kova', 'keturi', 'kortos'], true)) {
+    if (isset($in['tut']) && in_array($in['tut'], ['dojo', 'kova', 'keturi', 'kortos', 'kortos2', 'mainai', 'busenos', 'treniruote', 'meditacija', 'miegas'], true)) {
         $home['tut'] = array_values(array_unique(array_merge((array) ($home['tut'] ?? []), [$in['tut']])));
     } elseif (array_key_exists('tut', $in) && $in['tut'] === null) {
         unset($home['tut']);   // mokymas iš naujo
@@ -599,6 +632,30 @@ function gt_save(array $hero, array $in): array
     return game_hero_row($hid);
 }
 
+/** Kurioje vietoje kovotojas stovi: jo paskyros tema, vaiko - šeimos paskyros; kai nepasirinkta - svetainės tema */
+function gt_place(?array $hero): string
+{
+    $t = '';
+    if ($hero && !empty($hero['account_id'])) {
+        $t = (string) q_value('SELECT theme FROM accounts WHERE id = ?', [(int) $hero['account_id']]);
+    }
+    if ($hero && !isset(THEMES[$t]) && !empty($hero['member_id'])) {
+        $t = (string) q_value('SELECT a.theme FROM account_members am JOIN accounts a ON a.id = am.account_id WHERE am.member_id = ? AND a.theme IS NOT NULL ORDER BY a.id LIMIT 1', [(int) $hero['member_id']]);
+    }
+    return isset(THEMES[$t]) ? $t : site_theme();
+}
+
+/** Baigtas žaidimas: iš vietos, kurioje stovėta, lieka prisiminimas (vieną kartą) */
+function gt_souvenir(int $hid): void
+{
+    $h = game_hero_row($hid);
+    $p = $h ? gt_place($h) : '';
+    $got = (array) ($h['home']['vietos'] ?? []);
+    if ($h && isset(GT_PLACES[$p]) && !in_array($p, $got, true)) {
+        q('UPDATE game_heroes SET home = ? WHERE id = ?', [json_encode(['vietos' => array_merge($got, [$p])] + (array) $h['home'], JSON_UNESCAPED_UNICODE), $hid]);
+    }
+}
+
 /** Viskas, ko reikia langui: kolekcijos, kas apsirengta, galia, kaladė, savaitė, lyderiai */
 function gt_view(array $hero): array
 {
@@ -611,7 +668,8 @@ function gt_view(array $hero): array
     }
     return ['owned' => gt_owned($hid) ?: new stdClass(), 'on' => $on, 'pts' => $pts, 'combo' => $kit['combo'], 'scroll' => array_values((array) ($hero['home']['scroll'] ?? [])), 'pow' => gt_power($pts), 'deck' => gt_deck($hero),
             'week' => [min(GT_WEEK_GAMES, gt_week_games($hid)), GT_WEEK_GAMES], 'leaders' => gt_leaders($hero), 'tut' => array_values((array) ($hero['home']['tut'] ?? [])),
-            'nextGifts' => array_map(function ($g) { return [$g[0], $g[1]]; }, game_next_gifts(game_level($hero)))];
+            'nextGifts' => array_map(function ($g) { return [$g[0], $g[1]]; }, game_next_gifts(game_level($hero))),
+            'state' => game_state_view($hero), 'fav' => GT_FAVORITE[$hero['species']] ?? '', 'petSpare' => gt_pet_spare($hid), 'places' => array_values(array_intersect((array) ($hero['home']['vietos'] ?? []), array_keys(GT_PLACES)))];
 }
 
 /** Katalogas naršyklei: tipai, daiktai, kortos, taisyklės (išversta) */
@@ -629,7 +687,8 @@ function gt_catalog(): array
     foreach (gt_cards() as $k => $c) {
         $cards[$k] = [t($c['n']), $c['type'], $c['num'], $c['r'], $c['img']];
     }
-    return ['types' => $types, 'slots' => array_map('t', GT_SLOTS), 'items' => $items, 'att' => GT_ATTACK_NAMES, 'sec' => GT_TURN_SEC,
+    return ['types' => $types, 'slots' => array_map('t', GT_SLOTS), 'items' => $items, 'att' => GT_ATTACK_NAMES, 'sec' => ['kova' => GT_TURN_SEC, 'keturi' => GT_TABLE_SEC, 'kortos' => GT_TABLE_SEC], 'fly' => GT_PET_FLY, 'fav' => GT_FAVORITE,
             'combos' => array_map(function ($f) { return [t($f[0]), t($f[1]), $f[2]]; }, GT_COMBOS), 'rar' => [1 => t('Paprasta korta'), t('Reta korta'), t('Ypatinga korta'), t('Legendinė korta')], 'cards' => $cards, 'stars' => GT_STARS, 'pets' => GT_PETS, 'petStart' => GT_PET_START, 'book' => GT_BOOK, 'charStart' => GAME_INK_START,
+            'places' => array_combine(array_keys(GT_PLACES), array_map(function ($k, $n) { return [t(THEMES[$k][1]), t($n)]; }, array_keys(GT_PLACES), GT_PLACES)),
             'petDo' => array_map(function ($c) { return [t($c[0]), t($c[1])]; }, GT_POWERS), 'img' => url('img/zaidimas/daiktai/')];
 }

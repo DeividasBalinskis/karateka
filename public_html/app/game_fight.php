@@ -498,6 +498,9 @@ function fight_finish(array $m): void
         $hid = $x === 'a' ? (int) $m['a_hero'] : (int) $m['b_hero'];
         if ($hid && ($st['v'] ?? 1) === 2) {
             gt_week_box(game_hero_row($hid));   // savaitės dovana - už baigtą žaidimą, ne tik už pergalę
+            if (($st['end']['forfeit'] ?? '') !== $x) {   // pasidavęs žaidimo nebaigė
+                gt_souvenir($hid);
+            }
             if ($w === $n) {
                 game_char_win($hid);
             }
@@ -530,6 +533,8 @@ function fight_view(array $m, ?string $side): array
     unset($st['hist']);
     if (function_exists('gt_view_filter')) {
         $st = gt_view_filter($st, (string) $m['game'], $side);
+        // Kas kurioje vietoje stovi: kovos laukas - pusė savo, pusė priešininko (game-vieta.js)
+        $out['vieta'] = ['a' => gt_place(game_hero_row((int) $m['a_hero'])), 'b' => !empty($st['bot']) ? (GT_BOT_PLACE[$st['bot']] ?? 'dojo') : gt_place(game_hero_row((int) $m['b_hero']))];
     }
     $out['left'] = isset($st['deadline']) ? max(0, (int) $st['deadline'] - time()) : null;   // likęs laikas sekundėmis - naršyklės laikrodžiu netikima
     $out['state'] = $st;

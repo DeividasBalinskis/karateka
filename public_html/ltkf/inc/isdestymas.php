@@ -25,6 +25,22 @@ const MENIU = [
     'kontaktai'   => ['Kontaktai', 'kontaktai.php'],
 ];
 
+// Kitos svetainės - viršuje ir apačioje. „../“ išsiunčiant tampa tikru adresu: klubo svetainės (site_url) arba Budo (budo_url) - inc/adresai.php
+const KITOS_SVETAINES = [
+    ['Karateka', 'Karate klubo svetainė', '../index.php'],
+    ['Budo', 'Varžybų sistema ir rezultatai', '../varzybu-rezultatai.php'],
+];
+
+function kitos_svetaines(): string
+{
+    $h = '';
+    foreach (KITOS_SVETAINES as [$vardas, $kas, $href]) {
+        $h .= '<a class="site-link" href="' . e($href) . '"><b>' . e($vardas) . '</b><small>' . e($kas) . '</small>'
+            . '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3h8v8M13 3 3.5 12.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></a>';
+    }
+    return $h;
+}
+
 function logotipas(int $size = 44): string
 {
     // Laikinas ženklas - tikras federacijos logotipas bus įkeltas vėliau
@@ -86,7 +102,7 @@ function puslapis_pradzia(string $title, string $active = '', array $opt = []): 
         $tamsu = !empty($nu['hero_img']) || (0.299 * hexdec(substr($hex, 1, 2)) + 0.587 * hexdec(substr($hex, 3, 2)) + 0.114 * hexdec(substr($hex, 5, 2))) < 140;
         $heroCss = '<style>.hero{' . (!empty($nu['hero_color']) && preg_match('/^#[0-9a-f]{6}$/i', $nu['hero_color']) ? 'background-color:' . $nu['hero_color'] . ';' : '')
             . (!empty($nu['hero_img']) ? 'background-image:linear-gradient(90deg,rgba(10,20,40,.78),rgba(10,20,40,.35)),url(' . e($nu['hero_img']) . ');background-size:cover;background-position:center;' : '') . '}'
-            . ($tamsu ? '.hero-text{color:#fff}.hero .lead{color:#DCE5EE}.hero-text .eyebrow{color:#F2B705}' : '') . '.hero-text::after{display:none !important}</style>';
+            . ($tamsu ? '.hero-text{color:#fff}.hero .lead{color:#DCE5EE}.hero-text .eyebrow{color:#F2B705}' : '') . '.hero-fig{display:none !important}</style>';
     }
     $lang = $opt['lang'] ?? 'lt';
     ?><!doctype html>
@@ -117,20 +133,24 @@ function puslapis_pradzia(string $title, string $active = '', array $opt = []): 
 <?php $ltkfModeText = ltkf_laukia_config() ? 'LTKF svetainė - juodraštis: pažymėta „Vieša“, bet serverio config.php dar laiko juodraštį (ltkf_draft)' : ['off' => 'LTKF svetainė išjungta - mato tik administratorius ir redaktoriai', 'draft' => 'LTKF svetainė - juodraštis (paieškose nerodomas)', 'public' => 'LTKF svetainė - vieša'][ltkf_mode()]; ?>
 <?php if ($karatekaAdminas): ?><div class="karateka-bar"><a href="../index.php">← karateka.lt</a><span><?= e($ltkfModeText) ?></span><a href="../admin/ltkf-perziura.php" title="Būsena (išjungta / juodraštis / vieša), peržiūros ir redaktorių nuorodos">⚙ Būsena ir nuorodos</a></div>
 <?php elseif (ltkf_mode() !== 'public' && !ltkf_savas_adresas()): ?><div class="karateka-bar"><span><?= ltkf_mode() === 'off' ? e($ltkfModeText) : 'LTKF svetainės juodraštis peržiūrai. Pastabas palikite per 💡 apačioje kairėje.' ?></span></div><?php endif; ?>
-<div class="tricolor" aria-hidden="true"><span></span><span></span><span></span></div>
 <?php if (n('demo')): ?>
 <div class="demo-bar">Juodraštis susitikimui. Vietos, pažymėtos <span class="chip chip-demo">Pavyzdys</span> ar [laužtiniuose skliaustuose], laukia tikrų duomenų.</div>
 <?php endif; ?>
 <header class="site-header">
   <div class="wrap header-row">
-    <a class="brand" href="index.php"><?= logotipas() ?><span class="brand-text"><b><?= e(n('trumpas')) ?></b><small><?= e(n('pavadinimas')) ?></small></span></a>
+    <a class="brand" href="index.php"><?= logotipas(52) ?><span class="brand-text"><b><?= e(n('trumpas')) ?></b><small><?= e(n('pavadinimas')) ?></small></span></a>
     <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="main-nav">Meniu</button>
     <nav id="main-nav" class="main-nav" aria-label="Pagrindinis meniu">
       <?php $here = basename((string) ($_SERVER['SCRIPT_NAME'] ?? '')) . (isset($_GET['p']) ? '?p=' . $_GET['p'] : ''); ?>
       <?php foreach (ltkf_meniu() as [$label, $href]): ?>
         <a href="<?= e($href) ?>"<?= $href === $here || ($active !== '' && $href === $active . '.php') ? ' aria-current="page"' : '' ?>><?= e($label) ?></a>
       <?php endforeach; ?>
-      <?= ltkf_kalbos() ?>
+      <div class="sites">
+        <button class="sites-btn" type="button" aria-expanded="false" aria-controls="kitos-svetaines">Kitos svetainės<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="m2 4 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button>
+        <p class="sites-h">Kitos svetainės</p>
+        <div class="sites-list" id="kitos-svetaines"><?= kitos_svetaines() ?></div>
+      </div>
+      <?= ltkf_kalbos() /* tiesiai meniu viduje - prieš jį redaktorius įterpia „＋ Punktas“ */ ?>
     </nav>
   </div>
 </header>
@@ -156,14 +176,15 @@ function puslapis_pabaiga(): void
 <?php endif; ?>
 <footer class="site-footer">
   <div class="wrap footer-grid">
-    <div class="footer-brand"><?= logotipas(40) ?><div><b><?= e(n('pavadinimas')) ?></b><p>Vienija tradicinio karate klubus Lietuvoje: varžybos, teisėjai, egzaminai, rinktinė.</p></div></div>
-    <div><h3>Federacija</h3><a href="apie.php">Apie mus</a><a href="klubams.php">Klubams: narystė</a><a href="dokumentai.php">Dokumentai</a></div>
-    <div><h3>Sportas</h3><a href="kalendorius.php">Kalendorius</a><a href="rezultatai.php">Rezultatai</a><a href="teisejai.php">Teisėjai</a></div>
-    <div><h3>Kontaktai</h3><span><?= e(n('el_pastas')) ?></span><span><?= e(n('telefonas')) ?></span><a href="kontaktai.php">Rekvizitai</a></div>
+    <div class="footer-brand"><?= logotipas(52) ?><div><b><?= e(n('pavadinimas')) ?></b><p>Vienija tradicinio karate klubus Lietuvoje: varžybos, teisėjai, egzaminai, rinktinė.</p></div></div>
+    <div><h2>Federacija</h2><a href="apie.php">Apie mus</a><a href="klubams.php">Klubams: narystė</a><a href="dokumentai.php">Dokumentai</a></div>
+    <div><h2>Sportas</h2><a href="kalendorius.php">Kalendorius</a><a href="rezultatai.php">Rezultatai</a><a href="teisejai.php">Teisėjai</a></div>
+    <div><h2>Kontaktai</h2><span><?= e(n('el_pastas')) ?></span><span><?= e(n('telefonas')) ?></span><a href="kontaktai.php">Rekvizitai</a></div>
+    <div class="footer-sites"><h2>Kitos svetainės</h2><?= kitos_svetaines() ?></div>
   </div>
   <div class="wrap footer-bottom">© <?= date('Y') ?> <?= e(n('pavadinimas')) ?> · <a href="en.php" lang="en">English</a></div>
 </footer>
-<script src="assets/ltkf.js?v=1" defer></script>
+<script src="assets/ltkf.js?v=<?= (int) @filemtime(dirname(__DIR__) . '/assets/ltkf.js') ?>" defer></script>
 <?php if (!ltkf_savas_adresas()):   // Atsiliepimų langas - tas pats kaip karateka.lt (tame pačiame adrese ta pati sesija); paimamas iš ../atsiliepimas.php ?>
 <link rel="stylesheet" href="../assets/widgets.css?v=<?= (int) @filemtime(ltkf_klubo_dir() . '/assets/widgets.css') ?>">
 <script>window.FB_REMOTE = '../atsiliepimas.php?widget=1&site=ltkf';</script>

@@ -498,7 +498,7 @@ function ltkf_can_view(string $mode): bool
     return $tok !== '' && hash_equals(hash('sha256', $tok), $h);
 }
 
-/** Ar prisijungęs karateka.lt administratorius (tik jis mato nuorodą atgal į karateka.lt) */
+/** Ar prisijungęs karateka.lt administratorius (tik jis mato viršutinę juostą su būsena; nuorodą į Karateka ir Budo mato visi - „Kitos svetainės“) */
 function karateka_adminas(): bool
 {
     $id = (int) (karateka_sesija()['account_id'] ?? 0);

@@ -4,6 +4,33 @@ Versija rodoma šalia logotipo (tik test svetainėje ir kompiuteryje, oficialioj
 Numeris saugomas faile `public_html/app/VERSION`. Kiekvienas įkėlimas į test = nauja versija.
 Jei svetainėje matai senesnį numerį nei čia viršuje - naujausia versija dar neįkelta.
 
+## v2.21 - 2026-12-16 (13 gyvų vietų, dvi vietos vienoje kovoje, gyvi gyvūnėliai ir glostymas, mainai, maži žaidimai, garsai, nauja LTKF išvaizda)
+- **Žiemos tema - užšalęs ežeras** pagal Deivido patvirtintą piešinį: saulė kairėje, ledo arka dešinėje, kovotojai atsispindi lede, valdikliai - tylus tamsus stiklas plonu krašteliu.
+- **Du nauji kovotojai: Ledyno drakonas ir Ledyno panda** (iš viso 23). Savi piešiniai kovai, žingsniams, apsisukimui, meditacijai, miegui ir glostymui. Diržas - tikras vaiko diržas, kaip visų.
+- **Kitsunė nupiešta iš naujo** tuo pačiu stiliumi, su visais tais pačiais judesiais. Glostydama uždeda leteną gyvūnėliui ant galvos - ir aukštam, ir žemam.
+- **Gyvūnėliai didesni ir kovoje, ir namie,** visi 18 atrodo panašaus dydžio. Kompiuteryje gyvūnėlis - apie trečdalis kovotojo ūgio, telefone stovi priešais ir neuždengia kovotojo pėdų.
+- **Apsisukant uodega seka paskui kūną:** pirma pasuka jos pradžia, po 0,2 s - galiukas, ji užsiriečia ir minkštai nurimsta. Paskui lieka tušo plaukeliai ir blyškūs šešėliai. Sava uodega taip sukasi Kitsunei ir Ledyno drakonui, kitiems - plaukeliai ir šešėliai.
+- **18 gyvūnėlių spalvotais pieštukais**, kiekvienas savo spalvos, po 4 pozas: ramus, veikia, miega, glostomas. Trys nauji: Debesų drakoniukas, Aštuonkojukas, Medūzėlė. Kiekvienas turi savo būdą: drakoniukas pučia žiežirbas, ežiukas pasiridena, vėžlys įtraukia galvą…
+- **Glostymas:** paspaudus gyvūnėlį (arba klaviatūra) kovotojas apsisuka per priekį, prieina, priklaupia ir du kartus jį paglosto, gyvūnėlis glaudžiasi prie rankos. Kovotojai be savo glostymo piešinių atsisėda šalia ir jį apkabina.
+- **Mėgstamiausias draugas:** kiekvienas kovotojas turi savo gyvūnėlį (Ledyno drakonas - Debesų drakoniuką, panda - Panduką). Kartu jie pašoka iš džiaugsmo. Galios tai neduoda.
+- Uodegos, karčiai, ausys ir čiuptuvai lankstūs, atsilieka nuo kūno ir nusiramina. Už greito smūgio trumpai lieka tušo ir pieštukų potėpis. Įjungus „mažiau judesio“ viso to nėra.
+- **Kova:** smūgis ir blokas renkami viduryje tarp kovotojų, ėjimui 30 s, po ėjimo pasirinkimai nušvinta (pataikyta, blokuota). Kiekvieno daiktai - savo pusėje, užvedus ar palietus matosi, ką duoda.
+- **Kortos:** 10 kortų krūvelė, rankoje trys, po kiekvieno raundo pasiimama nauja. Deriniai: „Laiptai“ ir „Dvyniai“. Pirmas raundas - su paaiškinimais.
+- **Namie kovotojas gali treniruotis, medituoti arba miegoti;** kiekvienai būsenai - mažas žaidimas („Taikiniai“, „Kvėpavimas“, „Sapnai“). Papildomi XP už juos **išjungti**: Valdymas → Aktyvumo taškai → „Dojo maži žaidimai“.
+- **Mainai** (Inventorius → Mainai): įsijungia pats vaikas, draugas randamas tik tiksliu žaidimo vardu, matosi tik tai, ką jis pats pažymėjo, ir tik atliekami daiktai. Įvyksta tik abiem sutikus.
+- **Garsai:** rami fleitos melodija (kiekvienoje temoje kiek kitokia) ir tylūs judesių garsai, sukurti pačių. Prasideda tik po pirmo palietimo, jungiklis viršuje įsimenamas.
+- **Visos 13 vietų naujai nupieštos, nė viena neveidrodinė.** Kompiuteriui ir telefonui - atskiri piešiniai. Dojo valdikliai visur tokie patys tylūs, tamsaus stiklo.
+- **Vietos gyvos:** ugnikalnis rūksta, lapai ir žiedlapiai lėtai krinta į gylį, horizontu praskrenda paukščiai, pievoje ropoja boružė, miške kybo laumžirgis, krante vaikšto krabas, rudenį sėdi voverė, kalnuose praplaukia dirižablis, jūroje - laivas, šiaurėje banguoja pašvaistė. Įjungus „mažiau judesio“ - ramus paveikslas.
+- **Kovoje susitinka dvi vietos:** kairėje - tavo, dešinėje - priešininko, jis ateina iš dešinės, tarp jų - šviesos siūlė. Jei vieta ta pati, siūlė prasiveria ir lieka vienas vientisas vaizdas, kurio šviesa lydi abu. Kalnuose priešininkas stovi ant balto debesies. Taškų ar galios tai neduoda.
+- **Suvenyrai:** užbaigus žaidimą savo vietoje, iš jos gauni suvenyrą (13). Tik kolekcijai. Pasidavus - negauni.
+- **Inventoriuje matosi, kiek turi ir kiek visko bus:** 30 kovotojų, 20 gyvūnėlių, 20 daiktų, 100 kortų, 13 vietų. Dar nenupiešti - „?“. Nauja skiltis „Vietos“: iš jos galima keliauti į bet kurią.
+- Uodegos ir karčiai plevena kaip žvakės liepsna, už jų - šešėlis. Kimono kraštus apšviečia vietos šviesa, ypač juodo.
+- Garsai minkštesni: be aštrių aukštų dažnių, miške ir dojo - krioklys, prie ugnikalnio - žemas dundėjimas.
+- Iš inventoriaus, žaidimų ir mažų žaidimų grįžtama mygtuku arba telefono „Atgal“. Veikėjas ir ekranas nebešokinėja į šoną.
+- **LTKF:** kitokia, oficiali ir moderni išvaizda, viršuje - „Kitos svetainės“ su nuorodomis į Karateka ir Budo.
+- Pataisyta: po kovos kortų lange nebelieka pakibusio paaiškinimo debesėlio.
+- Duomenų bazė: `db/067_zaidimo_mainai.sql` (mainų ir mažų žaidimų lentelės, esami duomenys nekeičiami).
+
 ## v2.20 - 2026-12-15 (ryškios temos su vieta veikėjui, Dojo svetainės viduje, aiški kova, paprastas „Budo“ viršus)
 - **13 temų nupieštos iš naujo:** ryškios ir visos skirtingos (sakura, jūra, kopos, dojo terasa, kosmosas…). Per vidurį - vieta stovėti, aplink - gamta.
   Telefonui - atskiras stačias piešinys. Puslapiuose ant piešinio - lengvas popieriaus šydas, kad tekstas būtų įskaitomas.

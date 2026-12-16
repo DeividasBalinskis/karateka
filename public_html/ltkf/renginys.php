@@ -11,7 +11,7 @@ foreach (turinys('renginiai') as $item) {
 if (!$r) {
     http_response_code(404);
     puslapis_pradzia('Renginys nerastas', 'kalendorius');
-    echo '<section class="wrap section"><h1>Renginys nerastas</h1><p><a href="kalendorius.php">← Į kalendorių</a></p></section>';
+    echo '<section class="page-head"><div class="wrap"><h1>Renginys nerastas</h1><p class="lead"><a href="kalendorius.php">← Į kalendorių</a></p></div></section>';
     puslapis_pabaiga();
     exit;
 }

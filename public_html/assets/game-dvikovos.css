@@ -35,8 +35,13 @@ body.dl-page:has(.dl.in-game) .fb-fab{width:48px; padding:0; justify-content:cen
 body.dl-page:has(.dl.in-game) .fb-fab-label{display:none;}
 .dl-game{--col:min(1100px, 100% - 24px); --bl:#0B7A72; --bl-t:#0B6B64; position:absolute; inset:0; overflow:hidden; overflow:clip;}   /* clip: židinys negali nuslinkti scenos į šoną */
 body.theme-dark .dl-game{--bl-t:#74D6CA;}
+/* Tylus tamsus stiklas: jei tema (dabar - žiema) turi --gl-bg, --gl-line, --gl-ink (ir --g-mute antram tekstui), juostos ir langeliai ima juos, kitaip viskas lieka temos spalvų.
+   *-0 - temos reikšmės; kortos (.kc) ir užrašai virš kovotojų lieka popieriniai */
+.dl-game{--card-0:var(--card); --card2-0:var(--card-2); --ink-0:var(--ink); --line-0:var(--border); --soft-0:var(--muted); --paper-0:var(--paper); --mig-0:var(--mig);}
+.dl-game :is(.gl-top, .gl-wait, .gl-say, .gl-ask > div, .gl-end, .kv, .kv-mid, .kv-foot, .kt, .kt-foot, .kd-ring, .kd-op, .kd-eq, .kd-bar, .kd-vs, .kd-pile, .kd-tr){--card:var(--gl-bg, var(--card-0)); --card-2:var(--gl-bg, var(--card2-0)); --paper:var(--gl-bg, var(--paper-0)); --mig:var(--gl-bg, var(--mig-0)); --ink:var(--gl-ink, var(--ink-0)); --border:var(--gl-line, var(--line-0)); --muted:var(--g-mute, var(--soft-0)); color:var(--ink);}
 .gl-wait{position:absolute; left:50%; top:40%; transform:translate(-50%, -50%); display:grid; justify-items:center; gap:16px; box-sizing:border-box; width:min(380px, calc(100% - 24px)); padding:24px 20px; background:var(--card); border:1.5px solid var(--border); border-radius:var(--radius); font:700 1.125rem/1.35 var(--font-head); text-align:center;}
-.gl-top{position:absolute; z-index:8; left:50%; top:10px; transform:translateX(-50%); box-sizing:border-box; width:var(--col); display:grid; grid-template-columns:44px minmax(0, 1fr) auto minmax(0, 1fr) 44px; align-items:center; gap:6px 20px; min-height:68px; padding:8px 12px; background:var(--card); border:1.5px solid var(--border); border-radius:14px;}
+.gl-top{position:absolute; z-index:8; left:50%; top:10px; transform:translateX(-50%); box-sizing:border-box; width:var(--col); display:grid; grid-template-columns:44px minmax(0, 1fr) auto minmax(0, 1fr) 44px; align-items:center; gap:6px 20px; min-height:68px; padding:6px 12px; isolation:isolate;}
+.gl-top::before{content:""; position:absolute; z-index:-1; inset:-12px -40vw -22px; background:linear-gradient(color-mix(in srgb, var(--mig) 94%, transparent) 62%, color-mix(in srgb, var(--mig) 60%, transparent) 82%, transparent); pointer-events:none;}   /* rūkas vietoj dėžės */
 .gl-top.fr{grid-template-columns:96px minmax(0, 1fr) auto minmax(0, 1fr) 96px;}
 .dl .gl-i{display:grid; place-items:center; box-sizing:border-box; width:44px; height:44px; background:var(--card); border:1.5px solid var(--border); border-radius:var(--radius-md); color:var(--ink); font:700 1.25rem/1 var(--font-head); cursor:pointer; list-style:none;}
 .dl .gl-i:hover{border-color:var(--ink); background:var(--paper);}
@@ -68,7 +73,7 @@ body.theme-dark .dl-game{--bl-t:#74D6CA;}
 .gl-h{display:block; width:100%; pointer-events:none;}
 .dl .gl-h{border-radius:50%;}
 .gl-h canvas{position:relative; pointer-events:auto;}
-.gl-p{position:absolute; z-index:3; top:calc(var(--k) * .95 - var(--p) * .95); width:var(--p);}
+.gl-p{position:absolute; z-index:3; top:calc(var(--k) * .95 - var(--p) * .95 + var(--pd, 0px)); width:var(--p);}   /* --pd: telefone gyvūnėlis stovi arčiau, žemiau kovotojo pėdų */
 .gl-f.my .gl-p{left:calc(var(--px, 0px) - var(--x));}
 .gl-f.op .gl-p{right:calc(var(--px, 0px) - var(--x));}
 .gl-lb{position:absolute; z-index:6; left:43%; bottom:85%; display:grid; justify-items:center; gap:2px; transform:translateX(-50%); animation:gl-up var(--ms, 1400ms) ease-out both; white-space:nowrap; text-align:center;}
@@ -100,7 +105,7 @@ body.theme-dark .dl-game{--bl-t:#74D6CA;}
   .gl-end{grid-template-columns:minmax(0, 1fr) minmax(0, 1.1fr); gap:2px 20px; align-items:center; width:760px; padding:14px 20px; justify-items:start; text-align:left;}
   .gl-end .gl-bt{grid-area:1 / 2 / 3 / 3; margin:0;}
 }
-.dl-game.ended :is(.kv, .kv-say, .kt-say, .kd-hand, .kd-bar, .kd-ring, .kd-left){display:none;}
+.dl-game.ended :is(.kv, .kv-say, .kt-say, .kd-me, .kd-bar, .kd-ring, .kd-op){display:none;}
 .ended .kt-foot{visibility:hidden;}   /* vieta lieka - lenta pabaigoje nepasislenka */
 
 .gl-turn{display:none;}
@@ -121,32 +126,28 @@ body.theme-dark .dl-game{--bl-t:#74D6CA;}
 .hb i{background:var(--seal); transition:width .35s ease-out;}
 .hb.low i{animation:gl-low 1s ease-in-out infinite;}
 @keyframes gl-low{50%{opacity:.55;}}
-.gl-x{display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:30px;}
+.gl-x{display:flex; align-items:center; height:12px;}   /* pastovus aukštis: Kiai taškai nepastumia vardo */
 .op .gl-x{flex-direction:row-reverse;}
-.dl .gl-it{position:relative; display:flex; align-items:center; gap:4px; padding:0 2px; border-radius:8px; font-size:.8125rem; color:var(--muted);}
-.dl .gl-it::after{content:""; position:absolute; inset:-7px -4px;}   /* patogiau pataikyti pirštu */
-.gl-it img{display:block; width:30px; height:30px; object-fit:contain;}
-body.theme-dark .gl-it img{background:#F5F0E4; border-radius:6px;}
 .kd{display:inline-flex; align-items:center; gap:5px;}
 .kd i{box-sizing:border-box; width:11px; height:11px; border:2px solid currentColor; border-radius:50%;}
 .kd .on{background:currentColor;}
 .gl-ki .kd{color:var(--seal);}
-.kv-mid{position:absolute; z-index:5; left:50%; top:var(--mt, 120px); width:var(--mw, 440px); transform:translateX(-50%); display:grid; gap:8px;}
-.kv-mid:has(.kv-log[open]){z-index:7;}
-.kv-last{position:relative; display:flex; gap:6px; transition:opacity .2s;}
+.kv-mid{position:absolute; z-index:5; left:50%; top:var(--mt, 120px); width:var(--mw, 440px); transform:translateX(-50%); display:flex; align-items:center; justify-content:center; gap:8px;}
+.kv-mid .gl-say{margin:0;}
+/* Pasirinktas smūgis ir blokas - žodžiais vienoje eilutėje. Kol rodomas mokymo burbulas, eilutė pasislepia po juo */
+.kv-say span{display:inline-flex; align-items:center; gap:5px; margin-right:8px; vertical-align:bottom; white-space:nowrap;}
+.kv-say span:last-child{margin-right:0;}
+.kv-say .s-att{color:var(--zenklas);}
+.kv-say .s-def{color:var(--bl-t);}
+.dl .kv-say .px-ic{width:18px; height:18px;}
+.kv-say .vh{position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%);}
+.dl:has(.dl-tut:not([hidden], .hid)) .kv-say{visibility:hidden;}
+.kv-mid:has(.kv-log[open]){z-index:9;}
 .kv-last:empty{display:none;}
-.kv-last.old{opacity:0; pointer-events:none;}
-.kv-last > section{flex:1; display:flex; justify-content:space-around; gap:10px; min-width:0; padding:5px 8px; background:var(--card); border:1.5px solid var(--border); border-radius:var(--radius-md);}
-.kv-last .zm{width:28px; height:44px;}
-.kv-last > section > div{display:flex; align-items:center; gap:8px; min-width:0; line-height:1.2;}
-.kv-last small{display:block;}
-.kv-last b{font-size:.9375rem;}
-.kv-last em{font-style:normal; white-space:nowrap;}
-.kv-last :is(.k-hit, .k-crit) em{color:var(--c-red);}
-.kv-last .k-block em{color:var(--bl-t);}
-.kv-last .k-miss em{color:var(--c-blue);}
+/* Praėjęs ėjimas matyti ant pačių mygtukų; čia jis lieka tik ekrano skaitytuvui */
+.kv-last > section{position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%);}
 .kv-log{flex:none; display:flex;}
-.dl .kv-log summary{display:flex; align-items:center; gap:6px; box-sizing:border-box; min-width:44px; min-height:44px; padding:0 10px; background:var(--card); border:1.5px solid var(--border); border-radius:var(--radius-md); font-weight:600; font-size:.875rem; cursor:pointer; list-style:none;}
+.dl .kv-log summary{display:flex; align-items:center; gap:6px; box-sizing:border-box; min-width:44px; min-height:44px; padding:0 11px; background:var(--card); border:1.5px solid var(--border); border-radius:22px; font-weight:600; font-size:.875rem; cursor:pointer; list-style:none;}
 .kv-log summary::-webkit-details-marker{display:none;}
 .kv-log summary:hover, .kv-log[open] summary{border-color:var(--ink);}
 .kv-log ol{position:absolute; z-index:7; left:0; right:0; top:calc(100% + 6px); max-height:min(300px, 42dvh); overflow:auto; padding:4px 14px; background:var(--card); border:1.5px solid var(--border); border-radius:var(--radius-md); box-shadow:var(--shadow-lg); font-size:.9375rem; line-height:1.35;}
@@ -160,46 +161,89 @@ body.theme-dark .gl-it img{background:#F5F0E4; border-radius:6px;}
   .dl .kv-log summary{padding:0 11px;}
   .kv-log summary span{display:none;}
 }
-/* Žmogutis: baltas su tušo kontūru, pažymėtos vietos - ištisinės spalvos (visose temose vienodas, ant spalvoto mygtuko - su savo lapeliu) */
-.zm{flex:none; box-sizing:border-box; width:33px; height:52px; padding:1px; fill:#FFFEFB; stroke:#17140F; stroke-width:2.2; stroke-linejoin:round; border-radius:6px;}
-body.theme-dark .zm{background:#F5F0E4;}
+/* Pasirinkimai - viduryje tarp kovotojų: du siauri stulpeliai, nuo galvos (viršuje) iki kojų. Dėžės nėra, tik popieriaus rūkas.
+   --rh eilutės aukštis, --ic mygtuko dydis, --hh antraštės aukštis (game-dvikovos.js lay()) */
+.zm{flex:none; box-sizing:border-box; width:calc(var(--ic, 60px) * .46); height:calc(var(--ic, 60px) * .77); fill:#FFFEFB; stroke:#17140F; stroke-width:2.2; stroke-linejoin:round;}
 .zm .on{fill:#C4222C;}
-.zm.block .on, .kv [data-def] .zm .on{fill:#0E8A80;}
-.zm.miss .on{fill:#3E78B4;}
-.kv{position:absolute; z-index:5; left:50%; bottom:14px; transform:translateX(-50%); box-sizing:border-box; width:var(--col); display:grid; grid-template-columns:minmax(0, 1fr) 128px minmax(0, 1fr); gap:20px; padding:10px 14px 14px; background:var(--card); border:1.5px solid var(--border); border-radius:14px;}
-.kv-att, .kv-def{display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:8px;}
-.dl .kv h3{grid-column:1 / -1; display:flex; align-items:center; gap:8px; margin:0; font-size:1rem; line-height:22px;}
-.dl .kv-att h3{color:var(--c-red);}
+[data-def] .zm .on{fill:#0E8A80;}
+.kv{position:absolute; z-index:5; left:50%; top:var(--kt, 200px); transform:translateX(-50%); display:grid; grid-template-columns:1fr 1fr; gap:20px; isolation:isolate;}
+.kv::before{content:""; position:absolute; z-index:-1; inset:-16px -30px; background:linear-gradient(var(--mig), var(--mig)); opacity:.82; -webkit-mask:linear-gradient(90deg, transparent, #000 16% 84%, transparent), linear-gradient(transparent, #000 10% 90%, transparent); -webkit-mask-composite:source-in; mask:linear-gradient(90deg, transparent, #000 16% 84%, transparent) intersect, linear-gradient(transparent, #000 10% 90%, transparent); pointer-events:none; transition:opacity .18s ease-out;}
+/* Kol rodomas smūgis (ir po paskutinio), visas pasirinkimų blokas pranyksta - kovotojų niekas neuždengia. Grįžta, kai galima rinktis */
+.kv{transition:opacity .18s ease-out;}
+:is(.busy, .fin) .kv{opacity:0; transition-duration:.12s; pointer-events:none;}
+.kv-att, .kv-def{position:relative; display:grid; grid-template-rows:var(--hh, 30px) repeat(4, var(--rh, 80px));}
+.kv-att{justify-items:end;}
+.kv-def{justify-items:start;}
+.dl .kv h3{display:flex; align-items:center; gap:6px; margin:0; font-size:1.0625rem; line-height:1; white-space:nowrap;}
+.dl .kv-att h3{flex-direction:row-reverse; color:var(--zenklas);}
 .dl .kv-def h3{color:var(--bl-t);}
-.dl .kv [aria-pressed]{box-sizing:border-box; border:1.5px solid var(--border); border-radius:var(--radius-md); transition:background .15s, border-color .15s, opacity .2s;}
-.dl .kv :is([data-att], [data-def]){display:grid; justify-items:center; align-content:center; gap:5px; min-height:104px; padding:8px 4px; text-align:center; line-height:1.15;}
+.dl .kv button{position:relative; z-index:1; display:flex; align-items:center; gap:10px; border-radius:calc(var(--ic) / 2); text-align:left; line-height:1.15;}
+.dl .kv-att button{flex-direction:row-reverse; text-align:right;}
+.kv button > span{width:92px;}
 .kv button b{display:block; font-size:.9375rem;}
-.kv button small{display:block; margin-top:2px;}
-.kv [aria-pressed="true"] .zm{background:#F5F0E4;}
-.dl .kv [aria-pressed="false"]:not(:disabled):hover{border-color:var(--ink); background:var(--paper);}
-.dl .kv :is([data-att], .kv-ki)[aria-pressed="true"]{background:var(--seal); border-color:var(--seal); color:#fff;}
-.dl .kv [data-def][aria-pressed="true"]{background:var(--bl); border-color:var(--bl); color:#fff;}
-.dl .kv [aria-pressed="true"] small{color:inherit;}
-.kv-c{display:grid; grid-template-rows:1fr 1fr; gap:8px; padding-top:30px;}
-.dl .kv-ki{display:grid; place-items:center; align-content:center; gap:5px; min-height:48px; font:700 1.0625rem/1 var(--font-head);}
+.kv button small{display:block; color:var(--ink);}
+.kv-i{display:grid; place-items:center; flex:none; box-sizing:border-box; width:var(--ic, 60px); height:var(--ic, 60px); background:#F7F3E9; border:2.5px solid color-mix(in srgb, var(--seal) 55%, #F7F3E9); border-radius:50%; box-shadow:0 2px 6px rgba(23, 20, 15, .22); transition:transform .15s ease-out, box-shadow .15s ease-out, border-color .15s ease-out;}
+[data-def] .kv-i{border-color:color-mix(in srgb, var(--bl) 60%, #F7F3E9);}
+.dl .kv button:not(:disabled):hover .kv-i{transform:scale(1.06);}
+.dl .kv button:not(:disabled):active .kv-i{transform:scale(.96);}
+.kv button[aria-pressed="true"] .kv-i{border-width:4px; border-color:var(--seal); background:#FFE3DC; box-shadow:0 0 0 3px var(--mig), 0 0 18px 5px color-mix(in srgb, var(--seal) 60%, transparent);}
+.kv [data-def][aria-pressed="true"] .kv-i{border-color:var(--bl); background:#D5F2EC; box-shadow:0 0 0 3px var(--mig), 0 0 18px 5px color-mix(in srgb, var(--bl) 65%, transparent);}
+/* Blokas dengia dvi vietas: šviesa per abi eilutes ir lankas krašte */
+.kv-z{position:absolute; left:-7px; right:0; top:calc(var(--hh, 30px) + var(--n) * var(--rh, 80px)); height:var(--rh, 80px); border-left:5px solid transparent; pointer-events:none;}
+.kv-z.on{border-left-color:var(--bl); background:linear-gradient(90deg, color-mix(in srgb, var(--bl) 30%, transparent), transparent);}
+/* Kuo baigėsi: tie patys mygtukai su ženklu ir žodžiu; jo smūgio vieta - kumštis */
+.rz{position:absolute; z-index:2; left:calc(var(--ic, 60px) / 2); bottom:-5px; display:inline-flex; align-items:center; gap:2px; transform:translateX(-50%); padding:2px 8px 3px 5px; background:#A9262D; border:2px solid #FFFEFB; border-radius:12px; color:#fff; font:700 .875rem/1.15 var(--font-head); white-space:nowrap; animation:kv-rz .2s ease-out;}
+.kv-att .rz{left:auto; right:calc(var(--ic, 60px) / 2); transform:translateX(50%);}
+.k-block > .rz{background:#0B7A72;}
+.k-miss > .rz{background:#2F629A;}
+.dl .rz .px-ic{width:15px; height:15px; stroke-width:3.4;}
+@keyframes kv-rz{from{opacity:0; scale:.6;}}
+.kv .lit{--rc:#A9262D;}
+.kv .lit.k-block{--rc:#0B7A72;}
+.kv .lit.k-miss{--rc:#2F629A;}
+.dl .kv .lit .kv-i{border:4px solid var(--rc); box-shadow:0 0 0 3px var(--mig), 0 0 20px 7px color-mix(in srgb, var(--rc) 70%, transparent);}
+.dl .kv .lit.bad .kv-i{border-style:dashed;}
+.jo{position:absolute; z-index:3; left:calc(var(--ic, 60px) + 4px); top:3px; display:inline-flex; align-items:center; gap:3px; padding:2px 7px 2px 4px; background:#17140F; border:2px solid #FFFEFB; border-radius:13px; color:#fff; font:700 .75rem/1.2 var(--font-body); font-style:normal; white-space:nowrap; animation:kv-rz .2s ease-out;}
+.dl .jo .px-ic{width:15px; height:15px;}
+/* Apačia: mano daiktai | Kiai ir „Pirmyn!“ | jo daiktai */
+.kv-foot{position:absolute; z-index:5; left:50%; bottom:14px; transform:translateX(-50%); width:var(--col); display:grid; grid-template-columns:minmax(0, 1fr) auto minmax(0, 1fr); align-items:center; gap:16px;}
+.kv-c{display:grid; grid-template-columns:112px 190px; gap:10px;}
+.dl .gl-it{display:inline-flex; align-items:center; gap:8px; justify-self:start; min-height:56px; padding:5px 8px 5px 10px; background:color-mix(in srgb, var(--card) 92%, transparent); border:1.5px solid var(--p-line2, var(--border)); border-radius:28px; box-shadow:0 2px 8px rgba(23, 20, 15, .14); transition:border-color .15s, transform .15s ease-out;}
+.dl .gl-it.op{justify-self:end; flex-direction:row-reverse; padding:5px 10px 5px 8px;}
+.dl .gl-it:hover{border-color:var(--ink); transform:translateY(-1px);}
+.gl-it > span{display:flex; align-items:center; gap:5px;}
+.gl-it i{display:grid; place-items:center; box-sizing:border-box; width:40px; height:40px; border:2px dashed color-mix(in srgb, var(--ink) 34%, transparent); border-radius:50%;}
+.gl-it i.on{background:#F7F3E9; border:1.5px solid color-mix(in srgb, var(--ink) 26%, transparent);}
+.gl-it .on img{display:block; width:30px; height:30px; object-fit:contain;}
+.gl-it .it-p{width:44px; height:44px; border:0;}
+.gl-it em{display:grid; place-items:center; flex:none; width:24px; height:24px; background:var(--ink); border-radius:50%; color:var(--card); font:italic 700 .9375rem/1 Georgia, serif;}
+.dl .kv-ki{display:grid; place-items:center; align-content:center; gap:5px; min-height:56px; background:color-mix(in srgb, var(--card) 92%, transparent); border:2px solid var(--border); border-radius:28px; font:700 1.0625rem/1 var(--font-head);}
 .dl .kv-ki:not(:disabled){border-color:var(--seal); color:var(--c-red);}
+.dl .kv-ki[aria-pressed="true"]{background:var(--seal); color:#fff;}
 .dl .kv-ki:not(:disabled)[aria-pressed="false"]{animation:gl-kiai 1.6s ease-in-out infinite;}
 @keyframes gl-kiai{50%{box-shadow:0 0 0 4px color-mix(in srgb, var(--seal) 24%, transparent);}}
 .dl .kv-ki:disabled{color:var(--muted); border-style:dashed;}
-.dl .kv-go{width:100%; min-height:48px; padding:0 8px; font:700 1.1875rem/1 var(--font-head);}
+.dl .kv-go{width:100%; min-height:56px; padding:0 8px; border-radius:28px; font:700 1.375rem/1 var(--font-head);}
 .dl-game :is(.kv-go, .kd-bar .dl-b):not(:disabled){animation:gl-go 1.5s ease-in-out infinite;}   /* viskas pasirinkta - spausk čia */
 @keyframes gl-go{0%, 100%{box-shadow:0 0 0 0 color-mix(in srgb, var(--seal) 55%, transparent);} 60%{box-shadow:0 0 0 7px color-mix(in srgb, var(--seal) 0%, transparent);}}
 .dl .dl-game .dl-b.pri:disabled{background:var(--paper); border-color:var(--border); color:var(--muted);}
 :is(.kv, .kd-hand) button:disabled{pointer-events:none;}   /* bakstelėjimas tenka langui: greičiau rodo ėjimą */
-.dl .kv.off :is([data-att], [data-def]){opacity:.55;}
-.dl .kv.off [aria-pressed="true"]{opacity:1;}
-/* Planšetė stačiai: mygtukai po du, žmogutis šalia pavadinimo */
-@media (min-width:601px) and (max-width:1000px) and (min-height:700px){
-  .kv{grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px 18px;}
-  .kv-att, .kv-def{grid-template-columns:repeat(2, minmax(0, 1fr));}
-  .dl .kv :is([data-att], [data-def]){grid-template-columns:auto minmax(0, 1fr); justify-items:start; align-items:center; gap:12px; min-height:64px; padding:6px 14px; text-align:left;}
-  .kv-c{grid-area:2 / 1 / 3 / 3; grid-template:auto / 1fr 2fr; padding:0;}
-  .dl .kv-ki{grid-auto-flow:column; justify-content:center; gap:12px;}
+.dl .kv button{transition:opacity .2s;}
+.dl .kv.off button:not([aria-pressed="true"], .lit){opacity:.42;}
+.dl-game.ended .kv-foot{display:none;}
+@media (max-width:1100px){
+  .kv-foot{gap:12px;}
+  .kv-c{grid-template-columns:100px 150px;}
+  .gl-it > span{gap:3px;}
+  .gl-it i{width:30px; height:30px;}
+  .gl-it .on img{width:24px; height:24px;}
+  .gl-it .it-p{width:36px; height:36px;}
+}
+@media (max-width:768px){   /* siaurai: tik ikonos, visą pavadinimą sako mygtuko užrašas ir sakinys viršuje */
+  .kv button > span{display:none;}
+  .kv{gap:14px;}
+  .jo{left:auto; right:-12px; top:-4px; padding:3px;}
+  .jo span{display:none;}
 }
 
 /* ---------- Keturi iš eilės ---------- */
@@ -292,9 +336,9 @@ body.theme-dark .tk.t2::after{background:#23262F;}
 /* Iš ko susideda suma */
 .kd-eq{box-sizing:border-box; width:100%; display:grid; gap:6px; align-self:start; align-content:center; min-height:92px;}
 .dl .kd-eq > p{margin:0; padding:0 14px; font-size:1rem; line-height:1.35; text-align:center;}
-:is(.side, .tab) .ch1{display:none;}   /* tas pats parašyta šalia */
 .kd-eq:has(> p){background:var(--card); border:1.5px solid var(--border); border-radius:var(--radius-md);}
 .kd-r{display:grid; grid-template-columns:fit-content(38%) minmax(0, 1fr) auto; align-items:center; gap:8px; box-sizing:border-box; min-height:52px; padding:3px 10px; background:var(--card); border:1.5px solid var(--border); border-radius:var(--radius-md);}
+:is(.side, .tab) .kd-eq:has(> p) > .kd-r{background:none; border-color:transparent;}   /* viena dėžė, ne dvi */
 .kd-r.win{border-color:var(--seal); box-shadow:inset 0 0 0 1.5px var(--seal);}
 .kd-r .nm{font-size:.875rem; line-height:1.15;}
 .kd-r .kd-p{display:flex; align-items:center; justify-content:flex-end; gap:6px; min-width:0;}
@@ -308,9 +352,39 @@ body.theme-dark .tk.t2::after{background:#23262F;}
 .kd-r .tot b{min-width:1.3em; font:700 1.5rem/1 var(--font-head); text-align:center;}
 .kd-bar{display:flex; align-items:center; justify-content:center; gap:10px; width:100%; min-height:50px;}
 .kd-say{margin:0; min-height:48px; display:grid; align-content:center; flex:0 1 auto;}
-.kd-say .nr{display:none;}
 .dl .kd-bar .dl-b{flex:none; min-width:170px; min-height:48px; font:700 1.1875rem/1 var(--font-head);}
-.kd-hand{display:flex; justify-content:center; gap:10px; margin-top:auto; transition:opacity .2s;}
+.kd-me{display:flex; align-items:end; justify-content:center; gap:18px; margin-top:auto;}
+.kd-hand{display:flex; justify-content:center; gap:14px; transition:opacity .2s;}
+.dl .kd-hand button.new{animation:kd-in .42s cubic-bezier(.2, .8, .3, 1) both;}   /* atkeliauja iš krūvelės kairėje */
+@keyframes kd-in{from{opacity:0; transform:translate(-180px, 40px) rotate(-14deg) scale(.6);}}
+/* Krūvelė: užverstos kortos ir kiek jų liko */
+.kd-pile{display:grid; justify-items:center; gap:5px; width:104px; padding:8px 4px; text-align:center;}
+.kd-pile .kc{width:74px; box-shadow:4px 4px 0 -1px var(--card), 4px 4px 0 .5px var(--ink), 8px 8px 0 -1px var(--card), 8px 8px 0 .5px var(--ink);}
+.kd-pile .kc b, .kd-bk .kc b{width:auto; min-width:1.5em; height:1.5em; padding:0 .2em; font-size:1.375rem;}
+.kd-pile small, .kd-tr small{color:var(--ink); line-height:1.3;}
+.dl .kd-pile small{margin-top:7px; font-weight:600;}
+/* Sužaistos kortos: ženklas ir skaičius, paskutinė didžiausia */
+.kd-tr{box-sizing:border-box; width:124px; text-align:center;}
+.dl .kd-tr h3{margin:0 0 6px; font-size:.875rem;}
+.kd-tr p{display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:5px;}
+.kd-tr p span{display:inline-flex; align-items:center; gap:2px; padding:3px 6px; background:var(--card); border:1.5px solid var(--t, var(--border)); border-radius:8px; font:700 .9375rem/1 var(--font-head); opacity:.72;}
+.kd-tr p span .sg{width:15px; height:15px;}
+.kd-tr p span:last-child{padding:6px 10px; border-width:2.5px; font-size:1.5rem; opacity:1;}
+.kd-tr p span:last-child .sg{width:24px; height:24px;}
+.kd-tr p .nil{width:44px; height:30px; border-style:dashed;}
+.dl .kd-tr small{display:grid; gap:2px; margin-top:7px;}
+.kd-tr small .sg{width:17px; height:17px; vertical-align:-3px;}
+:is(.kd-me > .kd-pile, .kd-me > .kd-tr){position:relative; padding-bottom:10px; isolation:isolate;}
+:is(.kd-me > .kd-pile, .kd-me > .kd-tr)::before{content:""; position:absolute; z-index:-1; inset:-16% -9%; background:var(--rukas);}
+/* Priešininko ranka - nugarėlės */
+.kd-bk{display:flex; align-items:center; justify-content:center; gap:5px;}
+.kd-bk .kc{width:40px; border-radius:6px; border-width:1.5px;}
+.kd-bk .kc:not(:last-child)::before{inset:3px; border-width:1px; border-radius:3px;}
+.kd-bk > i{width:14px;}
+.kd-bk .kc b{font-size:1rem; border-width:2px;}
+.kd-may{font-weight:600;}
+.dl .kd-eq > .kd-may{font-size:.9375rem;}
+.kd-may .sg{width:18px; height:18px; margin:0 3px;}
 .dl .kd-hand button{position:relative; width:var(--kw, 120px); height:var(--kh, 180px); border-radius:12px; transition:transform .16s ease-out, box-shadow .16s;}
 .kd-hand .kc{height:100%; aspect-ratio:auto;}
 .kd-hand button:not(.used)::after{content:""; position:absolute; z-index:3; inset:0; background:var(--card); border-radius:10px; opacity:0; pointer-events:none; transition:opacity .2s;}
@@ -319,37 +393,35 @@ body.theme-dark .tk.t2::after{background:#23262F;}
 .dl .kd-hand button.used > *{visibility:hidden;}
 .dl .kd-hand button.used::after{content:""; position:absolute; inset:0; border:2px dashed color-mix(in srgb, var(--ink) 38%, transparent); border-radius:10px;}
 .kd-hand:not(.off) .ok .kr{margin:0 -2px; background:color-mix(in srgb, var(--t) 18%, var(--card)); border-radius:5px; color:var(--ink); font-weight:600;}
-.kd-hand .kd-ch{position:absolute; z-index:2; left:50%; top:-9px; display:none; transform:translateX(-50%); padding:2px 8px; background:var(--ink); border-radius:8px; color:var(--card); font-style:normal; font-weight:700; font-size:.75rem; line-height:1.3; white-space:nowrap;}
-.kd-hand:not(.off) .cha .kd-ch{display:block;}
-:is(.kd-ring, .kd-left){box-sizing:border-box; background:var(--card); border:1.5px solid var(--border); border-radius:var(--radius); text-align:center;}
-.dl .kd-left p{display:flex; justify-content:center; gap:4px; margin:0;}
-.kd-left p span{position:relative; display:grid; place-items:center; width:32px; height:32px; font:700 1.1875rem/1 var(--font-head);}
-.kd-left .sg{width:26px; height:26px;}
-.kd-left .kd-x{opacity:.35;}
-.kd-left .kd-x::after{content:""; position:absolute; left:2px; right:2px; top:50%; height:2.5px; background:var(--ink); border-radius:2px; rotate:-32deg;}
-/* Kompiuteryje: ratas kairėje, kas liko - dešinėje, po jais stovi kovotojai */
+.kd-hand .kd-ch{position:absolute; z-index:4; left:50%; top:-13px; display:grid; justify-items:center; gap:2px; transform:translateX(-50%);}
+.kd-ch em{padding:3px 10px 4px; background:var(--ink); border:2px solid var(--card); border-radius:11px; color:var(--card); font:700 .875rem/1.2 var(--font-head); white-space:nowrap;}
+:is(.kd-ring, .kd-op){position:relative; box-sizing:border-box; text-align:center; isolation:isolate;}
+:is(.kd-ring, .kd-op)::before{content:""; position:absolute; z-index:-1; inset:-12% -14%; background:var(--rukas);}
+/* Kompiuteryje: ratas kairėje, priešininko kortos - dešinėje, po jais sėdi kovotojai */
 .kd-g.side{display:grid; grid-template-columns:236px minmax(0, 1fr) 236px; grid-template-rows:auto auto auto minmax(0, 1fr); gap:12px 20px; justify-items:center;}
 .side .kd-ring{grid-area:1 / 1 / 4 / 2; align-self:start; width:100%; padding:12px 4px 6px;}
 .side .kd-ring .rg{width:min(224px, 29dvh); margin-top:4px;}
-.side .kd-left{grid-area:1 / 3 / 4 / 4; align-self:start; width:100%; padding:12px; display:grid; gap:8px;}
-.side .kd-left small{padding-top:8px; border-top:1px solid var(--border-soft); line-height:1.35;}
+.side .kd-op{grid-area:1 / 3 / 4 / 4; align-self:start; width:100%; padding:16px 10px; display:grid; justify-items:center; gap:14px;}
+.side .kd-op .kd-tr{width:100%;}
 .side .kd-mid{grid-area:1 / 2;}
 .side .kd-eq{grid-area:2 / 2; min-height:110px;}
 .side .kd-bar{grid-area:3 / 2;}
-.side .kd-hand{grid-area:4 / 1 / 5 / 4; align-self:end;}
+.side .kd-me{grid-area:4 / 1 / 5 / 4; align-self:end;}
 /* Planšetė stačiai: viskas viename stulpelyje, ratas ir „liko“ - šalia stalo */
 .kd-g.tab{display:grid; grid-template-columns:minmax(0, 1fr) auto minmax(0, 1fr); grid-template-rows:auto auto auto minmax(0, 1fr); gap:12px; justify-items:center;}
 .tab .kd-ring{grid-area:1 / 1; align-self:stretch; align-content:center; width:100%; padding:8px 2px 4px;}
-.tab .kd-left{grid-area:1 / 3; align-self:stretch; align-content:center; width:100%; padding:10px 6px; display:grid; gap:8px;}
+.tab .kd-op{grid-area:1 / 3; align-self:stretch; align-content:center; justify-items:center; width:100%; padding:10px 6px; display:grid; gap:10px;}
+.tab .kd-bk{gap:3px;}
+.tab .kd-bk .kc{width:28px;}
+.tab .kd-bk > i{width:4px;}
 .tab .kd-ring .rg{width:min(100%, 172px);}
 .tab .kd-ring .rg-t{font-size:.75rem;}
 .tab .kd-ring .rg-t .sg{width:26px; height:26px;}
 .tab .kd-ring .rg em{display:none;}
-.dl .tab .kd-left p{gap:0;}
 .tab .kd-mid{grid-area:1 / 2; grid-template-columns:var(--tw) 140px var(--tw); gap:12px;}
 .tab .kd-eq{grid-area:2 / 1 / 3 / 4; min-height:110px;}
 .tab .kd-bar{grid-area:3 / 1 / 4 / 4;}
-.tab .kd-hand{grid-area:4 / 1 / 5 / 4; align-self:end;}
+.tab .kd-me{grid-area:4 / 1 / 5 / 4; align-self:end; gap:12px;}
 
 /* ---------- Telefonas ---------- */
 @media (max-width:1240px){
@@ -387,34 +459,44 @@ body.theme-dark .tk.t2::after{background:#23262F;}
   .hv{gap:3px; font-size:1rem;}
   .hv > b{min-width:0;}
   .dl .hv .px-ic{width:15px; height:15px;}
-  .g-kova .gl-s{grid-row:2 / span 3; grid-template-rows:subgrid; align-items:end;}   /* ilgas vardas nepastumia juostų */
-  .g-kova.low .gl-s{grid-row:2 / span 2;}   /* žemas telefonas: daiktai - kortelėje, Kiai taškai - greta ėjimo */
-  .g-kova.low .gl-x{position:absolute; top:6px; left:62px; height:44px;}
-  .g-kova.low .gl-s.op .gl-x{left:auto; right:62px;}
-  .g-kova.low .gl-it{display:none;}
-  .g-kova.low .kv-mid > *{grid-area:1 / 1;}
-  .g-kova.low:not(.busy) .kv-mid:has(.kv-last:not(.old) section) .kv-say{visibility:hidden;}
-  .g-kova.low .gl-lb{bottom:90%; grid-auto-flow:column; align-items:center; gap:4px;}
-  .g-kova.low .gl-lb > b{font-size:1.25rem;}
+  .g-kova .gl-s{grid-row:2 / span 2; grid-template-rows:subgrid; align-items:end;}   /* ilgas vardas nepastumia juostų */
+  .g-kova .gl-x{position:absolute; top:6px; left:62px; height:44px;}   /* Kiai taškai - greta ėjimo */
+  .g-kova .gl-s.op .gl-x{left:auto; right:62px;}
+  .g-kova .gl-lb{left:38%; bottom:100%;}   /* virš galvos žymės; kad neišlįstų iš ekrano, pataiso tag() */
+  .g-kova .gl-f.op .gl-lb{left:62%;}
   .hb{height:12px;}
-  .gl-x{min-height:24px;}
-  .gl-it img{width:24px; height:24px;}
   .kd i{width:9px; height:9px;}
   .kv-mid{gap:5px;}
-  .kv-last > section{justify-content:space-between; gap:6px;}
-  .kv-last > section > div{gap:5px;}
-  .kv-last small{font-size:.75rem;}
-  .kv-last b{font-size:.875rem;}
-  .kv-last .zm{width:23px; height:36px;}
-  .kv{left:0; bottom:0; width:100%; transform:none; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; padding:6px 8px max(8px, env(safe-area-inset-bottom)); border-width:1.5px 0 0; border-radius:14px 14px 0 0;}
-  .kv-att, .kv-def{grid-template-columns:minmax(0, 1fr); gap:4px;}
-  .dl .kv h3{font-size:.9375rem;}
-  .dl .kv :is([data-att], [data-def]){grid-template-columns:auto minmax(0, 1fr); justify-items:start; align-items:center; gap:9px; min-height:46px; padding:2px 8px; text-align:left;}
-  .kv .zm{width:27px; height:42px;}
-  .kv button b{font-size:.875rem;}
-  .kv button small{margin-top:1px; font-size:.75rem;}
-  .kv-c{grid-column:1 / -1; grid-row:2; grid-template:auto / 1fr 1.6fr; padding:0;}
-  .dl .kv-ki{grid-auto-flow:column; justify-content:center; gap:10px;}
+  .kv-log ol{left:0; right:0;}
+  /* Siauras stulpelis: du kartus po 44 px, tarpas 8 - kovotojų galvos, kumščiai ir pėdos lieka laisvi */
+  .kv{gap:8px; grid-template-columns:44px 44px;}
+  .kv::before{inset:-22px -7px -8px; opacity:.8;}   /* viršuje daugiau: antraštės stovi ten, kur rūkas jau tirštas */
+  .dl .kv h3{justify-content:center; width:100%; font-size:.75rem; letter-spacing:-.01em;}
+  .dl .kv h3 .px-ic{display:none;}
+  .kv-att, .kv-def{justify-items:center;}
+  .dl .kv button{justify-content:center; width:44px; height:44px; margin:2px 0;}
+  .kv button[aria-pressed="true"] .kv-i{border-width:3px; box-shadow:0 0 0 2px var(--mig), 0 0 9px 2px color-mix(in srgb, var(--seal) 60%, transparent);}
+  .kv [data-def][aria-pressed="true"] .kv-i{box-shadow:0 0 0 2px var(--mig), 0 0 9px 2px color-mix(in srgb, var(--bl) 65%, transparent);}
+  .dl .kv .lit .kv-i{border-width:3px; box-shadow:0 0 0 2px var(--mig), 0 0 9px 2px color-mix(in srgb, var(--rc) 70%, transparent);}
+  /* Rezultatas telpa savo mygtuke - kaimyninės eilutės neuždengia */
+  .rz, .kv-att .rz{left:50%; right:auto; top:auto; bottom:0; transform:translateX(-50%); gap:1px; padding:0 4px 1px 2px; border-width:1px; border-radius:8px; font-size:.6875rem; letter-spacing:-.02em;}
+  .dl .rz .px-ic{width:11px; height:11px;}
+  .kv-z{left:-4px; right:-4px; border-left-width:3px;}
+  .jo{top:1px; right:-5px; padding:2px; border-width:1px;}
+  .dl .jo .px-ic{width:13px; height:13px;}
+  .kv-mid .gl-say{padding:6px 10px; font-size:.9375rem;}
+  .kv-say span{gap:3px; margin-right:6px;}
+  .kv-foot{bottom:max(8px, env(safe-area-inset-bottom)); grid-template:auto auto / repeat(2, minmax(0, 1fr)); gap:7px 8px;}
+  .kv-c{grid-area:1 / 1 / 2 / 3; grid-template-columns:1fr 1.8fr; gap:8px;}
+  .dl .kv-ki{grid-auto-flow:column; justify-content:center; gap:8px; min-height:50px;}
+  .dl .kv-go{min-height:50px;}
+  .dl .gl-it{width:100%; min-height:46px; padding:3px 6px 3px 7px; justify-content:space-between; gap:4px;}
+  .dl .gl-it.op{padding:3px 7px 3px 6px;}
+  .gl-it > span{gap:2px;}
+  .gl-it i{width:26px; height:26px; border-width:1.5px;}
+  .gl-it .on img{width:20px; height:20px;}
+  .gl-it .it-p{width:30px; height:30px;}
+  .gl-it em{width:19px; height:19px; font-size:.75rem;}
   /* Keturi iš eilės: viskas vienoje eilutėje viršuje */
   .g-keturi .gl-top:not(.fr){grid-template-columns:44px auto minmax(0, 1fr) auto; gap:4px;}
   .g-keturi .gl-top:not(.fr) > *{grid-row:1;}
@@ -466,26 +548,69 @@ body.theme-dark .tk.t2::after{background:#23262F;}
 .dl .tel .kd-ring h3{display:none;}
 .tel .kd-ring .rg-t b{display:none;}
 .tel .kd-ring .rg-a{margin-bottom:0;}
-.tel .kd-left{order:5; display:flex; align-items:center; justify-content:center; gap:8px; width:100%; min-height:30px; padding:0 6px;}
-.dl .tel .kd-left h3{font:600 .8125rem/1 var(--font-body); white-space:nowrap;}
-.tel .kd-left small{display:none;}
-.dl .tel .kd-left p{gap:0;}
-.tel .kd-left p span{width:21px; height:26px; font-size:1rem;}
-.tel .kd-left .sg{width:18px; height:18px;}
+/* Telefone: priešininko eilutė viršuje, savo krūvelė ir sužaistos - juostele virš trijų didelių kortų */
+.tel .kd-op{order:-1; display:flex; align-items:center; justify-content:space-between; gap:8px; width:100%; min-height:38px; padding:0 4px;}
+.tel .kd-bk{gap:3px;}
+.tel .kd-bk .kc{width:24px; border-radius:4px;}
+.tel .kd-bk > i{width:6px;}
+.tel .kd-bk .kc b{font-size:.875rem;}
+.tel .kd-tr{display:flex; align-items:center; justify-content:flex-end; gap:8px; width:auto; min-width:0; flex:1;}
+.dl .tel .kd-tr h3, .dl .tel .kd-pile small{display:none;}
+.tel .kd-tr p{flex-wrap:nowrap; gap:3px;}
+.tel .kd-tr p span{padding:3px 5px; font-size:.8125rem;}
+.tel .kd-tr p span:last-child{padding:4px 7px; font-size:1.125rem;}
+.tel .kd-tr p span:last-child .sg{width:18px; height:18px;}
+.dl .tel .kd-tr small{display:flex; gap:10px; margin:0; font-size:.8125rem; white-space:nowrap;}
 .tel .kc .kx{padding:3px 2px 4px;}
 .tel .kc .cn{font-size:.8125rem;}
-.tel .kd-hand{order:6; flex-wrap:wrap; gap:8px;}
+.tel .kd-me{order:6; display:grid; grid-template-columns:auto minmax(0, 1fr); align-items:center; gap:8px; width:100%;}
+.tel .kd-pile{width:auto; padding:0 8px 4px 2px;}
+.tel .kd-pile .kc{width:28px; border-radius:4px; border-width:1.5px; box-shadow:3px 3px 0 -1px var(--card), 3px 3px 0 .5px var(--ink);}
+.tel .kd-pile .kc b{font-size:.9375rem;}
+.tel .kd-me > .kd-tr{order:0; justify-content:flex-start; padding:0;}
+.tel .kd-hand{order:3; grid-column:1 / -1; gap:8px;}
 .dl .tel .kd-hand button.on{transform:none; box-shadow:0 0 0 2px var(--card), 0 0 0 5px var(--ink);}
-.tel.low .kd-hand{flex-wrap:nowrap; gap:6px;}
-.low .kd-hand .kx{display:none;}
-.low .kd-hand .kc > img{grid-row:1 / 3;}
-.low .kd-say .wd{display:none;}
-.low .kd-say .nr{display:inline;}
-.low .kd-hand .kd-ch{font-size:.6875rem; padding:1px 5px;}
+.tel .kd-ch em{padding:2px 6px 3px; font-size:.75rem;}
+.tel .kd-hand:not(.off) .ok .kr{margin:0; font-weight:400;}   /* siauroje kortoje pusjuodis tekstas liestų kraštus */
+.tel.low .kd-ring{display:none;}
+.dl .tel .kd-eq > .kd-may{padding:3px 10px; font-size:.8125rem;}
+
+/* ---------- Dvi vietos (game-vieta.js): kairėje - tavo, už šviesos siūlės - priešininko, jis įeina iš dešinės. Ta pati vieta - vienas vientisas vaizdas ---------- */
+.vieta-b, .vieta-gyva{position:fixed; inset:0; z-index:-1; width:100%; height:100%; pointer-events:none;}
+.vieta-b{overflow:hidden; background:var(--p-zeme);}
+.vieta-b i{position:absolute; left:0; top:0; background:var(--p-img) center / 100% 100% no-repeat;}
+@media (orientation:portrait){ .vieta-b i{background:linear-gradient(transparent 86%, var(--p-zeme)), var(--p-imgs) center / 100% 100% no-repeat;} }
+.vieta-b.juda i{transition:transform .5s cubic-bezier(.2,.7,.2,1), width .5s, height .5s;}
+.gl-f.op{animation:gl-ateina 1s .22s cubic-bezier(.2,.7,.25,1) both;}
+@keyframes gl-ateina{from{opacity:0; translate:36vw 0;}}
+.gl-end .gl-sv{font-weight:600; color:var(--c-amber);}
+@media (prefers-reduced-motion:reduce){ .vieta-b.juda i{transition:none;} }
+
+/* ---------- Valdikliai visose vietose - tylus tamsus stiklas plonu krašteliu (spalvos - game-langas.css) ---------- */
+body.dl-page .dl-game{--g-mute:color-mix(in srgb, var(--gl-ink) 82%, var(--tn)); --bl:#1C9C90; --bl-t:#83E0D4; --zenklas:#FF9D95; --c-green:#86D9AB; --c-amber:#F2C063; --c-red:#FF9D95;}
+body.dl-page .dl-game :is(.gl-i, .gl-say, .gl-wait, .gl-end, .gl-ask > div, .gl-it, .kv-ki, .kv-go, .kv-log summary, .kv-log ol, .kt-b, .kt-pet, .kt-op, .gl-s, .kd-eq, .kd-r, .sum, .dl-b){border-width:1px; box-shadow:none;}
+body.dl-page .dl-game :is(.gl-i, .gl-say, .gl-end, .gl-ask > div, .gl-it, .kv-ki, .kv-log summary, .kv-log ol, .kt-b, .kt-pet, .kt-op, :is(.side, .tab) > .kd-eq:has(> p), .kd-eq:not(:has(> p)) > .kd-r, .tel .kd-r){-webkit-backdrop-filter:blur(7px); backdrop-filter:blur(7px);}
+body.dl-page .dl-game :is(.kd-ring, .kd-op, .kd-pile, .kd-tr){--rukas:radial-gradient(closest-side, var(--gl-bg) 50%, transparent);}
+body.dl-page .dl-game :is(.gl-top, .kt-foot, .kd-ring, .kd-op, .kd-eq, .kd-tr){--t-ugnis:#FF9D95; --t-zeme:#DDBB8C; --t-vanduo:#93C9F8; --t-vejas:#93DEC6; --t-zaibas:#F5D36B;}
+.dl-page .kv h3{text-shadow:0 0 5px rgba(8, 12, 30, .95), 0 1px 2px rgba(8, 12, 30, .9);}
+.dl-page .kv-i{background:var(--gl-bg, #F7F3E9); border-width:1.5px;}
+.dl-page .kv button[data-att] .kv-i{border-color:#E0665F;}
+.dl-page .kv button[data-def] .kv-i{border-color:#3FB8AB;}
+.dl-page .kv button[data-att][aria-pressed="true"] .kv-i{background:#A9262D; border-color:#FFD9D5;}
+.dl-page .kv button[data-def][aria-pressed="true"] .kv-i{background:#0B7A72; border-color:#CFF5EF;}
+.dl-page .dl-game .gl-it em{background:none; border:1px solid var(--border); color:var(--ink);}
+.dl-page .dl-game .gl-it i.on{background:rgba(255, 254, 251, .9);}
+.dl-page .gl-end.win h2{color:#F6DB95;}
+.dl-page .kd-r.win{border-color:#FF9D95; background:linear-gradient(rgba(169, 38, 45, .5), rgba(169, 38, 45, .5)), var(--card);}   /* laimėjusi suma */
+/* Lenta: tamsus ledas, duobutės - dar tamsesnės; antrasis žetonas šviesus, kad matytųsi */
+.dl-page .kt-x::before{background:rgba(4, 9, 24, .5); box-shadow:inset 0 2px 5px rgba(2, 5, 14, .6), inset 0 0 0 1px var(--border);}
+.dl-page .tk.t2{--tc:#EDE7DA; --ts:#C9C1B0;}
+.dl-page .tk.t2::after{background:#23262F;}
+.dl-page .dl-game .kt-foot i .sg{color:#101B33;}
 
 /* ---------- Didelis monitorius: viskas stambiau ---------- */
 @media (min-width:1900px) and (min-height:1000px){
-  .gl-top, .kv, .kv-mid, .kt-say, .kt-foot, .kd-ring, .kd-left, .kd-eq, .kd-bar, .kd-vs, .gl-end, .gl-ask > div, .gl-lb{zoom:1.25;}
+  .gl-top, .kv-foot, .kv-mid, .kt-say, .kt-foot, .kd-ring, .kd-op, .kd-eq, .kd-bar, .kd-vs, .gl-end, .gl-ask > div, .gl-lb{zoom:1.25;}
   .kv-mid{top:calc(var(--mt) / 1.25);}   /* lay() vietas skaičiuoja tikrais taškais */
   .kt-say{top:calc(var(--sy) / 1.25);}
   .kt-foot{top:calc(var(--fy) / 1.25);}
@@ -495,6 +620,7 @@ body.theme-dark .tk.t2::after{background:#23262F;}
 }
 @media (prefers-reduced-motion:reduce){
   .dl .gl-lb{animation:none;}
+  .dl-game .kv{transition:none;}
   .dl-game :is(.kv-go, .kd-bar .dl-b):not(:disabled){box-shadow:0 0 0 3px color-mix(in srgb, var(--seal) 35%, transparent); animation:none;}
   .dl .dl-game :is(.gl-t, .tk, .kv-ki, .hb i){animation:none;}
 }

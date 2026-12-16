@@ -44,7 +44,8 @@ if ($what === 'keturi') {
     printf("pradedantis laimi %.0f%%\n", 100 * $first / $games);
     exit;
 }
-// Kortos: kuris tipas kokį skaičių turi (120 kaladžių) ir kas laimi raundus
+// Kortos (v2): penkios savos (120 derinių, kuris tipas kokį skaičių turi) ir penkios paprastos, rankoje trys. Tikslas - nė vienas tipas ir
+// nė viena paprasta gudrybė nelaimi daugiau kaip ~60 %, o pradinė kaladė prieš bet kurią kitą - bent 40 %
 $types = array_keys(GT_TYPES);
 $decks = [];
 $perm = function (array $left, array $done) use (&$perm, &$decks) {
@@ -54,10 +55,9 @@ $perm = function (array $left, array $done) use (&$perm, &$decks) {
 $perm([1, 2, 3, 4, 5], []);
 $by = [];
 foreach (gt_cards() as $k => $c) { if ($c['r'] === 1) { $by[$c['type']][$c['num']] = $k; } }
-$mk = function (array $d) use ($types, $by): array { $o = []; foreach ($d as $i => $num) { $o[] = $by[$types[$i]][$num]; } return ['deck' => $o]; };
-$rw = $rt = $why = [];
+$mk = function (array $d) use ($types, $by): array { $o = []; foreach ($d as $i => $num) { $o[] = $by[$types[$i]][$num]; } return gt_duel_deal([], $o); };
+$rw = $rt = $why = $trick = [];
 $draw = $rounds = $games = 0;
-$sm = $st0 = 0;
 foreach ($decks as $i => $d) {
     for ($g = 0; $g < $n; $g++) {
         $lv = ['easy', 'normal', 'hard'][$g % 3];
@@ -70,6 +70,9 @@ foreach ($decks as $i => $d) {
                 $rt[$c['type']] = ($rt[$c['type']] ?? 0) + 1;
                 $rw[$c['type']] = ($rw[$c['type']] ?? 0) + ($st['last']['w'] === $x ? 1 : ($st['last']['w'] === '' ? .5 : 0));
                 $why[$c['type']] = ($why[$c['type']] ?? 0) + (in_array('rule', $st['last']['why'][$x], true) ? 1 : 0);
+                foreach (['lad', 'twin'] as $w) {
+                    $trick[$w] = ($trick[$w] ?? 0) + (in_array($w, $st['last']['why'][$x], true) ? 1 : 0);
+                }
             }
         }
         $w = $st['end']['winner'];
@@ -85,6 +88,40 @@ $keys = array_keys($win);
 echo implode("\n", array_map($show, array_merge(array_slice($keys, 0, 5), array_slice($keys, -5)))), "\n";
 foreach ($types as $t) { printf("%-7s raundų laimi %4.1f%%, taisyklė suveikia %3.0f%%\n", $t, 100 * $rw[$t] / $rt[$t], 100 * $why[$t] / $rt[$t]); }
 foreach ($types as $j => $t) { echo $t, ' '; foreach ([1, 2, 3, 4, 5] as $v) { $s = $c = 0; foreach ($decks as $i => $d) { if ($d[$j] === $v) { $s += $win[$i]; $c += $n; } } printf(' %d:%4.1f', $v, 100 * $s / $c); } echo "\n"; }
-printf("lygiųjų %.1f%%, raundų %.2f\n", 100 * $draw / $games, $rounds / $games);
-// Ar protingas laimi prieš lengvą
-foreach (['easy', 'normal', 'hard'] as $l) { $w = 0; for ($g = 0; $g < 1500; $g++) { $st = gt_duel_state($mk($decks[random_int(0, 119)]), $mk($decks[random_int(0, 119)])); while (!$st['end']) { $st['picks'] = ['a' => gt_duel_think($st, 'a', 'normal'), 'b' => gt_duel_think($st, 'b', $l)]; $st = gt_duel_resolve($st); } $w += $st['end']['winner'] === 1 ? 1 : ($st['end']['winner'] ? 0 : .5); } printf("vidutinis prieš %s: %.0f%%\n", $l, $w / 15); }
+printf("lygiųjų %.1f%%, raundų %.2f, Laiptai suveikia %.0f%%, Dvyniai %.0f%%\n", 100 * $draw / $games, $rounds / $games, 100 * $trick['lad'] / array_sum($rt), 100 * $trick['twin'] / array_sum($rt));
+
+/** Paprastos vaiko gudrybės: visada didžiausia, visada mažiausia, visada ten, kur matyti priedas; kiti - kaip kompiuteris */
+$plan = function (array $st, string $x, string $how): string {
+    if (!in_array($how, ['didžiausia', 'mažiausia', 'su priedu'], true)) {
+        return gt_duel_think($st, $x, $how);
+    }
+    $best = [];
+    foreach ($st['sides'][$x]['hand'] as $k) {
+        $c = gt_cards()[$k];
+        $sure = gt_card_value($c, ['type' => $c['type'], 'num' => $c['num']], $x, $st)[0] - ($c['type'] === 'zeme' && $c['num'] >= 4 ? GT_DUEL_ADD['rule'] : 0);   // priešininko korta nežinoma - tik tai, kas jau tikra
+        $best[$k] = ($how === 'mažiausia' ? -$c['num'] : ($how === 'didžiausia' ? $c['num'] : $sure)) + random_int(0, 9) / 100;
+    }
+    arsort($best);
+    return (string) array_key_first($best);
+};
+$match = function (string $how, string $bot, ?int $deck = null) use ($mk, $decks, $plan): float {
+    $w = 0;
+    for ($g = 0; $g < 1500; $g++) {
+        $s = $g % 2 ? 'a' : 'b';
+        $o = $s === 'a' ? 'b' : 'a';
+        $d = [$s => $mk($decks[$deck ?? random_int(0, 119)]), $o => $mk($decks[random_int(0, 119)])];
+        $st = gt_duel_state($d['a'], $d['b']);
+        while (!$st['end']) {
+            $st['picks'] = [$s => $plan($st, $s, $how), $o => $plan($st, $o, $bot)];
+            $st = gt_duel_resolve($st);
+        }
+        $win = $st['end']['winner'];
+        $w += $win === 0 ? .5 : ($win === ($s === 'a' ? 1 : 2) ? 1 : 0);
+    }
+    return $w / 15;
+};
+foreach (['easy', 'normal', 'hard', 'didžiausia', 'mažiausia', 'su priedu'] as $how) {
+    printf("%-12s prieš lengvą %3.0f%%, vidutinį %3.0f%%, sunkų %3.0f%%\n", $how, $match($how, 'easy'), $match($how, 'normal'), $match($how, 'hard'));
+}
+$start = (int) array_search(array_map(function ($k) { return gt_cards()[$k]['num']; }, gt_start_deck()), $decks, true);   // ta pati kaladė kaip paprastųjų penketukas
+printf("pradinė kaladė (%s) prieš bet kurią: vidutiniai %.0f%%, sunkūs %.0f%%\n", implode(' ', $decks[$start]), $match('normal', 'normal', $start), $match('hard', 'hard', $start));

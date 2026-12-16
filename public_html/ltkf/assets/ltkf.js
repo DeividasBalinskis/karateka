@@ -1,13 +1,29 @@
-// Meniu telefone, klubų paieška ir žemėlapis
+// Meniu telefone, „Kitos svetainės“, klubų paieška ir žemėlapis
 (function () {
   var toggle = document.querySelector('.nav-toggle');
   var nav = document.getElementById('main-nav');
+  var setNav = function (open) { nav.classList.toggle('open', open); toggle.setAttribute('aria-expanded', open ? 'true' : 'false'); };
   if (toggle && nav) {
-    toggle.addEventListener('click', function () {
-      var open = nav.classList.toggle('open');
-      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-    });
+    toggle.addEventListener('click', function () { setNav(!nav.classList.contains('open')); });
   }
+
+  // „Kitos svetainės“: atidaroma paspaudus ar klaviatūra; užsidaro Esc, paspaudus šalia ar išėjus su Tab. Telefono meniu sąrašas matomas visada (CSS)
+  var sites = document.querySelector('.sites');
+  var sBtn = sites && sites.querySelector('.sites-btn');
+  var setSites = function (open) { sites.classList.toggle('open', open); sBtn.setAttribute('aria-expanded', open ? 'true' : 'false'); };
+  if (sBtn) {
+    sBtn.addEventListener('click', function () { setSites(!sites.classList.contains('open')); });
+    sBtn.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown') { e.preventDefault(); setSites(true); sites.querySelector('.sites-list a').focus(); }
+    });
+    document.addEventListener('click', function (e) { if (!sites.contains(e.target)) setSites(false); });
+    sites.addEventListener('focusout', function (e) { if (e.relatedTarget && !sites.contains(e.relatedTarget)) setSites(false); });
+  }
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    if (sBtn && sites.classList.contains('open')) { setSites(false); sBtn.focus(); }
+    else if (toggle && nav && nav.classList.contains('open')) { setNav(false); toggle.focus(); }
+  });
 
   // Klubų paieška ir miesto filtras
   var list = document.getElementById('club-list');
