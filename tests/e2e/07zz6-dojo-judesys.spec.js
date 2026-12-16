@@ -78,8 +78,10 @@ const tools = p => p.evaluate(() => {
     }
   };
 });
+/** Puslapio laikas, kurį galima sustabdyti ir stumti rankomis; paleistas (go) tęsiasi nuo ten, kur sustojo */
+const clock = () => { const own = performance.now.bind(performance), raf = window.requestAnimationFrame.bind(window), real = () => own() + off; let at = null, off = 0; window.FT = { real, set(v) { at = v; }, go() { if (at != null) off += Math.max(0, at - real()); at = null; } }; performance.now = () => at == null ? real() : at; window.requestAnimationFrame = f => raf(t => f(at == null ? t + off : at)); };
 const open = async (browser, w, h, hero, pet, theme) => {
-  const p = await login(browser, 'info@karateka.lt', w, h); await p.goto('dojo.php'); await ready(p); await p.waitForTimeout(900); if (await p.locator('.dl-skip').isVisible()) await p.click('.dl-skip');
+  const p = await login(browser, 'info@karateka.lt', w, h); await p.addInitScript(clock); await p.goto('dojo.php'); await ready(p); await p.waitForTimeout(900); if (await p.locator('.dl-skip').isVisible()) await p.click('.dl-skip');
   const was = await p.evaluate(() => DL.hero().species); await api(p, { action: 'test', all_items: 1 }); await api(p, { action: 'test', try: hero, belt: 4 }); for (const t of ['kova', 'keturi', 'kortos2', 'dojo']) await api(p, { action: 'gt', data: { tut: t } }); await api(p, { action: 'gt', data: { buddy: pet } });
   await p.goto('dojo.php'); await ready(p); if (theme) await p.evaluate(t => { document.body.dataset.theme = t; document.body.classList.remove('theme-dark'); }, theme); await drawn(p); await p.waitForTimeout(900); await tools(p); await p.evaluate(() => J.calm()); return { p, was };
 };
@@ -141,9 +143,15 @@ test.describe('motion in the Dojo', () => {
       await film('judesys_eina', { go: 'pat', alone: 1, w: 450, cols: 4, box: [-1.1, -.92, .56, .10], at: [0, 110, 190, 270, 360, 470, ...[.12, .3, .48, .66, .84, 1].map(k => Math.round(go[1] + go[2] * k))] }); await p.waitForFunction(() => !J.H()._pat);   // apsisukimas ir priėjimas iš arti, kadras po kadro
       await film('petting', { go: 'pat', at: [pat[1] + 120, pat[1] + 420, pat[1] + 900, pat[1] + 1500, end + 450, end + 900] });
 
-      // Širdelės atsiranda tik prisilietus
-      const love = await p.evaluate(async () => { while (J.H()._pat) await J.raf(); await J.wait(300); J.calm(); GameArt.pat(document.querySelector('.dl-hero'), document.querySelector('.dl-pet')); const c = J.H(), P = c._pat, red = () => { const n = 300, b = document.createElement('canvas'); b.width = b.height = n; const x = b.getContext('2d', { willReadFrequently: true }); x.drawImage(c, 0, 0, n, n); const d = x.getImageData(0, 0, n, Math.round(n * .80)).data; let k = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200 && d[i] > 180 && d[i + 1] < 70 && d[i + 2] < 70) k++; return k; }; const until = async ms => { while (performance.now() - P.t0 < ms) await J.raf(); }; await until(P.at[0] - 60); const before = [c._hearts.t0 - P.t0, red()]; await until(P.at[0] + 420); const on = red(); await until(P.at[0] + 1200); const on2 = red(); while (c._pat) await J.raf(); await J.wait(100); return { starts: Math.round(before[0] - P.at[0]), before: before[1], on, on2, after: red(), left: !!c._hearts }; });
-      check('hearts appear on contact and are gone when the fighter is back', love.starts === 0 && love.on > love.before + 8 && love.on2 > love.before + 8 && !love.left, JSON.stringify(love));
+      // Širdelės atsiranda tik prisilietus. Laikas stumiamas rankomis, todėl ir lėtame kompiuteryje matuojama ta pati akimirka; skaičiuojama, kuo skiriasi tas pats kadras su širdelėmis ir be jų - paties kovotojo raudona spalva ir poza nieko nekeičia
+      const love = await p.evaluate(async () => {
+        while (J.H()._pat) await J.raf(); J.calm(); const c = J.H(), n = 300, s = document.createElement('canvas'), x = s.getContext('2d', { willReadFrequently: true }); s.width = s.height = n; let t = performance.now(); FT.set(t);
+        const to = async z => { while (t < z) { t = Math.min(z, t + 40); FT.set(t); await J.raf(); } }, look = async () => { await J.raf(); x.clearRect(0, 0, n, n); x.drawImage(c, 0, 0, n, n); return x.getImageData(0, 0, n, n).data; };
+        const seen = async () => { const h = c._hearts, a = await look(); if (!h) return 0; c._hearts = null; const b = await look(); c._hearts = h; let k = 0; for (let i = 0; i < a.length; i += 4) if (a[i + 3] > 200 && a[i] > 170 && a[i] - a[i + 1] > 70 && a[i] - a[i + 2] > 70 && [0, 1, 2, 3].reduce((q, j) => q + Math.abs(a[i + j] - b[i + j]), 0) > 90) k++; return k; };
+        GameArt.pat(document.querySelector('.dl-hero'), document.querySelector('.dl-pet')); const P = c._pat, at = P.t0 + P.at[0], out = { starts: Math.round(c._hearts.t0 - at) };
+        await to(at - 60); out.before = await seen(); await to(at + 420); out.on = await seen(); await to(at + 1200); out.on2 = await seen(); while (c._pat && t < at + 20000) await to(t + 40); out.back = !c._pat; await to(t + 100); out.after = await seen(); out.left = !!c._hearts; FT.go(); return out;
+      });
+      console.log(name, 'hearts', JSON.stringify(love)); check('hearts appear on contact and are gone when the fighter is back', love.starts === 0 && love.before === 0 && love.on >= 40 && love.on2 >= 40 && love.back && love.after === 0 && !love.left, JSON.stringify(love));
 
       // Miegas: raidės kyla, sprogsta į žiedą; matosi visose 13 vietų
       await p.evaluate(() => GameArt.state(document.querySelector('.dl-fig'), 'miegas')); await p.waitForTimeout(700); await film('sleep', { go: 'none', at: [0, 600, 1200, 1800, 2400, 3000] });

@@ -10,8 +10,8 @@ const api = (p, data) => p.evaluate(d => DL.api(d), data);
 const ready = p => p.waitForFunction(() => window.DL && DL.hero && DL.hero() && document.querySelector('.dl-hero canvas'));
 const HIDE = '.gl-lb, .kv-say, .kv, .kv-foot, .gl-top, .kv-mid, .site-header, .fb{visibility:hidden !important}';   // kadrams: nei žodžių, nei gyvybių
 
-/** Puslapio laikas, kurį galima sustabdyti - kadras visada ta pati akimirka */
-const clock = () => { const real = performance.now.bind(performance); let at = null; window.FT = { set(v) { at = v; }, go() { at = null; }, real }; performance.now = () => at == null ? real() : at; const raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = f => raf(t => f(at == null ? t : at)); };
+/** Puslapio laikas, kurį galima sustabdyti ir stumti rankomis - kadras visada ta pati akimirka, kad ir koks lėtas kompiuteris. Paleistas (go) tęsiasi nuo ten, kur sustojo, niekada neina atgal */
+const clock = () => { const own = performance.now.bind(performance), raf = window.requestAnimationFrame.bind(window), real = () => own() + off; let at = null, off = 0; window.FT = { real, set(v) { at = v; }, go() { if (at != null) off += Math.max(0, at - real()); at = null; } }; performance.now = () => at == null ? real() : at; window.requestAnimationFrame = f => raf(t => f(at == null ? t + off : at)); };
 
 /** Užrašo viską, kas vyksta kovoje: judesius, ženklus, garsus, užrašus ir abiejų vietą kiekviename kadre */
 const watch = () => {
@@ -24,6 +24,8 @@ const watch = () => {
   (function f() { W.fr.push([performance.now(), H[0]._tx || 0, H[1]._tx || 0]); if (W.fr.length > 4000) W.fr.splice(0, 2000); requestAnimationFrame(f); })();
 };
 const still = p => p.evaluate(() => { const H = [...document.querySelectorAll('.gl-f canvas.ink-hero')]; return { act: H.map(c => c._act ? c._act.n : ''), mark: H.map(c => c._mark ? c._mark.k : ''), x: H.map(c => Math.abs(c._tx || 0)), tags: document.querySelectorAll('.gl-lb:not(.em)').length }; });
+/** Ramybė po ėjimo: nei judesio, nei ženklo, nei užrašo, abu lygiai savo vietoje. Laukiama, kol tai įvyksta puslapyje, o ne spėjama, kiek truks; null - viskas gerai, kitaip - kas liko */
+const rest = p => p.waitForFunction(() => { const H = [...document.querySelectorAll('.gl-f canvas.ink-hero')]; return H.length === 2 && H.every(c => !c._act && !c._mark && !c._tx) && !document.querySelector('.gl-lb:not(.em)'); }, null, { timeout: 5_000 }).then(() => null, () => still(p));
 const idle = p => p.waitForFunction(() => { const g = document.querySelector('.dl-game'); return g && !g.classList.contains('busy') && (g.classList.contains('fin') || document.querySelector('[data-att]:not(:disabled)')); }, null, { timeout: 20_000 });   // ir paskutinis ėjimas parodomas iki galo
 
 async function fight(browser, w, h, o = {}) {
@@ -64,7 +66,7 @@ for (const [name, w, h] of [['1440', 1440, 900], ['375', 375, 812]]) {
         if (hurt && (r.after < .96 || r.body < .07 || r.early > .02) || k === 'block' && (r.after > .92 || r.body > .035) || k === 'miss' && r.body < .10) bad.push(['body', r]);
       });
       if (EYES && !seen.shot) { seen.shot = 1; await p.screenshot({ path: path.join(OUT, 'kova_vejas_' + name + '.png') }); }
-      await p.waitForTimeout(450); const s = await still(p); if (m.status !== 'done' && (s.act.some(Boolean) || s.mark.some(Boolean) || s.x.some(v => v > 1.5) || s.tags)) bad.push(['left over', i, s]);
+      const s = m.status === 'done' ? null : await rest(p); if (s) bad.push(['left over', i, s]);
       const both = ['my', 'op'].every(x => seen[x + ' hit'] > 1 && seen[x + ' block'] > 1); if (both && (seen['my miss'] || seen['op miss'] || i > 15)) break; if (m.status === 'done') await go();
     }
     console.log(name, JSON.stringify(seen), `measured ${exact}, too few frames ${rough}, longest turn ${top} ms`); check('the milliseconds were really measured', exact >= 8 || !!process.env.CI, exact + ' / ' + rough); if (EYES) fs.writeFileSync(path.join(OUT, 'smugiai_' + name + '.json'), JSON.stringify(list, null, 0).replace(/\},/g, '},\n'));
@@ -80,17 +82,26 @@ for (const [name, w, h] of [['1440', 1440, 900], ['375', 375, 812]]) {
       const m = (await api(p, { match: id() })).match, l = m.state.last, me = m.side || 'a', ev = await p.evaluate(() => W8.ev), b = ev.filter(e => e.e === 'act' && ['punch', 'mawashi', 'yoko', 'sweep'].includes(e.n));
       if (!b[0] || !b[1] || b[0].res !== l.kind[me] || b[1].res !== l.kind[me === 'a' ? 'b' : 'a']) bad.push([i, b, l.kind]);
       const marks = ev.filter(e => e.e === 'mark').map(e => e.k), want = [l.kind[me], l.kind[me === 'a' ? 'b' : 'a']].filter(k => k !== 'miss'); if (JSON.stringify(marks.slice(0, want.length)) !== JSON.stringify(want)) bad.push([i, marks, want]);
-      await p.waitForTimeout(700); const s = await still(p); if (m.status !== 'done' && (s.act.some(Boolean) || s.mark.some(Boolean) || s.x.some(v => v > 1.5) || s.tags)) bad.push(['left over', i, s]); if (m.status === 'done') await go();
+      const s = m.status === 'done' ? null : await rest(p); if (s) bad.push(['left over', i, s]); if (m.status === 'done') await go();
     }
     check('tapping to hurry never changes a result and leaves nothing behind', !bad.length, JSON.stringify(bad.slice(0, 4)));
-    // Nebaigtas judesys pertraukiamas kitu: kovotojas nešokteli ir grįžta tiksliai į savo vietą, senas ženklas dingsta
+    // Nebaigtas judesys pertraukiamas kitu: kovotojas nešokteli, senas ženklas dingsta, o praėjus 160 ms po judesio pabaigos abu stovi lygiai savo vietoje.
+    // Laikas stumiamas rankomis - ta pati kova greitame ir lėtame įrenginyje: 60, 11 ir 4 kadrai per sekundę
     const r = await p.evaluate(async () => {
-      const my = document.querySelector('.gl-f.my'), op = document.querySelector('.gl-f.op'), a = my.querySelector('canvas.ink-hero'), b = op.querySelector('canvas.ink-hero'), nap = ms => new Promise(q => setTimeout(q, ms)), jump = []; let last = a._tx || 0, on = true;
-      (function f() { const x = a._tx || 0; jump.push(Math.abs(x - last)); last = x; if (on) requestAnimationFrame(f); })();
-      for (let i = 0; i < 6; i++) { const g = GameArt.act(my, ['punch', 'mawashi', 'yoko'][i % 3], { to: op, res: i % 2 ? 'block' : 'hit', hold: 250 }); GameArt.mark(op, 'krutine', i % 2 ? 'block' : 'hit', 600, g.at); await nap(330); GameArt.act(op, 'punch', { to: my, res: 'hit', hold: 250 }); GameArt.act(my, 'hit', { hold: 250, res: 'hit' }); await nap(140); }
-      await nap(1100); on = false; return { x: [a._tx || 0, b._tx || 0].map(v => +v.toFixed(1)), act: [!!a._act, !!b._act], mark: [!!a._mark, !!b._mark], jump: +(Math.max(...jump) / a.getBoundingClientRect().width).toFixed(2) };
+      const my = document.querySelector('.gl-f.my'), op = document.querySelector('.gl-f.op'), a = my.querySelector('canvas.ink-hero'), b = op.querySelector('canvas.ink-hero'), W = a.getBoundingClientRect().width, out = [];
+      for (const step of [16, 90, 250]) {
+        let t = performance.now(), jump = 0, last = a._tx || 0, end = 0; FT.set(t);
+        const to = async z => { while (t < z) { t = Math.min(z, t + step); FT.set(t); await new Promise(requestAnimationFrame); jump = Math.max(jump, Math.abs((a._tx || 0) - last)); last = a._tx || 0; } };
+        for (let i = 0; i < 6; i++) {
+          const k = i % 2 ? 'block' : 'hit', g = GameArt.act(my, ['punch', 'mawashi', 'yoko'][i % 3], { to: op, res: k, hold: 250 }); GameArt.mark(op, 'krutine', k, 600, g.at); await to(t + 330);
+          const y = GameArt.act(op, 'punch', { to: my, res: 'hit', hold: 250 }), z = GameArt.act(my, 'hit', { hold: 250, res: 'hit' }); end = t + Math.max(y.end, z.end) + 160; await to(t + 140);
+        }
+        await to(end); out.push({ step, x: [a._tx || 0, b._tx || 0], act: [!!a._act, !!b._act], mark: [!!a._mark, !!b._mark], jump: +(jump / W).toFixed(2) }); FT.go();
+      }
+      return out;
     });
-    check('interrupted moves end at home with no old marks', r.x.every(v => Math.abs(v) < 1.5) && !r.act.some(Boolean) && !r.mark.some(Boolean), JSON.stringify(r)); noJsErrors(p); await p.context().close();
+    console.log(name, 'interrupted', JSON.stringify(r)); check('interrupted moves end exactly at home with no old marks, on a fast and on a slow computer', r.length === 3 && r.every(q => !q.x.some(Boolean) && !q.act.some(Boolean) && !q.mark.some(Boolean)), JSON.stringify(r));
+    check('an interrupted fighter does not jump', r[0].jump < .5, JSON.stringify(r[0])); noJsErrors(p); await p.context().close();
   });
 
   test(`proof frames with the words covered (${name})`, async ({ browser }) => {

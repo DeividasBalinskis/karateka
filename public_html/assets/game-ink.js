@@ -485,6 +485,12 @@
   var dirOf = function (cv) { return +(cv._dir || (cv._dir = getComputedStyle(cv).transform.indexOf('matrix(-1') === 0 ? -1 : 1)); };
   function shift(cv, x, z, y) { x = Math.round(x * 4) / 4; y = Math.round((y || 0) * 4) / 4; if (cv._tx !== x || (cv._ty || 0) !== y) { cv._tx = x; cv._ty = y; cv.style.translate = x || y ? x + 'px ' + y + 'px' : ''; } z = z || ''; if (cv._z !== z) { cv._z = z; cv.style.zIndex = z; } }
 
+  /** Po veiksmo ar nutraukto žingsnio likęs poslinkis sugrįžta per 160 ms - pagal laiką, ne pagal kadrus, todėl ir lėtame telefone kovotojas neslenka ilgiau. _bk - nuo kada ir iš kur */
+  function homing(cv, t) {
+    if (still || !cv._tx) { cv._bk = null; return 0; } var b = cv._bk || (cv._bk = { t0: t, x: cv._tx }), u = clamp((t - b.t0) / 160);
+    if (u >= 1) { cv._bk = null; return 0; } return b.x * (1 - io(u));
+  }
+
   // Pasivaikščiojimas: trumpi lėti žingsniai į šoną, pauzė, apsisukimas ir atgal lygiai į tą pačią vietą
   var STEP = 960, PACE = 700, TURN = 260;   // žingsnių pora: kovotojo ir gyvūnėlio, ms; apsisukimas
   /** Nuo 0 iki 1: pradžioje (a kelio) įsibėgėja, viduryje juda tolygiai, gale sustoja */
@@ -549,7 +555,7 @@
     if (a) {
       var u = t - a.t0, e1 = a.up + (a.wait || 0), e2 = e1 + a.go, e3 = e2 + a.hold, e4 = e3 + a.back, p = POSE[a.n] || 1, kick = p === 4 || p === 5, h = u - e2, r = clamp((u - e3) / a.back), w, v, q; if (u < 0) u = 0;
       if (still) h = a.n === 'hit' ? 150 : 0;   // sumažinus judesį - ramios, bet skirtingos pozos: smūgis, bloškiamas atgal, įsirėmęs blokas
-      if (u >= e4) { cv._act = a = null; }
+      if (u >= e4) { cv._bk = cv._tx ? { t0: a.t0 + e4, x: cv._tx } : null; cv._act = a = null; }
       else if (a.strike) {
         var gd = kick ? 3 : 1, kb = a.res === 'block', ov = a.res === 'miss';   // gd - įtampos poza (spyriui - pakeltas kelis), kb - smūgį sustabdė blokas, ov - pro šalį
         if (u < a.up) { v = out3(u / a.up); go = .82 * v; to = gd; mix = kick ? clamp(u / 36) : 0; o.ln = .11 * sin(v * PI * .8); o.hx = .022 * v; o.hy = .022 * v; dash = clamp(u / 25); }   // staigus šuolis prie pat priešininko
@@ -585,7 +591,8 @@
         var k = walk(cv, t), g0 = k.g; turn = k.f; dx = k.x; if (g0) { o.ft = g0.ft.map(function (q) { return q / K; }); o.hx = o.hx * (1 - g0.e) + (g0.j ? -.009 : .009) * g0.s; o.hy += .010 * g0.e; o.ln += (.016 + .010 * g0.s) * g0.e; } if (cv._walk && full(cv) && sheet(cv, '-g')) K2 = k;
       }
     }
-    shift(cv, a ? (a.step || 0) * go + dx * size * dirOf(cv) + (a.x0 ? a.x0 * (1 - io(clamp((t - a.t0) / 110))) : 0) : live && dx ? dx * size * dirOf(cv) : cv._tx && Math.abs(cv._tx) > 1 && !a && !still ? cv._tx * .8 : 0, a && a.strike ? 2 : '');
+    if (a || live && dx) cv._bk = null;
+    shift(cv, a ? (a.step || 0) * go + dx * size * dirOf(cv) + (a.x0 ? a.x0 * (1 - io(clamp((t - a.t0) / 110))) : 0) : live && dx ? dx * size * dirOf(cv) : homing(cv, t), a && a.strike ? 2 : '');
     shade(c, n, HIP + .02, .34 - (from === 4 || from === 5 || from === 3 ? .08 : 0) - air * .9, 1 - air * 4);
     var sole = mix > .5 ? to : from; if (waist(f, sole)) soles(c, n, gap(f, sole, waist(f, sole)).ft, o.ft, (1 - air * 8) * clamp((Math.abs(turn) - .8) / .2));
     if (ghost > 0) for (var g = 2; g > 0; g--) { c.save(); c.translate(-dx * n * g * .5, 0); figure(c, f, 1, n, ghost * (.34 - g * .10), o); c.restore(); }   // išsisukus lieka tušo atspindys
@@ -1012,7 +1019,7 @@
     var calm = t - last < 31; if (!calm) last = t;
     for (var i = 0; i < live.length; i++) {
       var cv = live[i]; if (!cv._kind || !RO && !cv._done) watch(cv); if (cv._kind > 2 || !cv._see) continue;
-      if (cv._done && !cv.closest('.lunge, .hero-jump')) continue; if (calm && !cv._act && !cv._mark && !cv._walk && !cv._fade && !cv._hearts && !cv._pat) continue;
+      if (cv._done && !cv.closest('.lunge, .hero-jump')) continue; if (calm && !cv._act && !cv._mark && !cv._walk && !cv._fade && !cv._hearts && !cv._pat && !cv._bk) continue;
       if (cv._kind === 2) drawPet(cv, t); else drawHero(cv, t);
     }
   }
