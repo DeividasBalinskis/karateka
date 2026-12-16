@@ -4,8 +4,11 @@ const { test } = require('@playwright/test');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
-const { execSync } = require('child_process');
+const { execFileSync } = require('child_process');
 const { sql, login, check, noJsErrors } = require('./helpers');
+
+/** PHP be komandų eilutės kabučių (vienodai veikia Windows ir Linux); keliai - $argv[1], $argv[2]… */
+const php = (code, ...args) => execFileSync('php', ['-r', code, '--', ...args]);
 
 /** ZIP su klausimai.txt ir Q1.png (sukuriamas PHP, kad nereikėtų papildomų paketų) */
 function makeZip() {
@@ -15,8 +18,8 @@ function makeZip() {
     '2. E2E-P Kiek kyu iki juodo diržo?', 'A) 9', 'B) 5', 'C) 12', 'Atsakymas: A', 'Paveikslėlis: diržų eilė nuo balto iki rudo', '',
     '3. E2E-P Ką reiškia „oss“?', 'A) Pagarbą ir pasiruošimą', 'B) Pabaigą', 'Atsakymas: A', ''].join('\n'));
   const zip = path.join(dir, 'paketas.zip');
-  execSync(`php -r '$i = imagecreatetruecolor(120, 90); imagefill($i, 0, 0, imagecolorallocate($i, 200, 80, 60)); imagepng($i, "${dir}/Q1.png");
-    $z = new ZipArchive(); $z->open("${zip}", ZipArchive::CREATE); $z->addFile("${dir}/klausimai.txt", "klausimai.txt"); $z->addFile("${dir}/Q1.png", "Q1.png"); $z->close();'`);
+  php('$i = imagecreatetruecolor(120, 90); imagefill($i, 0, 0, imagecolorallocate($i, 200, 80, 60)); imagepng($i, $argv[1] . "/Q1.png");'
+    + ' $z = new ZipArchive(); $z->open($argv[2], ZipArchive::CREATE); $z->addFile($argv[1] . "/klausimai.txt", "klausimai.txt"); $z->addFile($argv[1] . "/Q1.png", "Q1.png"); $z->close();', dir, zip);
   return zip;
 }
 
@@ -97,7 +100,7 @@ test('quiz review on a computer: add a picture, add and delete an answer, change
   await a.goto(`admin/testo-perziura.php?id=${qid}&rodyti=juodrasciai`);
   const card = a.locator(`.rv-card[data-qid="${q}"]`);
   const png = path.join(os.tmpdir(), 'e2e-k.png');
-  execSync(`php -r '$i = imagecreatetruecolor(80, 60); imagepng($i, "${png}");'`);
+  php('$i = imagecreatetruecolor(80, 60); imagepng($i, $argv[1]);', png);
   await card.locator('.rv-img input[type=file]').setInputFiles(png);
   await a.waitForTimeout(800);
   check('picture uploaded', await card.locator('.rv-img img').count() === 1 && sql(`SELECT image IS NOT NULL FROM quiz_questions WHERE id = ${q}`) === '1');

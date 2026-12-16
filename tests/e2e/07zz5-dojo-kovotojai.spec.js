@@ -79,12 +79,13 @@ test.describe('in the Dojo', () => {
       await p.waitForTimeout(700);
       const turn = await p.evaluate(() => new Promise(done => {
         const c = document.querySelector('.dl-hero canvas'), at = [0, 90, 170, 250, 340, 430, 520, 700], S = 400, o = document.createElement('canvas'), x = o.getContext('2d'); o.width = S * 4; o.height = S * 2; x.fillStyle = '#EAF1F8'; x.fillRect(0, 0, o.width, o.height); x.font = '20px sans-serif';
-        c._act = null; c._next = 1e12; c._walk = { t0: performance.now(), d: -.05, n: 2, rest: 1400 }; const t0 = c._walk.t0, r = { root: 0, tip: 0, rest: 0, curl: 0 }; let i = 0;
-        requestAnimationFrame(function f() { const u = performance.now() - t0, T = c._tw; if (T) { if (!r.root && T.at(30) < 0) r.root = u; if (!r.tip && T.at(230) < 0) r.tip = u; r.curl = Math.max(r.curl, Math.abs(T.x)); } else if (r.tip && !r.rest) r.rest = u;
+        c._act = null; c._next = 1e12; c._walk = { t0: performance.now(), d: -.05, n: 2, rest: 1400 }; const t0 = c._walk.t0, r = { root: 0, tip: 0, rest: 0, curl: 0, gap: 0 }; let i = 0, last = 0;
+        requestAnimationFrame(function f() { const u = performance.now() - t0, T = c._tw; r.gap = Math.max(r.gap, Math.round(u - last)); last = u; if (T) { if (!r.root && T.at(30) < 0) r.root = u; if (!r.tip && T.at(230) < 0) r.tip = u; r.curl = Math.max(r.curl, Math.abs(T.x)); } else if (r.tip && !r.rest) r.rest = u;
           while (i < 8 && u >= at[i]) { x.drawImage(c, i % 4 * S, (i >> 2) * S, S, S); x.fillStyle = '#14121A'; x.fillText(at[i] + ' ms', i % 4 * S + 12, (i >> 2) * S + 28); i++; } if (u < 2300) requestAnimationFrame(f); else { c._next = 0; done(Object.assign(r, { img: o.toDataURL('image/png') })); } });
       }));
       if (fs.existsSync(SHOTS)) fs.writeFileSync(path.join(SHOTS, 'posukis_' + name + '.png'), Buffer.from(turn.img.split(',')[1], 'base64')); delete turn.img;
-      check('the root of the tail leads the tip by 100-220 ms, the tail curls and then settles', turn.tip - turn.root > 100 && turn.tip - turn.root < 240 && turn.curl > .25 && turn.rest > turn.tip && turn.rest < 1500, JSON.stringify(turn));
+      // matuojama kadrais, todėl lėtame kompiuteryje (be vaizdo plokštės) tikslumas - vienas kadras
+      check('the root of the tail leads the tip by 100-220 ms, the tail curls and then settles', turn.tip - turn.root > 100 && turn.tip - turn.root < 220 + turn.gap && turn.curl > .25 && turn.rest > turn.tip && turn.rest < 1500 + turn.gap, JSON.stringify(turn));
 
       // Kova: visi 18 gyvūnėlių paeiliui
       for (const H of w > 800 ? [h] : [h, 667]) {

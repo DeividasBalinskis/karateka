@@ -17,13 +17,21 @@ async function ready(p) {
   await p.waitForFunction(() => window.DL && DL.hero && DL.hero() && document.querySelector('.dl-hero canvas'));
   return p.evaluate(() => DL.hero().id);
 }
-/** Du vaikai, švarūs mainai: A turi dvi K1 kortas, B - dvi K2 */
+/** Ieško draugo ir laukia savo atsakymo bei perpiešto lango (ne laiko) - kiek draugų matyti */
+async function find(p, q) {
+  await p.fill('[data-trq]', q);
+  await p.evaluate(() => { document.querySelector('.dl-sheet .tr').dataset.old = 1; });
+  await Promise.all([p.waitForResponse(r => r.url().includes('zaidimas.php') && /trade_find/.test(r.request().postData() || '')), p.click('[data-find]')]);
+  await p.waitForSelector('.dl-sheet .tr:not([data-old])');
+  return p.locator('[data-friend]').count();
+}
+/** Du vaikai, švarūs mainai: A turi dvi K1 kortas, B - dvi K2. Jie dar nepažįstami: kitų testų baigti žaidimai tarp jų nebegalioja (kitaip draugas jau būtų sąraše „Su jais jau žaidei“) */
 async function two(browser) {
   gameStyle('tusas');
   sql("INSERT INTO site_settings (name, value) VALUES ('game_access', 'all') ON DUPLICATE KEY UPDATE value = 'all'");
   const a = await login(browser, A, 1440, 900), b = await login(browser, B, 375, 812);
   const ha = await ready(a), hb = await ready(b);
-  sql(`DELETE FROM game_trades; DELETE FROM game_offers; UPDATE game_heroes SET trades = 0; UPDATE game_matches SET status = 'cancelled' WHERE status IN ('invited', 'active')`);
+  sql(`DELETE FROM game_trades; DELETE FROM game_offers; UPDATE game_heroes SET trades = 0; UPDATE game_matches SET status = 'cancelled' WHERE status IN ('invited', 'active') OR (a_hero IN (${ha}, ${hb}) AND b_hero IN (${ha}, ${hb}))`);
   const [k1, k2, k3] = await a.evaluate(() => Object.keys(DL.C.cards));
   for (const h of [ha, hb]) for (const k of [k1, k2, k3]) have(h, k, 0);
   have(ha, k1, 2); have(hb, k2, 2);
@@ -42,8 +50,7 @@ test('Trading from start to end, on a computer and on a phone', async ({ browser
   await a.click('[data-tron="1"]');
   await a.waitForSelector(`[data-offer="${k1}"]`);
   const name = await b.evaluate(() => DL.api({ trade: 1 }).then(d => d.trade.name));
-  const find = async q => { await a.fill('[data-trq]', q); await Promise.all([a.waitForResponse(r => r.url().includes('zaidimas.php') && r.request().method() === 'POST'), a.click('[data-find]')]); await a.waitForTimeout(250); return a.locator('[data-friend]').count(); };
-  check('a friend who did not turn it on is not found', await find(name) === 0);
+  check('a friend who did not turn it on is not found', await find(a, name) === 0);
 
   await open(b);
   await b.click('[data-tron="1"]');
@@ -54,8 +61,8 @@ test('Trading from start to end, on a computer and on a phone', async ({ browser
   check('phone: every button is at least 44 px', small.length === 0, small.join(' | '));
   await b.click('.dl-back');
 
-  check('part of a name finds nobody', await find(name.slice(0, 4)) === 0);
-  check('the exact name finds one friend', await find(name) === 1);
+  check('part of a name finds nobody', await find(a, name.slice(0, 4)) === 0);
+  check('the exact name finds one friend', await find(a, name) === 1);
   await a.click('[data-friend]');
   check('only what the friend offers is shown', (await a.locator('[data-want]').evaluateAll(x => x.map(e => e.dataset.want))).join() === k2);
   await a.click(`[data-want="${k2}"]`);
@@ -76,6 +83,24 @@ test('Trading from start to end, on a computer and on a phone', async ({ browser
   await a.evaluate(() => { DL.close(); DL.open('trade'); });
   await a.waitForSelector('.tr .ls');
   check('the finished trade is written down', /→/.test(await a.locator('.tr .ls').innerText()));
+  noJsErrors(a, b);
+});
+
+test('A friend I already played with is listed once, also after a search', async ({ browser }) => {
+  const { a, b, ha, hb } = await two(browser);
+  sql(`INSERT INTO game_matches (game, a_hero, b_hero, status, updated_at) VALUES ('keturi', ${ha}, ${hb}, 'done', NOW())`);
+  await api(a, { action: 'trade_set', on: 1 });
+  const met = a.locator('.dl-sheet h3', { hasText: 'Su jais jau žaidei' });
+  await a.evaluate(() => DL.open('trade'));
+  await a.waitForSelector('[data-find]');
+  check('a friend who did not turn it on is not listed, even after a game together', await a.locator('[data-friend]').count() === 0);
+  await api(b, { action: 'trade_set', on: 1 });
+  const name = await b.evaluate(() => DL.api({ trade: 1 }).then(d => d.trade.name));
+  check('part of a name still finds nobody', await find(a, name.slice(0, 4)) === 1 && await a.locator('.tr-w', { hasText: 'Neradau' }).count() === 1 && await met.count() === 1);
+  check('the exact name shows the friend once', await find(a, name) === 1 && await met.count() === 0);
+  await a.click(`[data-friend="${hb}"]`);
+  check('the friend opens', (await a.locator('.tr-f b').innerText()).trim() === name);
+  sql(`UPDATE game_matches SET status = 'cancelled' WHERE a_hero = ${ha} AND b_hero = ${hb}`);
   noJsErrors(a, b);
 });
 

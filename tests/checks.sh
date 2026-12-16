@@ -58,6 +58,11 @@ done < <(grep -rlE --include=*.php 'is_post\(\)|REQUEST_METHOD|php://input|\$_PO
 # C2: kiekvienas nustatymas - registre (public_html/app/settings.php)
 php tests/settings-check.php public_html || err "nustatymas ne registre (app/settings.php)"
 
+# „Kas naujo“ (admin/kas-naujo.php): viršutinis docs/pakeitimai.md įrašas = app/VERSION ir turi datą
+ver=$(tr -d ' \r\n' < public_html/app/VERSION)
+top=$(grep -m1 -E '^## v[0-9]' docs/pakeitimai.md | tr -d '\r')
+echo "$top" | grep -qE "^## v${ver//./\\.} (-|–) [0-9]{4}-[0-9]{2}-[0-9]{2}( \(.+\))? *$" || err "docs/pakeitimai.md viršuje turi būti „## v$ver - MMMM-mm-dd (trumpai, kas nauja)“, o yra: ${top:0:80}"
+
 # Vertimai (LT/EN/RU): tik praneša, kurių naujų tekstų dar neišversta
 php tests/i18n-keys.php public_html | head -8
 
