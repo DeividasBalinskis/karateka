@@ -17,7 +17,7 @@ jobs:
     timeout-minutes: 90   # visi testai jau trunka ~40 min; per maža riba nutrauktų gerą paleidimą
     services:
       mariadb:
-        image: mariadb:10.11
+        image: public.ecr.aws/docker/library/mariadb:10.11   # tas pats oficialus atvaizdas, tik ne iš Docker Hub: ten GitHub kompiuterių prisijungimas atmetamas dar prieš testus
         env:
           MARIADB_ROOT_PASSWORD: root
           TZ: Europe/Vilnius
@@ -28,7 +28,7 @@ jobs:
           --health-interval=5s --health-timeout=5s --health-retries=24
       # Laiškai (config.ci.php: 127.0.0.1:1025) - be jo send_mail() grąžina false ir testai „laiškas išsiųstas“ krenta (07zd, 07ze)
       mailpit:
-        image: axllent/mailpit:v1.33.1
+        image: ghcr.io/axllent/mailpit:v1.33.1
         ports:
           - 1025:1025
           - 8025:8025
