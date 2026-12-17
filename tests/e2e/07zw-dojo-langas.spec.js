@@ -6,7 +6,7 @@ const heroOf = email => +sql(`SELECT h.id FROM game_heroes h LEFT JOIN account_m
 const api = (p, data) => p.evaluate(d => DL.api(d), data);
 const tip = p => p.evaluate(() => { const t = document.querySelector('.dl-tut'); return t.hidden ? '' : t.querySelector('p').textContent || '…'; });
 // Naujas vaikas pirma renkasi kovotoją; testuose - pasirinktas čia
-const ready = p => p.waitForFunction(() => window.DL && DL.hero && DL.hero() && document.querySelector('.dl-hero canvas'));   // renkantis pirmą kovotoją jis dar paslėptas
+const ready = p => p.waitForFunction(() => window.DL && DL.hero && DL.hero() && document.querySelector('.dl-hero canvas.ink-hero'));   // renkantis pirmą kovotoją jis dar paslėptas
 async function pickHero(p, k = 'kitsune') { await ready(p); if (await p.evaluate(() => !GameArt.inkId(DL.hero().species))) { await p.click(`[data-start="${k}"]`); await p.click('[data-startok]'); await expect(p.locator('.dl-over')).toBeHidden(); } }
 async function skipTut(p) { await pickHero(p); await p.waitForTimeout(900); if (await p.locator('.dl-skip').isVisible()) await p.click('.dl-skip'); }
 
@@ -19,13 +19,14 @@ test('Dojo window: a new child learns by doing, on a phone', async ({ browser })
   const p = await login(browser, 'jaunuolis@karateka.test', 375, 812);
   await p.goto('dojo.php');
   await p.waitForSelector('[data-start]');
-  check('first the child chooses a fighter, nine to choose from', await p.locator('[data-start]').count() === 9);
+  check('first the child chooses a fighter, three to choose from', await p.locator('[data-start]').count() === 3);
   check('nothing is chosen for them', await p.locator('[data-startok]').isDisabled());
-  await pickHero(p, 'scat');
-  check('the chosen one is theirs', await p.evaluate(() => DL.hero().species === 'scat' && DL.hero().chars.includes('scat')));
-  const again = await api(p, { action: 'gt', data: { start: 'oni' } });
-  check('the first choice is made once', again.hero.species === 'scat');
-  await p.waitForSelector('.dl-hero canvas');
+  await pickHero(p, 'icepanda');
+  check('the chosen one is theirs', await p.evaluate(() => DL.hero().species === 'icepanda' && DL.hero().chars.includes('icepanda')));
+  expect(await p.evaluate(() => DL.hero().chars.slice().sort())).toEqual(['hedgehog', 'icepanda', 'kitsune']);
+  const again = await api(p, { action: 'gt', data: { start: 'kitsune' } });
+  check('the first choice is made once', again.hero.species === 'icepanda');
+  await p.waitForSelector('.dl-hero canvas.ink-hero');
   check('Dojo is a page of the site: the same header stays', await p.locator('.site-header').isVisible());
   await expect.poll(() => tip(p)).toContain('kovotoją');
   await p.click('.dl-hero .dl-hit');
@@ -87,8 +88,8 @@ test('Dojo: changing the fighter works, also for an account that played the old 
   await expect.poll(() => p.evaluate(() => DL.hero().species)).toBe(next);
   check('the server keeps it', sql(`SELECT species FROM game_heroes WHERE id = ${hid}`) === next, now + ' -> ' + next);
   await p.reload();
-  await p.waitForSelector('.dl-hero canvas');
-  check('the new fighter stands in the Dojo after a reload', await p.locator('.dl-hero canvas').getAttribute('data-ink') === next);
+  await p.waitForSelector('.dl-hero canvas.ink-hero');
+  check('the new fighter stands in the Dojo after a reload', await p.locator('.dl-hero canvas.ink-hero').getAttribute('data-ink') === next);
   // Užvedus ant savęs - kas užsidėta ir ką tai duoda. Reikia tikro pelės judesio: langui užsidarius po stovinčia pele debesėlis neiššoka
   await p.mouse.move(700, 300); await p.hover('.dl-hero .dl-hit');
   await expect(p.locator('.dl-info-w')).toBeVisible();
@@ -102,8 +103,10 @@ test('Dojo window: deck, secret combo and all three games against the computer',
   await skipTut(p);
   const hid = await p.evaluate(() => DL.hero().id);
   await api(p, { action: 'test', all_items: 1 });
+  await api(p, { action: 'gt', data: { gear: { sq: 'kaire', k: '' } } });
   for (const k of ['ginklas_ugnis', 'raistis_ugnis', 'kimono_vejas', 'amuletas_vejas']) if (!await p.evaluate(k => Object.values(DL.hero().gt.on).includes('i_' + k), k)) await api(p, { action: 'gt', data: { wear: 'i_' + k } });
   const g = await p.evaluate(() => DL.hero().gt);
+  expect(g.gear.style).toBe('one');
   check('2 + 2 items make a secret combo and it is written down', g.combo === 'ugnis+vejas' && g.scroll.includes('ugnis+vejas'), JSON.stringify([g.combo, g.scroll]));
   for (const t of ['kova', 'keturi', 'kortos2']) await api(p, { action: 'gt', data: { tut: t } });
   // Kaladė: „Sudėk už mane“ visada sudeda tinkamą
@@ -125,7 +128,7 @@ test('Dojo window: deck, secret combo and all three games against the computer',
   await p.click('[data-game="kova"]');
   await p.click('[data-bot="easy"]');
   await p.waitForSelector('.kv [data-att]');
-  check('four places to hit, four pairs to guard', await p.locator('[data-att]').count() === 4 && await p.locator('[data-def]').count() === 4);
+  check('four places to hit, four single zones to guard', await p.locator('[data-att]').count() === 4 && await p.locator('[data-def]').count() === 4);
   check('cannot strike before both are chosen', await p.locator('[data-go]').isDisabled());
   for (let i = 0; i < 16; i++) {
     await p.waitForSelector('.kv [data-att]:not([disabled]), .gl-end', { timeout: 15_000 });
@@ -234,8 +237,8 @@ test('Dojo window: an administrator can start again as a new child', async ({ br
   await p.evaluate(() => DL.open('test'));
   await p.click('[data-test="reset"]');
   await p.waitForSelector('[data-start]');
-  check('asked to choose a fighter again', await p.locator('[data-start]').count() === 9);
+  check('asked to choose a fighter again', await p.locator('[data-start]').count() === 3);
   await pickHero(p, 'kitsune');
-  check('only the beginning is left', await p.evaluate(() => DL.hero().chars.length === 9 && !DL.hero().pets.length && Object.keys(DL.hero().gt.owned).filter(k => k.startsWith('i_')).length <= 3));
+  check('admin keeps full fighter access after items and pets reset', await p.evaluate(() => DL.hero().chars.length === 36 && !DL.hero().pets.length && Object.keys(DL.hero().gt.owned).filter(k => k.startsWith('i_')).length <= 3));
   noJsErrors(p);
 });

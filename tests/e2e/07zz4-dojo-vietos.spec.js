@@ -63,6 +63,9 @@ for (const [w, h, cols, tw] of [[1440, 900, 3, 620], [375, 812, 5, 300]]) {
     const list = [], p = await enter(browser, 'info@karateka.lt', w, h, 'icedragon', 'clouddragon'), snap = async (n, t, q = p) => { const b = await q.screenshot(); if (fs.existsSync(SHOTS)) fs.writeFileSync(path.join(SHOTS, 'vieta_' + n + '_' + w + '.png'), b); list.push([t, 'data:image/png;base64,' + b.toString('base64')]); };
     sql(`UPDATE game_matches SET status = 'cancelled' WHERE status IN ('invited', 'active')`);
     const hid = await p.evaluate(() => DL.hero().id); sql(`UPDATE game_heroes SET home = JSON_REMOVE(home, '$.vietos') WHERE id = ${hid} AND JSON_VALID(home)`);
+    await api(p, { action: 'gt', data: { gear: { sq: 'desine', k: 's_kardas' } } });
+    await api(p, { action: 'gt', data: { gear: { sq: 'kaire', k: 's_lenta' } } });
+    expect(await p.evaluate(() => DL.hero().gt.gear.style)).toBe('shield');
     // Ugnikalnis: dūmai kyla nuolat, lėtai ir be šuolių
     await theme(p, 'volcano'); await p.waitForTimeout(2200); const a = await drawn(p); await p.waitForTimeout(1500); const b = await drawn(p), g = await now(p);
     check('the volcano place is alive: smoke is drawn and it moves', g.me === 'volcano' && !g.vs && a.n > 200 && a.s !== b.s, JSON.stringify([g, a, b]));
@@ -82,10 +85,10 @@ for (const [w, h, cols, tw] of [[1440, 900, 3, 620], [375, 812, 5, 300]]) {
     await theme(p, 'volcano'); check('choosing the rival\'s place closes the seam', (await now(p)).same); await theme(p, 'sakura'); check('and leaving it opens the seam again', (await now(p)).foe === 'volcano');
 
     // Suvenyras: baigus žaidimą - vienas iš tos vietos, be taškų
-    const id = +new URL(p.url()).searchParams.get('m'), xp = await p.evaluate(() => DL.hero().xp.total); sql(`UPDATE game_matches SET state = JSON_SET(state, '$.sides.b.hp', 1) WHERE id = ${id}`);
+    const id = +new URL(p.url()).searchParams.get('m'), xp = await p.evaluate(() => DL.hero().xp.total); sql(`UPDATE game_matches SET state = JSON_SET(state, '$.hp.b', 1) WHERE id = ${id}`);
     for (let i = 0; i < 18 && !await p.locator('.gl-end').count(); i++) {
       await p.waitForSelector('.kv [data-att]:not([disabled]), .gl-end', { timeout: 15_000 }); if (await p.locator('.gl-end').count()) break;
-      await p.locator('[data-att]').nth(i % 4).click({ timeout: 3000 }).catch(() => {}); await p.locator('[data-def]').nth((i + 1) % 4).click({ timeout: 3000 }).catch(() => {}); await p.locator('[data-go]').click({ timeout: 3000 }).catch(() => {}); await p.waitForTimeout(600);
+      await p.locator('[data-att]').nth(i % 4).click({ timeout: 3000 }).catch(() => {}); await p.locator('[data-def]').nth((i + 1) % 4).click({ timeout: 3000 }).catch(() => {}); await p.locator('[data-def]').nth((i + 2) % 4).click(); await p.locator('[data-go]').click({ timeout: 3000 }).catch(() => {}); await p.waitForTimeout(600);
     }
     await p.waitForSelector('.gl-end h2'); await p.waitForTimeout(900); check('a finished game leaves a souvenir of my place', /Vyšnios žiedas/.test(await p.locator('.gl-end').innerText()) && (await p.evaluate(() => DL.hero().gt.places)).join() === 'sakura', await p.locator('.gl-end').innerText());
     check('the souvenir gives no points', (await p.evaluate(() => DL.hero().xp.total)) === xp); await snap('suvenyras', 'Pabaiga: suvenyras'); await p.click('[data-g="leave"]');
@@ -93,8 +96,8 @@ for (const [w, h, cols, tw] of [[1440, 900, 3, 620], [375, 812, 5, 300]]) {
     // Kolekcija: kiek turi ir kiek visko bus; dar nenupiešti - paslaptis, bet jau paskaičiuoti
     await p.waitForSelector('.dl-home .dl-bag'); await p.click('.dl-bag');
     const tabs = await p.evaluate(() => Object.fromEntries([...document.querySelectorAll('.iv-t [data-s]')].map(b => [b.dataset.s, b.querySelector('small').textContent]))), title = await p.locator('.dl-sheet h2').innerText();
-    check('every part says how much you have out of how many', [['chars', 30], ['pets', 20], ['items', 20], ['cards', 100], ['places', 13]].every(([k, n]) => new RegExp('^\\d+ / ' + n + '$').test(tabs[k])) && /\/ 183/.test(title), JSON.stringify([tabs, title]));
-    for (const [k, n, t] of [['chars', 30, 'Kovotojai'], ['pets', 20, 'Gyvūnėliai'], ['places', 13, 'Vietos']]) { await p.click(`.iv-t [data-s="${k}"]`); await p.waitForTimeout(700); const c = await p.locator('.iv-r [data-pick], .iv-r .mys').count(); check(k + ': a place in the book for each of ' + n, c === n, String(c)); check(k + ': no sideways scroll, the close button is on the screen', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector('.dl-x').getBoundingClientRect().right <= innerWidth)); await snap('kolekcija_' + k, 'Kolekcija: ' + t); }
+    check('every part says how much you have out of how many', [['chars', 36], ['pets', 20], ['items', 20], ['cards', 100], ['places', 13]].every(([k, n]) => new RegExp('^\\d+ / ' + n + '$').test(tabs[k])) && /\/ 189/.test(title), JSON.stringify([tabs, title]));
+    for (const [k, n, t] of [['chars', 36, 'Kovotojai'], ['pets', 20, 'Gyvūnėliai'], ['places', 13, 'Vietos']]) { await p.click(`.iv-t [data-s="${k}"]`); await p.waitForTimeout(700); const c = await p.locator('.iv-r [data-pick], .iv-r .mys').count(); check(k + ': a place in the book for each of ' + n, c === n, String(c)); check(k + ': no sideways scroll, the close button is on the screen', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector('.dl-x').getBoundingClientRect().right <= innerWidth)); await snap('kolekcija_' + k, 'Kolekcija: ' + t); }
     await p.click('.iv-r [data-pick="sea"]'); await p.click('.iv-l [data-use="sea"]'); await expect.poll(() => p.evaluate(() => document.body.dataset.theme)).toBe('sea'); check('you can travel to any place from the book', await p.locator('.iv-r [data-pick="sea"].on').count() === 1);
 
     // Draugas kalnuose: jis stovi už skardžio - ant balto debesies

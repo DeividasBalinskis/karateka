@@ -86,7 +86,7 @@ function fight_rand(int $min, int $max): int
 /** Atsitiktinis ar boto pasirinkimas: botas blokuoja ten, kur žaidėjas dažniausiai puola, puola ten, kur rečiausiai blokuoja */
 function fight_auto_pick(array $st, string $side, bool $smart): array
 {
-    if (($st['v'] ?? 1) === 2) {
+    if (($st['v'] ?? 1) >= 2) {   // „5 tipų“ kova (v2 ir v3 - gt_fight_pick pats atskiria)
         return gt_fight_pick($st, $side, $side === 'b' && !empty($st['bot']) ? $st['bot'] : 'easy');
     }
     $att = array_keys(FIGHT_ATTACKS);
@@ -126,8 +126,8 @@ function fight_auto_pick(array $st, string $side, bool $smart): array
 /** Ėjimo rezultatas: abu smūgiai, kontratakos, gyvūnėliai. Rašomas žurnalas su karate terminais. */
 function fight_resolve(array $st): array
 {
-    if (($st['v'] ?? 1) === 2) {
-        return gt_fight_resolve($st);   // „5 tipų“ kova
+    if (($st['v'] ?? 1) >= 2) {
+        return gt_fight_resolve($st);   // „5 tipų“ kova (v2 ir v3 - ginklai rankose)
     }
     $sides = ['a', 'b'];
     $log = [];
@@ -415,7 +415,7 @@ function fight_turn(array $m, string $side, array $pick): array
     if ($m['status'] !== 'active' || $st['end'] || !empty($st['picks'][$side])) {
         return $m;
     }
-    if (($st['v'] ?? 1) === 2) {   // „5 tipų“ kova: keturios vietos, blokas dengia dvi
+    if (($st['v'] ?? 1) >= 2) {   // „5 tipų“ kova: keturios vietos, blokas dengia dvi (v3 - dar antras smūgis ar skydas, gt_fight_choice)
         if (isset($pick['n']) && (int) $pick['n'] !== (int) $st['turn']) {   // pasirinkta jau praėjusiam ėjimui (laikas ką tik baigėsi)
             return $m;
         }
@@ -451,7 +451,7 @@ function fight_tick(array $m): array
     if ($m['status'] !== 'active' || !empty($st['end'])) {
         return $m;
     }
-    if ((empty($st['picks']['a']) || empty($st['picks']['b'])) && time() > (int) $st['deadline'] && !(($st['v'] ?? 1) === 2 && !empty($st['bot']))) {
+    if ((empty($st['picks']['a']) || empty($st['picks']['b'])) && time() > (int) $st['deadline'] && !(($st['v'] ?? 1) >= 2 && !empty($st['bot']))) {
         foreach (['a', 'b'] as $x) {
             if (empty($st['picks'][$x])) {
                 $st['picks'][$x] = fight_auto_pick($st, $x, false);
@@ -496,7 +496,7 @@ function fight_finish(array $m): void
             q('UPDATE game_pets SET xp = xp + ? WHERE id = ?', [$w === $n ? 6 : 3, (int) $p['id']]);
         }
         $hid = $x === 'a' ? (int) $m['a_hero'] : (int) $m['b_hero'];
-        if ($hid && ($st['v'] ?? 1) === 2) {
+        if ($hid && ($st['v'] ?? 1) >= 2) {
             gt_week_box(game_hero_row($hid));   // savaitės dovana - už baigtą žaidimą, ne tik už pergalę
             if (($st['end']['forfeit'] ?? '') !== $x) {   // pasidavęs žaidimo nebaigė
                 gt_souvenir($hid);

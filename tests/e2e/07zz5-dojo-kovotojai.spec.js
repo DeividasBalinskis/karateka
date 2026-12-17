@@ -1,3 +1,4 @@
+const { legacySheets } = require('./legacy-sheets');
 // Kovotojas su savais piešiniais tikrame Dojo: glosto įvairaus ūgio gyvūnėlius, apsisuka per priekį, uodega atsilieka, o kovoje matyti visi 18 gyvūnėlių.
 // Piešinius iškerpa ir patikrina 07zz7-dojo-kovotoju-piesiniai.spec.js.
 const { test, expect } = require('@playwright/test');
@@ -30,11 +31,12 @@ const PETS = ['foxcub', 'dragonling', 'clouddragon', 'bat', 'owlet', 'phoenix', 
 test.describe('in the Dojo', () => {
   test.beforeAll(() => gameStyle('tusas'));
   for (const [name, w, h] of [['1440', 1440, 900], ['375', 375, 812]]) {
-    test(`Kitsune pets its friend, the tail follows the turn, every pet is big enough in a fight (${name})`, async ({ browser }) => {
+    test(`Legacy Kitsune pets its friend, the tail follows the turn, every pet is big enough in a fight (${name})`, async ({ browser }) => {
       test.setTimeout(240_000);
       const p = await login(browser, 'info@karateka.lt', w, h); await p.goto('dojo.php'); await ready(p); await p.waitForTimeout(900); if (await p.locator('.dl-skip').isVisible()) await p.click('.dl-skip');
-      const was = await p.evaluate(() => DL.hero().species); await api(p, { action: 'test', all_items: 1 }); await api(p, { action: 'test', try: 'kitsune', belt: 4 }); for (const t of ['kova', 'keturi', 'kortos2', 'dojo']) await api(p, { action: 'gt', data: { tut: t } });
+      const was = await p.evaluate(() => DL.hero().species); await api(p, { action: 'state', state: '' }); await api(p, { action: 'test', all_items: 1 }); await api(p, { action: 'test', try: 'kitsune', belt: 4 }); for (const t of ['kova', 'keturi', 'kortos2', 'dojo']) await api(p, { action: 'gt', data: { tut: t } });
 
+      const restore = await legacySheets(p);
       const gaps = {};
       for (const sp of ['dragonling', 'owlet', 'hedgehog', 'foxcub']) {   // aukštai, aukštai, žemai, vidutiniškai
         await api(p, { action: 'gt', data: { buddy: sp } }); await p.goto('dojo.php'); await ready(p); await winter(p); await p.waitForFunction(() => { const c = document.querySelector('.dl-hero canvas'), q = document.querySelector('.dl-pet canvas'); return c.width > 100 && q && q.width > 60; }); await p.waitForTimeout(1500);
@@ -58,6 +60,7 @@ test.describe('in the Dojo', () => {
       // matuojama kadrais, todėl lėtame kompiuteryje (be vaizdo plokštės) tikslumas - vienas kadras
       check('the root of the tail leads the tip by 100-220 ms, the tail curls and then settles', turn.tip - turn.root > 100 && turn.tip - turn.root < 220 + turn.gap && turn.curl > .25 && turn.rest > turn.tip && turn.rest < 1500 + turn.gap, JSON.stringify(turn));
 
+      await restore(); // test the current roster in combat
       // Kova: visi 18 gyvūnėlių paeiliui
       for (const H of w > 800 ? [h] : [h, 667]) {
         await p.setViewportSize({ width: w, height: H }); await p.goto('dojo.php'); await ready(p); await p.evaluate(() => DL.start('kova', 'normal')); await p.waitForSelector('.kv [data-att], .kv-c [data-att]'); await winter(p); await p.waitForFunction(() => { const c = document.querySelector('.gl-f.my .gl-p canvas'); return c && c.width > 60; }); await p.waitForTimeout(1300); await snap(p, 'galutinis_kova_' + name + (H === 667 ? '_667' : ''));

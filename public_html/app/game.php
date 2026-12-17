@@ -57,15 +57,21 @@ const GAME_PX_CHARS = [
 ];
 // Dojo veikėjai (game_style = tusas): raktas => vardas. Paveikslėliai: img/zaidimas/veikejai/<raktas>.webp (8 pozos: stovi, pasiruošia, smūgiuoja, 3 spyriai,
 // blokuoja, gauna) ir -d (diržas, nudažomas vaiko diržo spalva), -m - telefonui. Nauji - tools/zaidimo-stilius/lapai.py. Eilė - kaip inventoriuje.
+// Nuo 2026-12-17 visi 36 - „Ink Shadow“ piešiniai (stovi ir medituoja): img/zaidimas/ink-shadow/, matai - app/game_roster.php. Eilė - meno vadovo numeriai K01-K37.
+// Raktai lieka seni (kortos, išsaugoti pasirinkimai): frog - beždžionė, shark - vėjo drakonas, swolf ir swolf-white - du skirtingi vilkai. Seni lapai veikejai/ - tik atsarga, kol nauji kraunasi
 const GAME_INK = [
-    'kitsune' => 'Kitsunė', 'swolf' => 'Vilkas', 'scat' => 'Tigras', 'ghost' => 'Tengu', 'tree' => 'Tušo drakonas', 'shark' => 'Vėjo drakonas',
-    'moonwolf' => 'Nakties drakonas', 'lava' => 'Raudonasis drakonas', 'stone' => 'Lokys', 'turtle' => 'Vėžlys', 'frog' => 'Beždžionė', 'deer' => 'Elnias',
-    'wdragon' => 'Vandens drakonas', 'ram' => 'Kalnų drakonas', 'weasel' => 'Kiškis', 'crane' => 'Gervė', 'oni' => 'Oni',
-    'phoenix' => 'Feniksas', 'moth' => 'Maldininkas', 'kitsune9' => 'Devynuodegė kitsunė', 'gdragon' => 'Auksinis drakonas',
-    'icedragon' => 'Ledyno drakonas', 'icepanda' => 'Ledyno panda', 'kangaroo' => 'Kengūra', 'hedgehog' => 'Ežys',   // nuo 2026-12-16 visi turi ir poilsio (-r) bei glostymo (-g) lapus
+    'stone' => 'Lokys', 'icepanda' => 'Ledyno panda', 'swolf-white' => 'Baltasis vilkas', 'bison' => 'Stumbras', 'hedgehog' => 'Ežys', 'moth' => 'Maldininkas',
+    'kangaroo' => 'Kengūra', 'toad' => 'Varlė', 'weasel' => 'Kiškis', 'beetle' => 'Vabalas', 'icedragon' => 'Ledyno drakonas', 'scat' => 'Tigras',
+    'kitsune' => 'Kitsunė', 'ghost' => 'Tengu', 'turtle' => 'Vėžlys', 'frog' => 'Beždžionė', 'deer' => 'Elnias', 'crane' => 'Gervė',
+    'oni' => 'Oni', 'kitsune9' => 'Šešiauodegė kitsunė', 'phoenix' => 'Feniksas', 'baku' => 'Baku', 'tree' => 'Tušo drakonas', 'swolf' => 'Vilkas',
+    'shark' => 'Vėjo drakonas', 'moonwolf' => 'Nakties drakonas', 'wdragon' => 'Vandens drakonas', 'ram' => 'Kalnų drakonas', 'octo' => 'Aštuonkojis', 'gdragon' => 'Auksinis drakonas',
+    'medusa' => 'Medūza', 'lava' => 'Raudonasis drakonas', 'gorilla' => 'Gorila', 'quetzal' => 'Kvezalis', 'narwhal' => 'Narvalas', 'manta' => 'Manta',
 ];
-// Pirmą kovotoją vaikas renkasi pats iš devynių - kad 100 vaikų nepradėtų visi vienodi; kiti ateina dovanose
-const GAME_INK_START = ['kitsune', 'swolf', 'scat', 'stone', 'turtle', 'frog', 'weasel', 'crane', 'oni'];
+// Pirmą kovotoją vaikas renkasi iš trijų paprasčiausių (Deividas 2026-12-17: „pasirinkimas iš trijų pirmų pradinių“) - lapė, panda, ežys; kiti ateina dovanose.
+// Administratorius savo kovotojui gali rinktis bet kurį iš 36 (game_admin_own) - tai skaičiuojama pagal teises, į kolekciją nieko neįrašoma
+const GAME_INK_START = ['kitsune', 'icepanda', 'hedgehog'];
+// Devynis pradinius buvo leidžiama keisti bet kada. Jau pradėję šią teisę išlaiko.
+const GAME_INK_START_V2 = ['kitsune', 'swolf', 'scat', 'stone', 'turtle', 'frog', 'weasel', 'crane', 'oni'];
 
 /** Žaidimo piešimo stilius: 'tusas' (tušo kovotojai ant svetainės kalvos) arba 'pikseliai'. Perjungia adminas: Dojo → Testavimas */
 function game_style(): string
@@ -605,6 +611,7 @@ function game_sync(array $hero): array
     $hid = (int) $hero['id'];
     if (gt_on()) {
         gt_start($hero);
+        gt_gear_kit($hero);   // pradinė apranga - vieną kartą, užsideda tik į tuščius langelius
         gt_week_box($hero);
     }
     $lvl = game_level($hero);
@@ -664,12 +671,16 @@ function game_box_count(int $heroId): int
 /** Turimi personažai: pradiniai, dabartinis ir gauti dovanose (dėžė „ch:…“, daiktas „ch_<raktas>“). Pikselių stiliuje testavimo laikotarpiu - visi. */
 function game_chars_owned(array $hero): array
 {
-    if (gt_on()) {   // „5 tipų“ sistema: pradiniai, dabartinis ir gauti dovanose (arba visi - testavimo mygtuku)
-        if (!empty($hero['home']['allchars'])) {
+    if (gt_on()) {   // „5 tipų“ sistema: pradiniai, dabartinis ir gauti dovanose (arba visi - testavimo mygtuku ir administratoriui savo kovotojui)
+        if (game_admin_own($hero)) {
             return array_keys(GAME_INK);
         }
-        // Pradinius kovotojus galima keisti bet kada; kiti ateina dovanose
-        $own = array_merge(GAME_INK_START, isset(GAME_INK[$hero['species']]) ? [$hero['species']] : []);
+        // Tris pradinius galima keisti bet kada; dabartinis ir pirmasis pasirinktas lieka (ir iš senų devynių), kiti ateina dovanose
+        $first = (string) ($hero['home']['start'] ?? '');
+        $own = array_merge(GAME_INK_START, isset(GAME_INK[$hero['species']]) ? [$hero['species']] : [], isset(GAME_INK[$first]) ? [$first] : []);
+        if (!isset($hero['home']['startVersion']) && in_array($first, GAME_INK_START_V2, true)) {
+            $own = array_merge($own, GAME_INK_START_V2);
+        }
     } elseif (GAME_UNLOCK_ALL) {
         return array_keys(GAME_PX_CHARS);
     } else {
@@ -685,6 +696,19 @@ function game_chars_owned(array $hero): array
         }
     }
     return array_values(array_unique($own));
+}
+
+/** Ar tai tikro administratoriaus paties kovotojas (ne vaiko): tada renkasi bet kurį kovotoją. Testuotojai administratoriais nelaikomi (can) */
+function game_admin_own(array $hero): bool
+{
+    $a = current_account();
+    if (!$a || !can('dojo_admin', $a)) {
+        return false;
+    }
+    if (!empty($hero['account_id']) && (int) $hero['account_id'] === (int) $a['id']) {
+        return true;
+    }
+    return !empty($hero['member_id']) && (bool) q_value('SELECT 1 FROM account_members WHERE account_id = ? AND member_id = ? AND relation = "self"', [(int) $a['id'], (int) $hero['member_id']]);
 }
 
 /** Atidaryti dėžę: atsitiktinis daiktas pagal retumą (dažniau - neturimas). Grąžina daikto raktą. */
@@ -864,7 +888,11 @@ function game_catalog_json(): array
     $pic = PUBLIC_DIR . '/img/zaidimas/';   // inkV - pasikeitus piešiniams, naršyklė juos pasiima iš naujo
     $full = array_values(array_filter(array_keys($ink), function ($k) use ($pic) { return is_file($pic . 'veikejai/' . $k . '-r.webp') && is_file($pic . 'veikejai/' . $k . '-g.webp'); }));   // turi ir poilsio, ėjimo, glostymo piešinius
     $ver = max(array_map(function ($f) use ($pic) { return (int) @filemtime($pic . $f . '.webp'); }, array_merge(['gyvuneliai/jellyfish', 'veikejai/icepanda-g'], array_map(function ($k) { return 'veikejai/' . $k; }, array_keys($ink)))));
+    // „Ink Shadow“ piešiniai (2026-12-17): stovi ir medituoja, gyvūnėliai - po vieną. Matai - kad visi stovėtų ant tos pačios žemės tuo pačiu masteliu (game-ink.js)
+    $shadow = array_merge(array_map(function ($k) { return 'fighters/' . $k . '-idle'; }, array_keys(GAME_ROSTER)), array_map(function ($k) { return 'fighters/' . $k . '-meditate'; }, array_keys(GAME_ROSTER)), array_map(function ($k) { return 'pets/' . $k; }, array_keys(GAME_ROSTER_PETS)));
+    $rver = max(array_map(function ($f) use ($pic) { return (int) @filemtime($pic . 'ink-shadow/' . $f . '.webp'); }, $shadow));
     return ['ink' => array_fill_keys(array_keys($ink), 1), 'inkFull' => (object) array_fill_keys($full, 1), 'inkImg' => url('img/zaidimas/'), 'inkV' => $ver, 'style' => game_style(), 'items' => $items, 'species' => $species, 'pets' => $pets, 'fur' => GAME_FUR, 'flame' => GAME_FLAME, 'skin' => GAME_SKIN, 'eyes' => GAME_EYES, 'hair' => GAME_HAIR,
+            'roster' => $ink ? GAME_ROSTER : [], 'rosterPets' => $ink ? GAME_ROSTER_PETS : [], 'rosterImg' => url('img/zaidimas/ink-shadow/'), 'rosterV' => $rver ?: 1,
             'stats' => array_map('t', GAME_STATS), 'rarity' => array_map('t', GAME_RARITY), 'slots' => array_map('t', GAME_SLOTS), 'decorMax' => GAME_DECOR_MAX,
             'belts' => array_map(function ($b) { return [$b[0], t($b[1]), $b[2]]; }, BELTS), 'scenes' => url('img/temos/'), 'unlockAll' => GAME_UNLOCK_ALL,
             'chars' => array_combine(array_keys($chars), array_map(function ($c, $k) use ($ink) { $sk = GAME_CHAR_SKILL[$k] ?? 'focus'; return ['n' => t($ink[$k] ?? $c[0]), 'f' => $c[1], 's' => t(GAME_SKILLS[$sk][0]), 'sd' => t(GAME_SKILLS[$sk][1])]; }, $chars, array_keys($chars))), 'charImg' => url('img/zaidimas/herojai/')];

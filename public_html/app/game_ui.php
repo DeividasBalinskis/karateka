@@ -39,7 +39,7 @@ function game_dojo_html(array $hero, array $heroes = [], bool $readOnly = false)
     $cfg = [
         'api' => url('zaidimas.php'), 'csrf' => csrf_token(), 'catalog' => game_catalog_json(), 'hero' => game_hero_view($hero, !$readOnly),
         'heroes' => array_map(function ($h) { return ['id' => (int) $h['id'], 'name' => $h['name']]; }, $heroes), 'heroUrl' => url('dojo.php?h=HID'),
-        'admin' => can('dojo_admin') && !$readOnly, 'readOnly' => $readOnly, 'news' => $news, 'urls' => game_urls(),
+        'admin' => !$readOnly && game_admin_own($hero), 'readOnly' => $readOnly, 'news' => $news, 'urls' => game_urls(),
     ];
     return game_assets()
         . '<section class="dojo" id="dojo" aria-label="' . e(t('Mano dojo')) . '"><noscript>' . e(t('Žaidimui reikia JavaScript.')) . '</noscript></section>'
@@ -64,13 +64,13 @@ function game_window_html(array $hero, array $heroes, array $open = []): string
     }
     $cfg = [
         'api' => url('zaidimas.php'), 'csrf' => csrf_token(), 'catalog' => game_catalog_json(), 'gt' => gt_catalog(), 'hero' => game_hero_view($hero),
-        'heroes' => array_map(function ($h) { return ['id' => (int) $h['id'], 'name' => $h['name']]; }, $heroes), 'heroUrl' => url('dojo.php?h=HID'), 'admin' => can('dojo_admin'),
+        'heroes' => array_map(function ($h) { return ['id' => (int) $h['id'], 'name' => $h['name']]; }, $heroes), 'heroUrl' => url('dojo.php?h=HID'), 'admin' => game_admin_own($hero),
         'fight' => ['att' => $att, 'def' => GT_BLOCKS, 'zones' => array_map('t', GT_ZONES), 'at' => array_map('t', GT_AT), 'turns' => GT_TURNS, 'kiai' => GT_KIAI, 'sec' => FIGHT_TURN_SEC],
         'reactions' => FIGHT_REACTIONS, 'urls' => game_urls(),
     ] + $open;
     unset($cfg['catalog']['items'], $cfg['catalog']['species'], $cfg['hero']['owned'], $cfg['hero']['stats']);
     $js = '';
-    foreach (['game-art', 'game-px-data', 'game-pixel', 'game-ink', 'game-vieta', 'game-garsai'] as $f) {
+    foreach (['game-art', 'game-px-data', 'game-pixel', 'game-living', 'game-ink', 'game-vieta', 'game-garsai'] as $f) {
         $js .= '<script src="' . e(asset_url('assets/' . $f . '.js')) . '"></script>';
     }
     return '<link rel="stylesheet" href="' . e(asset_url('assets/game-langas.css')) . '"><link rel="stylesheet" href="' . e(asset_url('assets/game-dvikovos.css')) . '"><link rel="stylesheet" href="' . e(asset_url('assets/game-busenos.css')) . '">'

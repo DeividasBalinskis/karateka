@@ -56,17 +56,58 @@ test('Contact sheets', async ({ page }) => {
 
 /** Naujausi kovotojai yra tik tušo sąraše (GAME_INK). Iki 2026-12-16 dovanoje gautas toks kovotojas dingdavo: dėžė atidaryta, o kolekcijoje jo nėra */
 test('a fighter from a gift stays in the collection, can be chosen, and the book counts him', async ({ browser }) => {
-  await gameStyle('tusas'); const p = await login(browser, 'info@karateka.lt', 1280, 800), api = d => p.evaluate(d => DL.api(d), d), open = async () => { await p.goto('dojo.php'); await p.waitForFunction(() => window.DL && DL.hero && DL.hero()); if (await p.locator('.dl-skip').isVisible()) await p.click('.dl-skip'); };
-  await open(); for (const t of ['kova', 'keturi', 'kortos2', 'dojo']) await api({ action: 'gt', data: { tut: t } });
-  const was = await p.evaluate(() => ({ id: DL.hero().id, sp: DL.hero().species, n: DL.hero().chars.length })), KEYS = ['icedragon', 'icepanda', 'kangaroo', 'hedgehog'];
-  sql(`DELETE FROM game_boxes WHERE hero_id = ${was.id} AND reason LIKE 'ch:99%'`); KEYS.forEach((k, i) => sql(`INSERT INTO game_boxes (hero_id, reason, title, item_key, opened_at) VALUES (${was.id}, 'ch:99${i}', 'Bandymas', 'ch_${k}', NOW())`));
-  await open(); const own = await p.evaluate(() => DL.hero().chars); check('all four are in the collection', KEYS.every(k => own.includes(k)), own.join());
-  await api({ action: 'save', data: { species: 'kangaroo' } }); await open(); check('the kangaroo can be chosen and stays chosen', await p.evaluate(() => DL.hero().species) === 'kangaroo');
-  const book = await p.evaluate(() => ({ drawn: Object.keys(GAME.catalog.ink).length, full: Object.keys(GAME.catalog.inkFull).length, of: GAME.gt.catalog ? GAME.gt.catalog.book : null, names: Object.keys(GAME.catalog.ink).map(k => GAME.catalog.chars[k].n) })); check('25 fighters, each with all his drawings and his own name', book.drawn === 25 && book.full === 25 && new Set(book.names).size === 25, JSON.stringify(book));
-  await p.click('.dl-bag'); await p.click('.iv-t [data-s="chars"]'); await p.waitForTimeout(700); const tab = await p.evaluate(() => ({ n: document.querySelector('.iv-t [data-s="chars"] small').textContent.trim(), tiles: document.querySelectorAll('.iv-r .tl:not(.mys)').length, mys: document.querySelectorAll('.iv-r .mys').length }));
-  check('the book shows 25 fighters and 5 mystery places, owned out of 30', /^\d+ \/ 30$/.test(tab.n) && tab.tiles === 25 && tab.mys === 5 && +tab.n.split(' ')[0] === own.filter(k => Object.prototype.hasOwnProperty.call(FIGHTERS, k) || /^ice/.test(k)).length, JSON.stringify(tab));
-  if (fs.existsSync(SHOTS)) await p.screenshot({ path: path.join(SHOTS, 'knyga_kovotojai_1280.png') });
-  await api({ action: 'test', try: was.sp }); sql(`DELETE FROM game_boxes WHERE hero_id = ${was.id} AND reason LIKE 'ch:99%'`); await p.context().close();
+  gameStyle('tusas');
+  sql("INSERT INTO site_settings (name, value) VALUES ('game_access', 'all') ON DUPLICATE KEY UPDATE value = 'all'");
+  // An administrator already owns the full roster and cannot catch a broken gift grant.
+  const p = await login(browser, 'jaunuolis@karateka.test', 1280, 800), api = d => p.evaluate(d => DL.api(d), d);
+  const open = async () => {
+    await p.goto('dojo.php'); await p.waitForFunction(() => window.DL && DL.hero && DL.hero());
+    if (await p.evaluate(() => !GameArt.inkId(DL.hero().species))) {
+      await p.click('[data-start="kitsune"]'); await p.click('[data-startok]');
+      await expect(p.locator('.dl-over')).toBeHidden();
+    }
+  };
+  await open(); await api({ action: 'gt', data: { tut: 'dojo' } });
+  const was = await p.evaluate(() => ({ id: DL.hero().id, sp: DL.hero().species }));
+  const clean = () => sql(`DELETE FROM game_boxes WHERE hero_id = ${was.id} AND reason LIKE 'ch:99%'`);
+  clean();
+  try {
+    await open();
+    const before = await p.evaluate(() => DL.hero().chars);
+    const keys = ['kangaroo', 'manta', 'medusa', 'narwhal', 'quetzal', 'gorilla', 'bison', 'icedragon'].filter(k => !before.includes(k)).slice(0, 4);
+    expect(keys).toHaveLength(4);
+    await api({ action: 'save', data: { species: keys[0] } });
+    await open();
+    expect(await p.evaluate(() => DL.hero().species)).toBe(was.sp);
+    keys.forEach((k, i) => sql(`INSERT INTO game_boxes (hero_id, reason, title, item_key, opened_at) VALUES (${was.id}, 'ch:99${i}', 'Bandymas', 'ch_${k}', NOW())`));
+    await open();
+    const own = await p.evaluate(() => DL.hero().chars);
+    expect([...own].sort()).toEqual([...before, ...keys].sort());
+    await api({ action: 'save', data: { species: keys[0] } });
+    await open();
+    expect(await p.evaluate(() => DL.hero().species)).toBe(keys[0]);
+    const book = await p.evaluate(() => {
+      const c = GAME.catalog, ids = Object.keys(c.ink);
+      return { ids, roster: Object.keys(c.roster), full: Object.keys(c.inkFull), names: ids.map(k => c.chars[k].n), total: DL.C.book.chars };
+    });
+    expect(book.total).toBe(36);
+    expect(book.ids).toHaveLength(36);
+    expect(new Set(book.names).size).toBe(36);
+    expect(book.roster.sort()).toEqual(book.ids.sort());
+    expect(book.full).toHaveLength(25); // original multiframe sheets, tested separately below
+    for (const id of book.ids) for (const pose of ['idle', 'meditate']) {
+      const file = path.join(OUT, '..', 'ink-shadow', 'fighters', id + '-' + pose + '.webp');
+      expect(fs.statSync(file).size).toBeGreaterThan(0);
+    }
+    await p.click('.dl-mirror');
+    await expect(p.locator('.iv-t [data-s="chars"] small')).toHaveText(own.filter(k => book.ids.includes(k)).length + ' / 36');
+    await expect(p.locator('.iv-r [data-pick]')).toHaveCount(36);
+    await expect(p.locator('.iv-r .mys')).toHaveCount(0);
+    if (fs.existsSync(SHOTS)) await p.screenshot({ path: path.join(SHOTS, 'knyga_kovotojai_1280.png') });
+  } finally {
+    await api({ action: 'save', data: { species: was.sp } });
+    clean(); await p.context().close();
+  }
 });
 
 /** Tinklelis uodegoms žymėti (game-ink.js TAILS: cut ir line yra langelio taškai, 600 x 600): x 0-300, y 230-530, kas 25 px linija, kas 50 - skaičius. Dar - diržo apačia ir smūgio vieta */

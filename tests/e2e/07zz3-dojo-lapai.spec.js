@@ -16,7 +16,7 @@ async function sheet(browser, name, list, cols, w, bg = '#F4F1EA') {
 const shot = async p => 'data:image/jpeg;base64,' + (await p.screenshot({ type: 'jpeg', quality: 72 })).toString('base64');
 async function enter(browser, w, h, hero, pet) {
   const p = await login(browser, 'info@karateka.lt', w, h); await p.goto('dojo.php'); await ready(p); await p.waitForTimeout(900); if (await p.locator('.dl-skip').isVisible()) await p.click('.dl-skip');
-  await api(p, { action: 'test', all_items: 1 }); await api(p, { action: 'test', try: hero, belt: 5 }); for (const t of ['kova', 'keturi', 'kortos2', 'dojo']) await api(p, { action: 'gt', data: { tut: t } }); await api(p, { action: 'gt', data: { buddy: pet } });
+  await api(p, { action: 'state', state: '' }); await api(p, { action: 'test', all_items: 1 }); await api(p, { action: 'test', try: hero, belt: 5 }); for (const t of ['kova', 'keturi', 'kortos2', 'dojo']) await api(p, { action: 'gt', data: { tut: t } }); await api(p, { action: 'gt', data: { buddy: pet } });
   await p.goto('dojo.php'); await ready(p); await p.waitForTimeout(1200); return p;
 }
 
@@ -63,8 +63,12 @@ test('glacier fighters rest and other fighters pet too', async ({ browser }) => 
   await p.evaluate(() => { document.body.dataset.theme = 'winter'; document.body.classList.remove('theme-dark'); }); await p.waitForTimeout(500);
   const petIt = async (hero, pet) => {
     await api(p, { action: 'test', try: hero }); await api(p, { action: 'gt', data: { buddy: pet } }); await p.evaluate(() => DL.home()); await p.waitForTimeout(1600); await p.evaluate(() => { const c = document.querySelector('.dl-hero canvas'); c._act = null; });
-    const r = await p.evaluate(() => GameArt.pat(document.querySelector('.dl-hero'), document.querySelector('.dl-pet'))); await p.waitForFunction(ms => { const c = document.querySelector('.dl-hero canvas'); return !c._pat || performance.now() - c._pat.t0 >= ms; }, r.hit + 480, { polling: 'raf' }); list.push([hero + ' + ' + pet, await grab()]);
-    await p.waitForFunction(() => !document.querySelector('.dl-hero canvas')._pat, null, { timeout: 12_000 }); return r;
+    const r = await p.evaluate(() => GameArt.pat(document.querySelector('.dl-hero'), document.querySelector('.dl-pet'))); await p.waitForFunction(ms => { const c = document.querySelector('.dl-hero canvas'); return c._rpat && performance.now() - c._rpat.t0 >= ms; }, r.hit + 480, { polling: 'raf' }); await expect(p.locator('.dl-hero .ink-live')).toBeHidden();
+    expect(await p.evaluate(() => { const c = document.querySelector('.dl-pet canvas'); return c._act?.n === 'pat' && c._hearts?.n > 0; })).toBe(true);
+    list.push([hero + ' + ' + pet, await grab()]);
+    await p.waitForFunction(() => !document.querySelector('.dl-hero canvas')._rpat, null, { timeout: 12_000 });
+    await expect(p.locator('.dl-hero .ink-live[data-cover=\"1\"]')).toBeVisible({ timeout: 12_000 });
+    return r;
   };
   const times = []; for (const [a, b] of [['icepanda', 'pandacub'], ['icepanda', 'dragonling'], ['icedragon', 'turtle'], ['icedragon', 'jellyfish'], ['kitsune', 'foxcub'], ['tree', 'squirrel'], ['shark', 'jellyfish'], ['wdragon', 'octopus']]) times.push((await petIt(a, b)).end);
   check('the whole petting scene takes 3 to 7 seconds', times.every(t => t > 2500 && t < 7500), times.join(' '));

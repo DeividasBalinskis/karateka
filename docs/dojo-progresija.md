@@ -37,7 +37,7 @@ Papildomi XP - nustatymas `game_bonus_week` (Valdymas → Aktyvumo taškai → �
 Riba 1 per savaitę retai sportuojančiam pridėtų iki +78 %, aktyviam - iki +23 %, todėl daugiau kaip 1 nerekomenduojama. Gautų tik tas, kas per 7 dienas buvo treniruotėje.
 
 ## Mėgstamiausi draugai (`GT_FAVORITE`)
-Kiekvienas iš 25 kovotojų turi vieną mėgstamiausią gyvūnėlį (Ledyno drakonas - Debesų drakoniuką, Ledyno panda - Panduką). Kai jis šalia - abu džiaugiasi kartu. Galios ir XP tai neprideda: tai priežastis ieškoti ir mainytis, ne pranašumas.
+Kiekvienas iš 36 kovotojų turi vieną mėgstamiausią gyvūnėlį (Ledyno drakonas - Debesų drakoniuką, Ledyno panda - Panduką). Kai jis šalia - abu džiaugiasi kartu. Galios ir XP tai neprideda: tai priežastis ieškoti ir mainytis, ne pranašumas.
 
 ## Gyvūnėliai (2026-12-16)
 18 rūšių, po 4 pozas (`img/zaidimas/gyvuneliai/<rūšis>.webp`: ramus, veikia, miega, glostomas; `-d` - skarelė, nudažoma jo tipo spalva). Savas būdas, kai niekas neliečia - `WAY` faile `assets/game-ink.js`.
@@ -57,22 +57,26 @@ Ugnis, Žemė, Vanduo, Vėjas, Žaibas. Tas pats tipas kiekviename žaidime daro
 | Žaidimas | Kas padeda | Kaip |
 |---|---|---|
 | Karate kova | 20 daiktų: 4 vietos (ginklas, raištis, kimono, medalionas) × 5 tipai | Tipas keičia šansus, smūgio jėgą ir gyvybes; 2 + 2 skirtingų tipų daiktai - vienas iš 10 slaptų derinių, suveikia kartą per kovą |
+| Karate kova | Gyvūnėlis (tas, kuris šalia) | Padeda pats, vieną kartą per kovą; visų pagalba vienodo dydžio - 3 gyvybės (žr. „Karate kova“) |
 | Keturi iš eilės | Gyvūnėlis (18, po 3-4 kiekvieno tipo) | Viena galia per žaidimą; gyvūnėlis niekada neužbaigia ketverto už tave |
 | Kortų dvikova | Kortos (100 = 20 piešinių × 5 tipai; piešiniai - daiktai ir vaizdai, ne kovotojai), krūvelė iš 10: 5 savos ir 5 paprastos, rankoje 3 | Tipas nugali tipą, +2 pagal savo sąlygą, +2 už „Laiptus“ (skaičius vienetu didesnis už praeitos kortos) ir „Dvynius“ (toks pat ženklas kaip praeitos) |
 
 Žvaigždutė (1-3) šiek tiek sustiprina daiktą. Prieš draugą visi daiktai skaičiuojami kaip trijų žvaigždučių, o tuščios vietos užpildomos pasiskolintais - laimi ne tas, kas ilgiau renka. Prieš kompiuterį galioja tikri daiktai.
 
 ## Karate kova: kaip combats.ru, tik paprasčiau
-Abu slapta renkasi **vieną smūgį** (galva, krūtinė, pilvas, kojos) ir **vieną bloką**, kuris dengia **dvi gretimas vietas**. Tada abu smūgiai įvyksta kartu:
+Naujoje kovoje abu slapta pasirenka smūgio vietą ir saugo vieną iš keturių vietų (galvą, krūtinę, pilvą ar kojas). Skydas leidžia pasirinkti dar vieną skirtingą vietą, kur gautas smūgis sumažėja perpus. Du ginklai leidžia kirsti į dvi skirtingas vietas silpniau, ilgas dvirankis kerta vieną kartą stipriau. Pradėta kova išsaugo jos pradžioje galiojusias taisykles. Abu pasirinkimai išsprendžiami kartu.
 1. Pataikyta į bloką - **blokas sulaiko viską, žalos 0**. Ginklai bloko nepramuša (Deividas, 2026-12-15).
 2. Neužblokuota - dar gali pavykti išsisukti (6 %, su vėjo daiktais daugiau).
 3. Pataikyta - 20-26 žalos iš 100 gyvybių; kartais itin stipriai (× 1,5).
 4. Užblokavus kartais atsakoma smūgiu (12 žalos).
 5. **Kiai:** pataikei ar užblokavai - gauni susikaupimo tašką; 3 taškai = vienas × 1,5 smūgis, kada pats nori.
+6. **Gyvūnėlis padeda pats, vieną kartą per kovą (2026-12-17):** ugnis ir žaibas - pirmas tikslus smūgis +3; žemė ir vėjas - pirmas gautas smūgis −3; vanduo - po pirmo gauto smūgio grąžina 3 gyvybes. Skaičiuojamas tik paprastas pataikęs smūgis (ne blokas, ne atsakas, ne derinys), pridedama po visų daugiklių, nuo pralaimėjimo negelbsti.
+   Padeda abiem arba nė vienam: jei kuris nors be gyvūnėlio, kova eina be jų. Kovos, pradėtos iki šio pakeitimo, baigiamos pagal senas taisykles. Skaičiai: `GT_PET_V`, `GT_PET_AID`; patikra - `tests/setup/gyvuneliu-pagalba.php`.
 Kova trunka apie 6 ėjimus, ilgiausiai 15. Po kiekvieno ėjimo kovos eiga parašoma žodžiais. Viską skaičiuoja serveris.
 
 **Smūgis suprantamas be žodžių (2026-12-16):** staigus šuolis 105 ms → įtampa 150 ms (beveik nejuda) → kirtis 50 ms → baigtis 250 ms → ramus grįžimas 230 ms. Skaičiai: `T_UP`, `T_WAIT`, `T_GO`, `T_BACK` faile `assets/game-ink.js`.
 Pataikė - liemuo bloškiamas atgal, šiltas pliūpsnis, vieta parausta, žemas dūžis. Užblokavo - blokas pakeltas dar prieš smūgį, vėsus lankas, kūnas stovi, atšoka puolantis, medžio garsas su antru atgarsiu. Išsisuko - smūgis pro šalį, tik oras. Viską lemia tikras serverio rezultatas (`blow()` faile `assets/game-dvikovos.js`).
+**Įranga kovoje (v2.23)**. Virš kovotojo matomos penkios vietos (galva, kimono, krūtinės papuošalas ir abi rankos). Užvedus, palietus ar pasiekus klaviatūra matomas poveikis. Pasirinkta bloko vieta paryškėja, papildoma skydo zona žymima „½“. Gyvūnėlio gebėjimas ir viena iš šešių kovotojo savybių gali padėti po kartą per kovą. Pradinių daiktų negalima mainyti. Senose kovose lieka keturios vietos ir gretimų zonų blokas.
 Ėjimui - **30 s** (`GT_TURN_SEC`). Keturiems iš eilės su draugu ir kortoms palikta **45 s** (`GT_TABLE_SEC`): ten reikia perskaityti kortas arba pasirinkti gyvūnėlio galią (2-3 paspaudimai), 30 s jaunesniam vaikui per mažai.
 
 ## Kiek turinio reikia (100 vaikų)
@@ -85,7 +89,7 @@ Skaičiuota pagal tikras dovanų taisykles. Vaikas po 1 / 2 / 3 metų turi:
 | 3 k. ir renginiai | 27 / 39 / 48 | 6 / 8 / 10 | 10 / 14 / 15 | 33 / 68 / 100 | 18 / 20 / 20 |
 
 Išvada: 25 kovotojų, 18 gyvūnėlių, 100 kortų ir 20 daiktų paleidimui užtenka. Lentelė skaičiuota su 21 kovotoju ir 15 gyvūnėlių. Uoliausiems vaikams gyvūnėliai, daiktai ir kortos baigiasi trečiais metais - iki tol pridėti naujų.
-Pirmą kovotoją vaikas renkasi iš 9 - iš 100 vaikų tą patį turi apie 11. Tuos 9 pradinius galima keisti bet kada (v2.20), kiti 16 - dovanose.
+Nuo v2.23 vaikas renkasi iš trijų (Kitsunė, Ledyno panda, Ežys). Likusieji atrakinami žaidžiant. Anksčiau pradėję išsaugo devynis pirmuosius. Administratorius su savo kovotoju gali rinktis visus 36, tačiau negali per bandymų meniu keisti vaiko inventoriaus.
 
 ## Knyga
 Keturi skyriai: kovotojai (30 vietų), gyvūnėliai (20), kortos (100), daiktai (20). Turimi - spalvoti, dar negauti - šešėliai, dar nenupiešti - paslapties ženklas.
@@ -94,7 +98,8 @@ Naujas piešinys: failas į `public_html/img/zaidimas/…`, eilutė `GAME_INK` a
 ## Balansas (tikrinama `tools/zaidimo-balansas.php`, `tools/zaidimo-balansas-stalo.php`)
 - Karate kova, 126 000 kovų: 68 iš 70 rinkinių laimi 45-55 %, kova trunka apie 6,5 ėjimo.
 - Prieš kompiuterį be daiktų / su rinkiniu: lengvas 64 / 83 %, vidutinis 46 / 72 %, sunkus 34 / 58 %.
-- Gyvūnėliai 41-56 %. Kortų tipai laimi 47-55 % raundų, dvikova trunka apie 4 raundus.
+- Gyvūnėlio pagalba karate kovoje: trys jos rūšys viena prieš kitą laimi 49-51 % (po 5000 kovų kiekvienai porai, `tests/setup/gyvuneliu-pagalba.php`). Rinkinių skaičiai viršuje - be gyvūnėlių, jie nepasikeitė.
+- Gyvūnėliai („Keturi iš eilės“) 41-56 %. Kortų tipai laimi 47-55 % raundų, dvikova trunka apie 4 raundus.
 - Pakeitus bet kurį skaičių `app/game_types.php`, abu skriptai paleidžiami iš naujo. Tikslas: nė vienas pasirinkimas ne geresnis kaip ~60 %.
 
 

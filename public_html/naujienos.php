@@ -17,6 +17,7 @@ if ($id) {
     $summary = mb_substr(trim(preg_replace('/\s+/', ' ', $n['body'])), 0, 160);
     page_start($n['title'], [
         'section' => 'naujienos',
+        'body' => 'fono-slinktis',   // fono piešinys slenka kartu su puslapiu (themes.css)
         'description' => $summary,
         // Facebook / Messenger peržiūra: pavadinimas, tekstas, nuotrauka
         'og' => $n['members_only'] ? null : [
@@ -64,7 +65,7 @@ $evN = max(6, 2 * count($items));
 $events = public_upcoming_events($evN);
 $pastEvents = count($events) < $evN ? q_all('SELECT e.* FROM events e WHERE COALESCE(e.ends_on, e.starts_on) < CURDATE() AND ' . event_main_sql('e') . ' AND ' . visibility_sql('e')
     . ' ORDER BY e.starts_on DESC LIMIT ' . ($evN - count($events))) : [];
-page_start(t('Naujienos ir renginiai'), ['description' => t('VšĮ Karate Ateitis klubo naujienos: varžybos, egzaminai, renginiai.'), 'section' => 'naujienos']);
+page_start(t('Naujienos ir renginiai'), ['description' => t('VšĮ Karate Ateitis klubo naujienos: varžybos, egzaminai, renginiai.'), 'section' => 'naujienos', 'body' => 'fono-slinktis']);
 ?>
 <div class="page-head">
   <div class="eyebrow"><?= te('Klubo gyvenimas') ?></div>

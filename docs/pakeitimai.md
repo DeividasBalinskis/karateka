@@ -4,6 +4,13 @@ Versija rodoma šalia logotipo (tik test svetainėje ir kompiuteryje, oficialioj
 Numeris saugomas faile `public_html/app/VERSION`. Kiekvienas įkėlimas į test = nauja versija.
 Jei svetainėje matai senesnį numerį nei čia viršuje - naujausia versija dar neįkelta.
 
+## v2.23 - 2026-12-17 (Dojo, apranga ir dvikovos)
+- Dojo stovi arba medituoja 36 kovotojai. Kai įrenginys palaiko „WebGL“, plaukai, uodegos ir diržai juda. Išjungus judesį ar nepavykus įkelti animacijos lieka tas pats ramus piešinys. Atnaujinti 18 gyvūnėlių piešiniai.
+- **Veidrodis** atveria kovotojus. Pirmą kartą galima rinktis Kitsunę, Ledyno pandą arba Ežį. Ankstesni pasirinkimai išlieka. Administratorius su savo kovotoju gali išbandyti visus 36.
+- **Skrynioje** rasi ginklus, skydus ir apsaugą. Spausk langelį virš kovotojo ir pasirink jam tinkamą daiktą. Pradinių daiktų negali prarasti per mainus.
+- **Kovoje** saugai vieną vietą. Su skydu gali pasirinkti antrą, kur smūgis bus perpus silpnesnis. Su dviem ginklais smūgiuoji į dvi skirtingas vietas. Ilga lazda užima abi rankas ir kerta vieną kartą stipriau. Kovotojo savybė ir gyvūnėlio pagalba suveikia iki vieno karto per kovą.
+- Penkiose temose Dojo matoma pakyla ir aplinka tęsiasi žemyn skaitant naujienas ar pamokas.
+
 ## v2.22 - 2026-12-16 (visi kovotojai nauju piešiniu, kova be žodžių, kovotojų vertinimas)
 - **Kovotojų vertinimas** (mato tik administratoriai): Dojo → „?“ → „Kovotojų vertinimas“ arba Valdymas → Nustatymai → Testavimas → „Kovotojų vertinimas“. Kiekvienas iš 25 kovotojų (ir dar neatrakinti) bei 18 gyvūnėlių rodomas dideliu vaizdu, šalia - varnelė „Patinka“ ir laukas pastabai. Pastabą galima palikti ir be varnelės, vėliau pataisyti ar ištrinti. Viskas išsisaugo savaime ir tai parašyta šalia, viršuje matosi, kiek jau įvertinta. „Kopijuoti pastabas“ - visas sąrašas vienu paspaudimu.
 - **Pastaba ir apie temą:** 🎨 viršuje → po temų sąrašu, apie tuo metu pasirinktą temą. „👍“ prie temų veikia kaip anksčiau.

@@ -106,6 +106,7 @@ function page_end(): void
 </footer>
 <?= page_widgets() ?>
 <script src="<?= e(asset_url('assets/header.js')) ?>"></script>
+<script src="<?= e(asset_url('assets/fono-slinktis.js')) ?>" defer></script>
 <?php if (!empty($GLOBALS['adm_side']) && can('settings')): /* v2.02: meniu tvarkymas „✎“ */ ?>
 <script src="<?= e(asset_url('assets/admin-menu.js')) ?>" defer></script>
 <?php endif; ?>

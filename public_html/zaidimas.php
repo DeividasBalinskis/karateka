@@ -31,10 +31,16 @@ if (is_post()) {
 // Kuriuo personažu veikiama (savo ar vaiko)
 $mine = game_my_heroes($a);
 $hero = null;
+$requested = $in['h'] ?? null;
+$target = is_int($requested) || is_string($requested) ? filter_var($requested, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) : false;
 foreach ($mine as $h) {
-    if ((int) $h['id'] === (int) ($in['h'] ?? 0)) {
+    if ((int) $h['id'] === $target) {
         $hero = $h;
     }
+}
+// Pasenusiame lange gali būti jau nebevaldomas kovotojas. Jo pakeitimų niekada nesiunčiame pirmajam šeimos nariui.
+if (!$hero && is_post() && is_array($in) && array_key_exists('h', $in)) {
+    $out(['ok' => false], 403);
 }
 $hero = $hero ?? $mine[0];
 $hid = (int) $hero['id'];
@@ -160,7 +166,7 @@ switch ($action) {
         $out(['ok' => true, 'hero' => game_hero_view(game_hero_row($hid))]);
     case 'test':
         // Testavimui (tik adminui): lygis, diržas, visi daiktai, dėžės, kiaušiniai
-        if (!can('dojo_admin', $a)) {
+        if (!game_admin_own($hero)) {
             $out(['ok' => false, 'error' => t('Tik adminui.')], 403);
         }
         if (isset($in['style'])) {
@@ -187,9 +193,7 @@ switch ($action) {
             foreach (array_keys(GT_PETS) as $sp) {
                 gt_pet_add($hero, $sp);
             }
-            $hm = game_hero_row($hid)['home'];
-            $hm['allchars'] = 1;
-            q('UPDATE game_heroes SET home = ? WHERE id = ?', [json_encode($hm), $hid]);
+            // Visi kovotojai matomi tik pagal dabartines administratoriaus teises.
         }
         if (!empty($in['boxes'])) {
             for ($i = 0; $i < min(10, (int) $in['boxes']); $i++) {

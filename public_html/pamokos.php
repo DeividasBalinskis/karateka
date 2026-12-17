@@ -46,7 +46,7 @@ $v = lesson_viewer($a);
 $staffTools = $isStaff && admin_mode() && !$v['preview'];
 $folders = lesson_folders();
 $all = viewer_lessons($v);
-$navOpt = ['noindex' => true, 'section' => 'pamokos'];
+$navOpt = ['noindex' => true, 'section' => 'pamokos', 'body' => 'fono-slinktis'];   // fono piešinys slenka kartu su puslapiu (themes.css)
 
 // Diržas - atidaryto aplanko (kyu aplankai pakeitė atskirą diržo pasirinkimą)
 $cur = (int) get('aplankas') ?: null;

@@ -57,6 +57,7 @@
     return function (t, R, s) {
       l.forEach(function (q) {
         var p = (t / 1000 / q.L + q.p) % 1, f = Math.min(1, p / .90), land = io((f - .94) / .06), size = mix(15, 38, q.z) * s * (o.k || 1), turn = q.a + f * q.L * .95, u = q.u + (o.wind || .16) * q.w * f + .024 * sin(f * 15 + q.a) * (1 - f * .4) + .008 * sin(f * 41 + q.a), v = mix(o.v, o.y + .02 + q.z * .13, Math.pow(f, 1.08));
+        if (o.shared && window.KaratekaLiving) u += .023 * window.KaratekaLiving.wind(t / 1000 - q.z * .16, -1.1667) * (1 - land);
         var sx = cos(turn), im = kind === 'klevas' ? spr(I.klevas, size, q.t) : shape(kind); if (abs(sx) < .24) sx = sx < 0 ? -.24 : .24; put(im, R.x + u * R.w, R.y + v * R.h, size, Math.min(1, p / .05, (1 - p) / .06) * mix(.62, 1, q.z), q.a + .8 * sin(turn * .55), mix(sx, .95, land), mix(1, .42, land));
       });
     };
@@ -182,9 +183,20 @@
   };
 
   // ---------- Vaizdas: sava vieta, o kovoje dar ir priešininko ----------
-  function side(F) { return { th: F.th, tall: F.tall, from: F, to: F, t: 0, draw: LIFE[F.th](F.tall) }; }
+  // Kvadratinių vietų dangus užima tik viršutinį trečdalį, o dvikovų vaizdas turi savo matmenis.
+  function homeLife(F) {
+    switch (F.th) {
+      case 'autumn': return [leaves('klevas', 7, { u: [.16, .55], v: .045, y: .36, wind: -.11, k: .61, shared: true }), birds({ v: .17, col: '#4A3A52', size: 7, every: 54 })];
+      case 'nature': return [rays([.74, .03], [[.44, .54, .33], [.59, .66, .35]], '#FFE39A', .14), mist(2, [.52, .78, .29, .41], .20)];
+      case 'sea': return [birds({ v: .14, col: '#FFFFFF', size: 8, every: 56 }), glints(10, [.48, .82, .25, .284], '#FFFFEE')];
+      case 'aurora': return [motes(18, [.18, .66, .05, .26], '#DDEBFF', { r: 3, ms: 2400 })];
+      case 'volcano': return [motes(17, [.19, .79, .015, .18], '#F6DDFF', { r: 3, ms: 2600 }), lamp(.16, .18, .038, '#FFBA6C', .44, 520)];
+      default: return [];
+    }
+  }
+  function side(F) { return { th: F.th, tall: F.tall, from: F, to: F, t: 0, draw: F.chest ? homeLife(F) : LIFE[F.th](F.tall) }; }
   function rect(V, t) { var k = out((t - V.t) / 500), a = V.from, b = V.to; return k >= 1 ? b : { x: mix(a.x, b.x, k), y: mix(a.y, b.y, k), w: mix(a.w, b.w, k), h: mix(a.h, b.h, k) }; }   // fonas pasislenka per 0,5 s (themes.css) - gyvoji dalis kartu
-  function keep(V, F, t) { if (!V || V.th !== F.th || V.tall !== F.tall) return side(F); var b = V.to; if (b.x !== F.x || b.y !== F.y || b.w !== F.w || b.h !== F.h) { V.from = rect(V, t); V.to = F; V.t = t; } return V; }
+  function keep(V, F, t) { if (!V || V.th !== F.th || V.tall !== F.tall || !!V.to.chest !== !!F.chest) return side(F); var b = V.to; if (b.x !== F.x || b.y !== F.y || b.w !== F.w || b.h !== F.h) { V.from = rect(V, t); V.to = F; V.t = t; } return V; }
   function paint(V, t) { var R = rect(V, t), s = R.h / 1000; V.draw.forEach(function (f) { f(t, R, s); }); c.globalAlpha = 1; }
   function seam(x) { var p = [], i; for (i = 0; i <= 18; i++) p.push([x + 8 * sin(i * 1.9 + .6) + 5 * sin(i * 4.3), H * i / 18]); return p; }
   function cut(p) { back.style.clipPath = 'polygon(' + p.map(function (q) { return Math.round(q[0] * 10) / 10 + 'px ' + Math.round(q[1]) + 'px'; }).join(',') + ',' + (W + 60) + 'px ' + H + 'px,' + (W + 60) + 'px 0)'; }

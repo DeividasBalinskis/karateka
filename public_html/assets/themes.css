@@ -4,7 +4,7 @@ body{color:var(--ink);}
 
 /* ---------- Fonas ----------
    Kiekvienos temos vieta (img/temos/vieta-*.webp): viduryje - kalva, uola, terasa ar kopa, ant kurios Dojo stovi veikėjas. Stačiame ekrane - atskiras stačias piešinys.
-   Piešinys stovi vietoje, turinys slenka virš jo. Puslapiuose virš piešinio - popieriaus šydas: per vidurį tirštesnis (ten tekstas), kraštuose piešinys ryškus.
+   Piešinys stovi vietoje (Naujienose ir Pamokose lėtai slenka - žr. žemiau), turinys slenka virš jo. Puslapiuose virš piešinio - popieriaus šydas: per vidurį tirštesnis (ten tekstas), kraštuose piešinys ryškus.
    Dojo šydo nėra: tas pats vaizdas, tik atsiranda veikėjas. Kur jis stovi, nustato GameArt.scena() (game-ink.js) per --sc-*. */
 body{--fonas:var(--p-img); --sydas:80%; --sydas-k:8%; background:var(--paper);}
 body.theme-dark{--sydas:70%; --sydas-k:8%;}
@@ -18,6 +18,16 @@ body.scena::before{inset:0 auto auto 50%; width:var(--sc-w); height:var(--sc-h);
 body.scena-juda::before{transition:transform .5s cubic-bezier(.2,.7,.2,1), width .5s, height .5s;}   /* juda tik prasidėjus žaidimui; įeinant fonas stovi vietoje */
 @media (prefers-reduced-motion:reduce){ body.scena-juda::before{transition:none;} }
 @media print{ body::before{display:none;} }
+/* Naujienos ir Pamokos (body.fono-slinktis): piešinys ketvirčiu aukštesnis už ekraną ir lėtai slenka kartu su puslapiu - viršuje dangus, apačioje žemė.
+   Apačios atsarga (padding) - kiek jis gali pasislinkti; poslinkį --fs-y kas kadrą nustato assets/fono-slinktis.js. lvh - telefone, slepiantis naršyklės juostai, piešinys nesikeičia.
+   --fs-y nepaveldimas: jį keičiant perskaičiuojamas tik fonas, ne visas puslapis. Kas nori mažiau judesio, ir senos naršyklės - piešinys stovi vietoje, kaip visur. */
+@property --fs-y{syntax:"<length>"; inherits:false; initial-value:0px;}
+@supports (height:100lvh){ @media (prefers-reduced-motion:no-preference){
+  body.fono-slinktis:not(.scena)::before{bottom:auto; box-sizing:content-box; height:100lvh; padding-bottom:25lvh; --fs-y:inherit; transform:translate3d(0, var(--fs-y, 0px), 0); will-change:transform;}
+  @media (orientation:portrait){   /* telefone puslapio gale po poraštės tekstu atsiduria tamsesnė žemė: čia šydas tirštesnis, ir žemiau poraštės (vieta plaukiojantiems mygtukams) - šešėliu */
+    body.fono-slinktis:not(.scena) .site-footer{background:linear-gradient(transparent, color-mix(in srgb, var(--paper) 50%, transparent) 32px); box-shadow:0 100vh 0 100vh color-mix(in srgb, var(--paper) 50%, transparent);}
+  }
+} }
 /* Tarp puslapių animacijos nėra tyčia: naršyklė laiko seną vaizdą, kol nupiešia naują, todėl viršus ir piešinys stovi vietoje. Su @view-transition pirmi 0,2 s paspaudimai dingdavo */
 body :is(.eyebrow, .crumbs a, .nr-h > a, .ev-ics > summary){color:color-mix(in srgb, var(--accent) 55%, var(--ink));}   /* smulkus tekstas tiesiai ant piešinio - tamsesnis */
 
@@ -31,3 +41,11 @@ body.theme-dark .site-header .logo img{background:#F5F0E4; border-radius:8px; pa
 /* Temų paveikslėliai pasirinkime - su temos spalvos juostele */
 .tp-prev{position:relative; overflow:hidden;}
 .tp-prev::after{content:""; position:absolute; left:6px; right:6px; bottom:6px; height:6px; border-radius:3px; background:var(--sw, transparent);}
+
+/* Šiuose pasauliuose skaitant nusileidžiama žemyn nuo tos pačios Dojo pakylos. */
+body:is(.dojo-world,.fono-slinktis)[data-theme="autumn"]{--fonas:url("../img/zaidimas/ink-shadow/Worlds/autumn.webp");}
+body:is(.dojo-world,.fono-slinktis)[data-theme="sea"]{--fonas:url("../img/zaidimas/ink-shadow/Worlds/sea.webp");}
+body:is(.dojo-world,.fono-slinktis)[data-theme="nature"]{--fonas:url("../img/zaidimas/ink-shadow/Worlds/nature.webp");}
+body:is(.dojo-world,.fono-slinktis)[data-theme="volcano"]{--fonas:url("../img/zaidimas/ink-shadow/Worlds/volcano.webp");}
+body:is(.dojo-world,.fono-slinktis)[data-theme="aurora"]{--fonas:url("../img/zaidimas/ink-shadow/Worlds/aurora.webp");}
+body.fono-slinktis:is([data-theme="autumn"],[data-theme="sea"],[data-theme="nature"],[data-theme="volcano"],[data-theme="aurora"])::before{background-position:center top;}

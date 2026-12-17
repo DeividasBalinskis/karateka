@@ -1,3 +1,4 @@
+const { legacySheets } = require('./legacy-sheets');
 // Dojo gyvi piešiniai: paspaudus gyvūnėlį kovotojas apsisuka, prieina, priklaupia ir jį paglosto (ranka tikrai ant galvos, niekas nečiuožia), o po kovos nelieka pakibusios kortelės.
 // Jei šalia yra .ai/shots, ten įrašomi kadrai: Dojo, glostymas, kova ir smūgis kompiuteryje ir telefone.
 const { test, expect } = require('@playwright/test');
@@ -23,15 +24,16 @@ const measure = p => p.evaluate(() => {
 test.beforeAll(() => gameStyle('tusas'));
 
 for (const [name, w, h] of [['1440', 1440, 900], ['375', 375, 812]]) {
-  test(`petting, favourite friend and a real fight on the glacier (${name})`, async ({ browser }) => {
+  test(`legacy petting, favourite friend and a real fight on the glacier (${name})`, async ({ browser }) => {
     test.setTimeout(180_000);
     const p = await login(browser, 'info@karateka.lt', w, h);
     await p.goto('dojo.php'); await ready(p); await p.waitForTimeout(900); if (await p.locator('.dl-skip').isVisible()) await p.click('.dl-skip');
     const was = await p.evaluate(() => DL.hero().species);
-    await api(p, { action: 'test', all_items: 1 }); await api(p, { action: 'test', try: 'icedragon', belt: 4 });   // diržas tik bandomajam kovotojui - tikras lieka koks buvęs
+    await api(p, { action: 'state', state: '' }); await api(p, { action: 'test', all_items: 1 }); await api(p, { action: 'test', try: 'icedragon', belt: 4 });   // diržas tik bandomajam kovotojui - tikras lieka koks buvęs
     for (const t of ['kova', 'keturi', 'kortos2', 'dojo']) await api(p, { action: 'gt', data: { tut: t } });
     await api(p, { action: 'gt', data: { buddy: 'clouddragon' } });
     const set = () => p.evaluate(() => { document.body.dataset.theme = 'winter'; document.body.classList.remove('theme-dark'); });
+    const restore = await legacySheets(p);
     await p.goto('dojo.php'); await ready(p); await set(); await p.waitForTimeout(4600);
     check('the small cloud dragon is the white dragon\'s favourite', await p.evaluate(() => DL.hero().gt.fav === 'clouddragon' && DL.hero().pet.species === 'clouddragon'));
     await snap(p, 'glacier_home_' + name);
@@ -51,6 +53,10 @@ for (const [name, w, h] of [['1440', 1440, 900], ['375', 375, 812]]) {
     const air = await p.evaluate(() => { const c = document.querySelector('.dl-pet canvas'), h = document.querySelector('.dl-hero canvas').getBoundingClientRect(), b = c.getBoundingClientRect(); return { act: c._act && c._act.n, foot: +((b.bottom - h.top) / h.height).toFixed(2), reflect: getComputedStyle(c).webkitBoxReflect }; });
     check('the flying friend passes above the head, not across the face, and leaves no mirror image in the air', air.act === 'round' && air.foot < .18 && air.reflect === 'none', JSON.stringify(air));
 
+    await api(p, { action: 'gt', data: { gear: { sq: 'desine', k: 's_kardas' } } });
+    await api(p, { action: 'gt', data: { gear: { sq: 'kaire', k: 's_lenta' } } });
+    expect(await p.evaluate(() => DL.hero().gt.gear.style)).toBe('shield');
+    await restore(); // the match reload uses the current roster
     // Tikra kova: drakonas prieš pandą
     await p.evaluate(() => DL.start('kova', 'normal')); await p.waitForSelector('.kv [data-att], .kv-c [data-att]');
     const id = +new URL(p.url()).searchParams.get('m'); sql(`UPDATE game_matches SET state = JSON_SET(state, '$.sides.b.art.belt', 6) WHERE id = ${id}`);   // patvirtintame piešinyje pandos diržas mėlynas - tik šiai partijai
@@ -70,7 +76,7 @@ for (const [name, w, h] of [['1440', 1440, 900], ['375', 375, 812]]) {
     if (w > 800) check('fighters stand at 23 % and 77 %, feet at 80 %, half of the game high', Math.abs(info.x[0] - .23) < .03 && Math.abs(info.x[1] - .77) < .03 && Math.abs(info.feet - .80) < .03 && info.height > .44 && info.height < .58, JSON.stringify(info));
     // Smūgis: kadras, kai jis pasiekia priešininką
     await p.evaluate(() => { window._hit = 0; const A = GameArt, act = A.act; A.act = function (host, n, o) { const r = act.call(A, host, n, o); if (['punch', 'mawashi', 'yoko', 'sweep'].includes(n) && !window._hit) window._hit = performance.now() + r.hit + 30; return r; }; });
-    await p.locator('[data-att]').first().click(); await p.locator('[data-def]').last().click(); await p.locator('[data-go]').click();
+    await p.locator('[data-att]').first().click(); await p.locator('[data-def]').last().click(); await p.locator('[data-def]').first().click(); await p.locator('[data-go]').click();
     await p.waitForFunction(() => window._hit && performance.now() >= window._hit, null, { polling: 'raf', timeout: 20_000 }); await snap(p, 'glacier_action_' + name);
     await p.waitForTimeout(1500); await snap(p, 'glacier_result_' + name);
     // Išėjus iš kovos po stovinčia pele neatsiranda kortelė

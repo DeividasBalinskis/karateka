@@ -7,8 +7,8 @@ const { login, check, noJsErrors, gameStyle } = require('./helpers');
 
 const OUT = path.join(__dirname, '..', '..', '.ai', 'shots'), EYES = fs.existsSync(OUT);
 const api = (p, data) => p.evaluate(d => DL.api(d), data);
-const ready = p => p.waitForFunction(() => window.DL && DL.hero && DL.hero() && document.querySelector('.dl-hero canvas'));
-const HIDE = '.gl-lb, .kv-say, .kv, .kv-foot, .gl-top, .kv-mid, .site-header, .fb{visibility:hidden !important}';   // kadrams: nei žodžių, nei gyvybių
+const ready = p => p.waitForFunction(() => window.DL && DL.hero && DL.hero() && document.querySelector('.dl-hero canvas.ink-hero'));
+const HIDE = '.gl-lb, .kv-say, .kv, .kv-foot, .kg, .kz, .gl-top, .kv-mid, .site-header, .fb{visibility:hidden !important}';   // kadrams: nei žodžių, nei gyvybių
 
 /** Puslapio laikas, kurį galima sustabdyti ir stumti rankomis - kadras visada ta pati akimirka, kad ir koks lėtas kompiuteris. Paleistas (go) tęsiasi nuo ten, kur sustojo, niekada neina atgal */
 const clock = () => { const own = performance.now.bind(performance), raf = window.requestAnimationFrame.bind(window), real = () => own() + off; let at = null, off = 0; window.FT = { real, set(v) { at = v; }, go() { if (at != null) off += Math.max(0, at - real()); at = null; } }; performance.now = () => at == null ? real() : at; window.requestAnimationFrame = f => raf(t => f(at == null ? t + off : at)); };
@@ -33,8 +33,12 @@ async function fight(browser, w, h, o = {}) {
   await p.goto('dojo.php'); await ready(p); await p.waitForTimeout(700); if (await p.locator('.dl-skip').isVisible()) await p.click('.dl-skip');
   for (const t of ['kova', 'keturi', 'kortos2', 'dojo']) await api(p, { action: 'gt', data: { tut: t } });
   await api(p, { action: 'test', all_items: 1 }); await api(p, { action: 'test', try: o.hero || 'shark', belt: 4 }); await api(p, { action: 'gt', data: { buddy: 'dragonling' } });
+  // This suite times exactly one blow on each side. Dual attacks have their own v3 test.
+  await api(p, { action: 'gt', data: { gear: { sq: 'kaire', k: '' } } });
+  await api(p, { action: 'gt', data: { gear: { sq: 'desine', k: 's_pagalys' } } });
+  expect(await p.evaluate(() => DL.hero().gt.gear.style)).toBe('one');
   const set = () => p.evaluate(() => { document.body.dataset.theme = 'winter'; document.body.classList.remove('theme-dark'); });
-  const go = async () => { await p.goto('dojo.php'); await ready(p); await set(); await p.waitForTimeout(900); await p.evaluate(() => DL.start('kova', 'normal')); await p.waitForSelector('.kv [data-att], .kv-c [data-att]'); await set(); await p.waitForTimeout(1500); await p.evaluate(watch); };
+  const go = async () => { await p.goto('dojo.php'); await ready(p); await set(); await p.waitForTimeout(900); await p.evaluate(() => DL.start('kova', 'easy')); await p.waitForSelector('.kv [data-att], .kv-c [data-att]'); await set(); await p.waitForTimeout(1500); await p.evaluate(watch); };
   return { p, set, go, id: () => +new URL(p.url()).searchParams.get('m') };
 }
 const turn = async (p, i) => { const A = await p.locator('[data-att]').count(), D = await p.locator('[data-def]').count(); await p.locator('[data-att]').nth(i % A).click(); await p.locator('[data-def]').nth((i * 2 + (i >> 2)) % D).click(); await p.locator('[data-go]').click(); };
@@ -43,8 +47,8 @@ for (const [name, w, h] of [['1440', 1440, 900], ['375', 375, 812]]) {
   test(`every blow shows its real result, both ways (${name})`, async ({ browser }) => {
     test.setTimeout(300_000);
     const { p, go, set, id } = await fight(browser, w, h);
-    if (EYES) { await p.goto('dojo.php'); await ready(p); await set(); await p.waitForTimeout(2600); await p.evaluate(() => { const c = document.querySelector('.dl-hero canvas'); c._walk = c._act = null; c._next = 1e12; }); await p.waitForTimeout(600); await p.screenshot({ path: path.join(OUT, 'namai_vejas_' + name + '.png') }); }
-    const foot = await p.evaluate(async () => { await new Promise(r => setTimeout(r, 400)); const c = document.querySelector('.dl-hero canvas'), r = c.getBoundingClientRect(); return innerWidth - (r.left - (c._tx || 0) + GameArt.toe(c) * r.width); });
+    if (EYES) { await p.goto('dojo.php'); await ready(p); await set(); await p.waitForTimeout(2600); await p.evaluate(() => { const c = document.querySelector('.dl-hero canvas.ink-hero'); c._walk = c._act = null; c._next = 1e12; }); await p.waitForTimeout(600); await p.screenshot({ path: path.join(OUT, 'namai_vejas_' + name + '.png') }); }
+    const foot = await p.evaluate(async () => { await new Promise(r => setTimeout(r, 400)); const c = document.querySelector('.dl-hero canvas.ink-hero'), r = c.getBoundingClientRect(); return innerWidth - (r.left - (c._tx || 0) + GameArt.toe(c) * r.width); });
     check('at home the right foot keeps 10 px to the edge', foot >= 9.5, foot.toFixed(1));
     await go(); const seen = {}, bad = [], long = [], list = []; let exact = 0, rough = 0, top = 0;   // rough - lėtas kompiuteris: kadrai per reti milisekundėms matuoti, tada tikrinama tik baigtis
     const edge = await p.evaluate(() => ['my', 'op'].map(c => { const q = document.querySelector('.gl-f.' + c + ' canvas.ink-hero'), r = q.getBoundingClientRect(), e = GameArt.heel(q) * r.width; return +(c === 'my' ? r.left + e : innerWidth - (r.right - e)).toFixed(1); }));

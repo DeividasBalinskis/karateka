@@ -1,3 +1,4 @@
+const { legacySheets } = require('./legacy-sheets');
 // Dojo judesiai: trumpi lėti žingsniai (pėda nečiuožia), Zzz burbuliukai, širdelės glostant, kiekvieno uodega ir karčiai atsilieka apsisukant.
 // Jei šalia yra .ai/shots, ten įrašomi matavimo lapai ir kadrų juostos.
 const { test, expect } = require('@playwright/test');
@@ -81,12 +82,12 @@ const tools = p => p.evaluate(() => {
 /** Puslapio laikas, kurį galima sustabdyti ir stumti rankomis; paleistas (go) tęsiasi nuo ten, kur sustojo */
 const clock = () => { const own = performance.now.bind(performance), raf = window.requestAnimationFrame.bind(window), real = () => own() + off; let at = null, off = 0; window.FT = { real, set(v) { at = v; }, go() { if (at != null) off += Math.max(0, at - real()); at = null; } }; performance.now = () => at == null ? real() : at; window.requestAnimationFrame = f => raf(t => f(at == null ? t + off : at)); };
 const open = async (browser, w, h, hero, pet, theme) => {
-  const p = await login(browser, 'info@karateka.lt', w, h); await p.addInitScript(clock); await p.goto('dojo.php'); await ready(p); await p.waitForTimeout(900); if (await p.locator('.dl-skip').isVisible()) await p.click('.dl-skip');
-  const was = await p.evaluate(() => DL.hero().species); await api(p, { action: 'test', all_items: 1 }); await api(p, { action: 'test', try: hero, belt: 4 }); for (const t of ['kova', 'keturi', 'kortos2', 'dojo']) await api(p, { action: 'gt', data: { tut: t } }); await api(p, { action: 'gt', data: { buddy: pet } });
+  const p = await login(browser, 'info@karateka.lt', w, h); await p.addInitScript(clock); await legacySheets(p); await p.goto('dojo.php'); await ready(p); await p.waitForTimeout(900); if (await p.locator('.dl-skip').isVisible()) await p.click('.dl-skip');
+  const was = await p.evaluate(() => DL.hero().species); await api(p, { action: 'state', state: '' }); await api(p, { action: 'test', all_items: 1 }); await api(p, { action: 'test', try: hero, belt: 4 }); for (const t of ['kova', 'keturi', 'kortos2', 'dojo']) await api(p, { action: 'gt', data: { tut: t } }); await api(p, { action: 'gt', data: { buddy: pet } });
   await p.goto('dojo.php'); await ready(p); if (theme) await p.evaluate(t => { document.body.dataset.theme = t; document.body.classList.remove('theme-dark'); }, theme); await drawn(p); await p.waitForTimeout(900); await tools(p); await p.evaluate(() => J.calm()); return { p, was };
 };
 
-test.describe('motion in the Dojo', () => {
+test.describe('legacy multiframe motion in the Dojo', () => {
   test.beforeAll(() => gameStyle('tusas'));
 
   test('Every tail and mane stays in one piece through a turn', async ({ browser }) => {
