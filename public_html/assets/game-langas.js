@@ -194,7 +194,10 @@
     const dress = root.classList.contains('dress'), dr = dress && !wide, sh = dr && $('.dl-sheet').getBoundingClientRect(), pan = $('.dl-pan').getBoundingClientRect();
     const strip = !wide && W <= 768 && !dr;   // telefone skrynia ir veidrodis stovi priekyje, ant juostos virš skydelio - kovotojas pakyla tiek, kad jų neuždengtų
     const y = dr && sh.height ? s.bottom - sh.height - 16 : Math.min((V - pic) * .78 + pic * crest, wide ? s.bottom - 40 : pan.top - 34 - (strip ? 44 : 0)), want = W <= 768 ? Math.min(250, W * .587) : !wide ? 290 : 390 * Math.max(.7, Math.min(1.5, W / 1440, V / 900));
-    const fig = Math.max(90, Math.min(want, y - s.top - (dr ? 12 : wide ? 24 : 58) - (dress ? 84 : 0))), kov = fig / .78, pk = petNow(), pet = pk ? fig * .68 * (A.petSize ? A.petSize(pk, true) : 1) : 0;   // gyvūnėlis - apie pusę kovotojo ūgio, skraidantys ir drakonas - didesni
+    // Bandymo juosta gali persikelti po meniu. Paliekame vietos ir aukščiausioms ausims.
+    const trialBar = $('.dl-try'), reserve = !trialBar.hidden && !sheet && trialBar.offsetHeight
+      ? (y - s.top - trialBar.offsetTop - trialBar.offsetHeight - 8) * .78 / .89 : want;
+    const fig = Math.max(90, Math.min(reserve, want, y - s.top - (dr ? 12 : wide ? 24 : 58) - (dress ? 84 : 0))), kov = fig / .78, pk = petNow(), pet = pk ? fig * .68 * (A.petSize ? A.petSize(pk, true) : 1) : 0;   // gyvūnėlis - apie pusę kovotojo ūgio, skraidantys ir drakonas - didesni
     const gy = Math.round(y) - s.top; set('--gy', gy); set('--kov', kov); set('--pw', pet);
     // Kovotojo vieta nuo atverto lango nepriklauso: plačiame ekrane - ties 35 % pločio, siaurame - su gyvūnėliu per vidurį
     // toe - kur iš tikrųjų baigiasi dešinė pėda (0 - piešinys dar kraunasi); iki ekrano krašto jai lieka bent 10 px

@@ -52,10 +52,11 @@ for (const [w, h] of [[1440, 900], [375, 812]]) {
     check('clicking never ticks the locked ones and never moves the tiles', !calm.length, calm.slice(0, 4).join(' | '));
 
     // Tikras dvigubas paspaudimas ant paskutinio
+    await p.waitForTimeout(550); // Previous synthetic click was the same tile. Start a new gesture.
     const far = 'manta'; await tile(p, far).scrollIntoViewIfNeeded(); await tile(p, far).click(); await p.waitForTimeout(700);
     check('one click only selects', (await state(p)).sel.join() === far && await p.locator('.dl-sheet').getAttribute('data-s') === 'inv'); await shot(p, 'inv_admin_' + w);
     const title = await p.locator('.pv-d h3').innerText(); await tile(p, far).dblclick(); await p.waitForSelector('.sk-t'); await p.waitForTimeout(500);
-    const big = w >= 1100 ? '.dl-hero canvas.ink-hero' : '.sk-p canvas', ink = await p.locator(big).getAttribute('data-ink'), px = await p.locator(big).evaluate(c => Math.round(c.getBoundingClientRect().width));
+    const big = w >= 1100 ? '.dl-hero canvas.ink-hero' : '.sk-p canvas.ink-hero', ink = await p.locator(big).getAttribute('data-ink'), px = await p.locator(big).evaluate(c => Math.round(c.getBoundingClientRect().width));
     check('a double click opens exactly this one, large', ink === far && await name(p) === title && px >= (w >= 1100 ? 400 : 240), [ink, await name(p), px].join());
     check('no text is selected', await p.evaluate(() => getSelection().toString()) === ''); check('looking changes nothing', species() === was && await p.evaluate(() => DL.hero().species) === a.hero); await shot(p, 'inv_didelis_' + w);
     await p.click('[data-goback]'); let b = await state(p); check('back to the same fighter', b.tab === 'chars' && b.sel.join() === far && b.chars === a.chars && b.total === a.total, JSON.stringify([b.tab, b.sel]));
@@ -119,7 +120,7 @@ for (const [w, h] of [[1440, 900], [375, 812]]) {
     // Kovotojai: dvigubas paspaudimas atidaro kaip tik šį, pasimatuoti galima ir nepakeičiant savojo
     await bag(p, 'chars'); const a = await state(p); let tried = 0;
     for (const k of a.tiles) {
-      await tile(p, k).scrollIntoViewIfNeeded(); await tile(p, k).dblclick(); await p.waitForSelector('.sk.fighter .sk-t'); const big = wide ? '.dl-hero canvas.ink-hero' : '.sk-p canvas'; if (await p.locator(big).getAttribute('data-ink') !== k) bad.push(k + ' opened another one'); await inked(p, big);
+      await tile(p, k).scrollIntoViewIfNeeded(); await tile(p, k).dblclick(); await p.waitForSelector('.sk.fighter .sk-t'); const big = wide ? '.dl-hero canvas.ink-hero' : '.sk-p canvas.ink-hero'; if (await p.locator(big).getAttribute('data-ink') !== k) bad.push(k + ' opened another one'); await inked(p, big);
       await p.click('[data-goback]'); if ((await state(p)).sel.join() !== k || await p.locator('.pv-p canvas').getAttribute('data-ink') !== k) bad.push(k + ' is not selected after Back');
       await expect(p.locator('.pv-a [data-use="' + k + '"]')).toHaveCount(1);
       await p.click('[data-big]'); await p.waitForSelector('.sk.fighter .sk-t');
@@ -160,7 +161,7 @@ test('Phone with a real finger: a double tap opens, the page does not zoom', asy
   const p = await ctx.newPage(), errors = []; p.on('pageerror', e => errors.push(e.message)); await fresh(p); await bag(p);
   const tap = async k => { await tile(p, k).scrollIntoViewIfNeeded(); const r = await tile(p, k).boundingBox(); await p.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 3); };
   await tap('scat'); check('one tap selects', (await state(p)).sel.join() === 'scat'); await p.waitForTimeout(650); await tap('ghost'); await tap('ghost'); await p.waitForSelector('.sk-t');
-  check('two taps open this one', await p.locator('.sk-p canvas').getAttribute('data-ink') === 'ghost' && await p.evaluate(() => visualViewport.scale) === 1 && await p.evaluate(() => getSelection().toString()) === '');
+  check('two taps open this one', await p.locator('.sk-p canvas.ink-hero').getAttribute('data-ink') === 'ghost' && await p.evaluate(() => visualViewport.scale) === 1 && await p.evaluate(() => getSelection().toString()) === '');
   // Gulsčias telefonas: langas užsidaro, juosta neuždengia skydelio
   await p.locator('[data-goback]').tap(); await p.setViewportSize({ width: 812, height: 375 }); await p.waitForTimeout(400); await p.locator('.iv-t [data-s="pets"]').tap(); await p.waitForTimeout(700); await tile(p, 'octopus').tap(); await p.locator('.pv-a [data-trial]').tap(); await p.waitForTimeout(900);
   const land = await p.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(), t = r('.dl-try'); return { open: !document.querySelector('.dl-sheet').hidden, pan: t.right > r('.dl-pan').left, out: t.left < 0 || !t.width, tools: getComputedStyle(document.querySelector('.dl-tools')).visibility, wide: document.documentElement.scrollWidth - innerWidth }; });

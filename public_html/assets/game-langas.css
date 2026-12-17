@@ -875,3 +875,11 @@ body.dl-page[data-theme="volcano"]{--pk-top:#3A2A2C; --pk-side:#1A1012; --pk-lin
   .dl.dress .iv-items .gd-g:first-of-type{margin:0;}
 }
 .eq-s.has:not(.eq-p) > i > img{background:radial-gradient(closest-side,#fff9e9 74%,#f6edd8ba 97%,transparent); border-radius:50%; padding:2px;}
+/* Keičiant kovotoją aprašymo ilgis neturi išstumti kitos kortelės po pirštu. */
+.iv-chars:not(.rv){grid-template-rows:min(260px,52%) minmax(0,1fr);}
+.iv-chars:not(.rv) .iv-l{min-height:0; grid-template-rows:minmax(0,1fr) auto; overflow:auto;}
+.iv-chars:not(.rv) .pv-p{max-height:100%;}
+.iv-chars:not(.rv) .pv-d{min-height:0; overflow:auto; align-content:start; scrollbar-width:thin;}
+@media (max-width:768px){
+  .iv-chars:not(.rv){grid-template-rows:min(222px,52%) minmax(0,1fr);}
+}

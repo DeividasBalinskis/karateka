@@ -4,6 +4,10 @@ Versija rodoma šalia logotipo (tik test svetainėje ir kompiuteryje, oficialioj
 Numeris saugomas faile `public_html/app/VERSION`. Kiekvienas įkėlimas į test = nauja versija.
 Jei svetainėje matai senesnį numerį nei čia viršuje - naujausia versija dar neįkelta.
 
+## v2.24 - 2026-12-17 (Dojo kortelės telefone)
+- Pasirinkus kitą kovotoją, jo aprašui lieka ta pati vieta. Kortelės nebepaslenka po pirštu tarp dviejų paspaudimų.
+- Bandant kovotoją mažame ekrane virš jo paliekama vieta perjungimo juostai.
+
 ## v2.23 - 2026-12-17 (Dojo, apranga ir dvikovos)
 - Dojo stovi arba medituoja 36 kovotojai. Kai įrenginys palaiko „WebGL“, plaukai, uodegos ir diržai juda. Išjungus judesį ar nepavykus įkelti animacijos lieka tas pats ramus piešinys. Atnaujinti 18 gyvūnėlių piešiniai.
 - **Veidrodis** atveria kovotojus. Pirmą kartą galima rinktis Kitsunę, Ledyno pandą arba Ežį. Ankstesni pasirinkimai išlieka. Administratorius su savo kovotoju gali išbandyti visus 36.
