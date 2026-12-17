@@ -181,7 +181,8 @@ function mount(canvas,id,pose='idle',assetBaseUrl='./'){
   mounts.get(canvas)?.();
   const ctx=canvas.getContext('2d',{alpha:true});
   if(!ctx)throw Error('Supply a 2D canvas');
-  const url=new URL(String(assetBaseUrl||'./').replace(/\/?$/,'/')+'assets/',document.baseURI).href;
+  const [dirUrl,query]=String(assetBaseUrl||'./').split('?'), q=query?'?'+query:'';   // „…/?v=123“ - versija prie kiekvieno failo
+  const url=new URL(dirUrl.replace(/\/?$/,'/')+'assets/',document.baseURI).href;
   const file=url+nr+'-'+pose, k25=nr==='K25', ext=k25?'.png':'.webp';
   let power=-1.1667,t=performance.now()/1000,epoch=0,stopped=false,paused=false,visible=true,frame=0,still,P,S;
   const media=matchMedia('(prefers-reduced-motion: reduce)');
@@ -269,13 +270,13 @@ function mount(canvas,id,pose='idle',assetBaseUrl='./'){
   dispose.seek=x=>{if(Number.isFinite(x)){t=x;paused=true;cancelAnimationFrame(frame);frame=0;draw()}};
   dispose.play=()=>{if(paused)epoch=performance.now()/1000-t;paused=false;schedule()};
   dispose.setReduced=flag=>{reduced=Boolean(flag);draw()};
-  const fallback=load(file+'-still.webp').then(image=>{
+  const fallback=load(file+'-still.webp'+q).then(image=>{
     if(!stopped){still=image;if(!S)paint(still)}
   }).catch(()=>{});
   dispose.ready=(async()=>{
     try{
-      const meta=fetch(file+'.json',{signal:abort.signal}).then(r=>{if(!r.ok)throw Error('Rig unavailable');return r.json()});
-      const [m,body,atlas]=await Promise.all([meta,load(file+'-body'+ext),load(k25?url+'K25-atlas.png':file+'-atlas.webp')]);
+      const meta=fetch(file+'.json'+q,{signal:abort.signal}).then(r=>{if(!r.ok)throw Error('Rig unavailable');return r.json()});
+      const [m,body,atlas]=await Promise.all([meta,load(file+'-body'+ext+q),load((k25?url+'K25-atlas.png':file+'-atlas.webp')+q)]);
       if(stopped)return 'static';
       getGL();
       if(body.width!==m.W||body.height!==m.H||!m.full.length)throw Error('Rig size mismatch');

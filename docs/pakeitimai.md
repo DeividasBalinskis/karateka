@@ -4,6 +4,27 @@ Versija rodoma šalia logotipo (tik test svetainėje ir kompiuteryje, oficialioj
 Numeris saugomas faile `public_html/app/VERSION`. Kiekvienas įkėlimas į test = nauja versija.
 Jei svetainėje matai senesnį numerį nei čia viršuje - naujausia versija dar neįkelta.
 
+## v2.25 - 2026-12-17 (Dojo: vėjo drakonas, miegas, Kata, gyvūnėliai)
+- **Mažesnis Dojo skydelis:** didelio lango dešinėje nebėra. Apačioje lygis, „Žaisti“ ir trys veiklos. „Žaisti“ atveria nedidelį žaidimų langą, jį uždaro ✕, Esc arba paspaudimas šalia.
+- **Skrynia = Inventorius:** atskiro „Inventorius“ mygtuko nebėra. Plačiame ekrane užrašas stovi ant nupieštos skrynios, telefone skrynia - juostoje (nebe dvi).
+- **Muzika** - atskiras mygtukas su nata, įsijungia tik paspaudus. Garsų mygtukas liko.
+- **Lyderiai:** vienodo pločio skiltys (telefone 2 × 2), taškai dešinėje.
+- **Naujas žaidimas „Kata – atkartok“:** pakartok judesius ta pačia tvarka. Pradžioje du, kaskart vienu daugiau, suklydus parodoma dar kartą. Žaidžiama be taškų ir dovanų. Judesių paveikslėliai - nupiešti.
+- **K25 Vėjo drakonas** juda savo judesiais: ilsisi, medituoja, miega, treniruojasi, kovoja ir glosto gyvūnėlį sėdėdamas.
+- **Visi kovotojai žiūri į dešinę** - ir kortelėse, ir kovoje (priešininkas - į tave). K20 kaspinai - teisinga tvarka.
+- **Namie kovotojai ilsisi ramiai, nuleidę rankas** (ne kovos stovėsenoje). Kovoje - kaip anksčiau.
+- **Miega gulėdami:** 35 kovotojai turi savo miego piešinį (galva ant pagalvės kairėje), K25 - savo judesį. Plačiame ekrane guli ant nupieštos lovos, medituoja ant nupieštos pagalvėlės (jei ji per arti krašto - savo vietoje). Telefone - ant žemo futono vietoje.
+- **Gyvūnėliai** juda patys (kvėpuoja, mirksi, glostomi užsimerkia), be bendrų šuoliukų - bet kokio dydžio, ir Dojo, ir kovoje.
+- Dojo nebėra plaukiojančio „Atsiliepimas“ mygtuko (kituose puslapiuose - yra). Kovotojų vertinimo pastabos Dojo neberodomos, jų duomenys išlieka.
+- **14 naujų Dojo vietų:** Rudens tyla Vilniuje, Už krioklio, Šiaurės švyturys, Perlų grota, Auksinis ginkmedis, Dangaus prieplauka, Viršukalnių pastogė, Vario kopos, Vyšnių pakrantė, Po ledu, Giedras Dojo rytas, Debesų biblioteka, Žiedų planeta ir Visterijų sodas. Kiekviena tema turi savo vietą, gamta - dvi (Visterijų sodą galima pasirinkti Inventorius → Vietos, jis įsimenamas šiame įrenginyje). Vieta keičia tik paveikslėlį: spalvos, suvenyrai ir taisyklės - temos. Tas pats paveikslėlis - Naujienose ir Pamokose. Paveikslėliai ramūs, be senų gyvių (paukščių, lapų).
+- **Telefone ir stačioje planšetėje** - atskiras stačias kiekvienos vietos paveikslėlis (be baldų): kovotojas stovi ant nupieštos aikštelės, skrynia ir veidrodis - juostoje, kaip anksčiau. Naujienose ir Pamokose stačiame ekrane - irgi stačias.
+- Plačiame ekrane kovotojas stovi, miega ir medituoja tiksliai ant nupieštų vietų; kai vaizdas netelpa, nupiešta skrynia lieka visa už krašto (antros skrynios nėra).
+- **Plačiame ekrane matosi visa vieta:** paveikslėlio viršus - ties antrašte, todėl švyturys, Vilniaus bokštas, dangaus prieplauka ir planeta nebenukerpami. Jei reikia, paveikslėlis truputį (iki 9 %) suglaudžiamas į plotį. Stačiame ekrane - kaip buvo.
+- **Keliauti** (Inventorius → Vietos) keičia tik tavo temą, net jei administratorius 🎨 lange pažymėjęs „Ir numatytoji visiems lankytojams“. Visų temą keičia tik paspaudimas pačiame 🎨 lange.
+- Vietų skiltyje parašyta, kad skaičius (x / 13) - suvenyrai: po vieną kiekvienai temai, todėl vietų 14, o suvenyrų 13.
+- K25 medituoja ant nupieštos pagalvėlės ir Vyšnių pakrantėje: jei pagalvėlė per arti krašto, jis pasislenka tiek, kad uodega liktų ekrane.
+- Duomenų bazė: naujų failų nėra.
+
 ## v2.24 - 2026-12-17 (Dojo kortelės telefone)
 - Pasirinkus kitą kovotoją, jo aprašui lieka ta pati vieta. Kortelės nebepaslenka po pirštu tarp dviejų paspaudimų.
 - Bandant kovotoją mažame ekrane virš jo paliekama vieta perjungimo juostai.

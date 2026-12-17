@@ -27,7 +27,7 @@
   /** Pirmas paspaudimas (arba grįžimas į kortelę): pažadina garsą */
   function wake() {
     if (!AC || !on || document.hidden) return;
-    try { clearTimeout(off); if (!ctx) build(); if (ctx.state !== 'running') { var p = ctx.resume(); if (p && p.catch) p.catch(function () {}); } level(vol, .12); if (th && !band) start(th); } catch (e) { AC = null; ctx = null; }
+    try { clearTimeout(off); if (!ctx) build(); if (ctx.state !== 'running') { var p = ctx.resume(); if (p && p.catch) p.catch(function () {}); } level(vol, .12); if (th && !band && mus) start(th); } catch (e) { AC = null; ctx = null; }
   }
   function hush() { if (!ctx) return; level(0, .07); clearTimeout(off); off = setTimeout(function () { stop(.01); if (ctx && ctx.state === 'running') ctx.suspend(); }, 450); }
   ['pointerdown', 'keydown'].forEach(function (n) { addEventListener(n, function () { if (on && (!ctx || ctx.state !== 'running')) wake(); }, { passive: true, capture: true }); });
@@ -127,12 +127,16 @@
     setTimeout(function () { b.src.forEach(function (n) { try { n.stop(); } catch (e) { /* jau sustojo */ } }); try { b.bus.disconnect(); } catch (e) { /* jau atjungta */ } }, s * 1000 * 2 + 200);
   }
 
+  // Muzika (fleita ir vietos fonas) - atskiras jungiklis (v2.25): pati neįsijungia, kol jos neįjungi; įsimenama „dojo-muzika“. Veiksmų garsus valdo on/toggle
+  var MKEY = 'dojo-muzika', mus = false; try { mus = localStorage.getItem(MKEY) === '1'; } catch (e) { /* neįsimena */ }
   window.DojoSound = {
     get on() { return on; },
+    get music() { return mus; },
+    musicToggle: function () { mus = !mus; try { localStorage.setItem(MKEY, mus ? '1' : '0'); } catch (e) { /* neįsimena */ } if (mus) { if (!on) { on = true; try { localStorage.setItem(KEY, '1'); } catch (e) { /* neįsimena */ } } wake(); if (ctx && th && !band) { try { start(th); } catch (e) { /* tyla */ } } } else stop(1.2); return mus; },
     get volume() { return vol; },
     set volume(v) { vol = Math.max(0, Math.min(1, +v || 0)); if (ctx && on && !document.hidden) level(vol, .05); },
     toggle: function () { on = !on; try { localStorage.setItem(KEY, on ? '1' : '0'); } catch (e) { /* neįsimena */ } if (on) wake(); else hush(); return on; },
     play: play,
-    theme: function (name) { name = name == null ? '' : String(name); if (name === th && (band || !ctx || !on)) return; th = name; if (!ctx || !on || document.hidden) return; try { if (name) start(name); else stop(1.2); } catch (e) { /* tyla */ } }
+    theme: function (name) { name = name == null ? '' : String(name); if (name === th && (band || !ctx || !on || !mus)) return; th = name; if (!ctx || !on || !mus || document.hidden) return; try { if (name) start(name); else stop(1.2); } catch (e) { /* tyla */ } }
   };
 })();

@@ -40,6 +40,7 @@ function page_start(string $title, array $opt = []): void
 <link rel="stylesheet" href="<?= e($css) ?>">
 <link rel="stylesheet" href="<?= e(asset_url('assets/widgets.css')) ?>">
 <link rel="stylesheet" href="<?= e(asset_url('assets/themes.css')) ?>">
+<?= places_v225_head() /* v2.25 Dojo vietos: tie patys paveikslėliai Dojo, Naujienose ir Pamokose */ ?>
 <?= font_head_html() ?>
 <?= i18n_js() ?>
 </head>

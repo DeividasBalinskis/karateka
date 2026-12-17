@@ -194,9 +194,9 @@
       default: return [];
     }
   }
-  function side(F) { return { th: F.th, tall: F.tall, from: F, to: F, t: 0, draw: F.chest ? homeLife(F) : LIFE[F.th](F.tall) }; }
+  function side(F) { return { th: F.th, tall: F.tall, from: F, to: F, t: 0, draw: F.v225 ? [] : F.chest ? homeLife(F) : LIFE[F.th](F.tall) }; }   // v2.25 vietos - ramus paveikslėlis, be senų gyvių
   function rect(V, t) { var k = out((t - V.t) / 500), a = V.from, b = V.to; return k >= 1 ? b : { x: mix(a.x, b.x, k), y: mix(a.y, b.y, k), w: mix(a.w, b.w, k), h: mix(a.h, b.h, k) }; }   // fonas pasislenka per 0,5 s (themes.css) - gyvoji dalis kartu
-  function keep(V, F, t) { if (!V || V.th !== F.th || V.tall !== F.tall || !!V.to.chest !== !!F.chest) return side(F); var b = V.to; if (b.x !== F.x || b.y !== F.y || b.w !== F.w || b.h !== F.h) { V.from = rect(V, t); V.to = F; V.t = t; } return V; }
+  function keep(V, F, t) { if (!V || V.th !== F.th || V.tall !== F.tall || !!V.to.chest !== !!F.chest || (V.to.v225 || '') !== (F.v225 || '')) return side(F); var b = V.to; if (b.x !== F.x || b.y !== F.y || b.w !== F.w || b.h !== F.h) { V.from = rect(V, t); V.to = F; V.t = t; } return V; }
   function paint(V, t) { var R = rect(V, t), s = R.h / 1000; V.draw.forEach(function (f) { f(t, R, s); }); c.globalAlpha = 1; }
   function seam(x) { var p = [], i; for (i = 0; i <= 18; i++) p.push([x + 8 * sin(i * 1.9 + .6) + 5 * sin(i * 4.3), H * i / 18]); return p; }
   function cut(p) { back.style.clipPath = 'polygon(' + p.map(function (q) { return Math.round(q[0] * 10) / 10 + 'px ' + Math.round(q[1]) + 'px'; }).join(',') + ',' + (W + 60) + 'px ' + H + 'px,' + (W + 60) + 'px 0)'; }

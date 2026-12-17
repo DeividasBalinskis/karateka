@@ -1,4 +1,4 @@
-// Inventorius administratoriui: visi 36 kovotojai ir 18 gyvūnėlių spalvoti (ir neturimi), vienas paspaudimas pasirenka, du - atidaro didelį, „Patinka“ ir pastaba čia pat.
+// Inventorius administratoriui: visi 36 kovotojai ir 18 gyvūnėlių spalvoti (ir neturimi), vienas paspaudimas pasirenka, du - atidaro didelį. v2.25: be „Patinka“ ir pastabų, niekas nesiunčiama.
 // Kas turima, skaičiai ir vaiko taisyklės nesikeičia; vaikas vertinimo nemato ir neturimo pasiimti negali.
 const { test, expect } = require('@playwright/test');
 const fs = require('fs'), path = require('path');
@@ -22,7 +22,13 @@ async function fresh(p) {
   expect(await p.evaluate(() => DL.C.charStart)).toEqual(['kitsune', 'icepanda', 'hedgehog']);
   expect(await p.evaluate(() => [DL.hero().species, new Set(DL.hero().chars).size, DL.hero().pets.length]), 'admin can select every fighter without owning any pet').toEqual(['kitsune', 36, 0]);
 }
-const bag = async (p, tab) => { await p.click('.dl-bag'); if (tab) await p.click(`.iv-t [data-s="${tab}"]`); await p.waitForSelector('.iv-r [data-pick]'); await p.waitForTimeout(350); };
+// Skrynia atsidaro ten, kur vaikas buvo paskutinį kartą: skiltį spaudžiame tik tada, kai atsidarė kita (pasirinktoji telefone nerodoma kaip mygtukas)
+const bag = async (p, tab) => {
+  await p.click(tab ? '.dl-chest' : '.dl-mirror');
+  await expect(p.locator('.dl-sheet'), 'the chest or the mirror opens the inventory').toBeVisible(); await expect(p.locator('.dl-sheet')).toHaveAttribute('data-s', 'inv');   // tik tada - skiltis: paslėpto lango skilties nespaudžiama
+  if (tab) { const t = p.locator(`.iv-t [data-s="${tab}"]`); if (await t.getAttribute('aria-selected') !== 'true') await t.click(); await expect(t).toHaveAttribute('aria-selected', 'true'); }
+  await p.waitForSelector('.iv-r [data-pick]'); await p.waitForTimeout(350);
+};
 const tile = (p, k) => p.locator(`.iv-r [data-pick="${k}"]`), name = p => p.locator('.sk-t h3').textContent();
 const state = p => p.evaluate(() => {
   const all = s => [...document.querySelectorAll('.iv-r ' + s)].map(b => b.dataset.pick), t = k => document.querySelector('.iv-t [data-s="' + k + '"] small').textContent.trim();
@@ -64,7 +70,7 @@ for (const [w, h] of [[1440, 900], [375, 812]]) {
 
     // Du lėti paspaudimai ir du skirtingi kovotojai - ne dvigubas
     await p.waitForTimeout(600); await tile(p, far).click(); await p.waitForTimeout(750); await tile(p, far).click(); check('two slow clicks do not open', await p.locator('.sk-t').count() === 0);
-    await p.waitForTimeout(600); await tile(p, far).click({ clickCount: 3 }); await p.waitForSelector('.sk-t'); await p.waitForTimeout(300); check('a third stray click hits nothing', await p.locator('.sk.fighter').count() === 1 && await name(p) === title && !await p.isChecked('[data-rvl]'), await name(p)); await p.click('[data-goback]');
+    await p.waitForTimeout(600); await tile(p, far).click({ clickCount: 3 }); await p.waitForSelector('.sk-t'); await p.waitForTimeout(300); check('a third stray click hits nothing', await p.locator('.sk.fighter').count() === 1 && await name(p) === title, await name(p)); await p.click('[data-goback]');
     await p.evaluate(() => { document.querySelector('.iv-r').scrollTop = 0; }); await tile(p, 'kitsune').click(); await tile(p, 'swolf').click(); check('two different ones do not open', await p.locator('.sk-t').count() === 0 && (await state(p)).sel.join() === 'swolf');
     check('nothing was put on', species() === was);
 
@@ -72,42 +78,51 @@ for (const [w, h] of [[1440, 900], [375, 812]]) {
     await p.waitForTimeout(550); await tile(p, 'tree').focus(); await p.keyboard.press('Enter'); check('Enter selects', (await state(p)).sel.join() === 'tree'); await p.keyboard.press('Enter'); await p.waitForSelector('.sk-t'); check('Enter again opens', await p.locator(big).getAttribute('data-ink') === 'tree');
     await p.goBack(); await p.waitForTimeout(250); check('the browser\'s Back returns to the inventory', (await state(p)).sel.join() === 'tree'); await p.click('[data-big]'); await p.waitForSelector('.sk-t'); check('the button opens it too', await p.locator(big).getAttribute('data-ink') === 'tree'); await p.click('[data-goback]');
     const box = await p.evaluate(() => {
-      const r = s => [s, document.querySelector('.iv-l ' + s).getBoundingClientRect()], all = ['.pv-d h3', '.rv-l', '[data-big]', '.pv-a > :last-child', '.rv-n textarea', '.rv-s', '.pv-p'].map(r), hit = (a, b) => a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1, over = [], s = document.querySelector('.dl-sheet').getBoundingClientRect();
+      const r = s => [s, document.querySelector('.iv-l ' + s).getBoundingClientRect()], all = ['.pv-d h3', '[data-big]', '.pv-a > :last-child', '.pv-p'].map(r), hit = (a, b) => a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1, over = [], s = document.querySelector('.dl-sheet').getBoundingClientRect();
       all.forEach((a, i) => all.slice(i + 1).forEach(b => { if (hit(a[1], b[1])) over.push(a[0] + ' x ' + b[0]); })); const name = document.querySelector('.pv-d h3');
-      return { over, small: all.slice(1, 5).filter(x => x[1].height < 44).map(x => x[0]), out: all.filter(x => x[1].left < s.left || x[1].right > s.right).map(x => x[0]), wide: document.documentElement.scrollWidth - innerWidth, label: getComputedStyle(document.querySelector('.rv-n span')).display !== 'none', cut: [...document.querySelectorAll('.pv-a .dl-b')].filter(x => x.scrollWidth > x.clientWidth + 1).map(x => x.textContent), rows: +(document.querySelector('.iv-r').clientHeight / document.querySelector('.iv-r .tl').offsetHeight).toFixed(1) };
+      return { over, small: all.slice(1, 3).filter(x => x[1].height < 44).map(x => x[0]), out: all.filter(x => x[1].left < s.left || x[1].right > s.right).map(x => x[0]), wide: document.documentElement.scrollWidth - innerWidth, cut: [...document.querySelectorAll('.pv-a .dl-b')].filter(x => x.scrollWidth > x.clientWidth + 1).map(x => x.textContent), rows: +(document.querySelector('.iv-r').clientHeight / document.querySelector('.iv-r .tl').offsetHeight).toFixed(1) };
     });
-    check('controls: 44 px, nothing overlaps, nothing sticks out', !box.over.length && !box.small.length && !box.out.length && !box.cut.length && box.wide <= 0 && box.label, JSON.stringify(box)); check('at least two rows of fighters stay in sight', box.rows >= 2, String(box.rows));
+    check('controls: 44 px, nothing overlaps, nothing sticks out', !box.over.length && !box.small.length && !box.out.length && !box.cut.length && box.wide <= 0, JSON.stringify(box)); check('at least two rows of fighters stay in sight', box.rows >= 2, String(box.rows));
 
-    // Pastaba be „Patinka“, „Patinka“ be pastabos; perjungus nelaukiant niekas nedingsta
-    await p.route('**/tema.php', async r => { await new Promise(s => setTimeout(s, 300)); await r.continue(); });
-    for (const k of ['swolf', 'ghost', 'shark']) { await tile(p, k).click(); check(k + ': starts empty', await p.inputValue('[data-rvn]') === '' && !await p.isChecked('[data-rvl]')); await p.fill('[data-rvn]', 'Pastaba ' + k); }
-    await tile(p, 'tree').click(); await p.locator('.iv-l .rv-l').click(); await tile(p, 'swolf').click(); check('the text is still there', await p.inputValue('[data-rvn]') === 'Pastaba swolf');
-    const still = await p.evaluate(() => { const top = () => Math.round(document.querySelector('.iv-r .tl').getBoundingClientRect().top), n = document.querySelector('.iv-l [data-rvn]'), out = []; n.blur(); out.push(top()); n.focus(); out.push(top()); n.blur(); out.push(top()); return out; }); check('writing a note does not move the tiles', new Set(still).size === 1, still.join());
-    await p.fill('[data-rvn]', 'Kailis juda gražiai'); await shot(p, 'inv_pastaba_' + w); await p.click('.iv-t [data-s="pets"]');   // išeita iš skilties nespėjus išsaugoti
-    await expect.poll(() => ['swolf', 'ghost', 'shark', 'tree'].map(k => row('fighter:' + k)).join(), { timeout: 15_000 }).toBe('-|Kailis juda gražiai,-|Pastaba ghost,-|Pastaba shark,good|'); await p.unroute('**/tema.php');
+    // v2.25: vertinimų nėra - nei „Patinka“, nei pastabos, nei ženklų; naršant niekas nesiunčiama ir nekeičiama
+    let sent = 0; await p.route('**/tema.php', r => { sent++; return r.continue(); });
+    for (const k of ['swolf', 'ghost', 'shark', 'tree']) await tile(p, k).click();
+    check('no likes, notes or marks, nothing sent', await p.locator('.rv-l, .rv-n, .rv-s, [data-rvcopy], .iv-r .rv-m').count() === 0 && sent === 0 && species() === was, String(sent));
+    await p.click('.iv-t [data-s="pets"]');
 
     // Gyvūnėliai: ta pati tvarka
     b = await state(p); check('18 pets and 2 still to come', b.tiles.length === 18 && b.mys === 2, b.tiles.length + ' + ' + b.mys); check('their count stays too', b.pets === a.pets && b.pets === (18 - b.locked.length) + ' / 20', b.pets); await expect.poll(() => colour(p), { timeout: 10_000 }).toBe(18);
-    const pet = b.locked.includes('octopus') ? 'octopus' : b.locked[0]; await tile(p, pet).click(); await p.fill('[data-rvn]', 'Plaukia lėtai'); await shot(p, 'inv_admin_gyvunai_' + w); await tile(p, pet).dblclick(); await p.waitForSelector('.sk.pet .sk-t');
-    check('a pet opens large with its own note', await p.inputValue('[data-rvn]') === 'Plaukia lėtai' && await p.locator('.sk-p canvas').count() === 1); await p.fill('[data-rvn]', 'Plaukia lėtai ir gražiai'); await p.click('[data-goback]');
-    check('what is written there is here at once', await p.inputValue('[data-rvn]') === 'Plaukia lėtai ir gražiai' && (await state(p)).friend === a.friend); await expect.poll(() => row('pet:' + pet), { timeout: 10_000 }).toBe('-|Plaukia lėtai ir gražiai');
+    const pet = b.locked.includes('octopus') ? 'octopus' : b.locked[0]; await tile(p, pet).click(); await shot(p, 'inv_admin_gyvunai_' + w); await tile(p, pet).dblclick(); await p.waitForSelector('.sk.pet .sk-t');
+    check('a pet opens large, no note', await p.locator('.sk-p canvas').count() === 1 && await p.locator('.rv-n, .rv-l').count() === 0); await p.click('[data-goback]');
+    check('back, the friend is unchanged and nothing was sent', (await state(p)).friend === a.friend && sent === 0); await p.unroute('**/tema.php');
 
     // Daiktai ir kortos: matyti galima viską, skaičiai tie patys
     for (const [tab, n] of [['items', 20], ['cards', 20]]) { await p.click(`.iv-t [data-s="${tab}"]`); const s = await p.evaluate(() => { const t = [...document.querySelectorAll('.iv-r [data-pick]')]; return { n: t.length, dark: t.filter(b => b.classList.contains('no') && [...b.querySelectorAll('img')].some(i => getComputedStyle(i).filter !== 'none')).length, blank: document.querySelectorAll('.iv-r [data-pick] .kc.no').length, judge: !!document.querySelector('.rv-l') }; }); check(tab + ': all in colour, no review here', s.n >= n && !s.dark && !s.blank && !s.judge, JSON.stringify(s)); }
 
-    // Perkrovus: skaičius, ženklai ant plytelių ir tekstas
-    await enter(p); await bag(p); check('counted after a reload', await p.locator('.rv-c').innerText() === 'įvertinta 4 iš 36', await p.locator('.rv-c').innerText()); await tile(p, 'swolf').click();
-    check('note and marks are back', await p.inputValue('[data-rvn]') === 'Kailis juda gražiai' && await p.locator('.iv-r .rv-m svg').count() === 4); sql(`UPDATE accounts SET theme = NULL WHERE email = '${ADMIN}'`); noJsErrors(p);
+    // Perkrovus: tas pats, niekas nepasikeitė
+    await enter(p); await bag(p); check('after a reload: fighters, nothing put on', (await state(p)).tab === 'chars' && species() === was); sql(`UPDATE accounts SET theme = NULL WHERE email = '${ADMIN}'`); noJsErrors(p);
   });
 }
 
 /** Telefone inventorius vėl atsidaro ten, kur buvo: prie bandomo, ir jis matomas */
 async function again(p, tab, k, bad) {
-  await bag(p); const s = await state(p), seen = await tile(p, k).evaluate(t => { const r = t.getBoundingClientRect(), v = t.closest('.iv-r').getBoundingClientRect(); return r.top >= v.top - 1 && r.bottom <= v.bottom + 1; });
-  if (s.tab !== tab || s.sel.join() !== k || !seen) bad.push(k + ': the inventory opens elsewhere: ' + [s.tab, s.sel, seen].join());
+  await bag(p, tab); const s = await state(p), seen = await tile(p, k).evaluate(t => { const r = t.getBoundingClientRect(), v = t.closest('.iv-r').getBoundingClientRect(); return r.top >= v.top - 1 && r.bottom <= v.bottom + 1; });
+  if (s.tab !== tab || s.sel.join() !== k || !seen) bad.push(k + ': the inventory opens elsewhere: ' + [s.tab, s.sel, seen].join() + ' ' + await why(p, k));
 }
-/** Ar piešinys tikrai nupieštas, o ne tuščias langelis */
-const inked = (p, sel) => expect.poll(() => p.evaluate(sel => { const first = document.querySelector(sel), c = first?._liveCv?.dataset.cover === '1' ? first._liveCv : first; if (!c || !c.width || !c.getClientRects().length) return 0; const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 160) if (d[i] > 120) n++; return n; }, sel), { message: sel + ' is drawn', timeout: 6000 }).toBeGreaterThan(20);
+/** Kodėl nematyti: langas, skiltis, plytelės klasės, jos ir eilės vieta (px), bandymo juosta */
+const why = (p, k) => p.evaluate(k => {
+  const el = document.querySelector('.dl-sheet'), t = document.querySelector('.iv-r [data-pick="' + k + '"]'), row = t && t.closest('.iv-r'), r = t && t.getBoundingClientRect(), v = row && row.getBoundingClientRect(), n = Math.round, bar = document.querySelector('.dl-try');
+  return JSON.stringify({ hidden: el.hidden, s: el.dataset.s, tab: el.dataset.tab, cls: t ? t.className : 'none', tile: r ? [n(r.top), n(r.bottom)] : [], row: v ? [n(v.top), n(v.bottom), n(row.scrollTop)] : [], trial: bar && !bar.hidden ? bar.querySelector('b').textContent : '' });
+}, k);
+/** Ar piešinys tikrai nupieštas, o ne tuščias langelis: tikrinamas rodomas sluoksnis - K25 grotuvas (_k25), gyvas sluoksnis (_liveCv) arba pats piešinys */
+const inked = (p, sel) => expect.poll(() => p.evaluate(sel => {
+  const base = document.querySelector(sel), id = base?.dataset.ink || base?.dataset.petPic || '', shown = c => c && c.isConnected && c.width && c.height && c.getClientRects().length && getComputedStyle(c).visibility !== 'hidden';
+  const c = [base?._k25, base?._liveCv?.dataset.cover === '1' ? base._liveCv : null, base].find(shown);
+  if (!c) return { ok: false, n: 0, id, cls: 'none' };
+  const t = document.createElement('canvas'); t.width = c.width; t.height = c.height; const x = t.getContext('2d'); x.drawImage(c, 0, 0);   // 2D ar WebGL - per atskirą 2D drobę
+  const d = x.getImageData(0, 0, t.width, t.height).data; let n = 0; for (let i = 3; i < d.length; i += 160) if (d[i] > 120) n++;
+  return { ok: n > 20, n, id, cls: c.className };
+}, sel), { message: sel + ' is drawn', timeout: 6000 }).toMatchObject({ ok: true });
 const scene = p => p.evaluate(() => ({ hero: document.querySelector('.dl-hero canvas.ink-hero').dataset.ink, pet: (document.querySelector('.dl-pet canvas') || { dataset: {} }).dataset.petPic || '', open: !document.querySelector('.dl-sheet').hidden, bar: document.querySelector('.dl-try').hidden ? '' : document.querySelector('.dl-try b').textContent }));
 
 for (const [w, h] of [[1440, 900], [375, 812]]) {
@@ -121,7 +136,7 @@ for (const [w, h] of [[1440, 900], [375, 812]]) {
     await bag(p, 'chars'); const a = await state(p); let tried = 0;
     for (const k of a.tiles) {
       await tile(p, k).scrollIntoViewIfNeeded(); await tile(p, k).dblclick(); await p.waitForSelector('.sk.fighter .sk-t'); const big = wide ? '.dl-hero canvas.ink-hero' : '.sk-p canvas.ink-hero'; if (await p.locator(big).getAttribute('data-ink') !== k) bad.push(k + ' opened another one'); await inked(p, big);
-      await p.click('[data-goback]'); if ((await state(p)).sel.join() !== k || await p.locator('.pv-p canvas').getAttribute('data-ink') !== k) bad.push(k + ' is not selected after Back');
+      await p.click('[data-goback]'); if ((await state(p)).sel.join() !== k || await p.locator('.pv-p canvas.ink-hero').getAttribute('data-ink') !== k) bad.push(k + ' is not selected after Back');
       await expect(p.locator('.pv-a [data-use="' + k + '"]')).toHaveCount(1);
       await p.click('[data-big]'); await p.waitForSelector('.sk.fighter .sk-t');
       await p.click('.sk-m [data-trial]'); tried++; if (wide) await p.click('[data-goback]');
@@ -140,7 +155,7 @@ for (const [w, h] of [[1440, 900], [375, 812]]) {
       const s = await scene(p); if (s.pet !== k || s.open !== wide || !s.bar) bad.push(k + ' is not in the Dojo: ' + JSON.stringify(s)); await inked(p, '.dl-pet canvas'); if (!wide) await again(p, 'pets', k, bad); else if (i % 2 === 0) await p.click('[data-goback]');
     }
     check('18 pets: each opens exactly itself, each locked one stands in the Dojo', !bad.length && b.tiles.length === 18 && i === b.locked.length && i > 0, i + ' tried; ' + bad.join(' | ')); check('the counts stay', (await state(p)).pets === b.pets && (await state(p)).total === b.total);
-    await tile(p, 'octopus').click(); await p.waitForTimeout(600); if (await p.locator('.pv-a [data-trial="octopus"]').count()) await p.click('.pv-a [data-trial]'); if (!wide) await bag(p); await p.waitForTimeout(700); await shot(p, 'inv_bandymas_inv_' + w); check('the button now ends it', (await p.locator('.pv-a [data-trial]').innerText()).trim() === 'Baigti');
+    await tile(p, 'octopus').click(); await p.waitForTimeout(600); if (await p.locator('.pv-a [data-trial="octopus"]').count()) await p.click('.pv-a [data-trial]'); if (!wide) await bag(p, 'pets'); await p.waitForTimeout(700); await expect(tile(p, 'octopus'), 'the chest reopens on the octopus').toHaveAttribute('aria-pressed', 'true'); await shot(p, 'inv_bandymas_inv_' + w); check('the button now ends it', (await p.locator('.pv-a [data-trial]').innerText()).trim() === 'Baigti');
 
     // Scenoje: juosta su rodyklėmis pereina visus, gyvūnėlį galima paglostyti ir užmigdyti
     await p.click('.dl-x'); await p.waitForTimeout(1200); await shot(p, 'inv_bandymas_' + w); const seen = new Set();
@@ -150,7 +165,7 @@ for (const [w, h] of [[1440, 900], [375, 812]]) {
     await inked(p, '.dl-pet canvas'); await p.waitForTimeout(900); await p.locator('.dl-pet .dl-hit').click(); check('a tried pet is stroked', await p.evaluate(() => !!document.querySelector('.dl-hero canvas.ink-hero')._rpat)); await expect.poll(() => p.evaluate(() => !!document.querySelector('.dl-hero canvas.ink-hero')._rpat), { timeout: 15_000 }).toBe(false);
     const last = (await scene(p)).pet; await p.click('.dl-st [data-state="miegas"]'); await p.waitForTimeout(2600); check('a tried pet sleeps beside the fighter', (await scene(p)).pet === last && await p.getAttribute('.dl-st [data-state="miegas"]', 'aria-pressed') === 'true'); await shot(p, 'inv_bandymas_miegas_' + w); await p.click('.dl-st [data-state="miegas"]');
     check('trying a pet sends nothing to the server', !sent.filter(x => x && x !== 'state').length, sent.join()); check('and gives nothing', mine() === before, mine());
-    await p.click('.dl-try [data-trial]'); check('the cross brings his own back', JSON.stringify(await scene(p)) === JSON.stringify(home), JSON.stringify(await scene(p))); await p.click('.dl-bag'); await p.click('.iv-t [data-s="pets"]'); await tile(p, b.locked[0]).click(); await p.click('.pv-a [data-trial]'); await enter(p); check('a reload too', (await scene(p)).pet === home.pet && !(await scene(p)).bar);
+    await p.click('.dl-try [data-trial]'); check('the cross brings his own back', JSON.stringify(await scene(p)) === JSON.stringify(home), JSON.stringify(await scene(p))); await p.click('.dl-chest'); await p.click('.iv-t [data-s="pets"]'); await tile(p, b.locked[0]).click(); await p.click('.pv-a [data-trial]'); await enter(p); check('a reload too', (await scene(p)).pet === home.pet && !(await scene(p)).bar);
     check('and the server still gives him the same nine fighters, no pet, the same rights', await p.evaluate(() => DL.hero().chars.slice().sort().join() + '|' + DL.hero().pets.length) === a.own + '|0' && mine() === before, mine());
     sql(`UPDATE accounts SET theme = NULL WHERE email = '${ADMIN}'`); noJsErrors(p);
   });

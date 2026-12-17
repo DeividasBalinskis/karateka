@@ -42,7 +42,7 @@ test.afterAll(() => sql('DELETE FROM game_trades; DELETE FROM game_offers; UPDAT
 
 test('Trading from start to end, on a computer and on a phone', async ({ browser }) => {
   const { a, b, ha, hb, k1, k2 } = await two(browser);
-  const open = async p => { await p.click('.dl-bag'); await p.click('.iv-t [data-s="trade"]'); };
+  const open = async p => { await p.click('.dl-chest'); await p.click('.iv-t [data-s="trade"]'); };
   await open(a);
   await a.waitForSelector('[data-tron]');
   check('six parts in the inventory', await a.locator('.iv-t [role="tab"]').count() === 6);

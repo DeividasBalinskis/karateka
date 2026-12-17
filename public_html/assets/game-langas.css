@@ -883,3 +883,56 @@ body.dl-page[data-theme="volcano"]{--pk-top:#3A2A2C; --pk-side:#1A1012; --pk-lin
 @media (max-width:768px){
   .iv-chars:not(.rv){grid-template-rows:min(222px,52%) minmax(0,1fr);}
 }
+
+/* ---------- v2.25: be didelio skydelio. Maža stiklo juosta: kas tu, lentelė „Žaisti“, ką veikia kovotojas. Gyvūnėlis - priekyje ---------- */
+.dl-fig.pet-front .dl-pet{left:calc(var(--pfx, 120px) - var(--pw) * .5); top:calc(var(--pw) * -.95);}
+.dl-ctl{display:flex;}
+.dl .dl-ctl .dl-play{flex:1; min-height:54px; padding:0 26px; font-size:1.3125rem; letter-spacing:.01em;}
+.dl-ib[data-s="mus"] .x{display:none;}
+.dl-ib[data-s="mus"][aria-pressed="false"] .x{display:inline;}
+.dl-ib[data-s="mus"][aria-pressed="false"]{opacity:.82;}
+.dl:has(.kt-kata) :is(.dl-pan, .dl-tools, .dl-call, .dl-chest, .dl-mirror){visibility:hidden;}
+@media (min-width:1100px){
+  .dl-pan{top:auto; bottom:22px; right:22px; width:auto; max-width:min(720px, 56%); max-height:none; transform:none; flex-direction:row; align-items:center; gap:14px; padding:10px 12px;}
+  body.dl-page .dl-pan::before{inset:-6px -8px; border-radius:22px;}
+  .dl-pan > .dl-st{padding-top:0;}
+  .dl-pan > .dl-st::before{display:none;}
+  .dl-id{display:flex; align-items:center; gap:8px;}
+  .dl .dl-lv{width:auto; min-height:50px; gap:10px; padding-right:6px;}
+  .dl-lv > b{width:50px; height:50px; font-size:1.25rem;}
+  .dl-lv strong{font-size:1.0625rem;}
+  .dl .dl-lv small{font-size:.8125rem;}
+  .dl-ty{display:none;}
+  .dl-pan .bs-r{gap:10px;}   /* veiklų užrašai nesiliečia */
+  .dl-pan .bs-b{min-width:96px; padding-inline:10px;}
+  .dl-pan .bs-b > b{white-space:nowrap;}
+}
+@media (max-width:1099px){
+  .dl-pan{display:grid; grid-template-columns:minmax(0, 1fr) auto; align-items:center; column-gap:12px; row-gap:8px;}
+  .dl-pan > .dl-st{grid-column:1 / -1;}
+  .dl .dl-ctl .dl-play{min-height:52px; padding:0 22px; font-size:1.25rem;}
+}
+/* Žaidimų pasirinkimas - nedidelis langas; paspaudus šalia, ✕ ar Esc - užsidaro */
+.dl-sheet[data-s="play"]{width:min(560px, calc(100% - 32px));}
+.dl:has(.dl-sheet[data-s="play"]:not([hidden])) .dl-dim{display:block;}
+.g-kata{display:grid; grid-template-columns:repeat(2, 1fr); gap:4px; width:64px; height:64px; margin:auto;}
+.g-kata i{display:grid; place-items:center; border-radius:9px; color:#111C36; font:700 1rem/1 var(--font-head); font-style:normal;}
+.g-kata i:nth-child(1){background:#D4483B;} .g-kata i:nth-child(2){background:#2E7FB8;} .g-kata i:nth-child(3){background:#C9962A;} .g-kata i:nth-child(4){background:#3E9A6B;}
+/* Lyderiai: skiltys - lygaus pločio tinklelis (telefone 2 × 2), vardai neperkerpami per vidurį, taškai - dešinėje vienoje linijoje */
+.dl-sheet[data-s="top"] .tb{display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:6px; overflow:visible;}
+.dl-sheet[data-s="top"] .tb > button{min-width:0; min-height:44px; padding:6px 8px; justify-content:center; text-align:center; white-space:normal; line-height:1.15; overflow-wrap:anywhere;}
+@media (max-width:768px){ .dl-sheet[data-s="top"] .tb{grid-template-columns:repeat(2, minmax(0, 1fr));} }   /* telefone 2 × 2 */
+@media (min-width:769px){   /* platesniame - visi keturi vienoje eilutėje, nė vienas nelūžta */
+  .dl-sheet[data-s="top"]:has(.tb){width:min(660px, calc(100% - 32px));}
+  .dl-sheet[data-s="top"] .tb > button{white-space:nowrap; overflow-wrap:normal; padding-inline:6px;}
+}
+.ld li{gap:12px;}
+.ld li span{min-width:0;}
+.ld li em{margin-left:auto; min-width:3ch; text-align:right; font-variant-numeric:tabular-nums;}
+/* v2.25: miega ant nupieštos lovos, medituoja ant pagalvės - kovotojas neina: trumpai išnyksta ir atsiranda ten (poslinkis - kai nematomas) */
+.dl-hero{transition:translate 0s linear .2s; transform-origin:43% 95%;}   /* mažinant ant lovos - pėdos lieka vietoje */
+.dl-hero.dl-hop{animation:dl-hop .46s ease-in-out;}
+@keyframes dl-hop{0%, 100%{opacity:1;} 38%, 62%{opacity:0;}}
+.dl.mirror-side .dl-mirror .lb{left:auto; right:calc(100% + 10px); top:50%; transform:translateY(-50%);}
+/* Dojo - be plaukiojančio „Atsiliepimas“ mygtuko (atsiliepimai, jų duomenys ir mygtukas kituose puslapiuose - nepakeisti) */
+body.dl-page #fb{display:none !important;}

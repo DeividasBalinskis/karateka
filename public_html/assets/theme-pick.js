@@ -43,6 +43,17 @@
     note(); N.on(function (k) { if (k === nb.dataset.k) N.show(nb.querySelector('.tp-ns'), k); });
     nb.addEventListener('input', function (e) { N.set(nb.dataset.k, false, e.target.value); });
   }
+  // v2.25: Dojo „Keliauti“ (game-langas.js) - tema tik šiam žaidėjui: visada scope „me“ ir niekada „all“, net jei varnelė „Ir numatytoji visiems“ pažymėta.
+  // Varnelė lieka kaip buvo - ji skirta tik paspaudimams čia, viršuje. Grąžina false, jei tokios temos mygtuko nėra
+  window.ThemePick = { mine: function (id) {
+    var box = document.querySelector('.theme-pick[data-scope="me"]'), sw = box && box.querySelector('.tp-sw[data-theme-id="' + id + '"]');
+    if (!sw) return false;
+    document.body.dataset.theme = id;
+    document.body.classList.toggle('theme-dark', sw.dataset.dark === '1');
+    box.querySelectorAll('.tp-sw').forEach(function (x) { x.classList.toggle('on', x === sw); x.setAttribute('aria-pressed', x === sw); });
+    var f = new FormData(); f.append('_csrf', box.dataset.csrf); f.append('scope', 'me'); f.append('theme', id);
+    save(box, f); note(); return true;
+  } };
   // „Ir numatytoji visiems“ pažymėjus jau PO pasirinkimo - dabartinė tema iš karto tampa numatytąja (anksčiau reikėjo spausti temą dar kartą)
   document.addEventListener('change', function (e) {
     var chk = e.target.closest && e.target.closest('.tp-all-chk'), box = chk && chk.closest('.theme-pick');

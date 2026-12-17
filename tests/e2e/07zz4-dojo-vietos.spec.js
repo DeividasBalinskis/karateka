@@ -66,15 +66,16 @@ for (const [w, h, cols, tw] of [[1440, 900, 3, 620], [375, 812, 5, 300]]) {
     await api(p, { action: 'gt', data: { gear: { sq: 'desine', k: 's_kardas' } } });
     await api(p, { action: 'gt', data: { gear: { sq: 'kaire', k: 's_lenta' } } });
     expect(await p.evaluate(() => DL.hero().gt.gear.style)).toBe('shield');
-    // Ugnikalnis: dūmai kyla nuolat, lėtai ir be šuolių
-    await theme(p, 'volcano'); await p.waitForTimeout(2200); const a = await drawn(p); await p.waitForTimeout(1500); const b = await drawn(p), g = await now(p);
-    check('the volcano place is alive: smoke is drawn and it moves', g.me === 'volcano' && !g.vs && a.n > 200 && a.s !== b.s, JSON.stringify([g, a, b]));
+    // Ugnikalnis Dojo namuose: v2.25 vieta 06 - ramus paveikslėlis, senų gyvių (dūmų) ant jo nepiešiama
+    await theme(p, 'volcano'); await p.waitForTimeout(2200); const a = await drawn(p), g = await now(p), home = await p.evaluate(() => GameArt.kadras.me.v225);
+    check('at home the volcano place is the still v2.25 picture: no old life drawn over it', g.me === 'volcano' && !g.vs && home === '06' && a.n === 0, JSON.stringify([g, a, home]));
     check(`one frame costs little (${g.ms.toFixed(1)} ms)`, g.ms < 16); await snap('ugnikalnis', 'Dojo, ugnikalnis');
     check('no sideways scroll', await p.evaluate(() => document.documentElement.scrollWidth) <= w);
 
-    // Ta pati vieta: vienas vientisas vaizdas, trumpas susiliejimas, tada bendra šviesa
+    // Ta pati vieta: vienas vientisas vaizdas, trumpas susiliejimas, tada bendra šviesa; kovoje ugnikalnis gyvas - dūmai kyla nuolat, lėtai ir be šuolių
     await p.evaluate(() => DL.start('kova', 'hard')); await p.waitForSelector('[data-att]'); await p.waitForTimeout(650); await snap('ta_pati_a', 'Ta pati vieta: susilieja');
     const same = await now(p); check('the same place: one picture, no second half', same.same && !same.foe && await p.locator('.vieta-b').isHidden(), JSON.stringify(same)); await p.waitForTimeout(3600); await snap('ta_pati_b', 'Ta pati vieta: bendra šviesa');
+    const s1 = await drawn(p); await p.waitForTimeout(1500); const s2 = await drawn(p); check('in a fight the volcano place is alive: smoke is drawn and it moves', s1.n > 200 && s1.s !== s2.s, JSON.stringify([s1, s2]));
     await p.click('[data-g="quit"]'); await p.click('[data-g="sure"]'); await p.waitForSelector('.dl-home .dl-play'); await p.waitForTimeout(500); check('back in the Dojo the place is mine alone', !(await now(p)).vs); check('giving up leaves no souvenir', (await p.evaluate(() => DL.hero().gt.places)).length === 0);
 
     // Dvi vietos: kairėje - mano, dešinėje - priešininko, siūlė sustoja viduryje
@@ -94,11 +95,32 @@ for (const [w, h, cols, tw] of [[1440, 900, 3, 620], [375, 812, 5, 300]]) {
     check('the souvenir gives no points', (await p.evaluate(() => DL.hero().xp.total)) === xp); await snap('suvenyras', 'Pabaiga: suvenyras'); await p.click('[data-g="leave"]');
 
     // Kolekcija: kiek turi ir kiek visko bus; dar nenupiešti - paslaptis, bet jau paskaičiuoti
-    await p.waitForSelector('.dl-home .dl-bag'); await p.click('.dl-bag');
+    await p.waitForSelector('.dl-home .dl-chest'); await p.click('.dl-chest');
     const tabs = await p.evaluate(() => Object.fromEntries([...document.querySelectorAll('.iv-t [data-s]')].map(b => [b.dataset.s, b.querySelector('small').textContent]))), title = await p.locator('.dl-sheet h2').innerText();
     check('every part says how much you have out of how many', [['chars', 36], ['pets', 20], ['items', 20], ['cards', 100], ['places', 13]].every(([k, n]) => new RegExp('^\\d+ / ' + n + '$').test(tabs[k])) && /\/ 189/.test(title), JSON.stringify([tabs, title]));
-    for (const [k, n, t] of [['chars', 36, 'Kovotojai'], ['pets', 20, 'Gyvūnėliai'], ['places', 13, 'Vietos']]) { await p.click(`.iv-t [data-s="${k}"]`); await p.waitForTimeout(700); const c = await p.locator('.iv-r [data-pick], .iv-r .mys').count(); check(k + ': a place in the book for each of ' + n, c === n, String(c)); check(k + ': no sideways scroll, the close button is on the screen', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector('.dl-x').getBoundingClientRect().right <= innerWidth)); await snap('kolekcija_' + k, 'Kolekcija: ' + t); }
-    await p.click('.iv-r [data-pick="sea"]'); await p.click('.iv-l [data-use="sea"]'); await expect.poll(() => p.evaluate(() => document.body.dataset.theme)).toBe('sea'); check('you can travel to any place from the book', await p.locator('.iv-r [data-pick="sea"].on').count() === 1);
+    // v2.25: Vietose 14 plytelių (13 temų + antroji gamtos, Visterijų sodas), o suvenyrų - 13 (temų, žr. viršuje)
+    for (const [k, n, t] of [['chars', 36, 'Kovotojai'], ['pets', 20, 'Gyvūnėliai'], ['places', 14, 'Vietos']]) { await p.click(`.iv-t [data-s="${k}"]`); await p.waitForTimeout(700); const c = await p.locator('.iv-r [data-pick], .iv-r .mys').count(); check(k + ': a place in the book for each of ' + n, c === n, String(c)); check(k + ': no sideways scroll, the close button is on the screen', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector('.dl-x').getBoundingClientRect().right <= innerWidth)); await snap('kolekcija_' + k, 'Kolekcija: ' + t); }
+    // „Keliauti“ saugo tik mano temą (scope „me“), net jei administratorius anksčiau pažymėjo „Ir numatytoji visiems“; temos visiems nekeičia. Iš užklausų imama tik scope, all ir theme
+    const tema = [], field = (b, n) => (new RegExp('name="' + n + '"\\r\\n\\r\\n([^\\r\\n]*)').exec(b || '') || [])[1] || '';
+    const spy = r => { if (r.method() !== 'POST' || !/\/tema\.php/.test(r.url())) return; const b = r.postData(), q = { scope: field(b, 'scope'), all: field(b, 'all'), theme: field(b, 'theme') }; if (q.scope || q.all || q.theme) tema.push(q); };
+    const box = p.locator('.theme-pick[data-scope="me"] .tp-all-chk'), site = () => sql(`SELECT IFNULL((SELECT value FROM site_settings WHERE name = 'site_theme'), '')`), site0 = site(), mine = () => sql(`SELECT IFNULL(theme, '') FROM accounts WHERE email = 'info@karateka.lt'`);
+    await expect(box, 'the administrator has the "for everyone" box in the header').toHaveCount(1);
+    await box.evaluate(c => { c.checked = true; });   // kaip pažymėta anksčiau; be „change“ įvykio, kad pats testas nepakeistų temos visiems
+    p.on('request', spy);
+    // Vieta 03 „Šiaurės švyturys“ - jūros tema (buvęs raktas „sea“)
+    await p.click('.iv-r [data-pick="03"]'); await p.click('.iv-l [data-use="03"]'); await expect.poll(() => p.evaluate(() => document.body.dataset.theme)).toBe('sea'); check('you can travel to any place from the book', await p.locator('.iv-r [data-pick="03"].on').count() === 1 && await p.locator('.iv-r [data-pick].on').count() === 1);
+    await expect.poll(mine, { message: 'travel saves my theme' }).toBe('sea');
+    // 14 „Visterijų sodas“ - antroji gamtos vieta (įsimenama šiame įrenginyje), 02 - pagrindinė: tema ta pati, todėl grįžtant nieko nesiunčiama, tik pamirštama 14
+    const at = () => p.evaluate(() => [document.body.dataset.theme, document.documentElement.dataset.vieta || '', localStorage.getItem('dojo-vieta') || ''].join());
+    const here = k => p.evaluate(k => { const t = document.querySelector('.iv-r [data-pick="' + k + '"]'); return [t.matches('.on'), t.getAttribute('aria-pressed'), document.querySelectorAll('.iv-r [data-pick].on').length].join(); }, k);
+    await p.click('.iv-r [data-pick="14"]'); await p.click('.iv-l [data-use="14"]'); await expect.poll(at).toBe('nature,14,14'); await expect.poll(() => here('14')).toBe('true,true,1');
+    await expect.poll(mine, { message: 'travel saves my theme' }).toBe('nature');
+    await p.click('.iv-r [data-pick="02"]'); await p.click('.iv-l [data-use="02"]'); await expect.poll(at).toBe('nature,,'); await expect.poll(() => here('02')).toBe('true,true,1'); await p.waitForTimeout(600);
+    p.off('request', spy);
+    check('travel sends only my theme: scope me, never "all", one request per new theme', JSON.stringify(tema) === JSON.stringify([{ scope: 'me', all: '', theme: 'sea' }, { scope: 'me', all: '', theme: 'nature' }]), JSON.stringify(tema));
+    check('the theme for everyone stays as it was', site() === site0, site0 + ' -> ' + site());
+    check('the "for everyone" box is left as the administrator set it', await box.isChecked());
+    await box.evaluate(c => { c.checked = false; });
 
     // Draugas kalnuose: jis stovi už skardžio - ant balto debesies
     const f = await enter(browser, 'jaunuolis@karateka.test', 375, 812); await theme(f, 'mountains'); await theme(p, 'sea'); const { id: m } = await api(p, { action: 'invite', to: await f.evaluate(() => DL.hero().id), game: 'kova' }); await api(f, { action: 'accept', id: m });
@@ -109,6 +131,7 @@ for (const [w, h, cols, tw] of [[1440, 900, 3, 620], [375, 812, 5, 300]]) {
 }
 
 test('Dojo places with reduced motion: one calm picture', async ({ browser }) => {
-  const p = await enter(browser, 'info@karateka.lt', 1440, 900, '', '', true); await theme(p, 'volcano'); await p.waitForTimeout(1500); const a = await drawn(p); await p.waitForTimeout(1200); const b = await drawn(p); check('the smoke is there but stands still', a.n > 200 && a.s === b.s, JSON.stringify([a, b]));
-  await p.evaluate(() => DL.start('kova', 'easy')); await p.waitForSelector('[data-att]'); await p.waitForTimeout(400); const g = await now(p); check('the seam is in the middle at once', g.foe === 'dark' && Math.abs(g.seam - 720) < 3, JSON.stringify(g)); await p.click('[data-g="quit"]'); await p.click('[data-g="sure"]'); await theme(p, 'light'); noJsErrors(p);
+  const p = await enter(browser, 'info@karateka.lt', 1440, 900, '', '', true); await theme(p, 'volcano'); await p.waitForTimeout(1500); const a = await drawn(p); await p.waitForTimeout(1200); const b = await drawn(p); check('at home: the still v2.25 picture, nothing drawn over it', a.n === 0 && b.n === 0, JSON.stringify([a, b]));
+  await p.evaluate(() => DL.start('kova', 'easy')); await p.waitForSelector('[data-att]'); await p.waitForTimeout(400); const g = await now(p); check('the seam is in the middle at once', g.foe === 'dark' && Math.abs(g.seam - 720) < 3, JSON.stringify(g));
+  const f1 = await drawn(p); await p.waitForTimeout(1200); const f2 = await drawn(p); check('in a fight the smoke is there but stands still', f1.n > 200 && f1.s === f2.s, JSON.stringify([f1, f2])); await p.click('[data-g="quit"]'); await p.click('[data-g="sure"]'); await theme(p, 'light'); noJsErrors(p);
 });

@@ -73,6 +73,13 @@ const GAME_INK_START = ['kitsune', 'icepanda', 'hedgehog'];
 // Devynis pradinius buvo leidžiama keisti bet kada. Jau pradėję šią teisę išlaiko.
 const GAME_INK_START_V2 = ['kitsune', 'swolf', 'scat', 'stone', 'turtle', 'frog', 'weasel', 'crane', 'oni'];
 
+/** K25 (Vėjo drakonas) judesių grotuvas: assets/game-k25.js ir img/zaidimas/ink-shadow/actions/k25.json, k25.webp, k25-ink.png. Be bent vieno - senas būdas */
+function game_k25_ready(): bool
+{
+    $a = PUBLIC_DIR . '/img/zaidimas/ink-shadow/actions/';
+    return is_file(PUBLIC_DIR . '/assets/game-k25.js') && is_file($a . 'k25.json') && is_file($a . 'k25.webp') && is_file($a . 'k25-ink.png');
+}
+
 /** Žaidimo piešimo stilius: 'tusas' (tušo kovotojai ant svetainės kalvos) arba 'pikseliai'. Perjungia adminas: Dojo → Testavimas */
 function game_style(): string
 {
@@ -891,7 +898,34 @@ function game_catalog_json(): array
     // „Ink Shadow“ piešiniai (2026-12-17): stovi ir medituoja, gyvūnėliai - po vieną. Matai - kad visi stovėtų ant tos pačios žemės tuo pačiu masteliu (game-ink.js)
     $shadow = array_merge(array_map(function ($k) { return 'fighters/' . $k . '-idle'; }, array_keys(GAME_ROSTER)), array_map(function ($k) { return 'fighters/' . $k . '-meditate'; }, array_keys(GAME_ROSTER)), array_map(function ($k) { return 'pets/' . $k; }, array_keys(GAME_ROSTER_PETS)));
     $rver = max(array_map(function ($f) use ($pic) { return (int) @filemtime($pic . 'ink-shadow/' . $f . '.webp'); }, $shadow));
-    return ['ink' => array_fill_keys(array_keys($ink), 1), 'inkFull' => (object) array_fill_keys($full, 1), 'inkImg' => url('img/zaidimas/'), 'inkV' => $ver, 'style' => game_style(), 'items' => $items, 'species' => $species, 'pets' => $pets, 'fur' => GAME_FUR, 'flame' => GAME_FLAME, 'skin' => GAME_SKIN, 'eyes' => GAME_EYES, 'hair' => GAME_HAIR,
+    // K25 judesių grotuvas (v2.25): įsijungia tik kai visi keturi failai vietoje, kitaip lieka ramus piešinys su gyvais plaukais. Skaičius - ir trijų failų versija (?v=)
+    $k25 = game_k25_ready() ? max(array_map(function ($f) use ($pic) { return (int) @filemtime($pic . 'ink-shadow/actions/' . $f); }, ['k25.json', 'k25.webp', 'k25-ink.png'])) : 0;
+    // Namų poilsio stovėsena (v2.25): ink-shadow/rest/assets/ (27 kovotojai). Kol rinkinio nėra - namie sėdi kaip anksčiau, neprašomas joks failas
+    $rest = is_file($pic . 'ink-shadow/rest/assets/K01-idle.json') && is_file($pic . 'ink-shadow/rest/assets/K36-idle-still.webp') ? 1 : 0;
+    // K20 (kitsune9) pataisyta šešių kaspinų eilė - tais pačiais vardais rest/assets/ (originalai nepakeisti). Tik kai visi keturi failai vietoje
+    $k20 = $pic . 'ink-shadow/rest/assets/K20-idle';
+    $idleOvr = is_file($k20 . '.json') && is_file($k20 . '-body.webp') && is_file($k20 . '-atlas.webp') && is_file($k20 . '-still.webp') ? ['kitsune9' => 'K20'] : [];
+    // Miega gulėdami: ink-shadow/sleep/Kxx.webp. Numeriai - kovotojų eilės tvarka (K33 nėra), K25 miega savo grotuve. Tik tikrai esantys failai
+    $sleep = [];
+    $sleepV = 0;
+    $nr = 0;
+    foreach (array_keys(GAME_ROSTER) as $key) {
+        $nr += $nr === 32 ? 2 : 1;
+        $file = sprintf('K%02d', $nr);
+        if ($file !== 'K25' && is_file($pic . 'ink-shadow/sleep/' . $file . '.webp')) {
+            $sleep[$key] = $file;
+            $sleepV = max($sleepV, (int) @filemtime($pic . 'ink-shadow/sleep/' . $file . '.webp'));
+        }
+    }
+    // Gyvų piešinių duomenys (assets/, rest/assets/): versija ?v=, kad pakeisti failai atsinaujintų naršyklėje
+    $liveV = 0;
+    foreach (['ink-shadow/assets/', 'ink-shadow/rest/assets/'] as $dir) {
+        foreach (glob($pic . $dir . '*') ?: [] as $f) {
+            $liveV = max($liveV, (int) @filemtime($f));
+        }
+    }
+    $rver = max($rver, $sleepV, $liveV);
+    return ['ink' => array_fill_keys(array_keys($ink), 1), 'k25' => $k25, 'rest' => $rest, 'idleOvr' => (object) $idleOvr, 'sleep' => (object) $sleep, 'liveV' => $liveV ?: 1, 'places225' => places_v225(), 'inkFull' => (object) array_fill_keys($full, 1), 'inkImg' => url('img/zaidimas/'), 'inkV' => $ver, 'style' => game_style(), 'items' => $items, 'species' => $species, 'pets' => $pets, 'fur' => GAME_FUR, 'flame' => GAME_FLAME, 'skin' => GAME_SKIN, 'eyes' => GAME_EYES, 'hair' => GAME_HAIR,
             'roster' => $ink ? GAME_ROSTER : [], 'rosterPets' => $ink ? GAME_ROSTER_PETS : [], 'rosterImg' => url('img/zaidimas/ink-shadow/'), 'rosterV' => $rver ?: 1,
             'stats' => array_map('t', GAME_STATS), 'rarity' => array_map('t', GAME_RARITY), 'slots' => array_map('t', GAME_SLOTS), 'decorMax' => GAME_DECOR_MAX,
             'belts' => array_map(function ($b) { return [$b[0], t($b[1]), $b[2]]; }, BELTS), 'scenes' => url('img/temos/'), 'unlockAll' => GAME_UNLOCK_ALL,

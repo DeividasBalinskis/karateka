@@ -37,7 +37,7 @@ test('Dojo window: a new child learns by doing, on a phone', async ({ browser })
     await p.click('[data-nextgift]');
   }
   await expect.poll(() => tip(p)).toContain('viskas, ką turi');
-  await p.click('.dl-bag');
+  await p.click('.dl-chest');
   if (!await p.evaluate(() => DL.hero().pets.length)) {   // pirmas draugas - renkasi pats
     check('first friend: one of each type', await p.locator('.pt [data-first]').count() === 5);
     await p.click('[data-first="foxcub"]');
@@ -47,7 +47,7 @@ test('Dojo window: a new child learns by doing, on a phone', async ({ browser })
   await expect.poll(() => tip(p)).toContain('Žaisti');
   await p.click('.dl-play');
   await expect.poll(() => p.evaluate(() => DL.seen('dojo'))).toBe(true);
-  check('three games to choose', await p.locator('[data-game]').count() === 3);
+  check('four games to choose (with Kata)', await p.locator('[data-game]').count() === 4);
   const small = await p.evaluate(() => [...document.querySelectorAll('.dl-home button, .dl-home a, .dl-sheet button, .dl-sheet a')].filter(b => b.offsetWidth && getComputedStyle(b).visibility !== 'hidden' && b.getBoundingClientRect().height < 43.5).map(b => b.className + ' ' + b.textContent.trim()));
   check('every button is at least 44 px', small.length === 0, small.join(' | '));
   check('no sideways scroll', await p.evaluate(() => document.documentElement.scrollWidth) <= 375);
@@ -58,13 +58,13 @@ test('Dojo window: a new child learns by doing, on a phone', async ({ browser })
   // Inventorius: viena vieta viskam. Turimi - spalvoti, kiti - šešėliai, dar nenupiešti - paslaptis
   if (await p.locator('.dl-skip').isVisible()) await p.click('.dl-skip');
   await p.evaluate(() => DL.close());
-  await p.click('.dl-bag');
+  await p.click('.dl-chest');
   check('one inventory with six parts', await p.locator('.iv-t [role="tab"]').count() === 6);
   // Telefono „Atgal“ uždaro langą ir palieka Dojo
   await p.goBack();
   await expect(p.locator('.dl-sheet')).toBeHidden();
-  check('the phone\'s Back closes the panel and stays in the Dojo', /dojo\.php/.test(p.url()) && await p.locator('.dl-bag').isVisible());
-  await p.click('.dl-bag');
+  check('the phone\'s Back closes the panel and stays in the Dojo', /dojo\.php/.test(p.url()) && await p.locator('.dl-chest').isVisible());
+  await p.click('.dl-chest');
   await p.click('.iv-t [data-s="chars"]');
   await p.locator('.iv-r [data-pick].no').first().click();
   check('a fighter not yet earned cannot be used', await p.locator('.iv-l [data-use]').count() === 0);
@@ -80,7 +80,7 @@ test('Dojo: changing the fighter works, also for an account that played the old 
   const hid = await p.evaluate(() => DL.hero().id);
   const mine = await p.evaluate(() => DL.hero().chars.length);
   check('there is something to choose from', mine >= 2, String(mine));
-  await p.click('.dl-bag');
+  await p.click('.dl-chest');
   await p.click('.iv-t [data-s="chars"]');
   const now = await p.evaluate(() => DL.hero().species), next = await p.locator('.iv-r [data-pick]:not(.no):not(.on)').first().getAttribute('data-pick');
   await p.click(`.iv-r [data-pick="${next}"]`);

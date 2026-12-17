@@ -49,3 +49,5 @@ body:is(.dojo-world,.fono-slinktis)[data-theme="nature"]{--fonas:url("../img/zai
 body:is(.dojo-world,.fono-slinktis)[data-theme="volcano"]{--fonas:url("../img/zaidimas/ink-shadow/Worlds/volcano.webp");}
 body:is(.dojo-world,.fono-slinktis)[data-theme="aurora"]{--fonas:url("../img/zaidimas/ink-shadow/Worlds/aurora.webp");}
 body.fono-slinktis:is([data-theme="autumn"],[data-theme="sea"],[data-theme="nature"],[data-theme="volcano"],[data-theme="aurora"])::before{background-position:center top;}
+/* v2.25 Dojo vietos (places-v225, adresai - app/themes.php places_v225_head): nupiešta žemė eina iki paveikslėlio apačios, todėl telefone be žemės spalvos juostos */
+body.dojo-v225.scena{--zeme-sp:transparent;}

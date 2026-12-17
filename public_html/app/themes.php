@@ -250,6 +250,69 @@ function theme_body_attrs(string $t, string $class = ''): string
     return ' class="' . e($cls) . '" data-theme="' . e($t) . '"';
 }
 
+/**
+ * v2.25 Dojo vietos - img/zaidimas/ink-shadow/places-v225/NN.webp (1774 x 887, 2:1): numeris => [tema, pavadinimas].
+ * Vieta - tik paveikslėlis ir pavadinimas: spalvos, suvenyrai ir taisyklės lieka temos. 14 - antroji gamtos vieta, renkama tik šiame įrenginyje
+ * (localStorage „dojo-vieta“ → html[data-vieta]). Kur Dojo scenoje stovi kovotojas, skrynia, pagalvėlė ir lova - assets/game-ink.js PLACES_V225.
+ */
+const PLACES_V225 = [
+    '01' => ['autumn', 'Rudens tyla Vilniuje'], '02' => ['nature', 'Už krioklio'], '03' => ['sea', 'Šiaurės švyturys'], '04' => ['dark', 'Perlų grota'],
+    '05' => ['light', 'Auksinis ginkmedis'], '06' => ['volcano', 'Dangaus prieplauka'], '07' => ['mountains', 'Viršukalnių pastogė'], '08' => ['dunes', 'Vario kopos'],
+    '09' => ['sakura', 'Vyšnių pakrantė'], '10' => ['winter', 'Po ledu'], '11' => ['dojo', 'Giedras Dojo rytas'], '12' => ['aurora', 'Debesų biblioteka'],
+    '13' => ['space', 'Žiedų planeta'], '14' => ['nature', 'Visterijų sodas'],
+];
+
+/**
+ * Įkeltos vietos: [numeris, tema, pavadinimas, antroji (0/1), platus NN.webp, status NN-m.webp, plytelė NN-s.webp] - kiekvienas su savo versija (failo data).
+ * Plataus failo nėra - tema lieka su ankstesniu fonu; stataus ar plytelės nėra - '' (stačiame ekrane tada irgi ankstesnis fonas, plytelei - platus failas)
+ */
+function places_v225(): array
+{
+    static $list = null;
+    if ($list !== null) {
+        return $list;
+    }
+    $list = [];
+    $seen = [];
+    $dir = __DIR__ . '/../img/zaidimas/ink-shadow/places-v225/';
+    $src = function (string $name) use ($dir): string {
+        return is_file($dir . $name) ? url('img/zaidimas/ink-shadow/places-v225/' . $name) . '?v=' . filemtime($dir . $name) : '';
+    };
+    foreach (PLACES_V225 as $id => [$th, $name]) {
+        $id = sprintf('%02d', (int) $id);
+        $wide = $src($id . '.webp');
+        if (!isset(THEMES[$th]) || $wide === '') {
+            continue;
+        }
+        $list[] = [$id, $th, t($name), isset($seen[$th]) ? 1 : 0, $wide, $src($id . '-m.webp'), $src($id . '-s.webp')];
+        $seen[$th] = 1;
+    }
+    return $list;
+}
+
+/**
+ * Fonas Dojo pasauliuose (body.dojo-world) ir Naujienose bei Pamokose (body.fono-slinktis): temai - jos vieta, antroji - tik su html[data-vieta].
+ * Gulsčias ekranas - platus NN.webp, stačias (plotis <= aukštis, kaip game-ink.js) - NN-m.webp. Paveikslėlis ramus (be gyvių);
+ * Naujienose ir Pamokose lėtai slenka kaip anksčiau (themes.css, ir „mažiau judesio“). Temą ar ekrano padėtį pakeitus - iš karto kitas.
+ */
+function places_v225_head(): string
+{
+    $wide = '';
+    $tall = '';
+    $alt = false;
+    foreach (places_v225() as [$id, $th, , $second, $src, $srcM]) {
+        $sel = ($second ? 'html[data-vieta="' . $id . '"]' : 'html') . ' body:is(.dojo-world,.fono-slinktis)[data-theme="' . $th . '"]';
+        $wide .= $sel . '{--fonas:url("' . $src . '")}';
+        $tall .= $srcM !== '' ? $sel . '{--fonas:url("' . $srcM . '")}' : '';
+        $alt = $alt || $second;
+    }
+    if ($wide === '') {
+        return '';
+    }
+    return '<style>@media (orientation:landscape){' . $wide . '}' . ($tall !== '' ? '@media (orientation:portrait){' . $tall . '}' : '') . '</style>'
+        . ($alt ? '<script>try{var v=localStorage.getItem("dojo-vieta");if(v)document.documentElement.dataset.vieta=v}catch(e){}</script>' : '');
+}
+
 /** Budo puslapių tema: prisijungusiam - jo paskyros (ta pati, kaip karateka.lt), kitiems - numatytoji Budo („taika_ui“) */
 function budo_theme(): string
 {

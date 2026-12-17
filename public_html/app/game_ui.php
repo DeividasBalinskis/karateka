@@ -25,7 +25,9 @@ function game_assets(bool $ink = true): string
         . '<script src="' . e(asset_url('assets/game-px-data.js')) . '"></script>'
         . '<script src="' . e(asset_url('assets/game-pixel.js')) . '"></script>'
         // Dojo stilius: tie patys ekranai, tik veikėjai ir gyvūnėliai - piešiniai, ikonos - linijinės, o vieta - svetainės kalva
-        . ($ink && game_style() === 'tusas' ? '<link rel="stylesheet" href="' . e(asset_url('assets/game-ink.css')) . '"><script src="' . e(asset_url('assets/game-ink.js')) . '"></script>' : '');
+        . ($ink && game_style() === 'tusas' ? '<link rel="stylesheet" href="' . e(asset_url('assets/game-ink.css')) . '">'
+            . (is_file(PUBLIC_DIR . '/assets/game-pet-motion.js') ? '<script src="' . e(asset_url('assets/game-pet-motion.js')) . '"></script>' : '')   // gyvūnėlių sąnariai - prieš game-ink.js
+            . '<script src="' . e(asset_url('assets/game-ink.js')) . '"></script>' : '');
 }
 
 /**
@@ -70,10 +72,16 @@ function game_window_html(array $hero, array $heroes, array $open = []): string
     ] + $open;
     unset($cfg['catalog']['items'], $cfg['catalog']['species'], $cfg['hero']['owned'], $cfg['hero']['stats']);
     $js = '';
-    foreach (['game-art', 'game-px-data', 'game-pixel', 'game-living', 'game-ink', 'game-vieta', 'game-garsai'] as $f) {
+    // game-k25 (K25 judesiai) - po gyvų plaukų ir prieš tušo piešinius; kol jo failų nėra, neįtraukiamas visai
+    // game-pet-motion (18 gyvūnėlių sąnariai, v2.25) - prieš tušo piešinius; kol failo nėra - gyvūnėliai juda kaip anksčiau
+    foreach (array_merge(['game-art', 'game-px-data', 'game-pixel', 'game-living'], game_k25_ready() ? ['game-k25'] : [], ['game-pet-motion', 'game-ink', 'game-vieta', 'game-garsai', 'game-kata']) as $f) {
+        if (($f === 'game-kata' || $f === 'game-pet-motion') && !is_file(PUBLIC_DIR . '/assets/' . $f . '.js')) {
+            continue;
+        }
         $js .= '<script src="' . e(asset_url('assets/' . $f . '.js')) . '"></script>';
     }
     return '<link rel="stylesheet" href="' . e(asset_url('assets/game-langas.css')) . '"><link rel="stylesheet" href="' . e(asset_url('assets/game-dvikovos.css')) . '"><link rel="stylesheet" href="' . e(asset_url('assets/game-busenos.css')) . '">'
+        . (is_file(PUBLIC_DIR . '/assets/game-kata.css') ? '<link rel="stylesheet" href="' . e(asset_url('assets/game-kata.css')) . '">' : '')
         // Slinkties juostos čia nėra, o kituose puslapiuose jai palikta vietos - tiek pat paliekame antraštei, kad meniu nepasislinktų
         . '<script>(function(){var d=document.createElement("div");d.style.cssText="position:absolute;overflow-y:scroll;width:50px;height:50px;visibility:hidden";document.body.appendChild(d);document.documentElement.style.setProperty("--sbw",d.offsetWidth-d.clientWidth+"px");d.remove();})();</script>'
         . '<div class="dl" id="dl"><noscript>' . e(t('Žaidimui reikia JavaScript.')) . '</noscript></div>'
