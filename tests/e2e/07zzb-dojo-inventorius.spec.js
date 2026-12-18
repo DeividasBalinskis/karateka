@@ -1,4 +1,4 @@
-// Inventorius administratoriui: visi 36 kovotojai ir 18 gyvūnėlių spalvoti (ir neturimi), vienas paspaudimas pasirenka, du - atidaro didelį. v2.25: be „Patinka“ ir pastabų, niekas nesiunčiama.
+// Inventorius administratoriui: visi 35 kovotojai (K10 išimtas 2026-12-18) ir 18 gyvūnėlių spalvoti (ir neturimi), vienas paspaudimas pasirenka, du - atidaro didelį. v2.25: be „Patinka“ ir pastabų, niekas nesiunčiama.
 // Kas turima, skaičiai ir vaiko taisyklės nesikeičia; vaikas vertinimo nemato ir neturimo pasiimti negali.
 const { test, expect } = require('@playwright/test');
 const fs = require('fs'), path = require('path');
@@ -13,14 +13,14 @@ async function enter(p) {
   if (await p.evaluate(() => !GameArt.inkId(DL.hero().species))) { await p.click('[data-start="kitsune"]'); await p.click('[data-startok]'); await expect(p.locator('.dl-over')).toBeHidden(); }
   await p.waitForTimeout(950); if (await p.locator('.dl-skip').isVisible()) await p.click('.dl-skip');
 }
-/** Žinoma pradžia: 36 administratoriui prieinami kovotojai ir nė vieno gyvūnėlio. Kiti Dojo testai (07zz2, 07zz8 ir kt.) tam pačiam administratoriui atrakina viską ir taip palieka, o čia reikia ir neturimų.
+/** Žinoma pradžia: 35 administratoriui prieinami kovotojai (K10 išimtas 2026-12-18) ir nė vieno gyvūnėlio. Kiti Dojo testai (07zz2, 07zz8 ir kt.) tam pačiam administratoriui atrakina viską ir taip palieka, o čia reikia ir neturimų.
     Tai tas pats „Pradėti kaip naujas vaikas“ iš Dojo testavimo: daiktų ir teisių tik sumažėja */
 async function fresh(p) {
   await p.goto('dojo.php'); await ready(p);
   for (const d of [{ action: 'test', reset: 1 }, { action: 'gt', data: { start: 'kitsune' } }, { action: 'gt', data: { tut: 'dojo' } }]) expect((await p.evaluate(d => DL.api(d), d)).ok, JSON.stringify(d)).toBe(true);
   await enter(p);
   expect(await p.evaluate(() => DL.C.charStart)).toEqual(['kitsune', 'icepanda', 'hedgehog']);
-  expect(await p.evaluate(() => [DL.hero().species, new Set(DL.hero().chars).size, DL.hero().pets.length]), 'admin can select every fighter without owning any pet').toEqual(['kitsune', 36, 0]);
+  expect(await p.evaluate(() => [DL.hero().species, new Set(DL.hero().chars).size, DL.hero().pets.length]), 'admin can select every fighter without owning any pet').toEqual(['kitsune', 35, 0]);
 }
 // Skrynia atsidaro ten, kur vaikas buvo paskutinį kartą: skiltį spaudžiame tik tada, kai atsidarė kita (pasirinktoji telefone nerodoma kaip mygtukas)
 const bag = async (p, tab) => {
@@ -49,9 +49,9 @@ for (const [w, h] of [[1440, 900], [375, 812]]) {
   test(`Administrator: every design in the inventory, one click selects, a double click opens it large (${w} px)`, async ({ browser }) => {
     clean(); sql(`UPDATE accounts SET theme = 'sakura' WHERE email = '${ADMIN}'`); const p = await login(browser, ADMIN, w, h); p.setDefaultTimeout(8000); await fresh(p); await bag(p);
     const a = await state(p), hid = await p.evaluate(() => DL.hero().id), species = () => sql(`SELECT species FROM game_heroes WHERE id = ${hid}`), was = species();
-    check('opens on the fighters', a.tab === 'chars', a.tab); check('all 36 fighters, no duplicate or mystery slots', new Set(a.tiles).size === 36 && a.tiles.length === 36 && !a.mys, a.tiles.length + ' + ' + a.mys);
-    check('admin has every fighter available', !a.locked.length && a.chars === '36 / 36' && a.own === a.tiles.slice().sort().join(), a.chars + ', locked ' + a.locked.length);
-    await expect.poll(() => colour(p), { message: 'all 36 fighters in colour', timeout: 10_000 }).toBe(36);
+    check('opens on the fighters', a.tab === 'chars', a.tab); check('all 35 fighters, no duplicate or mystery slots, no K10', new Set(a.tiles).size === 35 && a.tiles.length === 35 && !a.mys && !a.tiles.includes('beetle'), a.tiles.length + ' + ' + a.mys);
+    check('admin has every fighter available', !a.locked.length && a.chars === '35 / 35' && a.own === a.tiles.slice().sort().join(), a.chars + ', locked ' + a.locked.length);
+    await expect.poll(() => colour(p), { message: 'all 35 fighters in colour', timeout: 10_000 }).toBe(35);
 
     // Spaudžiant varnelė lieka tik prie naudojamo, o plytelės nepajuda iš po pelės
     const calm = await p.evaluate(() => { const out = []; for (const b of document.querySelectorAll('.iv-r [data-pick]')) { const y = b.getBoundingClientRect().top; b.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 })); const d = Math.abs(b.getBoundingClientRect().top - y), on = [...document.querySelectorAll('.iv-r .tl.on')].map(x => x.dataset.pick).join(); if (d > .6 || document.querySelector('.dl-sheet').dataset.s !== 'inv') out.push(b.dataset.pick + ' moves the tiles by ' + d); if (on !== DL.hero().species) out.push(b.dataset.pick + ': ticked ' + on); } return out; });
@@ -126,7 +126,7 @@ const inked = (p, sel) => expect.poll(() => p.evaluate(sel => {
 const scene = p => p.evaluate(() => ({ hero: document.querySelector('.dl-hero canvas.ink-hero').dataset.ink, pet: (document.querySelector('.dl-pet canvas') || { dataset: {} }).dataset.petPic || '', open: !document.querySelector('.dl-sheet').hidden, bar: document.querySelector('.dl-try').hidden ? '' : document.querySelector('.dl-try b').textContent }));
 
 for (const [w, h] of [[1440, 900], [375, 812]]) {
-  test(`Administrator: each of 36 fighters and 18 pets opens large and can be tried, nothing becomes his (${w} px)`, async ({ browser }) => {
+  test(`Administrator: each of 35 fighters and 18 pets opens large and can be tried, nothing becomes his (${w} px)`, async ({ browser }) => {
     test.setTimeout(240_000); clean(); sql(`UPDATE accounts SET theme = 'sakura' WHERE email = '${ADMIN}'`); const p = await login(browser, ADMIN, w, h); p.setDefaultTimeout(8000); await fresh(p);
     const hid = await p.evaluate(() => DL.hero().id), was = sql(`SELECT species FROM game_heroes WHERE id = ${hid}`), wide = w >= 1100, home = await scene(p), bad = [];
     const mine = () => sql(`SELECT CONCAT_WS('|', (SELECT COUNT(*) FROM game_pets WHERE hero_id = ${hid}), (SELECT GROUP_CONCAT(item_key, qty ORDER BY item_key) FROM game_items WHERE hero_id = ${hid}), IFNULL(pet_id, 'none'), INSTR(IFNULL(home, ''), 'allchars'), (SELECT CONCAT(role, is_tester) FROM accounts WHERE email = '${ADMIN}')) FROM game_heroes WHERE id = ${hid}`), before = mine();   // daiktai, gyvūnėliai, „atrakinta viskas“ ir paskyros teisės
@@ -142,8 +142,8 @@ for (const [w, h] of [[1440, 900], [375, 812]]) {
       await p.click('.sk-m [data-trial]'); tried++; if (wide) await p.click('[data-goback]');
       const s = await scene(p); if (s.hero !== k || s.open !== wide || !s.bar) bad.push(k + ' is not in the Dojo: ' + JSON.stringify(s)); await inked(p, '.dl-hero canvas.ink-hero'); if (!wide) await again(p, 'chars', k, bad);
     }
-    const c = await state(p); check('36 fighters: each opens exactly itself and can be tried without a save', !bad.length && a.tiles.length === 36 && tried === 36 && a.locked.length === 0, tried + ' tried; ' + bad.join(' | ')); check('the counts stay', c.chars === a.chars && c.total === a.total && c.hero === a.hero && c.own === a.own && c.ticked.join() === a.hero, JSON.stringify([c.chars, c.total, c.hero, c.ticked]));
-    await p.click('.dl-x'); const all = new Set(); for (let n = 0; n < 36; n++) { await p.click('.dl-try [data-trstep="1"]'); all.add((await scene(p)).hero); } check('the arrows go through all 36', all.size === 36, String(all.size)); await p.waitForTimeout(700); await shot(p, 'inv_bandymas_kovotojas_' + w);
+    const c = await state(p); check('35 fighters: each opens exactly itself and can be tried without a save', !bad.length && a.tiles.length === 35 && tried === 35 && a.locked.length === 0, tried + ' tried; ' + bad.join(' | ')); check('the counts stay', c.chars === a.chars && c.total === a.total && c.hero === a.hero && c.own === a.own && c.ticked.join() === a.hero, JSON.stringify([c.chars, c.total, c.hero, c.ticked]));
+    await p.click('.dl-x'); const all = new Set(); for (let n = 0; n < 35; n++) { await p.click('.dl-try [data-trstep="1"]'); all.add((await scene(p)).hero); } check('the arrows go through all 35', all.size === 35, String(all.size)); await p.waitForTimeout(700); await shot(p, 'inv_bandymas_kovotojas_' + w);
     check('trying a fighter sends nothing and he keeps his own', !sent.filter(x => x && x !== 'state').length && mine() === before && sql(`SELECT species FROM game_heroes WHERE id = ${hid}`) === was, sent.join()); await p.click('.dl-try [data-trial]'); check('the cross brings his own fighter back', JSON.stringify(await scene(p)) === JSON.stringify(home), JSON.stringify(await scene(p)));
 
     // Gyvūnėliai: tas pats, bandomas gyvas stovi šalia

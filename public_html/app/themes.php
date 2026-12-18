@@ -129,7 +129,7 @@ const DESIGN_NOTE_MAX = 1000;
 function design_items(): array
 {
     require_once APP_DIR . '/game.php';
-    return ['fighter' => array_map('t', GAME_INK), 'pet' => array_map(function ($k) { return t(GAME_PETS[$k][0] ?? $k); }, array_combine(array_keys(GT_PETS), array_keys(GT_PETS))),
+    return ['fighter' => array_map('t', game_ink_live()), 'pet' => array_map(function ($k) { return t(GAME_PETS[$k][0] ?? $k); }, array_combine(array_keys(GT_PETS), array_keys(GT_PETS))),
             'theme' => array_map(function ($x) { return t($x[1]); }, THEMES)];
 }
 

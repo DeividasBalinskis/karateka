@@ -21,7 +21,8 @@
   var cat = function () { return (window.GAME && GAME.catalog) || {}; };
   var night = function () { return document.body.classList.contains('theme-dark'); };
   var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var inkId = function (sp) { return (cat().ink || {})[sp] ? sp : ''; };
+  // Išimtas kovotojas (app/game.php GAME_INK_RETIRED, K10 Vabalas) piešiamas kaip pradinis - išsaugotas pasirinkimas nekeičiamas
+  var inkId = function (sp) { return (cat().ink || {})[sp] ? sp : (cat().retired || {})[sp] || ''; };
   function beltHex(n) { var b = (cat().belts || {})[n] || (cat().belts || {})[String(n)]; return b ? b[2] : '#F2EFE6'; }
   A.inkId = inkId;
 
@@ -741,10 +742,12 @@
       var sS = pa.left + pa.width / 2 < ha.left + ha.width * (dirOf(h) > 0 ? HIP : 1 - HIP) ? -1 : 1, c0 = still || s1 === 'miegas' || !NR ? 0 : 420; h._done = p._done = false; p._walk = null;
       // K25 grotuve: atsisėda ir du kartus perbraukia (.40 ir .65), todėl visa seka ilgesnė; gyvūnėlio džiaugsmas ir širdelės - nuo pirmo prisilietimo
       var kk = c0 && k25on(h) && k25wait === 2, km = 3600, kc0 = kk ? Math.round(km * .36) : c0, kc1 = kk ? Math.round(km * .74) : c0 + PAT * 1.3;
-      if (c0) { h._act = null; h._rpat = { t0: t1, ms: kk ? km : c0 + PAT * 1.3 + 300, side: sS * dirOf(h) }; }
+      // Vienuolika su kadrais: stovintis atsitupia, atsisėda ir du kartus perbraukia ranka priekyje (gyvūnėlis - priekyje); sėdintys ir gulintys - kaip anksčiau
+      var ck = c0 && !kk && (s1 === '' || s1 === 'eina') && sS * dirOf(h) > 0 && celOk(h); if (ck) { km = CELPAT; kc0 = CELTOUCH[0]; kc1 = CELTOUCH[1]; }
+      if (c0) { h._act = null; h._rpat = { t0: t1, ms: kk || ck ? km : c0 + PAT * 1.3 + 300, side: sS * dirOf(h), cel: ck }; }
       p._act = { n: 'pat', t0: t1, ms: kc1 + JOY, c0: kc0, c1: kc1, side: -sS * dirOf(p), sy: 1 };
       p._hearts = { t0: t1 + (still ? 0 : kc0 || 160), x: nh ? nh[0] : .5 + (oq[0] - .5) * ok - .04, y: nh ? nh[1] - .02 : FOOT - (FOOT - oq[1]) * ok - .03, n: still ? 2 : 4, ms: still ? 1600 : 2100 };
-      return { hit: kc0 || 200, end: kk ? km : kc1 + JOY };
+      return { hit: kc0 || 200, end: kk || ck ? km : kc1 + JOY };
     }
     var st = stOf(h), t0 = now(), f = sheet(h, ''), G = full(h) && sheet(h, '-g'), R = full(h) && sheet(h, '-r'); p._done = h._done = false; p._walk = null;
     if (still || st === 'miegas' || !f || full(h) && !(G && R)) {   // miegančių nežadina; kol lapai dar kraunasi ir kai judesys sumažintas, džiaugiasi tik gyvūnėlis - širdelės prie jo paties galvos
@@ -1091,9 +1094,64 @@
     if (h && h[1] < -.05) { var P = 86.592 * s / -h[1]; return [Math.round(P), Math.round(134.398 * s - h[0] * P)]; }   // tikra galvos viršūnė - po delnu (x + 134.398·s, y − 86.592·s), kojos ant žemės
     var b = A.petBox(sp); return [Math.round(90 * s / Math.max(.3, b[1])), Math.round(130.5 * s)];
   };
+
+  // ---------- Vienuolika kovotojų su judesių kadrais (2026-12-18): window.KaratekaCels (assets/game-cels.js), lapai - ink-shadow/actions/cels/ ----------
+  // Tik judesiai: smūgis, spyris, blokas, gautas smūgis ir glostymas (stovint, gyvūnėlis priekyje). Ramiai stovint, ilsintis, medituojant ir miegant - kaip anksčiau (gyvas sluoksnis).
+  // Piešia savo drobėje (spyris ir uodega netelpa į langelį): pėdos ten pat, ūgis - kaip ramaus kovos piešinio. Smūgiuoja vietoje, kaip K25. Kraunasi ar nepavyko - senas judesys
+  var CELACT = { punch: 'punch', mawashi: 'kick', yoko: 'kick', sweep: 'kick', block: 'block', dodge: 'block', hit: 'hit' }, CELPAT = 2730, CELTOUCH = [760, 1835], celT = 0;   // glostymas: visa seka, kada ranka paliečia ir kada baigia (ms)
+  var celBase = function () { return (cat().rosterImg || '/img/zaidimas/ink-shadow/') + 'actions/cels/?v=' + (cat().celsV || 1); };
+  var celNr = function (cv) { var nr = (cat().cels || {})[cv.dataset.ink]; return nr && window.KaratekaCels && !cv._celBad ? nr : ''; };
+  var celBig = function (cv) { if (cv._glf == null) cv._glf = !!cv.closest('.gl-f'); return !!cv._home || cv._w >= 160 || cv._glf; };   // Dojo, peržiūra ir kova (ir telefone); kortelėse ir sąrašuose - ne
+  var celHide = function (o) { if (o && o.style.visibility !== 'hidden') { o.style.visibility = 'hidden'; delete o.dataset.cel; } };
+  function celSweep() {   // atiduoda kovotojus, kurių puslapyje neliko (persijungus ar po kovos)
+    celT = 0; var C = window.KaratekaCels; if (!C) return; var keep = {}, l = document.querySelectorAll('canvas.ink-hero');
+    for (var i = 0; i < l.length; i++) { var nr = (cat().cels || {})[l[i].dataset.ink]; if (nr && celBig(l[i])) keep[nr] = 1; }
+    C.keep(keep); if (C.count()) celT = setTimeout(celSweep, 3000);
+  }
+  function celOk(cv) { var nr = celNr(cv); return !!nr && celBig(cv) && window.KaratekaCels.state(nr) === 2; }
+  function cels(cv, R, t, size, n) {
+    var C = window.KaratekaCels, nr = celNr(cv), o = cv._cel;
+    if (o && o._nr !== nr) { o.remove(); o = cv._cel = null; }
+    if (!nr || !celBig(cv)) return false;
+    var s = C.state(nr);
+    if (!s) { C.load(nr, celBase(), (cat().rosterImg || '/img/zaidimas/ink-shadow/') + 'assets/' + liveQ()).then(rearm); if (!celT) celT = setTimeout(celSweep, 3000); return false; }
+    if (s === 3) { cv._celBad = 1; if (o) o.remove(); cv._cel = null; return false; }
+    var a = cv._act, P = cv._rpat, seq = '', ph = null, t0 = 0, e2 = 0, e4 = 0;
+    if (s === 2 && P && P.cel && t - P.t0 >= P.ms) cv._rpat = P = null;
+    if (s === 2 && a && CELACT[a.n] && !a.sit) { e2 = a.up + (a.wait || 0) + a.go; e4 = e2 + a.hold + a.back; if (t - a.t0 >= e4) cv._act = a = null; }   // kitus judesius ir kol kraunasi baigia senas būdas
+    if (P && P.cel) { seq = 'pet'; t0 = P.t0; ph = function (q) { return clamp((q * 1000 - P.t0) / P.ms); }; }
+    else if (a && CELACT[a.n] && !a.sit) { seq = CELACT[a.n]; t0 = a.t0; ph = still ? function () { return .4; } : function (q) { var u = Math.max(0, q * 1000 - a.t0); return u < e2 ? .4 * u / Math.max(1, e2) : .4 + .6 * clamp((u - e2) / Math.max(1, e4 - e2)); }; }   // pataiko ties .4 (A.land); sumažinus judesį - visą laiką tik tas vienas kadras, kaip senas judesys
+    if (s === 2) cv._celK = R.r[5][3] * rfit(R.k, R.r) / R.r[4] / C.stage(nr).height * (cv.offsetWidth || size);   // ekrano px vienam scenos px (gyvūnėliui: kur pirštai, kiek siekia spyris)
+    if (!seq || s !== 2) { celHide(o); return false; }
+    var W = cv.offsetWidth || size, dir = dirOf(cv), K = C.stage(nr), kd = R.r[5][3] * rfit(R.k, R.r) / R.r[4] * n / K.height;   // drobės px scenos px: s0 tokio ūgio kaip ramus kovos piešinys
+    var ow = Math.max(1, Math.round(K.W * kd)), oh = Math.max(1, Math.round(K.H * kd)), X = (dir > 0 ? K.PX : K.W - K.PX) * kd, Y = K.FLOOR * kd, z = W / n;
+    if (!o) { o = cv._cel = document.createElement('canvas'); o.className = 'ink-cel'; o._nr = nr; o.setAttribute('aria-hidden', 'true'); o.style.cssText = 'position:absolute;pointer-events:none;margin:0;transform:none'; var hold = cv.parentElement; if (hold && getComputedStyle(hold).position === 'static') hold.style.position = 'relative'; cv.insertAdjacentElement('afterend', o); }
+    if (o.width !== ow || o.height !== oh) { o.width = ow; o.height = oh; }
+    var L = Math.round(cv.offsetLeft + (dir > 0 ? HIP : 1 - HIP) * W - X * z) + 'px', Tp = Math.round(cv.offsetTop + FOOT * W - Y * z) + 'px', ws = Math.round(ow * z) + 'px', hs = Math.round(oh * z) + 'px';
+    if (o.style.left !== L) o.style.left = L; if (o.style.top !== Tp) o.style.top = Tp; if (o.style.width !== ws) o.style.width = ws; if (o.style.height !== hs) o.style.height = hs;
+    var c = o.getContext('2d'), name = false; c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.clearRect(0, 0, ow, oh);
+    try { name = C.draw(c, { nr: nr, seq: seq, phase: ph, time: t / 1000, t0: t0 / 1000, k: kd, facing: dir, reduced: still, memo: cv._celMemo || (cv._celMemo = {}) }); } catch (e) { name = false; cv._celBad = 1; }
+    if (!name) { celHide(o); return false; }   // senas judesys
+    shift(cv, 0, a && a.strike || P ? 2 : '');   // smūgiuoja vietoje: nei šuolio, nei žingsnio
+    if (o.dataset.cel !== seq + ':' + name) o.dataset.cel = seq + ':' + name;
+    o.style.visibility = ''; if (o.style.translate !== cv.style.translate) o.style.translate = cv.style.translate; if (o.style.zIndex !== cv.style.zIndex) o.style.zIndex = cv.style.zIndex;
+    if (cv._liveCv) cv._liveCv.style.visibility = 'hidden';   // ramus gyvas sluoksnis grįžta, kai judesys baigiasi
+    var mk = cv._mark, me = mk ? t - mk.t0 : 0; if (mk && me >= mk.ms) mk = cv._mark = null;
+    if (mk && me >= 0) {   // pataikė ar užblokavo: ženklas toje kūno vietoje, kaip ir kitiems
+      var Z = rzones(cv) || ZONE[1], zz = Z[mk.z] || Z.krutine, hx = mk.at ? mk.at[0] : zz[0] + zz[2] * .8, hy = mk.at ? mk.at[1] : zz[1], hz = size < 260 ? 1.45 : 1.15;
+      c.save(); c.translate(X + dir * (hx - HIP) * n, Y + (hy - FOOT) * n); c.scale(dir, 1);
+      if (mk.k === 'block') shield(c, n, 0, 0, me, still ? mk.ms : Math.min(mk.ms, 460), Math.min(hz, 1.25)); else splash(c, n, 0, 0, me, hz * (mk.k === 'crit' ? 1.35 : 1), R.k.length); c.restore();
+    }
+    if (cv.width !== n) cv.width = cv.height = n; var m = cv.getContext('2d'), B = rbox(cv); m.setTransform(1, 0, 0, 1, 0, 0); m.globalAlpha = 1; m.clearRect(0, 0, n, n);
+    if (B) shade(m, n, (B[0] + B[2]) / 2, Math.max(.16, (B[2] - B[0]) * .62), 1);   // šešėlis po kojomis lieka
+    if (cv._hearts) hearts(m, n, cv, t);
+    cv._done = false; return true;
+  }
+  /** Kuris kadrų grotuvo kovotojas ir jo būsena: 'K13:2' (0 - nekrautas, 1 - kraunasi, 2 - paruoštas, 3 - nepavyko) arba '' */
+  A.cel = function (host) { var cv = cvOf(host, 'canvas.ink-hero'), nr = cv && celNr(cv); return nr ? nr + ':' + window.KaratekaCels.state(nr) : ''; };
   function rHero(cv, R, t, size, n, st) {
     if (size < 160 && !cv._home && !cv.closest('.gl-f') && !st && !cv._act && !cv._fade && !cv._mark && !cv._hearts) {   // kortelėse ir sąrašuose - visas, per vidurį
-      if (cv._k25) k25off(cv);
+      if (cv._k25) k25off(cv); if (cv._cel) { cv._cel.remove(); cv._cel = null; }
       if (cv.width !== n) cv.width = cv.height = n; shift(cv, 0); var c = cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.clearRect(0, 0, n, n); c.imageSmoothingQuality = 'high';
       if (flipOf(R.k)) { c.translate(n, 0); c.scale(-1, 1); }   // kortelėje irgi žiūri į dešinę (matoma dalis per vidurį, todėl atverčiama apie vidurį)
       rfitCard(c, R.im, R.r[5], n, .92, .90, R.r[0]); c.setTransform(1, 0, 0, 1, 0, 0); cv._done = true; return;
@@ -1102,6 +1160,7 @@
     if (!cv._act && !still && st === 'treniruote') { var d = beat(cv, t); if (k5 && d === 'block') d = ''; if (d) A.act(cv, d, { hold: d === 'block' ? 420 : 260 }); }   // K25 treniruojasi tik smūgiu ir spyriu, tarp jų ilsisi
     if (k5 && k25(cv, R, t, size, n, st)) return;
     if (cv._k25) cv._k25.style.visibility = 'hidden';
+    if (!k5 && cels(cv, R, t, size, n)) return;   // vienuolika kovotojų: judesiai kadrais (kitaip - kaip anksčiau)
     var busy = !!(cv._act || cv._rpat || cv._fade || cv._mark), cover = living(cv, R, cv._st || '', busy);
     show(cv, n, t, function (c, s) { rpaint(c, cv, R, n, size, t, s, cover && s === cv._st); });
     if (cv._hearts) hearts(cv.getContext('2d'), n, cv, t);
@@ -1258,8 +1317,36 @@
     show(cv, n, t, function (c, s) { q = petPose(c, cv, f, n, t, s, flies(sp), NP); });
     var fly = (q.Y || 0) < -.05; if (!!cv._kyla !== fly) { cv._kyla = fly; cv.classList.toggle('kyla', fly); }   // pakilusio atspindys neturi užkristi ant kovotojo veido
     if (cv._hearts) hearts(cv.getContext('2d'), n, cv, t);
-    cv._up = q.up - q.y; shift(cv, q.off * size * petFace(cv) + (q.X || 0) * size, '', (q.Y || 0) * size); cv._done = still && !cv._act && !cv._hearts;
+    var rm = petRoom(cv, t);
+    cv._up = q.up - q.y; shift(cv, q.off * size * petFace(cv) + (q.X || 0) * size + rm.x, '', (q.Y || 0) * size); cv._done = still && !cv._act && !cv._hearts;
+    var sc = Math.abs(rm.s - 1) < .004 ? '' : rm.s.toFixed(3); if (cv.style.scale !== sc) { cv.style.transformOrigin = '50% ' + FOOT * 100 + '%'; cv.style.scale = sc; }
   }
+  /** Dojo namuose prie kovotojo su kadrais (KaratekaCels): glostant gyvūnėlis švelniai priartėja ir pasitaiso dydį, kad kakta būtų po pirštais (c3-c4),
+      o kai kovotojas smūgiuoja ar treniruojasi - atsitraukia už kumščio ir pėdos. Kovotojas nejuda; po to gyvūnėlis grįžta. {x: px, s: mastelis} */
+  function petRoom(cv, t) {
+    var o = cv._room || (cv._room = { x: 0, s: 1, t: t }), dt = Math.min(120, Math.max(0, t - o.t)), C = window.KaratekaCels, X = 0, S = 1; o.t = t;
+    var fg = cv._home && !still && C && cv.closest('.dl-fig'), h = fg && fg.querySelector('canvas.ink-hero'), nr = h && h._celK && celNr(h);
+    if (nr && C.state(nr) === 2 && h._home) {
+      var hr = h.getBoundingClientRect(), pr = cv.getBoundingClientRect(), dir = dirOf(h), k = h._celK, s0 = o.s || 1;
+      var fx = hr.left - (h._tx || 0) + (dir > 0 ? HIP : 1 - HIP) * hr.width, W = pr.width / s0, H = pr.height / s0, cx = (pr.left + pr.right) / 2 - o.x, foot = pr.top - (cv._ty || 0) + FOOT * pr.height;   // vieta be šio pataisymo; mastelis - apie pėdas
+      var P = h._rpat, a = h._act, side = (cx - fx) * dir > 0;
+      if (P && P.cel && side) {   // glosto: kakta - tarp c3 ir c4 pirštų, c4 aukštyje
+        var tp = C.tip(nr), nh = rpetHead(cv.dataset.petPic), u = (t - P.t0) / P.ms, w = smooth01((u - .10) / .17) * (1 - smooth01((u - .70) / .16));
+        if (tp && nh && w > 0) {
+          var tx = fx + dir * k * (tp[0][0] + tp[1][0]) / 2, ty = hr.top + FOOT * hr.height - k * tp[1][1], hx = dirOf(cv) < 0 ? 1 - nh[0] : nh[0], top = H * (FOOT - nh[1]) + .05 * H;
+          var sNeed = Math.max(.72, Math.min(1.18, (foot - ty) / Math.max(1, top))), hx1 = cx + (hx - .5) * W * sNeed;
+          S = 1 + (sNeed - 1) * w; X = Math.max(-1.2 * W, Math.min(1.2 * W, tx - hx1)) * w;
+        }
+      } else if (side && (a && CELACT[a.n] || stOf(h) === 'treniruote')) {   // smūgis ir spyris gyvūnėlio nepasiekia
+        var near = cx - dir * W * .30, need = fx + dir * (k * (C.reach(nr) || 150) + .04 * hr.width), gap = (need - near) * dir;
+        if (gap > 0) { var room = dir > 0 ? innerWidth - 6 - (cx + W * .5) : cx - W * .5 - 6; X = dir * Math.min(gap, Math.max(0, room)); if (gap > room) S = Math.max(.8, 1 - (gap - Math.max(0, room)) / W); }
+      }
+    }
+    var e = 1 - Math.exp(-dt / 140); o.x += (X - o.x) * e; o.s += (S - o.s) * e; if (Math.abs(o.x - X) < .3) o.x = X; if (Math.abs(o.s - S) < .002) o.s = S;
+    if (o.x || o.s !== 1) cv._done = false;
+    return o;
+  }
+  function smooth01(x) { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); }
   /** Viena gyvūnėlio poza; grąžina ją: off - kiek pasislinkęs į priekį (dalis dydžio), X, Y - kai skrenda aplink kovotoją */
   function petPose(c, cv, f, n, t, st, fly, NP) {
     var sp = cv.dataset.petPic, a = cv._act, w = f ? f.height : 0, ph = cv._ph || (cv._ph = Math.random() * 6), sleep = st === 'miegas', calm = seated(st), K = petK(cv), wing = FLYER[sp], hang = sleep && sp === 'bat' && !NP, T = sleep ? 1400 : calm ? 900 : 470, br = still ? 0 : sin(t / T + ph), fx = [], u, v, e, i;

@@ -5,7 +5,7 @@ const { expect } = require('@playwright/test');
 
 const SIT_HOME = ['phoenix', 'octo', 'manta'];                       // K21, K29, K37 - namie visada sėdi
 const OWN_IDLE = ['crane', 'oni', 'kitsune9', 'ram', 'medusa', 'shark'];   // K18, K19, K20, K28, K31 - sava stovėsena; K25 be grotuvo - taip pat
-const REST = ['stone', 'icepanda', 'swolf-white', 'bison', 'hedgehog', 'moth', 'kangaroo', 'toad', 'weasel', 'beetle', 'icedragon', 'scat', 'kitsune', 'ghost', 'turtle', 'frog', 'deer', 'baku', 'tree', 'swolf', 'moonwolf', 'wdragon', 'gdragon', 'lava', 'gorilla', 'quetzal', 'narwhal'];   // 27: poilsio rinkinys (rest/), kol jo nėra - sėdi
+const REST = ['stone', 'icepanda', 'swolf-white', 'bison', 'hedgehog', 'moth', 'kangaroo', 'toad', 'weasel', 'icedragon', 'scat', 'kitsune', 'ghost', 'turtle', 'frog', 'deer', 'baku', 'tree', 'swolf', 'moonwolf', 'wdragon', 'gdragon', 'lava', 'gorilla', 'quetzal', 'narwhal'];   // 26: poilsio rinkinys (rest/, failų 27 - K10 Vabalas išimtas 2026-12-18), kol jo nėra - sėdi
 const K25ST = { idle: 'idle', meditate: 'meditate', sleep: 'sleep', train: 'train' };
 
 /** Kokia .ink-live poza namie ir ar iš poilsio rinkinio (rest/). cat - {rest, idleOvr: [raktai]} */

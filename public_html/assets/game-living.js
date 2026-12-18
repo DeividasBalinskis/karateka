@@ -303,7 +303,8 @@ function mount(canvas,id,pose='idle',assetBaseUrl='./'){
   })();
   return dispose;
 }
-window.KaratekaLiving=Object.freeze({mount,wind:kit.strandWind});
+// Strands ir KIND - tas pats gyvų plaukų variklis vienuolikos kovotojų judesių kadrams (assets/game-cels.js)
+window.KaratekaLiving=Object.freeze({mount,wind:kit.strandWind,Strands:kit.Strands,KIND:kit.STRAND_KIND});
 
 
 })();

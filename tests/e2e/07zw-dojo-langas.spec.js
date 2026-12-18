@@ -239,6 +239,6 @@ test('Dojo window: an administrator can start again as a new child', async ({ br
   await p.waitForSelector('[data-start]');
   check('asked to choose a fighter again', await p.locator('[data-start]').count() === 3);
   await pickHero(p, 'kitsune');
-  check('admin keeps full fighter access after items and pets reset', await p.evaluate(() => DL.hero().chars.length === 36 && !DL.hero().pets.length && Object.keys(DL.hero().gt.owned).filter(k => k.startsWith('i_')).length <= 3));
+  check('admin keeps full fighter access after items and pets reset', await p.evaluate(() => DL.hero().chars.length === 35 && !DL.hero().pets.length && Object.keys(DL.hero().gt.owned).filter(k => k.startsWith('i_')).length <= 3));
   noJsErrors(p);
 });

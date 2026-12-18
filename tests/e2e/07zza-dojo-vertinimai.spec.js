@@ -1,4 +1,4 @@
-// v2.22: kovotojų vertinimas (Dojo → „?“ → „Kovotojų vertinimas“): „Patinka“ ir pastaba visiems 36 kovotojams (ir dar negautiems), gyvūnėliams ir temoms.
+// v2.22: kovotojų vertinimas (Dojo → „?“ → „Kovotojų vertinimas“): „Patinka“ ir pastaba visiems 35 kovotojams (K10 išimtas 2026-12-18) (ir dar negautiems), gyvūnėliams ir temoms.
 // Išlieka perkrovus; greitai perjungiant ir nutrūkus ryšiui niekas nedingsta; tekstas rodomas kaip tekstas; kiti (net testuotojas) nei mato, nei gali rašyti.
 const { test, expect } = require('@playwright/test');
 const fs = require('fs'), path = require('path');
@@ -32,8 +32,8 @@ for (const [w, h] of [[1440, 900], [375, 812]]) {
     sql(`INSERT INTO review_marks (rev, change_id, account_id, mark, comment) SELECT 'dizainas', 'fighter:stone', id, 'good', '${code}' FROM accounts WHERE email = 'treneris@karateka.test'`);
     const p = await login(browser, ADMIN, w, h); await p.context().grantPermissions(['clipboard-read', 'clipboard-write']); await open(p);
 
-    check('all 36 fighters and 18 pets, owned or not', await p.locator('.tl[data-g="fighter"]').count() === 36 && await p.locator('.tl[data-g="pet"]').count() === 18);
-    check('nothing reviewed yet, starts with the first one', await count(p) === 'įvertinta 0 iš 36' && await name(p) === 'Lokys', await count(p));
+    check('all 35 fighters (K10 retired) and 18 pets, owned or not', await p.locator('.tl[data-g="fighter"]').count() === 35 && !await p.locator('.tl[data-skin="beetle"]').count() && await p.locator('.tl[data-g="pet"]').count() === 18);
+    check('nothing reviewed yet, starts with the first one', await count(p) === 'įvertinta 0 iš 35' && await name(p) === 'Lokys', await count(p));
     check('a note of another administrator is plain text', (await p.locator('.rv-o').innerText()).includes(code) && await p.locator('.rv-o img, .rv-o li b').count() === 1 && !await p.evaluate(() => window.__x));
     const box = await p.evaluate(() => {
       const r = s => { const b = document.querySelector(s).getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom, w: b.width, h: b.height }; }, pic = r(innerWidth >= 1100 ? '.dl-hero canvas.ink-hero' : '.sk-p canvas');
@@ -46,7 +46,7 @@ for (const [w, h] of [[1440, 900], [375, 812]]) {
 
     // „Patinka“ be pastabos
     await p.locator('.rv-l').click(); await saved(p);
-    check('like saved, counted, marked on the tile', row('fighter:stone') === 'good|' && await count(p) === 'įvertinta 1 iš 36' && await p.locator('.tl[data-skin="stone"][data-g="fighter"] .rv-m svg').count() === 1, row('fighter:stone'));
+    check('like saved, counted, marked on the tile', row('fighter:stone') === 'good|' && await count(p) === 'įvertinta 1 iš 35' && await p.locator('.tl[data-skin="stone"][data-g="fighter"] .rv-m svg').count() === 1, row('fighter:stone'));
 
     // Pastaba be „Patinka“ ir perjungta nelaukiant
     await p.click('[data-skstep="1"]'); const second = await name(p); await p.fill('[data-rvn]', 'Ausys per didelės'); await p.click('[data-skstep="1"]');
@@ -67,7 +67,7 @@ for (const [w, h] of [[1440, 900], [375, 812]]) {
     for (const k of keys) { if (k === 'bison') await p.locator('.rv-l').click(); await p.fill('[data-rvn]', 'Pastaba ' + k); await p.click('[data-skstep="1"]'); }
     await p.click('[data-skstep="-1"]'); check('back: the text is still there', await p.inputValue('[data-rvn]') === 'Pastaba kangaroo');
     await expect.poll(() => keys.map(k => row('fighter:' + k)).join(), { timeout: 15_000 }).toBe(keys.map(k => (k === 'bison' ? 'good' : '-') + '|Pastaba ' + k).join());
-    check('seven reviewed', await count(p) === 'įvertinta 7 iš 36', await count(p));
+    check('seven reviewed', await count(p) === 'įvertinta 7 iš 35', await count(p));
 
     // Rašoma toliau, kol ankstesnis įrašas dar kelyje
     await p.fill('[data-rvn]', 'Pirma'); await p.waitForTimeout(850); await p.fill('[data-rvn]', 'Pirma ir antra'); await p.waitForTimeout(200); await saved(p);
@@ -94,7 +94,7 @@ for (const [w, h] of [[1440, 900], [375, 812]]) {
     check('copied as text', /^Lokys - 👍 \| Lukas: 👍 /.test(text) && text.includes('Stumbras - 👍 Pastaba bison') && text.split('\n').length === 7, text);
 
     // Pakeista ir išvalyta
-    await p.click('.tl[data-skin="stone"][data-g="fighter"]'); await p.locator('.rv-l').click(); await saved(p); check('unlike without a note removes it', row('fighter:stone') === '' && await count(p) === 'įvertinta 6 iš 36', await count(p));
+    await p.click('.tl[data-skin="stone"][data-g="fighter"]'); await p.locator('.rv-l').click(); await saved(p); check('unlike without a note removes it', row('fighter:stone') === '' && await count(p) === 'įvertinta 6 iš 35', await count(p));
     await p.click('.tl[data-skin="bison"]'); await p.fill('[data-rvn]', '   '); await saved(p); check('the note is cleared, the like stays', row('fighter:bison') === 'good|', row('fighter:bison'));
 
     // Gyvūnėlis tuo pačiu raktu kaip kovotojas - atskiras
@@ -166,7 +166,7 @@ test('Saving is strict: token, known names, length, plain text', async ({ browse
   await p.goto('admin/atsiliepimai.php'); if (await p.locator('#fbPanel').isVisible()) await p.click('#fbPanel .fb-close'); await nav(p, () => p.click('button[value=api_key]')); const H = { headers: { 'X-Api-Key': await p.inputValue('#fbKey') } };
   const bad = await p.request.get('diegimas-api.php?dizainas=1'), plain = await (await p.request.get('diegimas-api.php', H)).json(), full = await (await p.request.get('diegimas-api.php?dizainas=1', H)).json(), one = (full.design_reviews || [])[0] || {};
   check('no key - no notes', bad.status() === 401 && !/Viena/.test(await bad.text())); check('the version check does not carry notes', plain.ok && !('design_reviews' in plain));
-  check('with the key: who, what, like and note', full.fighters === 36 && one.name === 'Kitsunė' && one.who === 'Denis' && one.like === true && one.note === 'Viena\nantra 👍🏽', JSON.stringify(full).slice(0, 300));
+  check('with the key: who, what, like and note', full.fighters === 35 && one.name === 'Kitsunė' && one.who === 'Denis' && one.like === true && one.note === 'Viena\nantra 👍🏽', JSON.stringify(full).slice(0, 300));
   sql("DELETE FROM site_settings WHERE name = 'feedback_api_key'");
 });
 

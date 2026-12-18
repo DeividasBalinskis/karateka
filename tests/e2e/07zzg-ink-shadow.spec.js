@@ -38,7 +38,7 @@ for (const [w, h] of [[375, 812], [1440, 900]]) {
       await p.locator('.dl-mirror').click();
       await expect(p.locator('.dl-sheet[data-tab="chars"]')).toBeVisible();
       const picks = p.locator('.iv-r [data-pick]');
-      await expect(picks).toHaveCount(36);
+      await expect(picks).toHaveCount(35);   // K10 išimtas 2026-12-18
       await expect(p.locator('.iv-r [data-pick].no')).toHaveCount(0);
       await p.locator('.iv-r [data-pick="shark"]').click();
       await p.locator('.iv-l [data-use="shark"]').click();

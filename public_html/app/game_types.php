@@ -110,7 +110,7 @@ const GT_CARD_NAMES = [   // eilė - kaip paveikslėlių: img/zaidimas/kortos/<t
 ];
 
 // ---------- Knyga: kiek vietų kiekviename skyriuje. Ko dar nėra nupiešta, rodoma paslapties ženklu ----------
-const GT_BOOK = ['chars' => 36, 'pets' => 20, 'items' => 20, 'cards' => 100, 'places' => 13];   // kovotojai - visi 36 „Ink Shadow“ (2026-12-17), gyvūnėliai - po 4 kiekvieno tipo, daiktai - 4 vietos × 5 ženklai, kortos - 5 × 20, vietos - svetainės temos
+const GT_BOOK = ['chars' => 35, 'pets' => 20, 'items' => 20, 'cards' => 100, 'places' => 13];   // kovotojai - 35 „Ink Shadow“ (36 be išimto K10 Vabalo, game.php GAME_INK_RETIRED, 2026-12-18), gyvūnėliai - po 4 kiekvieno tipo, daiktai - 4 vietos × 5 ženklai, kortos - 5 × 20, vietos - svetainės temos
 
 // ---------- Vietos: 13 temų. Baigus bet kurį iš trijų žaidimų, iš tos vietos lieka prisiminimas. Tik kolekcijai: nei taškų, nei galios, nei dovanų ----------
 const GT_PLACES = ['light' => 'Beržo lapas', 'nature' => 'Paparčio lapas', 'mountains' => 'Erelio plunksna', 'sea' => 'Jūros kriauklė', 'dunes' => 'Smėlio rožė', 'sakura' => 'Vyšnios žiedas', 'autumn' => 'Klevo lapas',
@@ -1137,7 +1137,7 @@ function gt_view(array $hero): array
             'gear' => $gear,
             'week' => [min(GT_WEEK_GAMES, gt_week_games($hid)), GT_WEEK_GAMES], 'leaders' => gt_leaders($hero), 'tut' => array_values((array) ($hero['home']['tut'] ?? [])),
             'nextGifts' => array_map(function ($g) { return [$g[0], $g[1]]; }, game_next_gifts(game_level($hero))),
-            'state' => game_state_view($hero), 'fav' => GT_FAVORITE[$hero['species']] ?? '', 'petSpare' => gt_pet_spare($hid), 'places' => array_values(array_intersect((array) ($hero['home']['vietos'] ?? []), array_keys(GT_PLACES)))];
+            'state' => game_state_view($hero), 'fav' => GT_FAVORITE[game_ink_shown((string) $hero['species'])] ?? '', 'petSpare' => gt_pet_spare($hid), 'places' => array_values(array_intersect((array) ($hero['home']['vietos'] ?? []), array_keys(GT_PLACES)))];
 }
 
 /** Katalogas naršyklei: tipai, daiktai, kortos, taisyklės (išversta) */

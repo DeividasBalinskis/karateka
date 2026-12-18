@@ -172,7 +172,7 @@ switch ($action) {
         if (isset($in['style'])) {
             set_site_setting('game_style', $in['style'] === 'pikseliai' ? 'pikseliai' : 'tusas');
         }
-        if (isset($in['try'], GAME_INK[$in['try']])) {   // administratorius pasimatuoja bet kurį kovotoją - kolekcija nesikeičia
+        if (isset($in['try']) && is_string($in['try']) && isset(game_ink_live()[$in['try']])) {   // administratorius pasimatuoja bet kurį dabartinį kovotoją - kolekcija nesikeičia
             q('UPDATE game_heroes SET species = ? WHERE id = ?', [$in['try'], $hid]);
         }
         if (array_key_exists('level', $in)) {

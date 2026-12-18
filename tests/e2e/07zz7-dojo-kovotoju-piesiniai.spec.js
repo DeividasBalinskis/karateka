@@ -2,7 +2,7 @@
 // Originalai (.ai/pictures): fighter-<raktas>.png - kova (8 pozos), fighter-<raktas>-life.png - viršuje medituoja, miega, du žingsniai, apačioje iš priekio, tiesia ranką, klūpo, glosto.
 const { test, expect } = require('@playwright/test');
 const fs = require('fs'), path = require('path');
-const { sql, login, check, gameStyle } = require('./helpers');
+const { sql, login, check, gameStyle, noJsErrors } = require('./helpers');
 
 const ROOT = path.join(__dirname, '..', '..'), SRC = path.join(ROOT, '.ai', 'pictures'), OUT = path.join(ROOT, 'public_html', 'img', 'zaidimas', 'veikejai'), SHOTS = path.join(ROOT, '.ai', 'shots'), CUT = path.join(ROOT, 'tools', 'zaidimo-stilius', 'kirpti-narsykleje.js'), LOG = path.join(ROOT, '.ai', 'jobs', 'kirpimas-kovotojai.json');
 // Perkerpama tik pasikeitus ar pervadinus originalą: patvirtinti piešiniai, pataisius kirptuvą, lieka tokie patys.
@@ -88,25 +88,66 @@ test('a fighter from a gift stays in the collection, can be chosen, and the book
     expect(await p.evaluate(() => DL.hero().species)).toBe(keys[0]);
     const book = await p.evaluate(() => {
       const c = GAME.catalog, ids = Object.keys(c.ink);
-      return { ids, roster: Object.keys(c.roster), full: Object.keys(c.inkFull), names: ids.map(k => c.chars[k].n), total: DL.C.book.chars };
+      return { ids, roster: Object.keys(c.roster), retired: c.retired || {}, full: Object.keys(c.inkFull), names: ids.map(k => c.chars[k].n), total: DL.C.book.chars };
     });
-    expect(book.total).toBe(36);
-    expect(book.ids).toHaveLength(36);
-    expect(new Set(book.names).size).toBe(36);
-    expect(book.roster.sort()).toEqual(book.ids.sort());
+    // 2026-12-18: K10 Vabalas išimtas - 35 kovotojai. Jo matai lieka (rosterio eilė duoda K numerius), išsaugotas pasirinkimas rodomas kaip Kitsunė
+    expect(book.total).toBe(35);
+    expect(book.ids).toHaveLength(35);
+    expect(book.ids).not.toContain('beetle');
+    expect(book.retired).toEqual({ beetle: 'kitsune' });
+    expect(new Set(book.names).size).toBe(35);
+    expect(book.roster.filter(k => !book.retired[k]).sort()).toEqual(book.ids.sort());
     expect(book.full).toHaveLength(25); // original multiframe sheets, tested separately below
     for (const id of book.ids) for (const pose of ['idle', 'meditate']) {
       const file = path.join(OUT, '..', 'ink-shadow', 'fighters', id + '-' + pose + '.webp');
       expect(fs.statSync(file).size).toBeGreaterThan(0);
     }
     await p.click('.dl-mirror');
-    await expect(p.locator('.iv-t [data-s="chars"] small')).toHaveText(own.filter(k => book.ids.includes(k)).length + ' / 36');
-    await expect(p.locator('.iv-r [data-pick]')).toHaveCount(36);
+    await expect(p.locator('.iv-t [data-s="chars"] small')).toHaveText(own.filter(k => book.ids.includes(k)).length + ' / 35');
+    await expect(p.locator('.iv-r [data-pick]')).toHaveCount(35);
     await expect(p.locator('.iv-r .mys')).toHaveCount(0);
     if (fs.existsSync(SHOTS)) await p.screenshot({ path: path.join(SHOTS, 'knyga_kovotojai_1280.png') });
   } finally {
     await api({ action: 'save', data: { species: was.sp } });
     clean(); await p.context().close();
+  }
+});
+
+/** 2026-12-18: K10 Vabalas išimtas. Kas jį buvo išsirinkęs: atsidaro be naujo pasirinkimo, matomas Kitsunė (pradinis), įrašas lieka „beetle“, kol pats išsirenka kitą */
+for (const [w, h] of [[375, 812], [1440, 900]]) test(`a saved K10 pick opens as Kitsunė without a new choice and keeps its saved value (${w} px)`, async ({ browser }) => {
+  gameStyle('tusas');
+  sql("INSERT INTO site_settings (name, value) VALUES ('game_access', 'all') ON DUPLICATE KEY UPDATE value = 'all'");
+  const p = await login(browser, 'jaunuolis@karateka.test', w, h), api = d => p.evaluate(d => DL.api(d), d);
+  const open = async () => { await p.goto('dojo.php'); await p.waitForFunction(() => window.DL && DL.hero && DL.hero()); };
+  await open();
+  if (await p.evaluate(() => !GameArt.inkId(DL.hero().species))) { await p.click('[data-start="kitsune"]'); await p.click('[data-startok]'); await expect(p.locator('.dl-over')).toBeHidden(); }
+  await api({ action: 'gt', data: { tut: 'dojo' } });
+  const hid = await p.evaluate(() => DL.hero().id), was = sql(`SELECT species FROM game_heroes WHERE id = ${hid}`), saved = () => sql(`SELECT species FROM game_heroes WHERE id = ${hid}`);
+  try {
+    sql(`UPDATE game_heroes SET species = 'beetle' WHERE id = ${hid}`);
+    await open(); await p.waitForSelector('.dl-home .dl-hero canvas.ink-hero');
+    check('no new first-fighter choice', await p.locator('[data-start]').count() === 0);
+    await expect(p.locator('.dl-hero canvas.ink-hero')).toHaveAttribute('data-ink', 'kitsune');
+    await expect.poll(() => p.locator('.dl-hero canvas.ink-hero, .dl-hero canvas.ink-live').evaluateAll(cs => cs.some(c => { const g = c.getContext('2d'); if (!g || !c.width) return false; const d = g.getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 16) if (d[i] > 32) n++; return n > 100; })), { message: 'Kitsunė is drawn', timeout: 15_000 }).toBe(true);
+    check('the saved value stays', await p.evaluate(() => DL.hero().species) === 'beetle' && saved() === 'beetle', saved());
+    // savybės - Kitsunės (game_ink_shown): gebėjimas, kovos savybė, mėgstamas gyvūnėlis; turimų sąraše išimto rakto nėra (ne 36 / 35)
+    const as = await p.evaluate(() => { const h = DL.hero(); return { chars: h.chars, fav: h.gt && h.gt.fav, perk: h.gt && h.gt.gear && h.gt.gear.perk }; });
+    expect(as.chars, 'owned list').not.toContain('beetle'); expect(as.chars, 'owned list').toContain('kitsune');
+    expect(as.fav, 'favourite pet of Kitsunė').toBe('foxcub'); expect(as.perk, 'fight perk of Kitsunė').toBe('kiai');
+    if (fs.existsSync(SHOTS)) await p.screenshot({ path: path.join(SHOTS, 'k10_issaugotas_' + w + '.png') });   // namie - Kitsunė
+    await p.click('.dl-mirror'); await expect(p.locator('.dl-sheet[data-tab="chars"]')).toBeVisible();
+    if (fs.existsSync(SHOTS)) await p.screenshot({ path: path.join(SHOTS, 'k10_issaugotas_veidrodis_' + w + '.png') });   // veidrodyje pažymėta Kitsunė, Vabalo nėra
+    await expect(p.locator('.iv-r [data-pick]')).toHaveCount(35);
+    await expect(p.locator('.iv-r [data-pick="beetle"]')).toHaveCount(0);
+    await expect(p.locator('.iv-r [data-pick="kitsune"].on')).toHaveCount(1);
+    await expect(p.locator('.iv-t [data-s="chars"] small')).toHaveText(/^\d+ \/ 35$/);
+    check('looking does not change the saved value', saved() === 'beetle', saved());
+    await api({ action: 'save', data: { species: 'icepanda' } }); await open();
+    check('can pick another fighter', await p.evaluate(() => DL.hero().species) === 'icepanda' && saved() === 'icepanda', saved());
+    check('K10 cannot be picked again', !(await api({ action: 'save', data: { species: 'beetle' } })).hero || saved() === 'icepanda', saved());
+    noJsErrors(p);
+  } finally {
+    sql(`UPDATE game_heroes SET species = '${was}' WHERE id = ${hid}`); await p.context().close();
   }
 });
 

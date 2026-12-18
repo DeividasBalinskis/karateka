@@ -74,7 +74,8 @@ function game_window_html(array $hero, array $heroes, array $open = []): string
     $js = '';
     // game-k25 (K25 judesiai) - po gyvų plaukų ir prieš tušo piešinius; kol jo failų nėra, neįtraukiamas visai
     // game-pet-motion (18 gyvūnėlių sąnariai, v2.25) - prieš tušo piešinius; kol failo nėra - gyvūnėliai juda kaip anksčiau
-    foreach (array_merge(['game-art', 'game-px-data', 'game-pixel', 'game-living'], game_k25_ready() ? ['game-k25'] : [], ['game-pet-motion', 'game-ink', 'game-vieta', 'game-garsai', 'game-kata']) as $f) {
+    // game-cels (vienuolikos kovotojų judesių kadrai) - po gyvų plaukų (naudoja jų variklį); kol lapų nėra, neįtraukiamas
+    foreach (array_merge(['game-art', 'game-px-data', 'game-pixel', 'game-living'], game_cels() ? ['game-cels'] : [], game_k25_ready() ? ['game-k25'] : [], ['game-pet-motion', 'game-ink', 'game-vieta', 'game-garsai', 'game-kata']) as $f) {
         if (($f === 'game-kata' || $f === 'game-pet-motion') && !is_file(PUBLIC_DIR . '/assets/' . $f . '.js')) {
             continue;
         }

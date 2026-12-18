@@ -8,7 +8,7 @@ const ready = async p => {
 };
 const { live } = require('./dojo-live');
 
-test('All 36 live Dojo models enter both poses with one canvas at 375', async ({ browser }) => {
+test('All 35 live Dojo models enter both poses with one canvas at 375', async ({ browser }) => {
   test.setTimeout(300_000);
   gameStyle('tusas');
   const p = await login(browser, 'info@karateka.lt', 375, 812);
@@ -19,8 +19,8 @@ test('All 36 live Dojo models enter both poses with one canvas at 375', async ({
     await api(p, {action:'gt',data:{tut:'dojo'}});
     await api(p, {action:'state',state:''});
     await ready(p);
-    const ids = await p.evaluate(()=>Object.keys(GAME.catalog.roster));
-    expect(ids).toHaveLength(36);
+    const ids = await p.evaluate(()=>Object.keys(GAME.catalog.ink));   // dabartiniai; rosteryje lieka ir išimto K10 matai (eilė duoda K numerius)
+    expect(ids).toHaveLength(35);
     const modes = {idle:0,meditate:0,static:0};
     for (const id of ids) {
       await api(p, {action:'save',data:{species:id}});
@@ -33,6 +33,6 @@ test('All 36 live Dojo models enter both poses with one canvas at 375', async ({
       noJsErrors(p);
     }
     console.log('Dojo render results',JSON.stringify(modes));
-    expect(modes.idle+modes.meditate+modes.static).toBe(72);
+    expect(modes.idle+modes.meditate+modes.static).toBe(70);
   } finally {await p.context().close();}
 });

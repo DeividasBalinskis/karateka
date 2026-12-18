@@ -32,13 +32,16 @@ async function fight(browser, w, h, o = {}) {
   const p = await login(browser, 'info@karateka.lt', w, h); if (o.still) await p.emulateMedia({ reducedMotion: 'reduce' }); await p.addInitScript(clock);
   await p.goto('dojo.php'); await ready(p); await p.waitForTimeout(700); if (await p.locator('.dl-skip').isVisible()) await p.click('.dl-skip');
   for (const t of ['kova', 'keturi', 'kortos2', 'dojo']) await api(p, { action: 'gt', data: { tut: t } });
-  await api(p, { action: 'test', all_items: 1 }); await api(p, { action: 'test', try: o.hero || 'shark', belt: 4 }); await api(p, { action: 'gt', data: { buddy: 'dragonling' } });
+  // Šuolio ir atmetimo matai - senų piešinių kovotojams: bizonas prieš Sensei Makivarą (varlė). Kadrų kovotojai (K25 ir vienuolika) smūgiuoja vietoje - 07zzl
+  await api(p, { action: 'test', all_items: 1 }); await api(p, { action: 'test', try: o.hero || 'bison', belt: 4 }); await api(p, { action: 'gt', data: { buddy: 'dragonling' } });
   // This suite times exactly one blow on each side. Dual attacks have their own v3 test.
   await api(p, { action: 'gt', data: { gear: { sq: 'kaire', k: '' } } });
   await api(p, { action: 'gt', data: { gear: { sq: 'desine', k: 's_pagalys' } } });
   expect(await p.evaluate(() => DL.hero().gt.gear.style)).toBe('one');
   const set = () => p.evaluate(() => { document.body.dataset.theme = 'winter'; document.body.classList.remove('theme-dark'); });
-  const go = async () => { await p.goto('dojo.php'); await ready(p); await set(); await p.waitForTimeout(900); await p.evaluate(() => DL.start('kova', 'easy')); await p.waitForSelector('.kv [data-att], .kv-c [data-att]'); await set(); await p.waitForTimeout(1500); await p.evaluate(watch); };
+  const go = async () => { await p.goto('dojo.php'); await ready(p); await set(); await p.waitForTimeout(900); await p.evaluate(() => DL.start('kova', 'normal')); await p.waitForSelector('.kv [data-att], .kv-c [data-att]'); await set(); await p.waitForTimeout(1500);
+    const who = await p.evaluate(() => ['my', 'op'].map(c => { const q = document.querySelector('.gl-f.' + c + ' canvas.ink-hero'); return [q.dataset.ink, GameArt.k25(q) || !!GameArt.cel(q)]; }));
+    expect(who.every(w => !w[1]), 'legacy fighters on both sides (no frame player): ' + JSON.stringify(who)).toBe(true); await p.evaluate(watch); };
   return { p, set, go, id: () => +new URL(p.url()).searchParams.get('m') };
 }
 const turn = async (p, i) => { const A = await p.locator('[data-att]').count(), D = await p.locator('[data-def]').count(); await p.locator('[data-att]').nth(i % A).click(); await p.locator('[data-def]').nth((i * 2 + (i >> 2)) % D).click(); await p.locator('[data-go]').click(); };

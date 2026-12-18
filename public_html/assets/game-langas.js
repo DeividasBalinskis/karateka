@@ -313,9 +313,9 @@
     if (id) document.documentElement.dataset.vieta = id; else delete document.documentElement.dataset.vieta; };
   const INV = {
     chars: {
-      n: T('Kovotojai'), ic: 'kimono', all: () => drawn, has: k => ownChars().indexOf(k) >= 0, used: k => H.species === k, name: charName, pic: k => L.heroPic({ species: k, belt: H.belt }),
+      n: T('Kovotojai'), ic: 'kimono', all: () => drawn, has: k => ownChars().indexOf(k) >= 0, used: k => (A.inkId(H.species) || H.species) === k, name: charName, pic: k => L.heroPic({ species: k, belt: H.belt }),
       say: k => perkLine(k) + favLine(k), where: () => T('Naują kovotoją gausi {n} lygyje. Kurį - staigmena.', { n: (Math.floor(H.xp.level / 5) + 1) * 5 }),
-      use: k => { trial.fighter = ''; return L.api({ action: 'save', data: { species: k } }); }, first: () => drawn.indexOf(H.species) >= 0 ? H.species : ownChars()[0]
+      use: k => { trial.fighter = ''; return L.api({ action: 'save', data: { species: k } }); }, first: () => drawn.indexOf(H.species) >= 0 ? H.species : A.inkId(H.species) || ownChars()[0]
     },
     pets: {
       n: T('Gyvūnėliai'), ic: 'letena', all: () => Object.keys(C.pets), has: k => ownPets().indexOf(k) >= 0, used: k => !!H.pet && H.pet.species === k, name: petName, pic: k => A.pet(k),
@@ -623,7 +623,7 @@
   };
   SH.skins = function () {
     if (!G.admin) return [T('Testavimas'), '']; const v = view, N = NT();
-    if (!v.k) { v.g = 'fighter'; v.k = (N && drawn.find(k => !N.rated(keyOf('fighter', k)))) || (A.inkId(H.species) ? H.species : drawn[0]); }   // tęsiama nuo pirmo dar neįvertinto
+    if (!v.k) { v.g = 'fighter'; v.k = (N && drawn.find(k => !N.rated(keyOf('fighter', k)))) || A.inkId(H.species) || drawn[0]; }   // tęsiama nuo pirmo dar neįvertinto
     const list = g => '<div class="gd nm">' + group(g).map(k => '<button type="button" class="tl" data-skin="' + k + '" data-g="' + g + '" aria-pressed="' + (g === v.g && k === v.k) + '"><span class="tl-p">' + skinPic(g, k) + '</span><b>' + esc(nameOf(g, k)) + '</b><i class="rv-m">' + tileMark(g, k) + '</i></button>').join('') + '</div>';
     return [N ? T('Kovotojų vertinimas') : T('Visi kovotojai ir judesiai'), '<div class="sk ' + v.g + '">' + skinTop() + '</div><div class="dk-h"><h3>' + T('Kovotojai') + ' <small>' + drawn.length + '</small></h3>' + (N ? '<button type="button" class="dl-b" data-rvcopy>' + T('Kopijuoti pastabas') + '</button>' : '') + '</div>' + list('fighter') +
       '<h3>' + T('Gyvūnėliai') + ' <small>' + group('pet').length + '</small></h3>' + list('pet'), '', N ? ratedSay(v.g) : ''];

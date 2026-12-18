@@ -100,7 +100,7 @@ function gt_gear(array $hero, ?array $have = null): array
     if ($style !== 'dual') {   // viena ranka smūgiuoja: jos priedas, o vienintelis ginklas kairėje - tas pats
         $hit = ['desine' => $hit['desine'] + ($style === 'one' ? $hit['kaire'] : 0), 'kaire' => 0];
     }
-    return ['sq' => $sq, 'style' => $style, 'fx' => $fx, 'hit' => $hit, 'perk' => GT_PERKS[(string) ($hero['species'] ?? '')] ?? ''];
+    return ['sq' => $sq, 'style' => $style, 'fx' => $fx, 'hit' => $hit, 'perk' => GT_PERKS[game_ink_shown((string) ($hero['species'] ?? ''))] ?? ''];   // išimto kovotojo - jo pakaitalo
 }
 
 /** Pradinių daiktų gyvybės ir šansai - prie kovos galios. Smūgio priedas lieka kiekvienai rankai atskirai (gt_gear hit) */

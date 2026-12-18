@@ -4,6 +4,14 @@ Versija rodoma šalia logotipo (tik test svetainėje ir kompiuteryje, oficialioj
 Numeris saugomas faile `public_html/app/VERSION`. Kiekvienas įkėlimas į test = nauja versija.
 Jei svetainėje matai senesnį numerį nei čia viršuje - naujausia versija dar neįkelta.
 
+## Kita versija - dar neįkelta (2026-12-18, Dojo judesiai)
+- **K10 Vabalas išimtas:** jo nebėra tarp kovotojų, pirmame pasirinkime, dovanų dėžėse ir bandymų sąraše. Kovotojų - 35, visa knyga - 188. Kitų kovotojų numeriai ir išsaugoti rinkiniai nepasikeitė. Kas jau buvo pasirinkęs Vabalą, mato Kitsunę: naujo pasirinkimo neprašoma, niekas nedingsta. Vabalo failai lieka vietoje.
+- **Vienuolika kovotojų juda savo piešiniais** (K01, K02, K05, K12, K13, K14, K15, K22, K27, K32, K34): smūgis, spyris, blokas, gautas smūgis ir gyvūnėlio glostymas sėdint - Dojo ir kovoje. Plaukai, uodegos ir diržo galai juda gyvai. Smūgiuoja vietoje, smūgis pataiko tą pačią akimirką kaip anksčiau. Ilsisi, medituoja ir miega - kaip buvo. K25 ir kiti kovotojai - kaip buvo.
+- Glostant gyvūnėlis švelniai priartėja po ranka ir po to grįžta; kovotojui treniruojantis ar smūgiuojant namie gyvūnėlis atsitraukia, kad smūgis jo nesiektų. Kovoje - kaip buvo.
+- Kraunamas tik matomas kovotojas, persijungus senasis atiduodamas. Kol kraunasi, nepavyksta ar įrenginys nepalaiko WebGL - senas judesys. Sumažinus judesį - vienas aiškus kadras.
+- Įsijungia, kai judesių failai įkeliami į `img/zaidimas/ink-shadow/actions/cels/` (33 lapai ir `motion.json`).
+- Duomenų bazė: naujų failų nėra.
+
 ## v2.25 - 2026-12-17 (Dojo: vėjo drakonas, miegas, Kata, gyvūnėliai)
 - **Mažesnis Dojo skydelis:** didelio lango dešinėje nebėra. Apačioje lygis, „Žaisti“ ir trys veiklos. „Žaisti“ atveria nedidelį žaidimų langą, jį uždaro ✕, Esc arba paspaudimas šalia.
 - **Skrynia = Inventorius:** atskiro „Inventorius“ mygtuko nebėra. Plačiame ekrane užrašas stovi ant nupieštos skrynios, telefone skrynia - juostoje (nebe dvi).

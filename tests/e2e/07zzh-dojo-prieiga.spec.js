@@ -26,7 +26,8 @@ test('Dojo rejects stale hero writes and keeps admin powers off a linked child',
     }, data);
     const owner = await open();
     expect(owner.admin).toBe(true);
-    expect(owner.chars).toHaveLength(36);
+    expect(owner.chars).toHaveLength(35);   // K10 išimtas 2026-12-18
+    expect(owner.chars).not.toContain('beetle');
     expect(await post({ action: 'test', h: owner.id })).toMatchObject({ status: 200, ok: true });
     for (const h of [0, -1, null, [owner.id], owner.id + 'x']) {
       expect(await post({ action: 'save', h, data: {} })).toMatchObject({ status: 403, ok: false });

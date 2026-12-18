@@ -72,12 +72,36 @@ const GAME_INK = [
 const GAME_INK_START = ['kitsune', 'icepanda', 'hedgehog'];
 // Devynis pradinius buvo leidžiama keisti bet kada. Jau pradėję šią teisę išlaiko.
 const GAME_INK_START_V2 = ['kitsune', 'swolf', 'scat', 'stone', 'turtle', 'frog', 'weasel', 'crane', 'oni'];
+// Išimti kovotojai (2026-12-18: K10): jų nebėra sąraše, pasirinkime, dovanose, bandymuose ir skaičiuose (35).
+// Išsaugoti duomenys nekeičiami: kas jį jau turi, mato pradinį kovotoją (reikšmė), kol pats išsirinks kitą. Raktas, piešiniai ir matai (GAME_ROSTER - jo eilė duoda K numerius) lieka
+const GAME_INK_RETIRED = ['beetle' => 'kitsune'];
+
+/** Dabartiniai kovotojai - be išimtų (35) */
+function game_ink_live(): array
+{
+    return array_diff_key(GAME_INK, GAME_INK_RETIRED);
+}
 
 /** K25 (Vėjo drakonas) judesių grotuvas: assets/game-k25.js ir img/zaidimas/ink-shadow/actions/k25.json, k25.webp, k25-ink.png. Be bent vieno - senas būdas */
 function game_k25_ready(): bool
 {
     $a = PUBLIC_DIR . '/img/zaidimas/ink-shadow/actions/';
     return is_file(PUBLIC_DIR . '/assets/game-k25.js') && is_file($a . 'k25.json') && is_file($a . 'k25.webp') && is_file($a . 'k25-ink.png');
+}
+
+/** Vienuolikos kovotojų judesių kadrai (2026-12-18): assets/game-cels.js ir img/zaidimas/ink-shadow/actions/cels/ (motion.json, po tris lapus Kxx-strike|kick|calm.webp) */
+const GAME_CELS = ['stone' => 'K01', 'icepanda' => 'K02', 'hedgehog' => 'K05', 'scat' => 'K12', 'kitsune' => 'K13', 'ghost' => 'K14', 'turtle' => 'K15', 'baku' => 'K22', 'wdragon' => 'K27', 'lava' => 'K32', 'gorilla' => 'K34'];
+
+/** Kuriems kovotojams kadrai paruošti: [raktas => Kxx] tik tiems, kurių visi failai vietoje. Kitiems (ir kol failų nėra) - senas judesys */
+function game_cels(): array
+{
+    $d = PUBLIC_DIR . '/img/zaidimas/ink-shadow/actions/cels/';
+    if (!is_file(PUBLIC_DIR . '/assets/game-cels.js') || !is_file($d . 'motion.json')) {
+        return [];
+    }
+    return array_filter(GAME_CELS, function ($nr) use ($d) {
+        return is_file($d . $nr . '-strike.webp') && is_file($d . $nr . '-kick.webp') && is_file($d . $nr . '-calm.webp');
+    });
 }
 
 /** Žaidimo piešimo stilius: 'tusas' (tušo kovotojai ant svetainės kalvos) arba 'pikseliai'. Perjungia adminas: Dojo → Testavimas */
@@ -126,7 +150,7 @@ const GAME_SKILL_MAX = 25;
 /** Personažo gebėjimas ir tikimybė pagal pergales su juo: ['code','n','d','p','wins'] */
 function game_skill(array $hero): array
 {
-    $code = GAME_CHAR_SKILL[$hero['species']] ?? 'focus';
+    $code = GAME_CHAR_SKILL[game_ink_shown((string) $hero['species'])] ?? 'focus';
     $wins = (int) (($hero['char_wins'] ?? [])[$hero['species']] ?? 0);
     return ['code' => $code, 'n' => t(GAME_SKILLS[$code][0]), 'd' => t(GAME_SKILLS[$code][1]), 'wins' => $wins,
             'p' => min(GAME_SKILL_MAX, GAME_SKILL_BASE + intdiv($wins, 2))];
@@ -680,7 +704,7 @@ function game_chars_owned(array $hero): array
 {
     if (gt_on()) {   // „5 tipų“ sistema: pradiniai, dabartinis ir gauti dovanose (arba visi - testavimo mygtuku ir administratoriui savo kovotojui)
         if (game_admin_own($hero)) {
-            return array_keys(GAME_INK);
+            return array_keys(game_ink_live());
         }
         // Tris pradinius galima keisti bet kada; dabartinis ir pirmasis pasirinktas lieka (ir iš senų devynių), kiti ateina dovanose
         $first = (string) ($hero['home']['start'] ?? '');
@@ -702,7 +726,15 @@ function game_chars_owned(array $hero): array
             $own[] = $k;
         }
     }
+    // Išimti (GAME_INK_RETIRED) rodomi kaip jų pakaitalas: įrašai (rūšis, dėžės) nekeičiami, sąraše - tik dabartiniai (35)
+    $own = array_map('game_ink_shown', $own);
     return array_values(array_unique($own));
+}
+
+/** Kaip rodomas ir kokias savybes turi kovotojas: išimto - jo pakaitalo (K10 → Kitsunė), kitų - tas pats raktas. Išsaugotas įrašas nekeičiamas */
+function game_ink_shown(string $sp): string
+{
+    return GAME_INK_RETIRED[$sp] ?? $sp;
 }
 
 /** Ar tai tikro administratoriaus paties kovotojas (ne vaiko): tada renkasi bet kurį kovotoją. Testuotojai administratoriais nelaikomi (can) */
@@ -728,7 +760,7 @@ function game_box_open(array $hero, int $boxId): ?string
     }
     // Kas 5 lygius - naujas personažas (atsitiktinis iš dar neturimų); jei turi visus - įprasta dovana
     if (strpos((string) $box['reason'], 'ch:') === 0) {
-        $left = array_values(array_diff(array_keys(gt_on() ? GAME_INK : GAME_PX_CHARS), !gt_on() && GAME_UNLOCK_ALL ? GAME_CHAR_START : game_chars_owned($hero)));
+        $left = array_values(array_diff(array_keys(gt_on() ? game_ink_live() : GAME_PX_CHARS), !gt_on() && GAME_UNLOCK_ALL ? GAME_CHAR_START : game_chars_owned($hero)));
         if ($left) {
             $key = 'ch_' . $left[random_int(0, count($left) - 1)];
             q('UPDATE game_boxes SET opened_at = NOW(), item_key = ? WHERE id = ?', [$key, $boxId]);
@@ -878,7 +910,7 @@ function game_hero_view(array $hero, bool $own = true): array
 /** Katalogas naršyklei (pavadinimai išversti) */
 function game_catalog_json(): array
 {
-    $ink = game_style() === 'tusas' ? GAME_INK : [];
+    $ink = game_style() === 'tusas' ? game_ink_live() : [];   // išimti (GAME_INK_RETIRED) - tik kaip pradinis kovotojas, žr. 'retired' ir 'chars'
     $items = [];
     foreach (game_items() as $k => $it) {
         $items[$k] = ['slot' => $it['slot'], 'n' => t($it['n']), 'r' => $it['r'], 'lvl' => $it['lvl'], 's' => $it['s'], 'a' => $it['a']] + (isset($it['d']) ? ['d' => $it['d']] : []);
@@ -925,11 +957,26 @@ function game_catalog_json(): array
         }
     }
     $rver = max($rver, $sleepV, $liveV);
-    return ['ink' => array_fill_keys(array_keys($ink), 1), 'k25' => $k25, 'rest' => $rest, 'idleOvr' => (object) $idleOvr, 'sleep' => (object) $sleep, 'liveV' => $liveV ?: 1, 'places225' => places_v225(), 'inkFull' => (object) array_fill_keys($full, 1), 'inkImg' => url('img/zaidimas/'), 'inkV' => $ver, 'style' => game_style(), 'items' => $items, 'species' => $species, 'pets' => $pets, 'fur' => GAME_FUR, 'flame' => GAME_FLAME, 'skin' => GAME_SKIN, 'eyes' => GAME_EYES, 'hair' => GAME_HAIR,
+    // Vienuolikos kovotojų judesių kadrai (game-cels.js): tik tie, kurių failai vietoje. Skaičius - lapų versija (?v=)
+    $cels = $ink ? array_intersect_key(game_cels(), $ink) : [];
+    $celsV = 0;
+    foreach ($cels as $nr) {
+        foreach (['-strike.webp', '-kick.webp', '-calm.webp'] as $f) {
+            $celsV = max($celsV, (int) @filemtime($pic . 'ink-shadow/actions/cels/' . $nr . $f));
+        }
+    }
+    $celsV = $cels ? max($celsV, (int) @filemtime($pic . 'ink-shadow/actions/cels/motion.json')) : 0;
+    // Išimtas kovotojas (GAME_INK_RETIRED) rodomas kaip pradinis: tas pats vardas ir piešinys (game-ink.js inkId), jo plytelės ir skaičiaus nėra
+    $retired = $ink ? array_filter(GAME_INK_RETIRED, function ($to) use ($ink) { return isset($ink[$to]); }) : [];
+    $charOut = array_combine(array_keys($chars), array_map(function ($c, $k) use ($ink) { $sk = GAME_CHAR_SKILL[$k] ?? 'focus'; return ['n' => t($ink[$k] ?? $c[0]), 'f' => $c[1], 's' => t(GAME_SKILLS[$sk][0]), 'sd' => t(GAME_SKILLS[$sk][1])]; }, $chars, array_keys($chars)));
+    foreach ($retired as $old => $to) {
+        $charOut[$old] = $charOut[$to];
+    }
+    return ['ink' => array_fill_keys(array_keys($ink), 1), 'retired' => (object) $retired, 'k25' => $k25, 'cels' => (object) $cels, 'celsV' => $celsV, 'rest' => $rest, 'idleOvr' => (object) $idleOvr, 'sleep' => (object) $sleep, 'liveV' => $liveV ?: 1, 'places225' => places_v225(), 'inkFull' => (object) array_fill_keys($full, 1), 'inkImg' => url('img/zaidimas/'), 'inkV' => $ver, 'style' => game_style(), 'items' => $items, 'species' => $species, 'pets' => $pets, 'fur' => GAME_FUR, 'flame' => GAME_FLAME, 'skin' => GAME_SKIN, 'eyes' => GAME_EYES, 'hair' => GAME_HAIR,
             'roster' => $ink ? GAME_ROSTER : [], 'rosterPets' => $ink ? GAME_ROSTER_PETS : [], 'rosterImg' => url('img/zaidimas/ink-shadow/'), 'rosterV' => $rver ?: 1,
             'stats' => array_map('t', GAME_STATS), 'rarity' => array_map('t', GAME_RARITY), 'slots' => array_map('t', GAME_SLOTS), 'decorMax' => GAME_DECOR_MAX,
             'belts' => array_map(function ($b) { return [$b[0], t($b[1]), $b[2]]; }, BELTS), 'scenes' => url('img/temos/'), 'unlockAll' => GAME_UNLOCK_ALL,
-            'chars' => array_combine(array_keys($chars), array_map(function ($c, $k) use ($ink) { $sk = GAME_CHAR_SKILL[$k] ?? 'focus'; return ['n' => t($ink[$k] ?? $c[0]), 'f' => $c[1], 's' => t(GAME_SKILLS[$sk][0]), 'sd' => t(GAME_SKILLS[$sk][1])]; }, $chars, array_keys($chars))), 'charImg' => url('img/zaidimas/herojai/')];
+            'chars' => $charOut, 'charImg' => url('img/zaidimas/herojai/')];
 }
 
 /** Išsaugoti išvaizdą / daiktus / namus (tik tai, ką turi) */
@@ -944,7 +991,7 @@ function game_save_hero(array $hero, array $in): array
             $upd['name'] = mb_substr($n, 0, 24);
         }
     }
-    if (isset($in['species']) && (isset(GAME_PX_CHARS[$in['species']]) || isset(GAME_INK[$in['species']])) && in_array($in['species'], game_chars_owned($hero), true)) {
+    if (isset($in['species']) && (isset(GAME_PX_CHARS[$in['species']]) || isset(game_ink_live()[$in['species']])) && in_array($in['species'], game_chars_owned($hero), true)) {
         $upd['species'] = $in['species'];
     } elseif (isset($in['species']) && isset(GAME_SPECIES[$in['species']]) && (!isset(GAME_SPECIES_LOCK[$in['species']]) || !empty($owned['sp_' . $in['species']]))) {
         $upd['species'] = $in['species'];
