@@ -292,18 +292,30 @@ function places_v225(): array
 
 /**
  * Fonas Dojo pasauliuose (body.dojo-world) ir Naujienose bei Pamokose (body.fono-slinktis): temai - jos vieta, antroji - tik su html[data-vieta].
- * Gulsčias ekranas - platus NN.webp, stačias (plotis <= aukštis, kaip game-ink.js) - NN-m.webp. Paveikslėlis ramus (be gyvių);
- * Naujienose ir Pamokose lėtai slenka kaip anksčiau (themes.css, ir „mažiau judesio“). Temą ar ekrano padėtį pakeitus - iš karto kitas.
+ * Gulsčias ekranas - platus NN.webp, stačias (plotis <= aukštis, kaip game-ink.js) - NN-m.webp. Paveikslėlis ramus (be gyvių). --vieta - kuri vieta rodoma
+ * (assets/vietos.js: ta pati kamera Dojo, Naujienose ir Pamokose). Temą ar ekrano padėtį pakeitus - iš karto kitas.
+ * Gilus piešinys (places-v225/deep/NN.webp ir NN-m.webp - visos 14): viršus - tas pats vaizdas, žemiau - tęsinys. --gylis - kiek kartų piešinys aukštesnis už sceną:
+ * plačiam visada 2 (scena - viršutinė pusė), stačiam - išmatuota kiekvienam (pėdos ties .67 viršutinės scenos). Tik fonui pagal vietos numerį; plytelės ir sąrašai -
+ * įprasti NN.webp ir NN-s.webp. Kiekviena vieta nustato --gylis pati (14 neperima 02). Nėra gilaus failo - įprastas, --gylis: 1.
  */
+const PLACES_V225_DEEP_TALL = ['01' => 1.91, '02' => 2, '03' => 2, '04' => 1.81, '05' => 1.68, '06' => 1.85, '07' => 2, '08' => 1.78, '09' => 1.78, '10' => 2.15,
+    '11' => 1.72, '12' => 1.8, '13' => 2, '14' => 1.87];
+
 function places_v225_head(): string
 {
     $wide = '';
     $tall = '';
     $alt = false;
+    $dir = __DIR__ . '/../img/zaidimas/ink-shadow/places-v225/deep/';
+    $deep = function (string $name) use ($dir): string {
+        return is_file($dir . $name) ? url('img/zaidimas/ink-shadow/places-v225/deep/' . $name) . '?v=' . filemtime($dir . $name) : '';
+    };
     foreach (places_v225() as [$id, $th, , $second, $src, $srcM]) {
         $sel = ($second ? 'html[data-vieta="' . $id . '"]' : 'html') . ' body:is(.dojo-world,.fono-slinktis)[data-theme="' . $th . '"]';
-        $wide .= $sel . '{--fonas:url("' . $src . '")}';
-        $tall .= $srcM !== '' ? $sel . '{--fonas:url("' . $srcM . '")}' : '';
+        $dw = $deep($id . '.webp');
+        $dm = $srcM !== '' && isset(PLACES_V225_DEEP_TALL[$id]) ? $deep($id . '-m.webp') : '';
+        $wide .= $sel . '{--fonas:url("' . ($dw !== '' ? $dw : $src) . '");--vieta:' . $id . ';--gylis:' . ($dw !== '' ? 2 : 1) . '}';
+        $tall .= $srcM !== '' ? $sel . '{--fonas:url("' . ($dm !== '' ? $dm : $srcM) . '");--vieta:' . $id . ';--gylis:' . ($dm !== '' ? PLACES_V225_DEEP_TALL[$id] : 1) . '}' : '';
         $alt = $alt || $second;
     }
     if ($wide === '') {

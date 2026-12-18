@@ -10,11 +10,20 @@ body{--fonas:var(--p-img); --sydas:80%; --sydas-k:8%; background:var(--paper);}
 body.theme-dark{--sydas:70%; --sydas-k:8%;}
 body:has(> main.narrow){--sydas:30%; --sydas-k:0%;}   /* viena maža kortelė (prisijungimas, registracija) */
 body.is-admin{--sydas:90%; --sydas-k:78%;}            /* darbo puslapiai - ramūs */
-body::before{content:""; position:fixed; inset:0; z-index:-1; pointer-events:none; background:
-  linear-gradient(90deg, color-mix(in srgb, var(--paper) var(--sydas-k), transparent), color-mix(in srgb, var(--paper) var(--sydas), transparent) 13%, color-mix(in srgb, var(--paper) var(--sydas), transparent) 87%, color-mix(in srgb, var(--paper) var(--sydas-k), transparent)),
-  var(--fonas) center 78% / cover no-repeat;}
+body{--sydas-g:linear-gradient(90deg, color-mix(in srgb, var(--paper) var(--sydas-k), transparent), color-mix(in srgb, var(--paper) var(--sydas), transparent) 13%, color-mix(in srgb, var(--paper) var(--sydas), transparent) 87%, color-mix(in srgb, var(--paper) var(--sydas-k), transparent));}
+body::before{content:""; position:fixed; inset:0; z-index:-1; pointer-events:none; background:var(--sydas-g), var(--fonas) center 78% / cover no-repeat;}
 @media (orientation:portrait){ body{--fonas:var(--p-imgs); --sydas-k:var(--sydas);} body.scena{--zeme-sp:var(--p-zeme); background:var(--p-zeme);} }   /* žemiau piešinio - ta pati žemė */
-body.scena::before{inset:0 auto auto 50%; width:var(--sc-w); height:var(--sc-h); background:linear-gradient(transparent 86%, var(--zeme-sp, transparent)), var(--fonas) center / 100% 100% no-repeat; transform:translate(calc(-50% + var(--sc-x, 0px)), var(--sc-y));}
+/* Scena (Dojo ir v2.25 vieta Naujienose bei Pamokose - ta pati kamera, assets/vietos.js). Gilus piešinys (--gylis: 2, app/themes.php) - dvigubai aukštesnis:
+   viršutinė pusė - lygiai ten, kur įprastas piešinys, apatinė - už ekrano apačios (puslapio aukščio nekeičia, fixed) */
+body.scena::before{inset:0 auto auto 50%; width:var(--sc-w); height:calc(var(--sc-h) * var(--gylis, 1)); background:linear-gradient(transparent 86%, var(--zeme-sp, transparent)), var(--fonas) center / 100% 100% no-repeat; transform:translate(calc(-50% + var(--sc-x, 0px)), var(--sc-y));}
+/* Naujienose ir Pamokose: virš piešinio - tas pats popieriaus šydas (tekstas skaitomas), o gilų piešinį slenkant fono-slinktis.js nuleidžia per --fs-y */
+body.fono-slinktis.scena::after{content:""; position:fixed; inset:0; z-index:-1; pointer-events:none; background:var(--sydas-g);}
+/* Kraštuose šydas plonesnis (58 %), kad matytųsi vieta; per vidurį, kur tekstas be kortelės, - toks pat tirštas, kaip visur. Telefone kraštas - tik 13 % pločio */
+body.fono-slinktis.scena{--sydas-k:58%;}
+/* Slenkančiuose puslapiuose rezervuota slinkties juosta (header.css) siaurina langą, todėl 50 % būtų pasislinkęs: kairė - absoliučiais lango px iš tos pačios kameros */
+body.fono-slinktis.scena::before{--fs-y:inherit; left:var(--sc-left, 50%); transform:translate(0, calc(var(--sc-y) + var(--fs-y, 0px)));}
+/* Puslapio gale po poraštės nuorodomis atsiduria tamsesnė gilaus piešinio žemė: už poraštės - beveik nepermatomas popierius (nuorodos ≥4,5:1) */
+body.fono-slinktis.scena .site-footer{background:color-mix(in srgb, var(--paper) 92%, transparent);}
 body.scena-juda::before{transition:transform .5s cubic-bezier(.2,.7,.2,1), width .5s, height .5s;}   /* juda tik prasidėjus žaidimui; įeinant fonas stovi vietoje */
 @media (prefers-reduced-motion:reduce){ body.scena-juda::before{transition:none;} }
 @media print{ body::before{display:none;} }
@@ -48,6 +57,6 @@ body:is(.dojo-world,.fono-slinktis)[data-theme="sea"]{--fonas:url("../img/zaidim
 body:is(.dojo-world,.fono-slinktis)[data-theme="nature"]{--fonas:url("../img/zaidimas/ink-shadow/Worlds/nature.webp");}
 body:is(.dojo-world,.fono-slinktis)[data-theme="volcano"]{--fonas:url("../img/zaidimas/ink-shadow/Worlds/volcano.webp");}
 body:is(.dojo-world,.fono-slinktis)[data-theme="aurora"]{--fonas:url("../img/zaidimas/ink-shadow/Worlds/aurora.webp");}
-body.fono-slinktis:is([data-theme="autumn"],[data-theme="sea"],[data-theme="nature"],[data-theme="volcano"],[data-theme="aurora"])::before{background-position:center top;}
+body.fono-slinktis:not(.scena):is([data-theme="autumn"],[data-theme="sea"],[data-theme="nature"],[data-theme="volcano"],[data-theme="aurora"])::before{background-position:center top;}   /* Dojo vietai (scena) - ne: ji pati nustato vietą */
 /* v2.25 Dojo vietos (places-v225, adresai - app/themes.php places_v225_head): nupiešta žemė eina iki paveikslėlio apačios, todėl telefone be žemės spalvos juostos */
 body.dojo-v225.scena{--zeme-sp:transparent;}

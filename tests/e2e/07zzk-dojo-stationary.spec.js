@@ -64,7 +64,8 @@ async function themeCheck(p, width, info) {
   const list = await p.evaluate(() => (GAME.catalog.places225 || []).map(q => q[0] + ':' + q[1] + ':' + q[3]));
   expect(list, 'all 14 places-v225 files are installed').toEqual(['01:autumn:0', '02:nature:0', '03:sea:0', '04:dark:0', '05:light:0', '06:volcano:0', '07:mountains:0', '08:dunes:0', '09:sakura:0', '10:winter:0', '11:dojo:0', '12:aurora:0', '13:space:0', '14:nature:1']);
   // Stačias ekranas (375 x 812) - NN-m.webp be baldų (nei skrynios, nei lovos, nei pagalvėlės); gulsčias - NN.webp su jais
-  const sfx = width === 375 ? '-m' : '', pic = id => 'places-v225/' + id + sfx + '.webp', now = () => p.evaluate(() => { const m = GameArt.kadras.me; return { id: m.v225, f: getComputedStyle(document.body).getPropertyValue('--fonas'), furniture: !!(m.chest || m.bed || m.med), fit: !!m.fit }; });
+  // R8: visos 14 vietų - gilūs piešiniai (app/themes.php)
+  const sfx = width === 375 ? '-m' : '', pic = id => 'places-v225/deep/' + id + sfx + '.webp', now = () => p.evaluate(() => { const m = GameArt.kadras.me; return { id: m.v225, f: getComputedStyle(document.body).getPropertyValue('--fonas'), furniture: !!(m.chest || m.bed || m.med), fit: !!m.fit }; });
   for (const key of width === 375 ? themes : ['light', 'sakura']) await test.step(width + ' ' + key, async () => {
     await theme(p, key); await frame(p, width + '-' + key, info, key === 'sakura' || key === 'light');
     const n = await now(), diag = key + ' ' + JSON.stringify(n);
@@ -184,8 +185,10 @@ for (const [width, height] of [[375, 812], [1440, 900]]) {
       if (mobile) await kata(p, info);
       await p.goto('naujienos.php'); await expect(p.locator('#fbFab'), 'the feedback button stays on other pages').toBeVisible();
       // Naujienose - tos pačios temos vieta (stačiame ekrane - NN-m.webp) ir tas pats lėtas slinkimas (apačios atsarga)
-      const news = await p.evaluate(() => ({ th: document.body.dataset.theme, f: getComputedStyle(document.body).getPropertyValue('--fonas'), pad: parseFloat(getComputedStyle(document.body, '::before').paddingBottom) || 0, slide: document.body.classList.contains('fono-slinktis') }));
-      expect(news.slide && news.f.includes('places-v225/' + PLACE_ID[news.th] + (mobile ? '-m' : '') + '.webp') && news.pad > 0, 'news: same place picture, slow scroll kept ' + JSON.stringify(news)).toBe(true);
+      // R8: atsarga - tikras gilaus piešinio aukštis žemiau lango apačios (ta pati kamera: --sc-y + --sc-h * --gylis - lango aukštis), ne senasis padding
+      const news = await p.evaluate(() => { const b = document.body, cs = getComputedStyle(b), n = k => parseFloat(cs.getPropertyValue(k)) || 0;
+        return { th: b.dataset.theme, f: cs.getPropertyValue('--fonas'), scena: b.classList.contains('scena'), room: Math.floor(n('--sc-y') + n('--sc-h') * (n('--gylis') || 1) - innerHeight), slide: b.classList.contains('fono-slinktis') }; });
+      expect(news.slide && news.scena && news.f.includes('places-v225/deep/' + PLACE_ID[news.th] + (mobile ? '-m' : '') + '.webp') && news.room > 0, 'news: same place picture, slow scroll kept ' + JSON.stringify(news)).toBe(true);
       noJsErrors(loginPage, p);
     } finally {
       if (p && !p.isClosed()) await p.goto('dojo.php').then(() => p.evaluate(() => DL.api({ action: 'state', state: '' }))).catch(() => {});

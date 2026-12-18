@@ -21,6 +21,11 @@ const SPECIAL = ['kitsune9', 'phoenix', 'swolf', 'octo'];
 const HAVE = fs.existsSync(path.join(PUB, 'motion.json')), FROM = HAVE ? PUB : fs.existsSync(path.join(SRC, 'motion.json')) ? SRC : '';
 const ADMIN = 'info@karateka.lt', HERO = '.dl-home .dl-hero';
 const KEY = { punch: 's3', mawashi: 'k5', block: 's6', hit: 's7' }, SEQ = { punch: 'punch', mawashi: 'kick', block: 'block', hit: 'hit' };
+// Namie ramiai stovint K24 (swolf) ir K17 (deer) rodo savo ramų kadrą calm:c0 su gyvomis sruogomis (senas gyvas piešinys - kitų spalvų ir su kitais ragais); kiti - gyvą ramų sluoksnį
+const HOME_CALM = ['swolf', 'deer'];
+const atRest = (p, key, sel = HERO) => look(p, sel).then(l => sel === HERO && HOME_CALM.includes(key) ? l.cel === 'calm:c0' && !l.live : !l.cel && l.live);
+/** Tik savo judesio kadrai; ramybės kadras (rest / calm) leidžiamas tik prieš judesį ir po jo, ne viduryje */
+const ownFrames = (seen, seq) => { const n = seen.map(s => s[0]), own = n.map(x => x.startsWith(seq + ':')), a = own.indexOf(true), b = own.lastIndexOf(true); return a >= 0 && n.every((x, i) => own[i] || /^(rest|calm):/.test(x) && (i < a || i > b)); };
 
 async function page(browser, width, height, reduced, noSw) {
   const first = await login(browser, ADMIN, width, height), mobile = width < 600;
@@ -70,8 +75,8 @@ async function move(p, name, label, sel = HERO) {
   expect(at, 'plays its own frames: ' + diag).toBeTruthy();
   // 60 ms, o perkrautame kompiuteryje - vienas išmatuotas kadrų tarpas + 15 ms, bet ne daugiau 90 ms (kaip 07zz8: max(45, gap + 15))
   if (name === 'punch' || name === 'mawashi') expect(Math.abs(at[1] - r.hit), 'the blow lands at 40 % (on time): ' + diag).toBeLessThan(Math.min(90, Math.max(60, r.gap + 15)));
-  expect(r.seen.every(s => s[0].startsWith(SEQ[name] + ':')), diag).toBe(true);
-  await expect.poll(() => look(p, sel).then(l => !l.cel && l.live), { message: label + ' ' + name + ': back to the living rest layer', timeout: 3000 }).toBe(true);
+  expect(ownFrames(r.seen, SEQ[name]), 'only its own frames during the move: ' + diag).toBe(true);
+  await expect.poll(() => atRest(p, label, sel), { message: label + ' ' + name + ': back to the rest at home', timeout: 3000 }).toBe(true);
   return r;
 }
 /** Pagrindinis kadras sustabdytas akims: judesys paleidžiamas ir laukiama jo kadro (nuotrauka, vienas kūnas, pėdos) */
@@ -139,12 +144,12 @@ for (const [width, height] of [[375, 812], [1440, 900]]) {
         const first = ['icepanda', 'kitsune', 'hedgehog'].includes(key), eye = first || SPECIAL.includes(key);
         for (const name of first || wide ? ['punch', 'mawashi', 'block', 'hit'] : ['punch', 'mawashi']) await move(p, name, key);
         // Akims: smūgio, spyrio ir glostymo kadrai tikrame Dojo
-        for (const name of ['punch', 'mawashi']) { await hold(p, name, key); if (eye) await shot(p, CELS[key] + '_' + SEQ[name] + '_' + width); if (wide) sheet.push([key + ' ' + SEQ[name], await p.evaluate(() => document.querySelector('.dl-home .dl-hero canvas.ink-cel').toDataURL())]); await expect.poll(() => look(p).then(l => l.cel), { timeout: 4000 }).toBe(''); }
+        for (const name of ['punch', 'mawashi']) { await hold(p, name, key); if (eye) await shot(p, CELS[key] + '_' + SEQ[name] + '_' + width); if (wide) sheet.push([key + ' ' + SEQ[name], await p.evaluate(() => document.querySelector('.dl-home .dl-hero canvas.ink-cel').toDataURL())]); await expect.poll(() => atRest(p, key), { message: key + ' ' + name + ': rests again', timeout: 4000 }).toBe(true); }
         const pb = p.locator('.dl-pet [data-me="pet"]'); if (width < 600) await pb.tap(); else await pb.click();
         await expect.poll(() => look(p).then(l => l.cel), { message: key + ' strokes the pet with its own frames', timeout: 3000, intervals: [60] }).toMatch(/^pet:c[34]$/);
         const pt = await look(p); expect(pt.live, 'one body while stroking').toBe(false); expect(pt.body, 'one body while stroking').toBeLessThan(8); expect(pt.tx, 'strokes in place').toBe(0);
         if (eye) await shot(p, CELS[key] + '_pet_' + width); if (wide) sheet.push([key + ' pet', await p.evaluate(() => document.querySelector('.dl-home .dl-hero canvas.ink-cel').toDataURL())]);
-        await expect.poll(() => look(p).then(l => !l.cel && l.live), { message: key + ': gets up and rests again', timeout: 5000 }).toBe(true);
+        await expect.poll(() => atRest(p, key), { message: key + ': gets up and rests again', timeout: 5000 }).toBe(true);
       });
 
       // K25 - savo grotuvas, ne kadrai
@@ -288,6 +293,68 @@ for (const [width, height] of [[375, 812], [1440, 900]]) test(`Frame fighters fi
   }
 });
 const api2 = (p, d) => p.evaluate(d => DL.api(d), d);
+
+// Tarp judesių kūnas nepasikeičia: kovoje (abiem pusėms) ir treniruojantis - tas pats kadrų piešimas (rest:s0) po smūgio, gauto smūgio, nutraukto judesio
+// ir kol dar matyti ženklas. Kiekvienas naršyklės kadras: kadrų drobė matoma ir ta pati, gyvas sluoksnis paslėptas, senas piešinys nepiešiamas. Namie ramiai - testas viršuje
+const roll = (p, sels, ms, plan) => p.evaluate(({ sels, ms, plan }) => new Promise(done => {
+  const H = sels.map(s => document.querySelector(s)), C = H.map(h => h.querySelector('canvas.ink-hero')), fr = [], t0 = performance.now(), ids = new Map();
+  const id = o => { if (!o) return 0; if (!ids.has(o)) ids.set(o, ids.size + 1); return ids.get(o); };
+  const ink = e => { if (!e || !e.width) return 0; const d = e.getContext('2d').getImageData(0, 0, e.width, e.height).data; let n = 0; for (let i = 3; i < d.length; i += 16) if (d[i] > 200) n++; return n; };
+  for (const [at, i, how, o, mark] of plan) setTimeout(() => { if (how === 'state') GameArt.state(H[i], o); else GameArt.act(H[i], how, o); if (mark) GameArt.mark(H[i], 'krutine', mark[0], mark[1]); }, at);
+  (function f() {
+    const t = Math.round(performance.now() - t0), row = { t, s: [] };
+    H.forEach((h, i) => { const c = C[i], o = c._cel, l = h.querySelector('canvas.ink-live'); row.s.push({ cel: o && o.isConnected && o.style.visibility !== 'hidden' ? o.dataset.cel || '' : '', id: id(o), live: !!l && l.style.visibility !== 'hidden', body: fr.length % 3 ? -1 : ink(c), act: !!c._act, mark: !!c._mark }); });
+    fr.push(row); if (t < ms) requestAnimationFrame(f); else done(fr);
+  })();
+}), { sels, ms, plan });
+/** Nuo pirmo kadrų piešimo kadro iki galo: kiekvieną kadrą matoma ta pati kadrų drobė, gyvas sluoksnis paslėptas, ramaus piešinio kūno nėra */
+function steady(fr, i, who) {
+  const k = fr.findIndex(r => r.s[i].cel), bad = [];
+  if (k < 0) return [who + ': no frames at all'];
+  const id = fr[k].s[i].id;
+  fr.slice(k).forEach(r => { const x = r.s[i]; if (!x.cel || x.id !== id || x.live || x.body >= 8) bad.push([who, r.t, x]); });
+  return bad.slice(0, 4);
+}
+for (const [width, height] of [[375, 812], [1440, 900]]) test(`Between blows the same frame renderer stays, also after a hit and while training (${width})`, async ({ browser }) => {
+  test.skip(!FROM, 'motion sheets are not here'); test.setTimeout(240_000); gameStyle('tusas');
+  const p = await page(browser, width, height), fights = []; let hid = 0, was = '';
+  try {
+    await open(p); hid = await p.evaluate(() => DL.hero().id); was = await p.evaluate(() => DL.hero().species);
+    for (const t of ['kova', 'keturi', 'kortos2', 'dojo']) await api(p, { action: 'gt', data: { tut: t } });
+    expect(await api(p, { action: 'state', state: '' }), 'standing at home').toBe(true);
+    await as(p, 'kitsune'); await loaded(p, 'K13');
+
+    // Treniruotė namie (tik vaizdas, serveris nekeičiamas): smūgiai ritmu, tarp jų - ta pati kovos stovėsena
+    const drill = await roll(p, [HERO], 6200, [[0, 0, 'state', 'treniruote'], [6300, 0, 'state', '']]);   // grįžta stovėti jau po įrašo
+    const dn = drill.map(r => r.s[0].cel), moved = dn.findIndex(c => /^(punch|kick|block):/.test(c));
+    expect(steady(drill, 0, 'training'), 'training: one renderer from the first frame on ' + JSON.stringify(dn.filter((c, i) => c !== dn[i - 1]))).toEqual([]);
+    expect(moved, 'training strikes with its frames').toBeGreaterThanOrEqual(0);
+    expect(dn.slice(moved).includes('rest:s0'), 'between training strikes - the fight stance s0, same renderer').toBe(true);
+    await expect.poll(() => atRest(p, 'kitsune'), { message: 'standing again at home: the living rest layer', timeout: 5000 }).toBe(true);
+
+    // Kova: priešininkas smūgiuoja, savas gauna smūgį (ženklas lieka ilgiau už judesį), savas smūgiuoja, priešininko gautas smūgis nutraukiamas bloku
+    await p.evaluate(() => DL.start('kova', 'easy')); await p.waitForSelector('.gl-f.op canvas.ink-hero'); fights.push(await p.evaluate(() => +new URL(location.href).searchParams.get('m')));
+    await expect.poll(() => p.evaluate(() => ['my', 'op'].map(c => { const q = document.querySelector('.gl-f.' + c + ' canvas.ink-hero'); return q.dataset.ink + ' ' + GameArt.cel(q); }).join(' | ')), { message: 'actors', timeout: 20_000 }).toBe('kitsune K13:2 | turtle K15:2');
+    await expect.poll(() => Promise.all(['.gl-f.my', '.gl-f.op'].map(s => look(p, s).then(l => l.cel + (l.live ? ' live' : '')))), { message: 'both rest in the fight stance before anything', timeout: 8000 }).toEqual(['rest:s0', 'rest:s0']);
+    const fight = await roll(p, ['.gl-f.my', '.gl-f.op'], 4600, [
+      [0, 1, 'punch', { hold: 520 }], [300, 0, 'hit', { hold: 300, res: 'hit' }, ['hit', 1900]],
+      [2000, 0, 'punch', { hold: 520 }], [2300, 1, 'hit', { hold: 520, res: 'hit' }], [2420, 1, 'block', { hold: 300 }, ['block', 900]],
+      [3300, 0, 'win', { hold: 600 }]   // pergalė: tas pats kadrų kūnas ir pašokimas (baigiasi iki įrašo galo)
+    ]);
+    const bad = [...steady(fight, 0, 'my'), ...steady(fight, 1, 'op')], names = i => [...new Set(fight.map(r => r.s[i].cel))];
+    expect(bad, 'one renderer on both sides through every blow, mark and recovery ' + JSON.stringify([names(0), names(1)])).toEqual([]);
+    expect(names(0), 'my side: hurt frames, then its own punch').toEqual(expect.arrayContaining(['hit:s7', 'punch:s3', 'rest:s0']));
+    expect(names(1), 'opponent: punch, interrupted hurt, block').toEqual(expect.arrayContaining(['punch:s3', 'hit:s7', 'block:s6', 'rest:s0']));
+    expect(fight.some(r => r.s[0].cel === 'rest:s0' && r.s[0].mark && !r.s[0].act), 'the mark outlives the hit: the fight stance stays under it').toBe(true);
+    const last = fight[fight.length - 1].s;
+    expect(last.map(x => [x.cel, x.act, x.mark]), 'at rest the move data is cleared').toEqual([['rest:s0', false, false], ['rest:s0', false, false]]);
+    noJsErrors(p);
+  } finally {
+    await quit(p, fights);
+    if (hid && was) sql(`UPDATE game_heroes SET species = '${String(was).replace(/[^a-z0-9_-]/gi, '')}' WHERE id = ${+hid}`);
+    await p.context().close();
+  }
+});
 
 test('Reduced motion: one clear key frame, hair still drawn, back to rest', async ({ browser }) => {
   test.skip(!FROM, 'motion sheets are not here'); test.setTimeout(120_000); gameStyle('tusas');

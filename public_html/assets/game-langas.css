@@ -933,6 +933,15 @@ body.dl-page[data-theme="volcano"]{--pk-top:#3A2A2C; --pk-side:#1A1012; --pk-lin
 .dl-hero{transition:translate 0s linear .2s; transform-origin:43% 95%;}   /* mažinant ant lovos - pėdos lieka vietoje */
 .dl-hero.dl-hop{animation:dl-hop .46s ease-in-out;}
 @keyframes dl-hop{0%, 100%{opacity:1;} 38%, 62%{opacity:0;}}
-.dl.mirror-side .dl-mirror .lb{left:auto; right:calc(100% + 10px); top:50%; transform:translateY(-50%);}
+/* Plačiame, kai skydelis pakyla iki veidrodžio: užrašas - dešinėje (tuščioje vietoje, ne ant gyvūnėlio); dešinėje netelpa (bet kuria kalba) - virš veidrodžio */
+.dl.mirror-side .dl-mirror .lb{left:calc(100% + 10px); right:auto; top:50%; transform:translateY(-50%);}
+/* R8.5: plačiame, kai tarp gyvūnėlio ir skardžio normalus veidrodis netelpa - jis tampa mygtuku dešinėje po apvaliais viršaus mygtukais (.dl-tools: top 16px, right 7%):
+   tamsus permatomas skydelis, užrašas kairėje, ikona dešinėje. Nei kovotojas, nei gyvūnėlis, nei kamera nejuda */
+.dl.mirror-dock .dl-mirror{left:auto; right:7%; top:72px; width:auto; display:flex; flex-direction:row-reverse; align-items:center; gap:10px; padding:6px 12px 6px 14px; border-radius:14px; background:color-mix(in srgb, #0B1222 70%, transparent); border:1px solid rgba(246, 238, 222, .26); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); filter:none; box-shadow:0 6px 16px rgba(0, 0, 0, .28); min-height:44px; box-sizing:border-box;}
+.dl.mirror-dock .dl-mirror svg{width:24px; flex:none;}
+.dl.mirror-dock .dl-mirror::after{inset:0;}
+.dl.mirror-dock .dl-mirror .lb{position:static; transform:none; padding:0; background:none; border:0; -webkit-backdrop-filter:none; backdrop-filter:none; color:#F6F0E3;}
+.dl.mirror-dock .dl-mirror:focus-visible{outline:2px solid #F6F0E3; outline-offset:2px;}
+.dl.mirror-up .dl-mirror .lb{left:50%; right:auto; top:auto; bottom:calc(100% + 6px); transform:translateX(-50%);}
 /* Dojo - be plaukiojančio „Atsiliepimas“ mygtuko (atsiliepimai, jų duomenys ir mygtukas kituose puslapiuose - nepakeisti) */
 body.dl-page #fb{display:none !important;}

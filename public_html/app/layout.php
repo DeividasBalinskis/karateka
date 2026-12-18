@@ -41,6 +41,7 @@ function page_start(string $title, array $opt = []): void
 <link rel="stylesheet" href="<?= e(asset_url('assets/widgets.css')) ?>">
 <link rel="stylesheet" href="<?= e(asset_url('assets/themes.css')) ?>">
 <?= places_v225_head() /* v2.25 Dojo vietos: tie patys paveikslėliai Dojo, Naujienose ir Pamokose */ ?>
+<script src="<?= e(asset_url('assets/vietos.js')) ?>"></script><?php /* ir ta pati kamera (kur piešinys): Dojo - game-ink.js, Naujienose ir Pamokose - iškart po antrašte ir fono-slinktis.js */ ?>
 <?= font_head_html() ?>
 <?= i18n_js() ?>
 </head>
@@ -56,6 +57,9 @@ function page_start(string $title, array $opt = []): void
             . '<div class="nav-prefs">' . render_lang_switch() . '</div></nav></header>';
     } else {
         site_header(false, $admin ? 'admin' : (!empty($opt['account']) ? 'account' : null), $opt['account'] ?? null, $section);
+    }
+    if (str_contains((string) ($opt['body'] ?? ''), 'fono-slinktis')) {   // Dojo vieta tuo pačiu vaizdu dar prieš pirmą piešimą (antraštė jau yra), kad nešokinėtų
+        echo '<script>window.DojoVietos&&DojoVietos.page()</script>';
     } ?>
 <main class="page <?= !empty($opt['narrow']) ? 'narrow' : '' ?><?= !empty($opt['wide']) ? ' wide' : '' ?><?= !empty($GLOBALS['adm_side']) ? ' has-side' : '' ?>">
 <?php if (!empty($GLOBALS['adm_side'])): ?><div class="adm-shell"><?= $GLOBALS['adm_side'] ?><div class="adm-main"><?php endif; ?>

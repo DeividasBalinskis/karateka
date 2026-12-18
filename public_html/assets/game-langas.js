@@ -196,7 +196,7 @@
     const dress = root.classList.contains('dress'), dr = dress && !wide, sh = dr && $('.dl-sheet').getBoundingClientRect(), pan = $('.dl-pan').getBoundingClientRect();
     const strip = !wide && W <= 768 && !dr;   // telefone skrynia ir veidrodis stovi priekyje, ant juostos virš skydelio - kovotojas pakyla tiek, kad jų neuždengtų
     // v2.25 gulsčias: pėdos - matomo ploto po antrašte (s.top..V) toje pačioje dalyje, kaip piešinyje (game-ink.js A.scena viršų lygina su antrašte)
-    const ground = nw && nw.r > 1 ? s.top + (V - s.top) * crest : (V - pic) * .78 + pic * crest;
+    const ground = nw && window.DojoVietos ? DojoVietos.ground(W, V, s.top, nw.id, nw.r < 1) : (V - pic) * .78 + pic * crest;   // v2.25 - ta pati žemė, kaip Naujienose ir Pamokose (assets/vietos.js)
     const y = dr && sh.height ? s.bottom - sh.height - 16 : Math.min(ground, wide ? s.bottom - 40 : pan.top - 34 - (strip ? 44 : 0)), want = W <= 768 ? Math.min(250, W * .587) : !wide ? 290 : 390 * Math.max(.7, Math.min(1.5, W / 1440, V / 900));
     // Bandymo juosta gali persikelti po meniu. Paliekame vietos ir aukščiausioms ausims.
     const trialBar = $('.dl-try'), reserve = !trialBar.hidden && !sheet && trialBar.offsetHeight
@@ -257,9 +257,23 @@
       chx = lock[0] - rl0 - cw / 2;
       chb = lock[1] - s.top + cw * .40;
     }
+    // v2.25 plačiame: veidrodis stovi ant nupieštos žemės, ne už skardžio (assets/vietos.js MIRROR - piešinio pločio dalis, ekrane map.x + map.w * X), ir vis tiek dešiniau gyvūnėlio.
+    // Tarp jų netelpa - veidrodis kiek siauresnis ir pastatomas toliau (aukščiau ant žemės). Kamera ir kovotojas nejuda
+    const mf = wide && !strip && map && map.v225 && !map.tall && window.DojoVietos && DojoVietos.MIRROR[map.v225];
+    if (mf) {
+      const safe = map.x + map.w * mf - rl0;   // veidrodžio pagrindo vidurys - ne dešiniau
+      if (Math.min(mrx, s.width - 8 - mw) + mw / 2 > safe) mrx = safe - mw / 2;
+    }
+    // R8.5 plačiame: veidrodis (su 10 px paspaudimo atsarga) neturi užlįsti ant gyvūnėlio. Netelpa normalaus dydžio - ne mažinamas ir ne ant gyvūnėlio,
+    // o pastatomas kaip mygtukas dešinėje po apvaliais viršaus mygtukais (.dl.mirror-dock, game-langas.css). Klasė perskaičiuojama kiekvieną kartą (ir keičiant dydį)
+    const petEl = $('.dl-pet'), petR = petEl && petEl.offsetWidth ? petEl.getBoundingClientRect().right - rl0 : -1e4;
+    const dock = !!(wide && !strip && Math.min(mrx, s.width - 8 - mw) - 10 < Math.max(gr + 4, petR + 4));
+    root.classList.toggle('mirror-dock', dock);
     set('--chw', cw); set('--chx', Math.max(8, chx)); set('--chb', chb); set('--mrw', mw); set('--mrx', Math.min(mrx, s.width - 8 - mw)); set('--mrb', mrb); root.classList.toggle('props-low', strip);
-    // Plačiame: kai skydelis (su „Žaisti: …“) pakyla iki veidrodžio, jo užrašas - kairėje, ne po juo
-    root.classList.toggle('mirror-side', !strip && mrb + 34 > pan.top - s.top && Math.min(mrx, s.width - 8 - mw) + mw > pan.left - rl0);
+    // Plačiame: kai skydelis (su „Žaisti: …“) pakyla iki veidrodžio - užrašas dešinėje (tuščia vieta, ne gyvūnėlis), o netelpant dešinėje (ilgesnis vertimas) - virš veidrodžio
+    const side2 = !strip && !dock && mrb + 34 > pan.top - s.top && Math.min(mrx, s.width - 8 - mw) + mw > pan.left - rl0, mlb = $('.dl-mirror .lb');
+    const right = side2 && (!mlb || Math.min(mrx, s.width - 8 - mw) + mw + 10 + mlb.offsetWidth <= s.width - 8);
+    root.classList.toggle('mirror-side', side2 && right); root.classList.toggle('mirror-up', side2 && !right);
     eqPlace();
   }
   addEventListener('resize', () => { layout(); L.infoHide(); });

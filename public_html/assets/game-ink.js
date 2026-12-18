@@ -399,9 +399,12 @@
     for (i = 0; i < 4; i++) { c.lineWidth = w * (.22 - i * .03); c.beginPath(); c.ellipse(0, 0, rx * 1.05 + (i - 1.5) * w * .62, ry * 1.05 + (i - 1.5) * w * .62, 0, from + span * (.82 + i * .03), from + span * (1.03 + ((i * 7) % 3) * .025)); c.stroke(); }
     c.restore();
   }
+  // Dojo namuose (v2.25 vieta): šešėlio spalva iš vietos - šilta žemė ar vėsus akmuo / vanduo, kad kovotojas ir gyvūnėlis priklausytų tai pačiai šviesai. Kovose - kaip buvo
+  var SHADE = { rgb: '18,16,28', k: 1 }, SHADE_AT = { '01': ['46,28,14', 1], '02': ['16,30,40', 1.15], '03': ['14,26,40', 1], '04': ['10,20,34', 1], '05': ['48,34,14', .95], '06': ['44,22,14', 1],
+    '07': ['20,26,38', 1], '08': ['50,30,12', .95], '09': ['36,22,30', 1], '10': ['16,28,44', 1], '11': ['42,28,16', 1], '12': ['18,22,42', 1], '13': ['16,14,34', 1.05], '14': ['24,28,30', 1.1] };
   function shade(c, n, x, w, k) {   // šešėlis po kojomis - kad stovėtų ant žemės, o ne kabotų
-    if (k <= 0) return;
-    c.save(); c.translate(x * n, (FOOT + .004) * n); c.scale(1, .13); var g = c.createRadialGradient(0, 0, 0, 0, 0, w * n); g.addColorStop(0, 'rgba(18,16,28,' + .46 * k + ')'); g.addColorStop(.55, 'rgba(18,16,28,' + .26 * k + ')'); g.addColorStop(1, 'rgba(18,16,28,0)');
+    k *= SHADE.k; if (k <= 0) return; var rgb = SHADE.rgb;
+    c.save(); c.translate(x * n, (FOOT + .004) * n); c.scale(1, .13); var g = c.createRadialGradient(0, 0, 0, 0, 0, w * n); g.addColorStop(0, 'rgba(' + rgb + ',' + .46 * k + ')'); g.addColorStop(.55, 'rgba(' + rgb + ',' + .26 * k + ')'); g.addColorStop(1, 'rgba(' + rgb + ',0)');
     c.fillStyle = g; c.fillRect(-n, -n * 4, n * 2, n * 8); c.restore();
   }
 
@@ -1003,7 +1006,7 @@
   var LIVES = [];
   // Kovoje - visada įprasta kovos stovėsena (idle); K25 - savo grotuve
   // v2.25 (rest): namie dauguma stovi atsipalaidavę (rest/assets/); K18, K19, K20, K28, K31 - savo originalia stovėsena; K21, K29, K37 - sėdi. Kol poilsio rinkinio nėra - sėdi kaip anksčiau
-  var SIT_HOME = { phoenix: 1, octo: 1, manta: 1 };
+  var SIT_HOME = { phoenix: 1, octo: 1, manta: 1, moonwolf: 1 };   // K26: jo poilsio stovėsena - gilus kovinis pritūpimas, todėl namie ilsisi medituodamas
   var restSit = function (cv, R) { return !!cv._home && !!(SIT_HOME[R.k] || RESTK[R.k] && !cat().rest); };
   function spotOf(cv) { var h = cv._home && cv.closest('[data-spot]'); return h ? h.dataset.spot : ''; }   // Dojo: ant nupieštos lovos ar pagalvės (layout())
   function living(cv, R, s, busy) {
@@ -1083,7 +1086,9 @@
   A.k25 = function (host) { var cv = cvOf(host, 'canvas.ink-hero'); return !!(cv && k25on(cv) && k25wait === 2); };
   /** Dojo (layout()): ar miegantis guli savo piešinyje (jau įkeltas). Kol kraunasi - false; įsikrovus layout() vietą perskaičiuoja */
   A.lies = function (host) {
-    var cv = cvOf(host, 'canvas.ink-hero'), k = cv && cv.dataset.ink, f = k && (cat().sleep || {})[k], i = f ? shot('sleep/' + f) : false, im = f && SIMG['sleep/' + f];
+    var cv = cvOf(host, 'canvas.ink-hero'), k = cv && cv.dataset.ink;
+    if (cv && CELCALM[celNr(cv)] && celOk(cv)) return false;   // K17, K24 miega savo kadru (c7) nuo miegančiojo atramos, ne senu gulinčiu piešiniu per lovos vidurį
+    var f = k && (cat().sleep || {})[k], i = f ? shot('sleep/' + f) : false, im = f && SIMG['sleep/' + f];
     if (i === null && im && !im._lay) { im._lay = 1; im.addEventListener('load', function () { document.dispatchEvent(new Event('dojo-busena')); }); }
     return !!i;
   };
@@ -1109,33 +1114,59 @@
     C.keep(keep); if (C.count()) celT = setTimeout(celSweep, 3000);
   }
   function celOk(cv) { var nr = celNr(cv); return !!nr && celBig(cv) && window.KaratekaCels.state(nr) === 2; }
+  var CELCALM = { K24: 1, K17: 1 };   // namie ramiai stovint - savo ramus kadras (c0) su gyvomis sruogomis: senas gyvas piešinys kitų spalvų ir su kitais ragais
   function cels(cv, R, t, size, n) {
     var C = window.KaratekaCels, nr = celNr(cv), o = cv._cel;
-    if (o && o._nr !== nr) { o.remove(); o = cv._cel = null; }
+    if (o && o._nr !== nr) { o.remove(); o = cv._cel = null; cv._celCur = cv._celPrev = null; }
     if (!nr || !celBig(cv)) return false;
     var s = C.state(nr);
     if (!s) { C.load(nr, celBase(), (cat().rosterImg || '/img/zaidimas/ink-shadow/') + 'assets/' + liveQ()).then(rearm); if (!celT) celT = setTimeout(celSweep, 3000); return false; }
-    if (s === 3) { cv._celBad = 1; if (o) o.remove(); cv._cel = null; return false; }
-    var a = cv._act, P = cv._rpat, seq = '', ph = null, t0 = 0, e2 = 0, e4 = 0;
+    if (s === 3) { cv._celBad = 1; if (o) o.remove(); cv._cel = null; cv._celCur = cv._celPrev = null; return false; }
+    var a = cv._act, P = cv._rpat, seq = '', ph = null, t0 = 0, e2 = 0, e4 = 0, st = cv._st || '', mv = null;
     if (s === 2 && P && P.cel && t - P.t0 >= P.ms) cv._rpat = P = null;
     if (s === 2 && a && CELACT[a.n] && !a.sit) { e2 = a.up + (a.wait || 0) + a.go; e4 = e2 + a.hold + a.back; if (t - a.t0 >= e4) cv._act = a = null; }   // kitus judesius ir kol kraunasi baigia senas būdas
-    if (P && P.cel) { seq = 'pet'; t0 = P.t0; ph = function (q) { return clamp((q * 1000 - P.t0) / P.ms); }; }
-    else if (a && CELACT[a.n] && !a.sit) { seq = CELACT[a.n]; t0 = a.t0; ph = still ? function () { return .4; } : function (q) { var u = Math.max(0, q * 1000 - a.t0); return u < e2 ? .4 * u / Math.max(1, e2) : .4 + .6 * clamp((u - e2) / Math.max(1, e4 - e2)); }; }   // pataiko ties .4 (A.land); sumažinus judesį - visą laiką tik tas vienas kadras, kaip senas judesys
+    // Pergalė kovoje: tas pats kadrų kūnas (s0) ir tas pats pašokimas, kaip seno piešinio (rpaint 'win') - ne senas piešinys 1,7-3,1 s
+    var win = s === 2 && a && a.n === 'win' && !a.sit && !cv._home && !seated(st) && st !== 'miegas', hop = 0;
+    if (win) { var wu = t - a.t0, w2 = a.up + (a.wait || 0) + a.go, w3 = w2 + a.hold, wh = wu - w2;
+      if (wu >= w3 + a.back) { cv._act = a = null; win = false; }
+      else if (!still && wu >= w2 && wu < w3) hop = -.09 * Math.abs(Math.sin(wh / 190)) * clamp(1.15 - wh / Math.max(300, a.hold)); }
+    if (win) { seq = 'rest'; t0 = t; ph = function () { return 0; }; }
+    else if (P && P.cel) { seq = 'pet'; mv = P; t0 = P.t0; ph = function (q) { return clamp((q * 1000 - P.t0) / P.ms); }; }
+    else if (a && CELACT[a.n] && !a.sit) { seq = CELACT[a.n]; mv = a; t0 = a.t0; ph = still ? function () { return .4; } : function (q) { var u = Math.max(0, q * 1000 - a.t0); return u < e2 ? .4 * u / Math.max(1, e2) : .4 + .6 * clamp((u - e2) / Math.max(1, e4 - e2)); }; }   // pataiko ties .4 (A.land); sumažinus judesį - visą laiką tik tas vienas kadras, kaip senas judesys
+    else if (s === 2 && !a && !P && cv._home && !cv._glf && CELCALM[nr] && (st === 'meditacija' || st === 'miegas')) {
+      // K17, K24 namie medituoja (c2) ir miega (c7) savo ramaus lapo kadrais - tos pačios spalvos ir ragai, kaip kovoje; iškart, be 260 ms seno piešinio
+      seq = st === 'miegas' ? 'sleep' : 'med'; t0 = t; ph = function () { return 0; };
+    }
+    else if (s === 2 && !a && !P && !cv._walk && (st === '' || st === 'treniruote')) {
+      if (cv._fade && t - cv._fade >= 260) cv._fade = 0;   // perėjimas (show(), 260 ms) jau baigėsi, kol judesys buvo kadrais - senas piešinys nebereikalingas nė vienam kadrui
+      // Tarp judesių kovoje (abiem pusėms) ir treniruojantis - ta pati kovos stovėsena (s0) tuo pačiu piešimu, ne senas piešinys: ir baigus, ir kol dar matyti ženklas.
+      // Namie ramiai stovint - gyvas ramus sluoksnis (į kovos stovėseną negrįžtama), o kuriems nurodyta - savas ramus kadras. Ėjimą, sėdėjimą, miegą ir būsenos keitimą piešia senas būdas
+      if (!cv._fade && (cv._glf || st === 'treniruote' || cv._mark && !cv._home)) seq = 'rest'; else if (cv._home && !cv._glf && st === '' && CELCALM[nr] && !restSit(cv, R)) seq = 'calm';
+      if (seq) { t0 = t; ph = function () { return 0; }; }
+    }
+    // Sruogų atsilikimui: judesio metu - prieš jį buvęs judesys, ramybėje - paskutinis (jo gale - s0 / c0). Sumažinus judesį nereikia (sruogų šaknys nejuda)
+    var cur = cv._celCur;
+    if (mv && !still) { if (!cur || cur.m !== mv) { cv._celPrev = cur || null; cur = cv._celCur = { m: mv }; } cur.seq = seq; cur.t0 = t0 / 1000; cur.phase = ph; }
+    if (!seq || s !== 2) cv._celCur = cv._celPrev = null;   // senas būdas: vėliau atsilikimas skaičiuojamas iš naujo
     if (s === 2) cv._celK = R.r[5][3] * rfit(R.k, R.r) / R.r[4] / C.stage(nr).height * (cv.offsetWidth || size);   // ekrano px vienam scenos px (gyvūnėliui: kur pirštai, kiek siekia spyris)
     if (!seq || s !== 2) { celHide(o); return false; }
     var W = cv.offsetWidth || size, dir = dirOf(cv), K = C.stage(nr), kd = R.r[5][3] * rfit(R.k, R.r) / R.r[4] * n / K.height;   // drobės px scenos px: s0 tokio ūgio kaip ramus kovos piešinys
     var ow = Math.max(1, Math.round(K.W * kd)), oh = Math.max(1, Math.round(K.H * kd)), X = (dir > 0 ? K.PX : K.W - K.PX) * kd, Y = K.FLOOR * kd, z = W / n;
     if (!o) { o = cv._cel = document.createElement('canvas'); o.className = 'ink-cel'; o._nr = nr; o.setAttribute('aria-hidden', 'true'); o.style.cssText = 'position:absolute;pointer-events:none;margin:0;transform:none'; var hold = cv.parentElement; if (hold && getComputedStyle(hold).position === 'static') hold.style.position = 'relative'; cv.insertAdjacentElement('afterend', o); }
     if (o.width !== ow || o.height !== oh) { o.width = ow; o.height = oh; }
-    var L = Math.round(cv.offsetLeft + (dir > 0 ? HIP : 1 - HIP) * W - X * z) + 'px', Tp = Math.round(cv.offsetTop + FOOT * W - Y * z) + 'px', ws = Math.round(ow * z) + 'px', hs = Math.round(oh * z) + 'px';
+    var L = Math.round(cv.offsetLeft + (dir > 0 ? HIP : 1 - HIP) * W - X * z) + 'px', Tp = Math.round(cv.offsetTop + (FOOT + hop) * W - Y * z) + 'px', ws = Math.round(ow * z) + 'px', hs = Math.round(oh * z) + 'px';
     if (o.style.left !== L) o.style.left = L; if (o.style.top !== Tp) o.style.top = Tp; if (o.style.width !== ws) o.style.width = ws; if (o.style.height !== hs) o.style.height = hs;
     var c = o.getContext('2d'), name = false; c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.clearRect(0, 0, ow, oh);
-    try { name = C.draw(c, { nr: nr, seq: seq, phase: ph, time: t / 1000, t0: t0 / 1000, k: kd, facing: dir, reduced: still, memo: cv._celMemo || (cv._celMemo = {}) }); } catch (e) { name = false; cv._celBad = 1; }
-    if (!name) { celHide(o); return false; }   // senas judesys
+    try { name = C.draw(c, { nr: nr, seq: seq, phase: ph, time: t / 1000, t0: t0 / 1000, k: kd, facing: dir, reduced: still, prev: mv ? cv._celPrev : cv._celCur }); } catch (e) { name = false; cv._celBad = 1; }
+    if (!name) { celHide(o); cv._celCur = cv._celPrev = null; return false; }   // senas judesys
     shift(cv, 0, a && a.strike || P ? 2 : '');   // smūgiuoja vietoje: nei šuolio, nei žingsnio
     if (o.dataset.cel !== seq + ':' + name) o.dataset.cel = seq + ':' + name;
     o.style.visibility = ''; if (o.style.translate !== cv.style.translate) o.style.translate = cv.style.translate; if (o.style.zIndex !== cv.style.zIndex) o.style.zIndex = cv.style.zIndex;
     if (cv._liveCv) cv._liveCv.style.visibility = 'hidden';   // ramus gyvas sluoksnis grįžta, kai judesys baigiasi
+    // Medituojant ir miegant - ramus kvėpavimas: vos vos pakyla nuo žemės (apie pėdas, žemė nejuda); sumažinus judesį - ne
+    var br = (seq === 'med' || seq === 'sleep') && !still ? 'scaleY(' + (1 + (seq === 'sleep' ? .012 : .008) * Math.sin(t / 900)).toFixed(4) + ')' : 'none';
+    if (br !== 'none' && !o._bo) { o._bo = 1; o.style.transformOrigin = (X / ow * 100).toFixed(2) + '% ' + (Y / oh * 100).toFixed(2) + '%'; }
+    if (o.style.transform !== br) o.style.transform = br;
     var mk = cv._mark, me = mk ? t - mk.t0 : 0; if (mk && me >= mk.ms) mk = cv._mark = null;
     if (mk && me >= 0) {   // pataikė ar užblokavo: ženklas toje kūno vietoje, kaip ir kitiems
       var Z = rzones(cv) || ZONE[1], zz = Z[mk.z] || Z.krutine, hx = mk.at ? mk.at[0] : zz[0] + zz[2] * .8, hy = mk.at ? mk.at[1] : zz[1], hz = size < 260 ? 1.45 : 1.15;
@@ -1145,7 +1176,8 @@
     if (cv.width !== n) cv.width = cv.height = n; var m = cv.getContext('2d'), B = rbox(cv); m.setTransform(1, 0, 0, 1, 0, 0); m.globalAlpha = 1; m.clearRect(0, 0, n, n);
     if (B) shade(m, n, (B[0] + B[2]) / 2, Math.max(.16, (B[2] - B[0]) * .62), 1);   // šešėlis po kojomis lieka
     if (cv._hearts) hearts(m, n, cv, t);
-    cv._done = false; return true;
+    if (seq === 'sleep') zzz(m, n, .74, .57, t, .9);   // kaip senas miegantis piešinys
+    cv._done = !!(still && !mv && !win && !mk && !cv._hearts && seq !== 'sleep'); return true;   // sumažinus judesį ramybė - vienas kadras (kaip senas ramus piešinys); kitaip sruogos gyvos be pertraukos
   }
   /** Kuris kadrų grotuvo kovotojas ir jo būsena: 'K13:2' (0 - nekrautas, 1 - kraunasi, 2 - paruoštas, 3 - nepavyko) arba '' */
   A.cel = function (host) { var cv = cvOf(host, 'canvas.ink-hero'), nr = cv && celNr(cv); return nr ? nr + ':' + window.KaratekaCels.state(nr) : ''; };
@@ -1453,27 +1485,9 @@
     volcano: [.4274, .3828, .2217, .3262, .1938, .3740, .0949, .3333, .0279, .2811, .134, .0562]
   }, WORLD_OLD = { autumn: 1, nature: 1, aurora: 1, sea: 1, volcano: 1 };
   // v2.25: 14 Dojo vietų - img/zaidimas/ink-shadow/places-v225/NN.webp (plačiam ekranui, 2:1), NN-m.webp (stačiam, 1024 x 1536, 2:3), NN-s.webp (Inventoriaus plytelė).
-  // Kurios įkeltos ir kuriai temai - GAME.catalog.places225 (serveris tikrina failus, app/themes.php). Galutinės vietos - .ai/anim/roster/Drafts/release-anchors.json.
-  // 12 skaičių kiekvienai, x - pločio dalis, y - aukščio dalis (tik plačiam paveikslėliui):
-  // [kovotojo pėdos x, y,  skrynios vidurys x, y,  pagalvėlės vidurys x, y,  miegančiojo atrama x, y,  čiužinys kairė, viršus, plotis, aukštis]
-  var PLACES_V225 = {
-    '01': [.466, .799, .2175, .6461, .212, .7372, .1006, .6972, .0186, .637, .164, .0676],    // Rudens tyla Vilniuje - autumn
-    '02': [.407, .762, .259, .6651, .208, .7496, .1277, .6851, .0564, .6189, .1426, .0744],   // Už krioklio - nature
-    '03': [.429, .765, .2515, .6657, .1922, .7744, .1167, .6727, .0372, .6065, .159, .0744],  // Šiaurės švyturys - sea
-    '04': [.42, .7114, .2331, .6105, .1708, .7135, .0969, .6467, .0242, .5885, .1454, .0654], // Perlų grota - dark
-    '05': [.42, .7531, .2299, .6601, .1871, .7552, .0975, .6978, .0141, .6246, .1669, .0823], // Auksinis ginkmedis - light
-    '06': [.4301, .8005, .2571, .6787, .195, .797, .1034, .7338, .0163, .6505, .1742, .0936], // Dangaus prieplauka - volcano
-    '07': [.42, .77, .2273, .6045, .145, .688, .088, .6061, .006, .55, .164, .063],           // Viršukalnių pastogė - mountains
-    '08': [.42, .8, .2346, .6979, .1257, .7958, .1029, .7042, .0197, .655, .1663, .0552],     // Vario kopos - dunes
-    '09': [.42, .776, .2383, .6925, .142, .755, .13, .7035, .058, .651, .144, .059],          // Vyšnių pakrantė - sakura
-    '10': [.42, .78, .2114, .7244, .146, .8161, .1009, .7556, .0254, .6663, .1511, .1003],    // Po ledu - winter
-    '11': [.42, .82, .2162, .7108, .1494, .8037, .0722, .731, 0, .6528, .1443, .0879],        // Giedras Dojo rytas - dojo
-    '12': [.42, .85, .2118, .725, .156, .791, .077, .7195, .007, .659, .14, .068],            // Debesų biblioteka - aurora
-    '13': [.42, .735, .2354, .5905, .145, .672, .09, .611, .014, .546, .152, .073],           // Žiedų planeta - space
-    '14': [.42, .82, .2377, .695, .18, .807, .1015, .737, .021, .68, .161, .064]              // Visterijų sodas - nature, antroji (pasirenkama šiame įrenginyje)
-  };
-  // Stačias paveikslėlis (visi 14 vienodai): baldų nėra - tik pėdos (x, y) ir orientyras, kuris visada matosi (x, y)
-  var PHONE_V225 = { feet: [.5, .67], mark: [.6, .33] };
+  // Kurios įkeltos ir kuriai temai - GAME.catalog.places225 (serveris tikrina failus, app/themes.php). Nupieštos vietos ir kamera - bendros su Naujienomis ir Pamokomis:
+  // assets/vietos.js (window.DojoVietos, įkeliamas antraštėje). Jo nėra - v2.25 vietos nenaudojamos (lieka ankstesni pasauliai)
+  var DV = window.DojoVietos || null, PLACES_V225 = DV ? DV.PLACES : {}, PHONE_V225 = DV ? DV.PHONE : { feet: [.5, .67], mark: [.6, .33] };
   // Kuri vieta rodoma temai: html[data-vieta] (antroji, localStorage „dojo-vieta“), kitaip - pirmoji tos temos.
   // [numeris, tema, pavadinimas, antroji, plati, stati, plytelė]; stačiame ekrane - tik jei yra stačias failas (kaip ir app/themes.php)
   var place225 = function (th, tall) {
@@ -1488,39 +1502,22 @@
     scene = o; var b = document.body, st = b.style; if (!o) { b.classList.remove('scena', 'scena-juda', 'dojo-world', 'dojo-v225'); return 0; }
     if (!born) born = performance.now(); b.classList.toggle('scena-juda', performance.now() - born > 800);   // pirmą kartą - iškart į vietą
     var y = Math.round(o.y), end = o.bottom || innerHeight, me = frameOf('', y, end, !o.foe);
-    var world = o.home && worldOf(me.th, me.tall), F = PHONE_V225, a, r, h, w;
+    var world = o.home && worldOf(me.th, me.tall), a, r, h, w;
     b.classList.toggle('dojo-world', !!world); b.classList.toggle('dojo-v225', !!(world && world.id));   // fonas - themes.css ir app/themes.php (tie patys failai Naujienose ir Pamokose)
-    if (world && world.tall) {
-      // Stačias ekranas (telefonas, planšetė): 2:3 piešinys be baldų - nei skrynios, nei lovos, nei pagalvėlės (me.fit = false), kovotojas savo vietoje.
-      // Visada uždengia visą ekraną; pėdos (.67) - ties žeme, kiek leidžia orientyras (x .6, y .33), kuris lieka matomas po antrašte (o.top)
-      a = world.a; r = world.r;
-      h = Math.ceil(Math.max(innerHeight, innerWidth / r, Math.min(Math.max(y / a[1], (innerHeight - y) / (1 - a[1])), (y - (o.top || 0)) / (a[1] - F.mark[1] + .04))));
-      w = Math.round(h * r);
-      me.w = w; me.h = h; me.v225 = world.id; me.fit = false;
-      me.y = Math.round(Math.min(0, Math.max(innerHeight - h, y - a[1] * h)));
-      me.x = Math.round((innerWidth - w) * .54);   // aikštelė - per visą plotį: vidurys, truputį daugiau dešinės (orientyrai, pvz. Vilniaus bokštas, lieka visi)
-    } else if (world && world.id) {
-      // Platus ekranas (v2.25, 2:1): viršus - ties antrašte (o.top), ne už jos; uždengia visą matomą plotą po antrašte, be tuščių kraštų.
-      // Plotis - apie 1.06 ekrano: jei reikia, paveikslėlis iki 9 % suspaudžiamas į plotį, kad matytųsi visa svarbi dalis (x .02-.94: lova kairėje, švyturys, bokštas, planeta dešinėje).
-      // Netelpa (4:3 ir pan.) - svarbesnis dešinysis orientyras; baldai, kurie tada nesimato visi, nenaudojami (medOk, bedOk)
-      a = world.a; r = world.r; var W0 = innerWidth, V0 = innerHeight, top = Math.max(0, Math.min(o.top || 0, y - 40));
-      h = Math.ceil(Math.max(V0 - top, W0 / r, (y - top) / a[1], (V0 - y) / (1 - a[1])));
-      w = Math.round(Math.max(W0, Math.min(h * r, Math.max(h * r * .91, W0 * 1.06))));
-      var lo0 = Math.max(8 - a[8] * w, (o.room || 0) - a[4] * w);
-      me.fit = !o.strip && lo0 + a[0] * w <= W0 * .62;
-      if (me.fit) {
-        var L0 = Math.max(W0 - w, -.02 * w), U0 = Math.min(0, W0 - .94 * w);
-        me.x = Math.round(L0 > U0 ? U0 : Math.min(U0, Math.max(L0, o.cx - a[0] * w, lo0)));
-      } else {   // kovotojas savo vietoje, nupiešta skrynia - visa už kairiojo krašto (vidurys .08 pločio už jo), kad nebūtų dviejų skrynių: tam paveikslėlis didinamas, nesuspaudžiamas
-        h = Math.ceil(Math.max(h, W0 / ((1 - a[2] - .08) * r))); w = Math.round(h * r);
-        me.x = Math.round(Math.min(0, Math.max(W0 - w, Math.min(o.cx - a[0] * w, -(a[2] + .08) * w))));
-      }
+    var sh = world && world.id && SHADE_AT[world.id], sh0 = SHADE.rgb + SHADE.k; SHADE = sh ? { rgb: sh[0], k: sh[1] } : { rgb: '18,16,28', k: 1 };
+    if (SHADE.rgb + SHADE.k !== sh0) document.querySelectorAll('canvas.ink-hero, canvas.ink-pet').forEach(function (c) { c._done = false; });   // kita vieta - šešėliai perpiešiami
+    // v2.25: kur piešinys - bendra kamera (assets/vietos.js): tik nuo lango, antraštės (o.top) ir vietos, todėl Naujienose ir Pamokose tas pats vaizdas,
+    // o persijungus kovotoją, gyvūnėlį ar atvėrus langą fonas nejuda. Kovotojas stovi savo žemėje (y), baldai skaičiuojami nuo piešinio
+    var cam = world && world.id && DV ? DV.camera({ W: innerWidth, V: innerHeight, top: o.top || 0, id: world.id, tall: !!world.tall }) : null;
+    if (cam && world.tall) {   // stačias (telefonas, planšetė): 2:3 piešinys be baldų - nei skrynios, nei lovos, nei pagalvėlės, kovotojas savo vietoje
+      me.w = cam.w; me.h = cam.h; me.x = cam.x; me.y = cam.y; me.v225 = world.id; me.fit = false;
+    } else if (cam) {   // platus (2:1): netelpa (siauras gulsčias) - baldai, kurie tada nesimato visi, nenaudojami (medOk, bedOk)
+      a = world.a; w = cam.w; h = cam.h; me.x = cam.x; me.y = cam.y; me.fit = cam.fit;
       me.w = w; me.h = h; me.v225 = world.id; me.cw = .072;
-      me.y = Math.round(y - a[1] * h);
       var at5 = function (i) { return [me.x + a[i] * w, me.y + a[i + 1] * h]; };
       me.hero = at5(0); me.chest = at5(2); me.med = at5(4); me.sleep = at5(6); me.bed = [me.x + a[8] * w, me.y + a[9] * h, a[10] * w, a[11] * h];
       me.medOk = me.med[0] >= (o.room || 0) - 40;   // pagalvėlė kiek per arti krašto - layout() pastumia sėdintįjį iki o.room; daug per arti - medituoja savo vietoje
-      me.bedOk = me.bed[0] >= -2 && me.bed[0] + me.bed[2] <= W0 + 2;   // lova visa ekrane - kitaip miega savo vietoje
+      me.bedOk = me.bed[0] >= -2 && me.bed[0] + me.bed[2] <= innerWidth + 2;   // lova visa ekrane - kitaip miega savo vietoje
     } else if (world) {
       a = world.a; r = world.r; h = Math.ceil(Math.max(innerWidth / r, y / a[1], (innerHeight - y) / (1 - a[1]))); w = Math.round(h * r);
       me.w = w; me.h = h; me.v225 = world.id; me.cw = r > 1 ? .072 : .082;   // cw - nupieštos skrynios plotis (paveikslėlio pločio dalis)
