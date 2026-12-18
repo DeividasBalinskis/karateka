@@ -30,6 +30,10 @@
     pet: [['c0', 0], ['c1', .0586], ['c2', .1209], ['c3', .2784], ['c4', .3736], ['c3', .4487], ['c4', .5293], ['c3', .6062], ['c2', .6722], ['c1', .8791], ['c0', .9414]],
     rest: [['s0', 0]], calm: [['c0', 0]], med: [['c2', 0]], sleep: [['c7', 0]]   // ramybė tarp judesių: kovoje ir treniruojantis - kovos stovėsena, namie (kuriems nurodyta) - ramus kadras
   };
+  // R9: spyris su tarpiniais kadrais b1-b4 (tarp stovėsenos ir k1) - ir keliant koją, ir grįžtant. Tik kovotojams, kurie turi RIG (žemiau); smūgis - vis tiek ties .4 (k5)
+  var KICK9 = [['k0', 0], ['b1', .022], ['b2', .046], ['b3', .071], ['b4', .094], ['k1', .115], ['k2', .17], ['k3', .239], ['k4', .34], ['k5', .4], ['k4', .62], ['k6', .67],
+    ['k2', .73], ['k1', .788], ['b4', .82], ['b3', .85], ['b2', .877], ['b1', .903], ['k7', .93], ['s0', .965]];
+  var seqOf = function (A, s) { return s === 'kick' && A.kick9 ? KICK9 : SEQ[s]; };   // ta pati eilė ir dabartiniam, ir ankstesniam judesiui
   // Galvos liepsnos sruogos (išmatuota, palyginus tikrus spyrius): [ilgis, plotis] - kiek kartų. Ilgis - nuo šaknies (šaknis lieka vietoje).
   // Taikoma vieną kartą įkeliant, tik šio kovotojo sruogų kopijoms (motion.json duomenys nekeičiami, todėl vėl įkėlus nesikaupia)
   var FLAME = {
@@ -117,6 +121,165 @@
     p.putImageData(a, 0, 0); return { out: out, min: min, max: max, mx: mx };
   }
   function bitmap(c) { return window.createImageBitmap ? createImageBitmap(c).catch(function () { return c; }) : Promise.resolve(c); }
+  /** Tik nupiešta drobės dalis (x, y, w, h) - atskiras paveikslėlis, ne ištemptas */
+  function cut(c, x, y, w, h) {
+    var copy = function () { var v = document.createElement('canvas'); v.width = w; v.height = h; v.getContext('2d').drawImage(c, x, y, w, h, 0, 0, w, h); return v; };
+    return window.createImageBitmap ? createImageBitmap(c, x, y, w, h).catch(copy) : Promise.resolve(copy());
+  }
+
+  // ---------- R9: spyrio pradžia ir grįžimas, tas pats veidas visame spyryje. Visi taškai - scenos px (824 × 502, kaip cells()) ----------
+  // RIG[nr] = [liemens x, siūlė po švarko kraštu [[x, y]…], vienos pėdos kulnas x, y, kitos pėdos x, y, tarpkojis y, pėdos posūkis iki k1, (kelis x, y, sulenkimas)]
+  var RIG = {
+    K06: [390, [[293, 314], [321, 311], [354, 321], [380, 334], [395, 309], [410, 334], [445, 312], [477, 310], [500, 320]], 276, 426, 518, 433, 356, -2.01, [302, 367, -0.48]],
+    K17: [402, [[335, 336], [350, 340], [379, 347], [401, 349], [445, 341], [480, 335]], 317, 429, 478, 436, 360, -1.18],
+    K09: [396, [[336, 312], [368, 305], [400, 315], [439, 305], [450, 307]], 301, 427, 486, 436, 353, -1.1],
+    K03: [395, [[329, 319], [345, 314], [397, 323], [435, 313], [449, 314]], 297, 429, 490, 437, 359, -1.13, [313, 376, -0.55]],
+    K07: [382, [[325, 307], [359, 320], [390, 324], [419, 318], [433, 311]], 295, 411, 437, 415, 347, 0.52],
+    K18: [398, [[328, 322], [368, 315], [406, 322], [428, 310], [467, 318]], 319, 435, 465, 434, 355, 0.66],
+    K26: [391, [[330, 325], [360, 329], [398, 345], [420, 341], [451, 323]], 315, 435, 459, 435, 362, -0.25, [320, 382, -0.53]],
+    K37: [396, [[340, 318], [360, 315], [404, 326], [445, 316], [455, 318]], 302, 428, 491, 436, 356, -1.18],
+    K11: [395, [[344, 321], [365, 315], [406, 329], [439, 319], [455, 320]], 310, 427, 482, 436, 364, -1.13],
+    K01: [392, [[275, 345], [295, 361], [314, 339], [340, 336], [383, 348], [411, 350], [432, 346], [473, 326], [479, 321]], 302, 433, 473, 432, 364, -0.27],
+    K02: [393, [[299, 331], [326, 323], [348, 331], [376, 352], [398, 356], [419, 352], [457, 324], [463, 319]], 303, 417, 487, 430, 364, -0.41],
+    K04: [386, [[280, 325], [313, 314], [336, 317], [377, 343], [402, 347], [428, 341], [467, 317], [473, 312]], 304, 420, 472, 430, 360, -0.35],
+    K05: [388, [[334, 329], [358, 323], [386, 327], [410, 326], [437, 323], [449, 333]], 326, 428, 451, 428, 366, -0.4],
+    K08: [395, [[317, 323], [337, 330], [355, 350], [391, 364], [420, 359], [430, 348], [434, 336]], 330, 403, 458, 404, 376, 0],
+    K12: [381, [[302, 317], [343, 305], [375, 313], [403, 318], [429, 306], [469, 317]], 318, 428, 456, 426, 346, -0.26],
+    K13: [395, [[315, 341], [341, 339], [359, 342], [404, 358], [413, 365], [449, 342], [473, 333], [479, 328]], 309, 437, 469, 435, 360, -0.37],
+    K27: [389, [[317, 336], [340, 341], [375, 351], [392, 355], [395, 369], [424, 362], [455, 346], [493, 329]], 297, 437, 475, 439, 356, 0.95, [337, 368, -0.54]],
+    K28: [395, [[314, 317], [338, 317], [374, 332], [404, 338], [431, 333], [464, 318], [480, 317]], 307, 426, 486, 426, 357, -0.55],
+    K30: [387, [[314, 321], [336, 319], [370, 332], [393, 336], [407, 335], [440, 319], [463, 321]], 308, 425, 457, 425, 347, 0.58],
+    K32: [387, [[319, 315], [344, 314], [373, 327], [393, 337], [406, 338], [437, 325], [456, 316], [471, 317]], 309, 423, 469, 423, 352, -0.22],
+    K34: [388, [[276, 325], [326, 320], [377, 325], [402, 341], [425, 343], [433, 338], [453, 313]], 295, 424, 485, 434, 367, -0.4],
+    K35: [394, [[308, 304], [336, 302], [371, 303], [399, 295], [414, 298], [444, 322], [465, 308], [486, 308]], 308, 420, 476, 420, 341, 0.43, [322, 361, -0.52]],
+    K36: [395, [[263, 348], [296, 354], [324, 360], [354, 371], [392, 368], [425, 351], [462, 333], [487, 330]], 308, 429, 462, 427, 367, 0.71],
+    K14: [391, [[306, 317], [343, 313], [362, 309], [394, 323], [420, 318], [453, 326], [492, 333]], 322, 422, 472, 422, 350, -0.87],
+    K15: [394, [[280, 336], [326, 334], [345, 339], [379, 357], [405, 365], [430, 363], [473, 345], [503, 343]], 310, 427, 474, 439, 372, -0.5],
+    K16: [388, [[309, 337], [341, 333], [367, 323], [392, 341], [409, 347], [437, 344], [454, 338], [478, 337]], 331, 419, 459, 431, 366, -0.45],
+    K19: [380, [[283, 317], [321, 312], [356, 305], [382, 304], [405, 320], [428, 322], [446, 323], [453, 317]], 310, 432, 463, 432, 355, 0.58],
+    K21: [397, [[283, 318], [339, 303], [361, 304], [389, 320], [411, 328], [431, 324], [464, 309], [489, 312]], 288, 426, 502, 426, 336, -0.82],
+    K22: [391, [[313, 328], [341, 327], [363, 333], [385, 346], [408, 360], [438, 335], [454, 329], [477, 331]], 323, 427, 469, 439, 368, -0.63],
+    K23: [396, [[305, 331], [341, 316], [360, 319], [391, 336], [409, 341], [429, 336], [462, 321], [485, 324]], 305, 430, 487, 430, 355, -1.3, [320, 370, -0.57]],
+    K24: [397, [[262, 358], [294, 353], [314, 358], [350, 375], [377, 378], [416, 370], [452, 359], [469, 345], [493, 348], [510, 356]], 312, 432, 462, 432, 380, 0.55]
+  };
+  var HEEL = { K06: 16, K11: 8, K17: 3, K09: 4, K03: 3, K14: 6, K16: 6, K21: 6, K22: 6, K23: 7 };   // kiek atraminis kulnas pakyla tarpiniuose kadruose
+  // FACES[nr] = [veido sritis (iš s0), poslinkiai k1..k6 [x, y], (trinama k1..k6 sritis), (trinama k5 sritis)] - kad kiekviename spyrio kadre būtų tas pats veidas ir ragai
+  var FACES = {
+    K04: [[[300, 75], [483, 75], [483, 194], [455, 196], [439, 201], [430, 205], [420, 209], [412, 207], [397, 201], [379, 186], [362, 172], [347, 166], [311, 177]],
+      [[54, 3], [78, -5], [80, -5], [92, -4], [71, -3], [91, -5]],
+      [[292, 70], [486, 70], [486, 147], [478, 154], [478, 182], [455, 191], [435, 191], [394, 192], [356, 160], [340, 158], [318, 171], [292, 171]]],
+    K17: [[[321, 73], [457, 73], [457, 213], [321, 213]],
+      [[49, -4], [67, -7], [83, -7], [89, -7], [72, -6], [84, -7]]],
+    K24: [[[327, 97], [461, 97], [461, 201], [417, 201], [411, 191], [408, 194], [406, 202], [405, 213], [400, 209], [395, 204], [380, 200], [366, 192], [350, 188], [342, 189], [327, 188]],
+      [[55, -7], [71, -9], [87, -11], [81, -11], [64, -11], [78, -11]],
+      [[327, 97], [461, 97], [461, 201], [415, 201], [415, 190], [390, 188], [350, 184], [327, 186]]],
+    K32: [[[318, 90], [465, 90], [465, 202], [421, 202], [415, 204], [407, 216], [398, 212], [386, 202], [370, 193], [360, 198], [340, 199], [318, 198]],
+      [[55, -2], [67, -4], [86, -3], [87, -4], [65, -3], [84, -6]],
+      [[310, 90], [465, 90], [465, 202], [426, 202], [419, 197], [403, 212], [386, 201], [370, 191], [358, 197], [340, 198], [310, 198]]],
+    K06: [[[325, 92], [448, 92], [448, 186], [401, 186], [401, 182], [325, 182]],
+      [[109, -5], [153, -10], [152, -19], [150, -18], [140, -12], [147, -11]]],
+    K09: [[[325, 93], [455, 93], [455, 193], [422, 193], [422, 188], [325, 188]],
+      [[64, -3], [87, -8], [104, -17], [122, -10], [102, -4], [121, -5]]],
+    K03: [[[340, 96], [463, 96], [463, 203], [419, 203], [419, 196], [375, 196], [361, 195], [340, 195]],
+      [[88, 3], [101, 0], [107, -2], [109, -5], [82, -7], [114, -3]]],
+    K07: [[[275, 74], [434, 74], [434, 188], [397, 188], [397, 183], [361, 183], [348, 180], [275, 180]],
+      [[48, 5], [73, 3], [89, 3], [92, 1], [97, 4], [102, 3]]],
+    K18: [[[330, 70], [472, 70], [472, 170], [455, 170], [455, 164], [432, 164], [410, 151], [330, 151]],
+      [[53, 1], [78, 2], [94, 0], [112, -5], [115, 1], [103, 1]]],
+    K29: [[[275, 168], [458, 168], [458, 274], [434, 274], [424, 278], [417, 278], [403, 274], [396, 269], [383, 268], [371, 267], [362, 271], [348, 278], [341, 284], [275, 284]],
+      [[-3, 5], [-5, 5], [-3, 5], [-10, 5], [-43, 9], [-10, 5]],
+      [[272, 160], [458, 160], [458, 273], [439, 280], [421, 280], [405, 273], [397, 266], [383, 265], [368, 265], [358, 271], [343, 278], [332, 286], [272, 286]],
+      [[268, 160], [458, 160], [458, 262], [447, 270], [405, 265], [387, 263], [368, 265], [353, 274], [340, 284], [327, 296], [268, 296]]],
+    K26: [[[314, 109], [478, 109], [478, 222], [473, 227], [437, 227], [403, 217], [314, 217]],
+      [[59, -2], [71, -3], [77, -4], [82, -3], [62, 1], [77, -3]]],
+    K11: [[[325, 94], [471, 94], [471, 191], [439, 191], [426, 188], [325, 188]],
+      [[55, -1], [85, -2], [88, -10], [88, -10], [79, -5], [97, -6]]],
+    K21: [[[331, 80], [462, 80], [462, 175], [419, 175], [411, 169], [331, 169]],
+      [[63, -6], [81, -9], [108, -8], [133, -13], [142, -12], [141, -14]]],
+    K23: [[[330, 92], [471, 92], [471, 191], [433, 191], [415, 190], [379, 184], [330, 184]],
+      [[55, 13], [81, 10], [97, 9], [95, 8], [84, 14], [100, 6]]],
+    K27: [[[313, 73], [462, 73], [462, 184], [433, 184], [424, 178], [313, 178]],
+      [[39, 6], [59, 5], [79, 6], [86, 5], [74, 4], [87, 5]]],
+    K37: [[[293, 91], [460, 91], [460, 177], [449, 185], [449, 197], [414, 197], [403, 194], [293, 194]],
+      [[60, 9], [89, 8], [114, 7], [114, 4], [103, 6], [111, 4]]],
+    K01: [[[313, 85], [476, 85], [476, 190], [430, 190], [416, 197], [395, 182], [368, 169], [351, 166], [337, 171], [313, 169]],
+      [[52, -7], [77, -10], [87, -10], [90, -10], [86, 1], [87, -11]],
+      [[307, 85], [478, 85], [478, 176], [470, 197], [441, 198], [432, 195], [420, 192], [389, 179], [365, 165], [351, 161], [333, 166], [307, 167]]],
+    K02: [[[325, 100], [468, 100], [468, 211], [424, 210], [412, 216], [381, 203], [355, 190], [349, 184], [345, 174], [325, 170]],
+      [[48, -4], [80, -8], [93, -8], [100, -9], [86, -11], [98, -10]],
+      [[318, 100], [469, 100], [469, 208], [428, 207], [412, 211], [380, 200], [355, 184], [350, 179], [345, 172], [318, 167]]],
+    K08: [[[331, 160], [470, 160], [470, 239], [331, 239]],
+      [[39, -5], [52, -11], [76, -15], [78, -10], [74, -8], [83, -9]]],
+    K13: [[[330, 84], [466, 84], [466, 208], [439, 209], [428, 205], [420, 205], [384, 198], [330, 198]],
+      [[46, -8], [66, -9], [82, -9], [77, -17], [50, -9], [64, -10]]],
+    K20: [[[330, 92], [475, 92], [475, 199], [434, 199], [421, 198], [330, 198]],
+      [[39, 2], [77, 0], [90, 1], [111, 1], [108, 3], [106, 2]]],
+    K30: [[[328, 88], [468, 88], [468, 201], [430, 201], [416, 197], [328, 197]],
+      [[29, -6], [49, -12], [61, -11], [69, -11], [51, -3], [78, -11]]],
+    K19: [[[342, 83], [447, 83], [447, 184], [408, 184], [398, 177], [388, 163], [374, 160], [342, 163]],
+      [[45, -2], [67, -10], [76, -10], [79, -9], [40, -4], [78, -7]],
+      [[339, 83], [447, 83], [447, 180], [411, 180], [397, 168], [379, 158], [374, 158], [372, 173], [339, 173]]],
+    K05: [[[287, 134], [450, 134], [450, 249], [425, 247], [405, 245], [388, 238], [367, 240], [349, 245], [336, 248], [287, 248]],
+      [[44, -11], [53, -15], [72, -19], [71, -22], [61, -14], [71, -18]],
+      [[279, 115], [451, 115], [451, 245], [426, 250], [413, 246], [406, 243], [390, 234], [366, 236], [348, 242], [330, 249], [279, 249]]],
+    K16: [[[329, 118], [449, 118], [449, 221], [420, 220], [409, 221], [402, 226], [388, 221], [366, 210], [329, 212]],
+      [[46, 11], [60, 10], [73, 10], [72, 6], [57, 8], [66, 5]],
+      [[319, 112], [449, 112], [449, 220], [420, 220], [409, 219], [397, 222], [383, 216], [365, 209], [319, 209]]],
+    K14: [[[320, 96], [476, 96], [476, 198], [468, 198], [468, 202], [450, 202], [450, 198], [436, 198], [436, 193], [357, 193], [357, 192], [320, 192]],
+      [[39, 1], [61, -3], [76, -6], [82, -2], [52, 8], [77, 0]]],
+    K15: [[[350, 104], [470, 104], [470, 173], [350, 173]],
+      [[65, 2], [76, -3], [94, -5], [77, -5], [45, -1], [84, -5]]],
+    K28: [[[308, 82], [478, 82], [478, 193], [440, 193], [440, 192], [437, 192], [437, 189], [420, 185], [386, 181], [367, 182], [351, 188], [345, 188], [341, 183], [308, 183]],
+      [[54, 1], [67, -1], [78, -3], [81, -3], [66, 0], [69, -5]]],
+    K35: [[[330, 70], [470, 70], [470, 166], [428, 166], [428, 163], [330, 163]],
+      [[59, -3], [84, -3], [87, -5], [95, -6], [99, -6], [99, -6]]],
+    K36: [[[328, 58], [559, 58], [559, 157], [470, 157], [460, 178], [429, 179], [418, 185], [406, 202], [382, 197], [355, 182], [351, 172], [353, 159], [328, 159]],
+      [[35, -3], [48, -8], [70, -16], [89, -13], [94, -9], [87, -15]],
+      [[328, 58], [559, 58], [559, 157], [470, 157], [460, 180], [430, 180], [422, 180], [417, 183], [406, 200], [382, 195], [357, 180], [355, 172], [355, 159], [328, 159]]]
+  };
+  var K26_K5 = [[314, 109], [472, 109], [472, 227], [437, 227], [403, 217], [314, 217]];   // K26 k5 - siauresnė veido sritis, delnas lieka matomas
+  function shape(g, pts) { g.beginPath(); for (var i = 0; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]); g.closePath(); }
+  /** Tarpinis kadras tarp s0 (a) ir k1 (b), u = 0..1: kojos po švarko kraštu sukamos kaip standžios dalys, atraminis kulnas ir pirštai vietoje, liemuo pasislenka (dx, dy).
+      src - s0 scenoje (824 × 502), g - išvalyta scenos drobė. Grąžina [dx, dy] - liemens poslinkį */
+  function breakdown(id, a, b, u, src, g) {
+    var rig = RIG[id], cx = rig[0], seam = rig[1], lx = rig[2], ly = rig[3], rx = rig[4], ry = rig[5], crotch = rig[6], tilt = rig[7], knee = rig[8];
+    var dx = Math.round((b.belt[0] - a.belt[0]) * u), dy = Math.round((b.belt[1] - a.belt[1]) * u - 4 * Math.sin(Math.PI * u));
+    var y = seam[0][1], last = seam[seam.length - 1], end = last[1];
+    var part = function (pts, ox, oy, r, px, py) { g.save(); g.translate(px, py); g.rotate(r); g.translate(-ox, -oy); shape(g, pts); g.clip(); g.drawImage(src, 0, 0); g.restore(); };
+    var hipX = cx + 19, hipY = Math.min(crotch - 18, y + 13);
+    var r = (id === 'K08' ? .38 : 1) * (Math.atan2(hipY + dy - ry, hipX + dx - rx) - Math.atan2(hipY - ry, hipX - rx));
+    var heelY = ly - Math.round((id === 'K07' ? 27 : id === 'K08' ? 6 : 20) * u + (HEEL[id] || 0) * Math.sin(Math.PI * u)), heelX = lx + dx + Math.round((cx - lx) * .105 * u);
+    var l = Math.atan2(hipY + dy - heelY, cx - 18 + dx - heelX) - Math.atan2(hipY - ly, cx - 18 - lx), turn = l;
+    if (knee) {
+      var kx = knee[0], ky = knee[1], hx = cx - 26, hy = a.belt[1] + 24, t = knee[2] * u * u * 1.22;
+      var nx = hx + dx + Math.cos(t) * (kx - hx) - Math.sin(t) * (ky - hy), ny = hy + dy + Math.sin(t) * (kx - hx) + Math.cos(t) * (ky - hy);
+      var sh = Math.atan2(ny - heelY, nx - heelX) - Math.atan2(ky - ly, kx - lx);
+      turn += .5 * (sh - l);
+      part([[70, y - 2], [cx + 6, y - 19], [cx + 4, crotch], [kx + 28, ky + 6], [kx + 16, ky + 14], [kx - 16, ky + 12], [kx - 40, ky - 1], [70, ky - 6]], hx, hy, t, hx + dx, hy + dy);
+      if (id === 'K06') {
+        part([[70, ky + 9], [kx - 17, ky], [kx + 16, ky - 4], [kx + 36, ky + 12], [lx + 11, ly - 4], [lx, ly + 6], [lx - 8, ly - 6], [70, ly - 20]], lx, ly, sh, heelX, heelY);
+        part([[70, y - 2], [cx + 6, y - 19], [cx + 4, crotch], [kx + 40, ky + 19], [kx + 34, ky + 31], [kx + 23, ky + 38], [kx - 11, ky + 36], [kx - 26, ky + 33], [kx - 46, ky + 19], [70, ky]], hx, hy, t, hx + dx, hy + dy);
+      } else part([[70, ky + 7], [kx - 26, ky + 1], [kx - 11, ky - 9], [kx + 9, ky - 10], [kx + 25, ky - 3], [kx + 24, ky + 12], [lx + 11, ly - 3], [lx, ly + 7], [lx - 11, ly - 3], [70, ly - 12]], lx, ly, sh, heelX, heelY);
+    } else part([[70, y - 2], [cx + 6, y - 19], [cx + 4, crotch], [cx, ly], [lx + 10, ly], [lx, ly + 7], [lx - 10, ly], [70, ly]], lx, ly, l, heelX, heelY);
+    part([[70, ly - 3], [cx, ly - 3], [cx, 488], [70, 488]], lx, ly, turn + (tilt || 0) * u, heelX, heelY);
+    if (id === 'K24') part([[412, 381], [446, 375], [474, 361], [490, 369], [480, 395], [428, 403]], 440, 385, 0, 440 + dx * .56, 382 - 32 * u);
+    part((id === 'K24' ? [[390, 367], [421, 373], [448, 366], [472, 352], [485, 354], [495, 360], [610, 373]] : [[cx - 7, y - 14], [608, end - 19]])
+      .concat([[680, ry - 8], [rx + 15, ry - 2], [rx, ry + 5], [rx - 15, ry - 2], [cx, ry - 12], [cx - 4, crotch]]), rx, ry, r, rx, ry);
+    part([[cx, ry - 4], [610, ry - 4], [610, 492], [cx, 492]], 0, 0, 0, 0, 0);
+    part([[0, 0], [0, y - 18], [seam[0][0] - 1, y - 18]].concat(seam, [[last[0] + 1, end - 18], [825, end - 18], [825, 0]]), 0, 0, 0, dx, dy);
+    return [dx, dy];
+  }
+  /** Spyrio kadre j (k1..k6) veidas - iš s0 (src), pastumtas per poslinkį; po juo kadro galva nutrinama. dst - kadras scenoje, g - išvalyta scenos drobė. Grąžina poslinkį arba null */
+  function lockFace(id, j, src, dst, g) {
+    var rec = FACES[id]; if (!rec || !/^k[1-6]$/.test(j)) return null;
+    var s = rec[0], erase = rec[2], o = rec[1][+j.slice(1) - 1];
+    if (j === 'k5') { if (rec[3]) erase = rec[3]; if (id === 'K26') s = K26_K5; }
+    if (!o) return null;
+    g.save(); g.drawImage(dst, 0, 0); g.translate(o[0], o[1]);
+    g.save(); if (!erase) g.translate(0, -2); shape(g, erase || s); g.clip(); g.clearRect(0, 0, W, H); g.restore();
+    shape(g, s); g.clip(); g.drawImage(src, 0, 0); g.restore();
+    return o;
+  }
 
   /** 24 kadrai scenoje: smūgio ir spyrio - priekinė (atraminė) pėda vietoje, sėdintys - per vidurį, visi ant žemės. Tvirtinimo taškai - iš motion.json (frames) */
   async function cells(A, sheets, act) {
@@ -139,6 +302,51 @@
     }
     out.k0 = out.k7 = out.s0;   // spyrio pradžia ir pabaiga - ta pati stovėsena kaip smūgio (pėdos nešokinėja)
     return out;
+  }
+
+  /** R9, vieną kartą įkeliant: k1..k6 su s0 veidu (FACES) ir tarpiniai b1..b4 (RIG). Paruošiama scenos drobėse, laikoma tik nupiešta dalis.
+      Galva ir veidas (sruogų šaknys, posūkis, pataisos) - kaip s0 + poslinkis; kiti taškai lieka ant spiriančio kūno. Pakeisti paveikslėliai atiduodami (close) */
+  async function rig9(A, c, parts) {
+    var nr = A.nr, R = RIG[nr], F = FACES[nr]; if (!R && !F) return true;
+    var board = function () { var v = document.createElement('canvas'); v.width = W; v.height = H; return v; }, S = board(), D = board(), O = board();
+    var gS = S.getContext('2d', { willReadFrequently: true }), gD = D.getContext('2d', { willReadFrequently: true }), gO = O.getContext('2d', { willReadFrequently: true }), s0 = c.s0;
+    var stage = function (g, cell) { g.clearRect(0, 0, W, H); g.drawImage(cell.img, cell.dx, cell.dy, cell.f, cell.h || cell.f); };
+    var fresh = function () { gO.setTransform(1, 0, 0, 1, 0, 0); gO.clearRect(0, 0, W, H); return gO; };
+    var move = function (p, o) { return [p[0] + o[0], p[1] + o[1]]; };
+    var drop = function () { Object.keys(c).forEach(function (id) { var b = c[id].img; if (b && b.close) b.close(); }); };
+    var put = async function (cell) {   // nupiešta O dalis - atskiras paveikslėlis savo dydžio (piešiant - be ištempimo)
+      var d = gO.getImageData(0, 0, W, H).data, x0 = W, y0 = H, x1 = -1, y1 = -1;
+      for (var y = 0, i = 3; y < H; y++) for (var x = 0; x < W; x++, i += 4) if (d[i]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; y1 = y; }
+      if (x1 < 0) throw Error('empty frame');
+      var w = x1 - x0 + 1, h = y1 - y0 + 1;
+      return Object.assign(cell, { img: await cut(O, x0, y0, w, h), dx: x0, dy: y0, f: w, h: h });
+    };
+    try {
+      stage(gS, s0);
+      // galvos ir veido sruogų pataisos - iš s0, kitų - iš paties kadro
+      var adj = function (cell) { return parts.map(function (s, i) { var q = s.anchor === 'head' || s.anchor === 'face' ? s0.adj : cell.adj; return q && q[i] || null; }); };
+      if (F) for (var j = 1; j <= 6; j++) {
+        var id = 'k' + j, cell = c[id]; if (!cell) continue;
+        if (A.dead) { drop(); return false; }
+        stage(gD, cell); var off = lockFace(nr, id, S, D, fresh()); if (!off) continue;
+        var old = cell.img;
+        c[id] = await put(Object.assign({}, cell, { head: move(s0.head, off), face: move(s0.face, off), hrot: s0.rot || 0, adj: adj(cell) }));
+        if (old && old.close) old.close();
+        await nap();
+      }
+      if (R) {
+        for (var b = 1; b <= 4; b++) {
+          if (A.dead) { drop(); return false; }
+          var sh = breakdown(nr, s0, c.k1, b / 5, S, fresh()), q = { rot: s0.rot, adj: s0.adj };
+          ['head', 'belt', 'hip', 'face', 'arm', 'torso'].forEach(function (an) { q[an] = move(s0[an], sh); });
+          c['b' + b] = await put(q);
+          await nap();
+        }
+        A.kick9 = 1;
+      }
+      if (A.dead) { drop(); return false; }
+      return true;
+    } finally { S.width = S.height = D.width = D.height = O.width = O.height = 1; }
   }
 
   /** K20: šešios uodegos vėduoklėje, kiekviena savo spalvų, su kabančiais raišteliais (kaip studijoje). Piešiama tik šiam kovotojui, prieš kitas sruogas */
@@ -190,6 +398,7 @@
         var g = ensureGL(), parts = act.parts.map(function (s, i) { return flame(Object.assign({}, s, { _i: i }), FLAME[nr]); });   // kopijos: taškų masyvas pakeičiamas nauju, ne perrašomas
         if (!parts.length && !A.fan) throw Error('no strands');
         var c = await cells(A, got.slice(1, 4), act); if (!c || A.dead) return false;
+        if (!(await rig9(A, c, parts))) return false;   // R9: tas pats veidas spyryje ir tarpiniai kadrai
         A.has = {}; parts.forEach(function (s) { A.has[s.anchor + (s.front ? 1 : 0)] = 1; });
         A.cells = c; A.engine = new (inkClass())(g, got[0], parts); A.gl = g; A.state = 2; return true;
       } catch (e) { A.state = 3; A.error = e && e.message || String(e); return false; }
@@ -207,12 +416,13 @@
 
   /** o: {nr, seq: punch|kick|block|hit|pet|rest|calm, phase(s) → 0..1, time, t0 (s), k, facing, reduced, prev - ankstesnė seka {seq, t0, phase} arba null} */
   function draw(ctx, o) {
-    var A = ACT[o.nr], S = SEQ[o.seq]; if (!A || A.state !== 2 || !S || A.gl !== gl || !gl || gl.isContextLost()) return false;
-    var t = o.time - T0, t0 = (o.t0 || o.time) - T0, pv = o.prev && SEQ[o.prev.seq] && typeof o.prev.phase === 'function' ? o.prev : null;
+    var A = ACT[o.nr], S = A && seqOf(A, o.seq); if (!A || A.state !== 2 || !S || A.gl !== gl || !gl || gl.isContextLost()) return false;
+    var t = o.time - T0, t0 = (o.t0 || o.time) - T0, pv = o.prev && seqOf(A, o.prev.seq) && typeof o.prev.phase === 'function' ? o.prev : null;
+    var rotOf = function (e, an) { return an === 'head' && e.hrot != null ? e.hrot : (e.rot || 0); };   // R9: spyryje galva sukasi kaip s0 veidas, liemuo - kaip kūnas
     var base = function (seq) { return seq === 'med' ? 'c2' : seq === 'sleep' ? 'c7' : seq === 'pet' || seq === 'calm' ? 'c0' : 's0'; };
     var pick = function (L, ph, q) { var p = ph(q + T0), id = L[0][0]; for (var i = 1; i < L.length && L[i][1] <= p; i++) id = L[i][0]; return id; };
     // iki šios sekos - ankstesnė (jos gale ramus kadras): sruogos atsilieka tolygiai ir pasibaigus judesiui, ir prasidedant kitam
-    var key = function (q) { if (q >= t0) return pick(S, o.phase, q); if (!pv) return base(o.seq); return q < pv.t0 - T0 ? base(pv.seq) : pick(SEQ[pv.seq], pv.phase, q); };
+    var key = function (q) { if (q >= t0) return pick(S, o.phase, q); if (!pv) return base(o.seq); return q < pv.t0 - T0 ? base(pv.seq) : pick(seqOf(A, pv.seq), pv.phase, q); };
     var name = key(t), cell = A.cells[name]; if (!cell) return false;
     // sruogų laikrodis vienas visam laikui (ne nuo judesio pradžios) - tarp judesių ir ramybėje nešokinėja; sumažinus judesį - lėtesnis
     var k = o.k, f = o.facing < 0 ? -1 : 1, w = Math.max(1, Math.round(W * k)), h = Math.max(1, Math.round(H * k)), red = !!o.reduced, tt = red ? t * .4 : t, wind = -.7 + .23 * Math.sin(tt * 1.52);
@@ -223,7 +433,7 @@
     // (plaukai), 17/14 (klubai - uodega), diržas - prisegtas; atsilikimas × .38 / .31. Posūkis tolygus tuo pačiu vidurkiu. Skaičiuojama vieną kartą kiekvienam laiko taškui
     var W7 = [1, 3, 6, 8, 6, 3, 1], memo = {}, avg = function (q, an) {
       var mk = an + Math.round(q * 1e4), v = memo[mk]; if (v) return v; var sx = 0, sy = 0, sr = 0;
-      for (var j = -3; j <= 3; j++) { var e = A.cells[key(Math.min(q + j * .037, t))], p = e[an], w = W7[j + 3] / 28; sx += w * p[0]; sy += w * p[1]; sr += w * (e.rot || 0); }
+      for (var j = -3; j <= 3; j++) { var e = A.cells[key(Math.min(q + j * .037, t))], p = e[an], w = W7[j + 3] / 28; sx += w * p[0]; sy += w * p[1]; sr += w * rotOf(e, an); }
       return (memo[mk] = [sx, sy, sr]);
     };
     var pass = function (front) {
@@ -232,10 +442,10 @@
         if (!A.has[an + (front ? 1 : 0)]) return;
         if (an === 'belt' && (/^c[5-7]$/.test(name) || (name === 'k3' && o.nr === 'K12'))) return;   // diržo galai paslėpti ten pat, kur studijoje
         var x = cell[an], rk = an === 'head' ? 1 : an === 'torso' ? .58 : 0, lx = an === 'hip' ? 17 : an === 'belt' ? 0 : 7, ly = an === 'hip' ? 14 : an === 'belt' ? 0 : 4, at;
-        if (red) { var r0 = rk * (cell.rot || 0); at = function () { return { x: x[0], y: x[1], r: r0 }; }; }
+        if (red) { var r0 = rk * rotOf(cell, an); at = function () { return { x: x[0], y: x[1], r: r0 }; }; }
         else {
           // šaknies posūkis - lygiai nupieštos galvos (neatitrūksta); galai seka tolygų posūkių vidurkį
-          var p0 = avg(t, an), rx = x[0] + clamp(p0[0] - x[0], lx), ry = x[1] + clamp(p0[1] - x[1], ly), r1 = rk * (cell.rot || 0);
+          var p0 = avg(t, an), rx = x[0] + clamp(p0[0] - x[0], lx), ry = x[1] + clamp(p0[1] - x[1], ly), r1 = rk * rotOf(cell, an);
           at = function (q) { if (q >= t) return { x: rx, y: ry, r: r1 }; var v = avg(q, an); return { x: rx + .38 * (v[0] - p0[0]), y: ry + .31 * (v[1] - p0[1]), r: r1 + rk * (v[2] - p0[2]) }; };
         }
         A.engine.draw(tt, at, { wind: wind, view: [W, H], only: function (s) { return s.anchor === an && !!s.front === front; } });
@@ -248,7 +458,7 @@
       fan(ctx, A, cell, tt, name, wind, clearGL, put, fold);
     }
     pass(false);
-    ctx.drawImage(cell.img, cell.dx, cell.dy, cell.f, cell.f);   // vienas kūnas: smūgio akimirką be blankių ankstesnių kadrų (jie rodė antrą galvą ir kūną)
+    ctx.drawImage(cell.img, cell.dx, cell.dy, cell.f, cell.h || cell.f);   // R9 kadrai - savo pločio ir aukščio (h), kiti kvadratiniai; vienas kūnas: smūgio akimirką be blankių ankstesnių kadrų (jie rodė antrą galvą ir kūną)
     pass(true);
     ctx.restore();
     return name;

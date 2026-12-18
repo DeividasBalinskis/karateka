@@ -160,6 +160,20 @@ for (const [width, height] of [[375, 812], [1440, 900]]) {
 
       // Visi 34 (tik plačiame - vieną kartą): įsikelia ir nupiešia smūgio, spyrio ir glostymo kadrą; po to atiduodami, kaip žaidime persijungus
       if (wide) {
+        // R9: K06 spyris - tarpiniai kadrai tarp stovėsenos ir pirmo žingsnio (b1-b4) ir grįžtant; smūgis vis tiek ties .4 (k5), pabaigoje - ta pati stovėsena
+        const r9 = await p.evaluate(async () => {
+          const C = KaratekaCels, R = GAME.catalog.rosterImg || '/img/zaidimas/ink-shadow/', base = R + 'actions/cels/?v=' + (GAME.catalog.celsV || 1), live = R + 'assets/';
+          if (!await C.load('K06', base, live)) return { error: C.error('K06') };
+          const now = performance.now() / 1000;
+          const at = ph => { const c = document.createElement('canvas'); c.width = 412; c.height = 251; const g = c.getContext('2d'); const name = C.draw(g, { nr: 'K06', seq: 'kick', phase: () => ph, time: now, t0: now - 1, k: .5, facing: 1, reduced: true }); return { name, a: g.getImageData(0, 0, c.width, c.height).data }; };
+          const diff = (x, y) => { let n = 0; for (let i = 3; i < x.length; i += 8) if (Math.abs(x[i] - y[i]) > 96) n++; return n; };
+          const rest = at(0), b2 = at(.06), k1 = at(.13), back = at(.86), hit = at(.4), end = at(.97);
+          C.release('K06');
+          return { names: [rest, b2, k1, back, hit, end].map(s => s.name), fromRest: diff(b2.a, rest.a), toStep: diff(b2.a, k1.a), back: diff(back.a, rest.a), backStep: diff(back.a, k1.a), endSame: diff(end.a, rest.a) };
+        });
+        expect(r9.names, 'K06 kick: in-betweens before the first step and on the way back, contact still at .4 ' + JSON.stringify(r9)).toEqual(['k0', 'b2', 'k1', 'b3', 'k5', 's0']);
+        expect(Math.min(r9.fromRest, r9.toStep, r9.back, r9.backStep), 'the in-betweens are really new pictures, not the stance or the first step ' + JSON.stringify(r9)).toBeGreaterThan(150);
+        expect(r9.endSame, 'after the kick the stance is the same picture as before it ' + JSON.stringify(r9)).toBeLessThan(Math.max(10, r9.fromRest * .05));
         const all = await p.evaluate(async ({ list, eyes }) => {
           const C = KaratekaCels, R = GAME.catalog.rosterImg || '/img/zaidimas/ink-shadow/', base = R + 'actions/cels/?v=' + (GAME.catalog.celsV || 1), live = R + 'assets/', out = [], tiles = [];
           for (const nr of list) {
