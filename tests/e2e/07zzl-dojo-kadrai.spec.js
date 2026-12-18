@@ -53,7 +53,7 @@ const look = (p, sel = HERO) => p.evaluate(sel => {
   const ink = (e, th) => { if (!e || !e.width) return 0; const d = e.getContext('2d').getImageData(0, 0, e.width, e.height).data; let n = 0; for (let i = 3; i < d.length; i += 16) if (d[i] > th) n++; return n; };
   let mass = null; if (vis(o)) { const g = o.getContext('2d'), d = g.getImageData(0, 0, o.width, o.height).data; let sx = 0, n = 0, low = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 150) { const x = (i >> 2) % o.width, y = Math.floor((i >> 2) / o.width); sx += x; n++; low = Math.max(low, y); } const r = o.getBoundingClientRect(); mass = { cx: r.left + sx / Math.max(1, n) * r.width / o.width, low: r.top + (low + 1) * r.height / o.height, n }; }
   const cr = c.getBoundingClientRect(), dir = getComputedStyle(c).transform.indexOf('matrix(-1') === 0 ? -1 : 1;
-  return { cel: vis(o) ? o.dataset.cel || '' : '', live: vis(l), body: ink(c, 200), mass, feet: [cr.left + (dir > 0 ? .43 : .57) * cr.width - (c._tx || 0) * cr.width / (c._w || cr.width), cr.top + .95 * cr.height], dir, tx: c._tx || 0 };
+  return { cel: vis(o) ? o.dataset.cel || '' : '', live: vis(l), body: ink(c, 200), hearts: !!c._hearts, mass, feet: [cr.left + (dir > 0 ? .43 : .57) * cr.width - (c._tx || 0) * cr.width / (c._w || cr.width), cr.top + .95 * cr.height], dir, tx: c._tx || 0 };
 }, sel);
 async function shot(p, name) { if (EYES) await p.screenshot({ path: path.join(SHOTS, 'kadrai_' + name + '.png') }); }
 /** Judesys ir jo pagrindinis kadras: smūgis pataiko ties 40 % (s3 / k5 prasideda ties hit), judesio metu - vienas kūnas, pėdos vietoje, po jo - vėl gyvas ramus */
@@ -76,6 +76,8 @@ async function move(p, name, label, sel = HERO) {
 }
 /** Pagrindinis kadras sustabdytas akims: judesys paleidžiamas ir laukiama jo kadro (nuotrauka, vienas kūnas, pėdos) */
 async function hold(p, name, label, sel = HERO) {
+  // širdelės (cv._hearts) piešiamos toje pačioje drobėje kaip šešėlis ir yra neperšviečiamos - ne antras kūnas; palaukiama, kol baigsis (riba ir griežtumas nekeičiami)
+  await expect.poll(() => look(p, sel).then(l => l.hearts), { message: label + ': hearts finish before the body check', timeout: 5000 }).toBe(false);
   const home = await look(p, sel);
   await p.evaluate(([sel, name]) => { GameArt.act(document.querySelector(sel), name, { hold: 1400 }); }, [sel, name]);
   await expect.poll(() => look(p, sel).then(l => l.cel), { message: label + ' ' + name, timeout: 3000 }).toBe(SEQ[name] + ':' + KEY[name]);

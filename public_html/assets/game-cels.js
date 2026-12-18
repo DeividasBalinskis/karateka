@@ -130,12 +130,14 @@
 
   /** K20: šešios uodegos vėduoklėje, kiekviena savo spalvų, su kabančiais raišteliais (kaip studijoje). Piešiama tik šiam kovotojui, prieš kitas sruogas */
   var FAN = ['#332535', '#6c556e', '#9e859c', '#bea7b8', '#dac7d2', '#f6ebea'];
-  function fan(ctx, A, cell, t, name, wind, clearGL, put) {
+  // fold 0..1 - glostant (ranka ištiesta c2-c4) vėduoklė suglaudžiama: šonai ~24 % arčiau, pusė prie gyvūnėlio aukščiau, kraštinė - dar aukščiau; ranka ir gyvūnėlio galva matosi
+  var FOLD_UP = [0, 0, 0, -22, -60, -150];
+  function fan(ctx, A, cell, t, name, wind, clearGL, put, fold) {
     var live = A.engine, K = window.KaratekaLiving.KIND, top = A.fan, sl = { c5: .23, c6: .62, c7: 1 }[name] || 0, rows = [];
     var x = cell.hip[0] * .37 + cell.belt[0] * .63 + 5 - sl * 7, y = cell.hip[1] * .45 + cell.belt[1] * .55 + 11 - sl * 8, scale = .478 - .08 * sl, power = .20 + .072 * Math.sin(t * .61);
     clearGL(); live.adj = null; live.draw(t, function () { return { x: 0, y: 0, r: 0 }; }, { wind: wind, view: [W, H], only: function () { return false; } });
     for (var i = 0; i < 6; i++) {
-      var a = top[i], b = top[6 + i], side = i < 3 ? -1 : 1, r = [-226, -162, -104, 104, 162, 226][i] * scale, up = [-44, -152, -237, -237, -152, -44][i] * scale;
+      var a = top[i], b = top[6 + i], side = i < 3 ? -1 : 1, r = [-226, -162, -104, 104, 162, 226][i] * scale * (1 - .24 * (fold || 0)), up = ([-44, -152, -237, -237, -152, -44][i] + FOLD_UP[i] * (fold || 0)) * scale;
       var bx = x + r, by = y + up - 6, sway = Math.sin(t * 1.72 - .43 * i) + .6 * Math.cos(t * 2.08 - 2.1 * i) + .8 * wind; bx += sway * 4; by += side * 2.9 * sway;
       var rot = sway * .044; if (sl > 0) { var u = i % 3, ax = i < 3 ? [-204, -159, -70][u] : [-6, 98, 143][u], ay = i < 3 ? [-82, -174, -245][u] : [-238, -225, -145][u]; bx += sl * (x + ax * scale - bx); by += sl * (y + ay * scale - by); rot += sl * -.12; }
       var part = Object.assign({}, K.snake, a, { len: a.len * scale, w0: a.w0 * scale, w1: a.w1 * scale, pts: a.pts.map(function (q) { return [(q[0] - a.pts[0][0]) * scale, (q[1] - a.pts[0][1]) * scale]; }), drag: .00016, amp: .072, lag: .57, wind: .034, phase: i * 1.3, weight: .022, flipV: false });
@@ -213,7 +215,10 @@
       put(o.nr === 'K24');
     };
     ctx.save(); ctx.setTransform(f * k, 0, 0, k, f > 0 ? 0 : w, 0); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-    if (A.fan) fan(ctx, A, cell, tt, name, wind, clearGL, put);
+    if (A.fan) {   // glostant: sklandžiai suglaudžiama įeinant į c2 ir išskleidžiama grįžtant į c1 (pagal glostymo fazę); kovoje ir ramiai - kaip buvo
+      var pp = o.seq === 'pet' ? o.phase(t + T0) : 0, fold = o.seq === 'pet' ? smooth((pp - .06) / .09) * (1 - smooth((pp - .80) / .10)) : 0;
+      fan(ctx, A, cell, tt, name, wind, clearGL, put, fold);
+    }
     pass(false);
     if (!red && (name === 's3' || name === 'k5') && t - m.since < .105) {   // smūgio akimirka: du blankūs ankstesni kadrai už nugaros
       for (var j = 2; j > 0; j--) { var e = A.cells[key(m.since - j * .047)]; if (!e || e === cell) continue; ctx.globalAlpha = (1 - (t - m.since) / .105) * .16 / j; ctx.drawImage(e.img, e.dx - 4 * j, e.dy, e.f, e.f); }
