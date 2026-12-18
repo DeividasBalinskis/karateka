@@ -19,6 +19,15 @@
   // ---------- Rodymo tempas: bakstelėjus bet kur - greičiau ----------
   let fast = false, skip = null;
   const nap = ms => new Promise(r => { const t = setTimeout(done, fast ? Math.min(ms, 70) : ms); function done() { skip = null; r(); } skip = () => { clearTimeout(t); done(); }; });
+  // Iki absoliutaus laiko (performance.now): tikrina kiekviename kadre (rAF), o paslėptame lange - laikmatis. Niekada anksčiau, tik vieną kartą; bakstelėjus - kaip nap (iki 70 ms, skip)
+  const until = at => new Promise(r => {
+    if (fast) at = Math.min(at, performance.now() + 70);
+    let raf = 0, tm = 0, over = false;
+    const cut = () => done(), done = () => { if (over) return; over = true; if (raf) cancelAnimationFrame(raf); clearTimeout(tm); if (skip === cut) skip = null; r(); };
+    const frame = () => { raf = 0; if (over) return; if (performance.now() >= at) done(); else raf = requestAnimationFrame(frame); };
+    const arm = () => { const left = at - performance.now(); if (left <= 0) return done(); tm = setTimeout(() => { if (!over) arm(); }, left); };
+    skip = cut; arm(); if (!over) raf = requestAnimationFrame(frame);
+  });
   root.addEventListener('pointerdown', e => { if (anim && box().contains(e.target)) { fast = true; if (skip) skip(); } });
 
   // ---------- Pradėti, tęsti, baigti ----------
@@ -391,9 +400,10 @@
     /** Vienas smūgis. Rezultatas (k) iš serverio žinomas iš karto, todėl viskas - puolančio judesys, ginančio kūnas, ženklas, garsas, gyvybės ir užrašas - nutinka tą pačią akimirką, kai smūgis pasiekia.
         Blokas pakeliamas ir išsisukama truputį anksčiau, todėl baigtį matyti ir be užrašo. land - kas dar parodoma tą akimirką. false - žaidimas uždarytas */
     async blow(x, name, k, zone, land) {
-      const y = other(x), S = A.SMUGIS, go = act(x, name, { to: host(y), res: k, hold: S.hold }), lead = k === 'block' ? 90 : k === 'miss' ? 110 : 0; snd('swing');
-      await nap(Math.max(0, go.hit - lead)); if (!M) return false;
-      if (lead) { act(y, k === 'block' ? 'block' : 'dodge', { hold: S.hold + 40, res: k }); await nap(Math.min(lead, go.hit)); if (!M) return false; }
+      // kontaktas - vienas absoliutus terminas nuo judesio pradžios (ne laikmačių suma): vėluojantis kadras nevėlina kito žingsnio
+      const y = other(x), S = A.SMUGIS, go = act(x, name, { to: host(y), res: k, hold: S.hold }), contact = performance.now() + go.hit, lead = k === 'block' ? 90 : k === 'miss' ? 110 : 0; snd('swing');
+      await until(contact - lead); if (!M) return false;
+      if (lead) { act(y, k === 'block' ? 'block' : 'dodge', { hold: S.hold + 40, res: k }); await until(contact); if (!M) return false; }
       A.land(host(x)); if (!lead) act(y, 'hit', { hold: S.hold, res: k });
       if (k !== 'miss') A.mark(host(y), zone, k, S.hold + S.back + 180, go.at);
       snd(k); land(S.hold + S.back + 170); await nap(S.hold + S.back); return !!M;
