@@ -167,10 +167,16 @@ for (const [width, height] of [[375, 812], [1440, 900]]) {
           const now = performance.now() / 1000;
           const at = ph => { const c = document.createElement('canvas'); c.width = 412; c.height = 251; const g = c.getContext('2d'); const name = C.draw(g, { nr: 'K06', seq: 'kick', phase: () => ph, time: now, t0: now - 1, k: .5, facing: 1, reduced: true }); return { name, a: g.getImageData(0, 0, c.width, c.height).data }; };
           const diff = (x, y) => { let n = 0; for (let i = 3; i < x.length; i += 8) if (Math.abs(x[i] - y[i]) > 96) n++; return n; };
-          const rest = at(0), b2 = at(.06), k1 = at(.13), back = at(.86), hit = at(.4), end = at(.97);
+          const rest = at(0), b2 = at(.06), k1 = at(.13), back = at(.86), hit = at(.4), end = at(.97), l1 = at(.15), k2 = at(.18);
+          // R9.1: visa eilė kas 1 % (trumpiausias kadras - 2,2 %), iš eilės einantys vienodi vardai suglaudžiami
+          const order = []; for (let i = 0; i <= 100; i++) { const n = C.draw(document.createElement('canvas').getContext('2d'), { nr: 'K06', seq: 'kick', phase: () => i / 100, time: now, t0: now - 1, k: .25, facing: 1, reduced: true }); if (order[order.length - 1] !== n) order.push(n); }
           C.release('K06');
-          return { names: [rest, b2, k1, back, hit, end].map(s => s.name), fromRest: diff(b2.a, rest.a), toStep: diff(b2.a, k1.a), back: diff(back.a, rest.a), backStep: diff(back.a, k1.a), endSame: diff(end.a, rest.a) };
+          return { names: [rest, b2, k1, back, hit, end].map(s => s.name), fromRest: diff(b2.a, rest.a), toStep: diff(b2.a, k1.a), back: diff(back.a, rest.a), backStep: diff(back.a, k1.a), endSame: diff(end.a, rest.a),
+            order, lift: [l1.name, diff(l1.a, k1.a), diff(l1.a, k2.a)] };
         });
+        expect(r9.order, 'K06 kick order: knee lift l1 between k1 and k2 both ways, k3 bridges k6 → k2 on the return ' + JSON.stringify(r9.order)).toEqual(['k0', 'b1', 'b2', 'b3', 'b4', 'k1', 'l1', 'k2', 'k3', 'k4', 'k5', 'k4', 'k6', 'k3', 'k2', 'l1', 'k1', 'b4', 'b3', 'b2', 'b1', 'k7', 's0']);
+        expect(r9.lift[0], 'K06 l1 is shown at .15 ' + JSON.stringify(r9.lift)).toBe('l1');
+        expect(Math.min(r9.lift[1], r9.lift[2]), 'l1 is its own picture, not k1 or k2 ' + JSON.stringify(r9.lift)).toBeGreaterThan(150);
         expect(r9.names, 'K06 kick: in-betweens before the first step and on the way back, contact still at .4 ' + JSON.stringify(r9)).toEqual(['k0', 'b2', 'k1', 'b3', 'k5', 's0']);
         expect(Math.min(r9.fromRest, r9.toStep, r9.back, r9.backStep), 'the in-betweens are really new pictures, not the stance or the first step ' + JSON.stringify(r9)).toBeGreaterThan(150);
         expect(r9.endSame, 'after the kick the stance is the same picture as before it ' + JSON.stringify(r9)).toBeLessThan(Math.max(10, r9.fromRest * .05));

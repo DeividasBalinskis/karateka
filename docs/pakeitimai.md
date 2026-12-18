@@ -4,7 +4,15 @@ Versija rodoma šalia logotipo (tik test svetainėje ir kompiuteryje, oficialioj
 Numeris saugomas faile `public_html/app/VERSION`. Kiekvienas įkėlimas į test = nauja versija.
 Jei svetainėje matai senesnį numerį nei čia viršuje - naujausia versija dar neįkelta.
 
-## Kita versija - dar neįkelta (2026-12-18, Dojo judesiai)
+## v2.26 - 2026-12-18 (Dojo: sklandesni spyriai, tas pats veidas, vienodas fonas)
+**Kur pažiūrėti**
+- Dojo: Valdymas → Testavimas → „Atidaryti Dojo →“.
+- Fonas: Dojo pasirink temą (spalvų mygtukai) → atsidaryk Pamokas → turi matytis ta pati vieta tuo pačiu vaizdu. Antroji gamtos vieta: Inventorius → Vietos.
+- Spyriai: Dojo veikla „Treniruotė“ arba „Žaisti“ → kova. Žiūrėk, kaip koja pakyla ir grįžta, ir ar veidas nesikeičia.
+**Kas pasikeitė**
+- **Sklandesni spyriai:** 31 kovotojas koją kelia ir nuleidžia per keturis tarpinius kadrus; 6 dar papildomai pakelia kelį, 20 grįždami pereina per dar vieną esamą kadrą. Smūgis pataiko tą pačią akimirką kaip anksčiau.
+- **Tas pats veidas spyryje:** 30 kovotojų per visą spyrį lieka tas pats veidas, plaukai ir ragai prisegti. Dar tikriname vaizdo įrašais - jei kur nors matosi šuolis, parašyk 💡.
+- Aktyvių kovotojų - 35: 34 juda pieštais kadrais, K25 - savo atskirais judesiais.
 - **Kovotojas tarp smūgių nepasikeičia:** kovoje (abiem pusėms) ir treniruojantis tarp judesių lieka tas pats kovos stovėsenos kadras su gyvais plaukais, ir po gauto smūgio, ir kol dar matyti ženklas. Smūgio akimirką nebėra blankių antrų galvų. Namie - kaip buvo (ramus gyvas sluoksnis); K24 ir K17 namie stovi savo ramiu kadru (tikros spalvos ir ragai), o miega ir medituoja - savo atitinkamais kadrais; K26 ilsėdamasis medituoja. Galvos liepsnos 18 kovotojų - pagal išmatuotą ilgį ir plotį.
 - **Tas pats fonas Dojo, Naujienose ir Pamokose:** Dojo vieta atsidaro tuo pačiu vaizdu (`assets/vietos.js` - viena kamera, nepriklauso nuo kovotojo ar gyvūnėlio). Visos 14 vietų turi gilius piešinius (`places-v225/deep/`): Dojo, Pamokos ir Naujienos prasideda tuo pačiu vaizdu, o Pamokose ir Naujienose slenkant piešinys leidžiasi žemyn pagal puslapio ilgį. „Mažiau judesio“ - stovi vietoje.
 - **K10 Vabalas išimtas:** jo nebėra tarp kovotojų, pirmame pasirinkime, dovanų dėžėse ir bandymų sąraše. Kovotojų - 35, visa knyga - 188. Kitų kovotojų numeriai ir išsaugoti rinkiniai nepasikeitė. Kas jau buvo pasirinkęs Vabalą, mato Kitsunę: naujo pasirinkimo neprašoma, niekas nedingsta. Vabalo failai lieka vietoje.

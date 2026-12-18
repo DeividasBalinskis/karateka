@@ -33,7 +33,7 @@
   // R9: spyris su tarpiniais kadrais b1-b4 (tarp stovėsenos ir k1) - ir keliant koją, ir grįžtant. Tik kovotojams, kurie turi RIG (žemiau); smūgis - vis tiek ties .4 (k5)
   var KICK9 = [['k0', 0], ['b1', .022], ['b2', .046], ['b3', .071], ['b4', .094], ['k1', .115], ['k2', .17], ['k3', .239], ['k4', .34], ['k5', .4], ['k4', .62], ['k6', .67],
     ['k2', .73], ['k1', .788], ['b4', .82], ['b3', .85], ['b2', .877], ['b1', .903], ['k7', .93], ['s0', .965]];
-  var seqOf = function (A, s) { return s === 'kick' && A.kick9 ? KICK9 : SEQ[s]; };   // ta pati eilė ir dabartiniam, ir ankstesniam judesiui
+  var seqOf = function (A, s) { return s === 'kick' && A.kick9 ? A.kick9 : SEQ[s]; };   // ta pati eilė ir dabartiniam, ir ankstesniam judesiui
   // Galvos liepsnos sruogos (išmatuota, palyginus tikrus spyrius): [ilgis, plotis] - kiek kartų. Ilgis - nuo šaknies (šaknis lieka vietoje).
   // Taikoma vieną kartą įkeliant, tik šio kovotojo sruogų kopijoms (motion.json duomenys nekeičiami, todėl vėl įkėlus nesikaupia)
   var FLAME = {
@@ -280,6 +280,34 @@
     shape(g, s); g.clip(); g.drawImage(src, 0, 0); g.restore();
     return o;
   }
+  // R9.1: kelio pakėlimas l1 (iš k1). LIFT[nr] = [šlaunies viršus x, y, kelis x, y, atraminė pėda x, y, švarko kraštas [[x, y]…], liemens dx, dy, šlaunies posūkis, blauzdos posūkis]
+  var LIFT = {
+    K06: [467, 314, 460, 360, 529, 431, [[428, 324], [445, 304], [490, 313], [499, 299], [531, 314], [545, 312]], 22, -9, -0.6, 0.19],
+    K17: [432, 336, 429, 375, 483, 431, [[389, 339], [410, 326], [445, 337], [463, 340], [502, 337]], 10, -6, -0.54, 0.18],
+    K07: [398, 319, 396, 368, 453, 409, [[351, 319], [375, 316], [405, 320], [430, 317], [464, 308], [470, 312]], 13, -7, -0.54, 0.18],
+    K09: [436, 315, 441, 362, 489, 430, [[403, 317], [438, 305], [466, 308], [502, 311], [516, 316]], 12, -5, -0.51, 0.18],
+    K12: [398, 313, 394, 371, 457, 424, [[363, 323], [399, 309], [432, 304], [465, 317]], 13, -6, -0.48, 0.16],
+    K08: [419, 338, 391, 379, 469, 414, [[347, 371], [392, 355], [421, 347], [459, 352], [502, 350]], 10, -7, -0.18, 0.36]
+  };
+  // R9.1: grįžtant k6 → k3 → k2 (k3 ties .701) - šiems kovotojams tai artimesnis tiltas (palyginta kadrų siluetais)
+  var RET3 = { K02: 1, K03: 1, K06: 1, K07: 1, K08: 1, K09: 1, K11: 1, K14: 1, K15: 1, K17: 1, K18: 1, K19: 1, K21: 1, K23: 1, K26: 1, K27: 1, K30: 1, K34: 1, K35: 1, K36: 1 };
+  /** l1 iš k1 scenoje (src): atraminė koja pasisuka apie pėdą, spiriančios šlaunis ir blauzda pakyla, liemuo pasislenka. g - išvalyta scenos drobė. Grąžina [dx, dy] */
+  function chamber(id, src, g) {
+    var L = LIFT[id], x = L[0], y = L[1], kx = L[2], ky = L[3], ax = L[4], ay = L[5], edge = L[6], dx = L[7], dy = L[8], a = L[9], b = L[10], last = edge[edge.length - 1];
+    var draw = function (pts, cx, cy, r, nx, ny) { g.save(); g.translate(nx, ny); g.rotate(r); g.translate(-cx, -cy); shape(g, pts); g.clip(); g.drawImage(src, 0, 0); g.restore(); };
+    var swing = Math.atan2(y + dy - ay, x + dx - ax) - Math.atan2(y - ay, x - ax);
+    var nx = x + dx + (kx - x) * Math.cos(a) - (ky - y) * Math.sin(a), ny = y + dy + (kx - x) * Math.sin(a) + (ky - y) * Math.cos(a);
+    // atraminė pėda vietoje, šlaunis pasisuka
+    var trim = { K06: [-18, -16], K07: [-4, -16], K17: [-3, -16] }[id] || [-17, -19];
+    draw([[x + 14, y + trim[1]], [702, y + trim[1]], [702, ay + 4], [ax + 12, ay + 7], [ax - 11, ay + 7], [x - 11, ay + 4], [x + 23, y + 39]], ax, ay, swing, ax, ay + ({ K17: -6, K07: -6, K06: -3 }[id] || 0));
+    draw([[x - 6, ay - 4], [700, ay - 4], [700, 490], [x - 6, 490]], 0, 0, 0, 0, 0);
+    // spiriančios kojos blauzda ir šlaunis
+    draw([[100, ky - 8], [kx - 14, ky - 18], [kx + 14, ky - 18], [kx + 24, ky - 2], [kx + 11, ky + 47], [kx + 4, 491], [100, 491]], kx, ky, b, nx, ny);
+    if (id === 'K07' || id === 'K17') draw([[x - 47, y + 7], [x + 10, y + 6], [x + 7, y + 24], [x - 29, y + 26]], x, y, 0, x + dx + 2, y + dy - 12);
+    draw([[x - 55, y + trim[0] + 9], [x - 24, y + trim[0]], [x + 29, y + trim[0]], [x + 22, y + 33], [kx + 20, ky + 6], [kx + 6, ky + 19], [kx - 16, ky + 15], [kx - 41, ky + 2], [190, ky]], x, y, a, x + dx, y + dy);
+    draw([[0, 0], [0, y - 18], [edge[0][0] - 2, y - 18]].concat(edge, [[last[0] + 3, y - 17], [824, y - 17], [824, 0]]), 0, 0, 0, dx, dy);
+    return [dx, dy];
+  }
 
   /** 24 kadrai scenoje: smūgio ir spyrio - priekinė (atraminė) pėda vietoje, sėdintys - per vidurį, visi ant žemės. Tvirtinimo taškai - iš motion.json (frames) */
   async function cells(A, sheets, act) {
@@ -342,11 +370,23 @@
           c['b' + b] = await put(q);
           await nap();
         }
-        A.kick9 = 1;
+        // R9.1: l1 - kelias pakeliamas tarp k1 ir k2 (tik LIFT kovotojams); šaltinis - jau sudėtas k1 (su s0 veidu) savo vietoje scenoje
+        var seq = KICK9.slice();
+        if (LIFT[nr]) {
+          if (A.dead) { drop(); return false; }
+          var k1 = c.k1; stage(gD, k1); var ls = chamber(nr, D, fresh()), l = { rot: k1.rot, hrot: k1.hrot, adj: k1.adj };
+          ['head', 'belt', 'hip', 'face', 'arm', 'torso'].forEach(function (an) { l[an] = move(k1[an], ls); });
+          c.l1 = await put(l);
+          seq.push(['l1', .142], ['l1', .761]);
+          await nap();
+        }
+        if (RET3[nr]) seq.push(['k3', .701]);   // grįžtant k6 → k3 → k2 (išrinkta palyginus kadrų siluetus)
+        A.kick9 = seq.sort(function (x, y) { return x[1] - y[1]; });   // vieną kartą įkeliant: ir dabartiniam, ir ankstesniam judesiui
       }
       if (A.dead) { drop(); return false; }
       return true;
-    } finally { S.width = S.height = D.width = D.height = O.width = O.height = 1; }
+    } catch (e) { drop(); throw e; }   // laikini paveikslėliai atiduodami, toliau - senas judesys (load catch)
+    finally { S.width = S.height = D.width = D.height = O.width = O.height = 1; }
   }
 
   /** K20: šešios uodegos vėduoklėje, kiekviena savo spalvų, su kabančiais raišteliais (kaip studijoje). Piešiama tik šiam kovotojui, prieš kitas sruogas */
