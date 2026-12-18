@@ -6,10 +6,10 @@ Jei svetainėje matai senesnį numerį nei čia viršuje - naujausia versija dar
 
 ## Kita versija - dar neįkelta (2026-12-18, Dojo judesiai)
 - **K10 Vabalas išimtas:** jo nebėra tarp kovotojų, pirmame pasirinkime, dovanų dėžėse ir bandymų sąraše. Kovotojų - 35, visa knyga - 188. Kitų kovotojų numeriai ir išsaugoti rinkiniai nepasikeitė. Kas jau buvo pasirinkęs Vabalą, mato Kitsunę: naujo pasirinkimo neprašoma, niekas nedingsta. Vabalo failai lieka vietoje.
-- **Vienuolika kovotojų juda savo piešiniais** (K01, K02, K05, K12, K13, K14, K15, K22, K27, K32, K34): smūgis, spyris, blokas, gautas smūgis ir gyvūnėlio glostymas sėdint - Dojo ir kovoje. Plaukai, uodegos ir diržo galai juda gyvai. Smūgiuoja vietoje, smūgis pataiko tą pačią akimirką kaip anksčiau. Ilsisi, medituoja ir miega - kaip buvo. K25 ir kiti kovotojai - kaip buvo.
+- **Visi 34 kovotojai juda savo piešiniais** (visi, išskyrus K25 su savo judesiais ir išimtą K10): smūgis, spyris, blokas, gautas smūgis ir gyvūnėlio glostymas sėdint - Dojo ir kovoje. Plaukai, uodegos ir diržo galai juda gyvai ir lieka prisegti kiekviename kadre. K20 šešios uodegos - savo spalvų, su kabančiais raišteliais. Smūgiuoja vietoje, smūgis pataiko tą pačią akimirką kaip anksčiau. Ilsisi, medituoja ir miega - kaip buvo. K25 - kaip buvo. K24 senesnėje Safari naršyklėje (be drobės filtro) juda senu būdu.
 - Glostant gyvūnėlis švelniai priartėja po ranka ir po to grįžta; kovotojui treniruojantis ar smūgiuojant namie gyvūnėlis atsitraukia, kad smūgis jo nesiektų. Kovoje - kaip buvo.
 - Kraunamas tik matomas kovotojas, persijungus senasis atiduodamas. Kol kraunasi, nepavyksta ar įrenginys nepalaiko WebGL - senas judesys. Sumažinus judesį - vienas aiškus kadras.
-- Įsijungia, kai judesių failai įkeliami į `img/zaidimas/ink-shadow/actions/cels/` (33 lapai ir `motion.json`).
+- Įsijungia, kai judesių failai įkeliami į `img/zaidimas/ink-shadow/actions/cels/` (102 lapai ir `motion.json`). Kovotojas, kurio failo trūksta, juda senu būdu, kiti - piešiniais.
 - Duomenų bazė: naujų failų nėra.
 
 ## v2.25 - 2026-12-17 (Dojo: vėjo drakonas, miegas, Kata, gyvūnėliai)

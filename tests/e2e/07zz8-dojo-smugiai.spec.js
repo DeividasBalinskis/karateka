@@ -20,6 +20,8 @@ const watch = () => {
   const wrap = (o, k, f) => { const was = o[k]; o[k] = function (...a) { const r = was.apply(this, a); f(a, r || {}); return r; }; };
   wrap(A, 'act', (a, r) => { if (who(a[0])) W.ev.push({ t: performance.now(), e: 'act', who: who(a[0]), n: a[1], res: (a[2] || {}).res || '', hit: r.hit, end: r.end }); });
   wrap(A, 'mark', a => W.ev.push({ t: performance.now(), e: 'mark', who: who(a[0]), k: a[2] })); wrap(S, 'play', a => W.ev.push({ t: performance.now(), e: 'snd', n: a[0] }));
+  // Kontakto akimirka - kai žaidimas sulygina smūgį (A.land, game-dvikovos.js blow()): tą pačią akimirką ženklas, garsas ir užrašas. Laikmatis lėtame kompiuteryje suveikia vėliau nei planas (b.t + hit)
+  wrap(A, 'land', a => W.ev.push({ t: performance.now(), e: 'land', who: who(a[0]) }));
   new MutationObserver(l => l.forEach(m => m.addedNodes.forEach(n => { if (n.classList && n.classList.contains('gl-lb')) W.ev.push({ t: performance.now(), e: 'tag', who: who(n), k: n.className }); }))).observe(document.querySelector('.dl-game'), { childList: true, subtree: true });
   const H = ['my', 'op'].map(c => document.querySelector('.gl-f.' + c + ' canvas.ink-hero')); W.size = H[0].getBoundingClientRect().width;
   (function f() { W.fr.push([performance.now(), H[0]._tx || 0, H[1]._tx || 0]); if (W.fr.length > 4000) W.fr.splice(0, 2000); requestAnimationFrame(f); })();
@@ -67,12 +69,14 @@ for (const [name, w, h] of [['1440', 1440, 900], ['375', 375, 812]]) {
       const blows = W.ev.filter(e => e.e === 'act' && ['punch', 'mawashi', 'yoko', 'sweep'].includes(e.n)), want = [['my', l.kind[me]], ['op', l.kind[me === 'a' ? 'b' : 'a']]];
       want.forEach(([x, k], n) => {
         const b = blows[n], y = x === 'my' ? 'op' : 'my', at = (t, c) => { const f = W.fr, j = f.findIndex(q => q[0] >= t); if (j < 1) return f.length ? f[j < 0 ? f.length - 1 : 0][c] : 0; const a = f[j - 1], z = f[j]; return a[c] + (z[c] - a[c]) * (t - a[0]) / Math.max(1, z[0] - a[0]); }; if (!b || b.who !== x) return bad.push([i, x, 'no blow', blows]);
-        const X = x === 'my' ? 1 : 2, Y = 3 - X, C = b.t + b.hit, gap = gapIn(b.t, C + 240), near = e => Math.abs(e.t - C) < Math.max(45, gap < 999 ? gap + 15 : 0), full = at(C + 8, X), part = t => full ? at(t, X) / full : 1, away = x === 'my' ? 1 : -1;
-        const r = { i, x, k, res: b.res, launch: +part(b.t + 112).toFixed(2), gather: +(part(b.t + 248) - part(b.t + 122)).toFixed(3), after: +part(C + 215).toFixed(2), body: +(Math.max(...[60, 110, 160, 215].map(q => away * (at(C + q, Y) - at(b.t, Y)))) / W.size).toFixed(3), early: +(away * (at(C - 25, Y) - at(b.t, Y)) / W.size).toFixed(3),
+        const land = W.ev.find(e => e.e === 'land' && e.who === x && e.t >= b.t); if (!land) return bad.push([i, x, 'no contact (A.land)', b]);
+        const X = x === 'my' ? 1 : 2, Y = 3 - X, C = land.t, late = Math.round(C - (b.t + b.hit)), gap = gapIn(b.t, C + 240), near = e => Math.abs(e.t - C) < Math.max(45, gap < 999 ? gap + 15 : 0), full = at(C + 8, X), part = t => full ? at(t, X) / full : 1, away = x === 'my' ? 1 : -1;
+        const r = { i, x, k, late, res: b.res, launch: +part(b.t + 112).toFixed(2), gather: +(part(b.t + 248) - part(b.t + 122)).toFixed(3), after: +part(C + 215).toFixed(2), body: +(Math.max(...[60, 110, 160, 215].map(q => away * (at(C + q, Y) - at(b.t, Y)))) / W.size).toFixed(3), early: +(away * (at(C - 25, Y) - at(b.t, Y)) / W.size).toFixed(3),
           react: (W.ev.find(e => e.e === 'act' && e.who === y && e.t > b.t) || {}).n, mark: (W.ev.find(e => e.e === 'mark' && e.who === y && near(e)) || {}).k || '', snd: W.ev.filter(e => e.e === 'snd' && near(e) && e.n !== 'swing').map(e => e.n), tag: (W.ev.find(e => e.e === 'tag' && e.who === y && near(e) && !/ fx|kiai/.test(e.k)) || {}).k || '' };
         list.push(r); seen[x + ' ' + (k === 'crit' ? 'hit' : k)] = (seen[x + ' ' + (k === 'crit' ? 'hit' : k)] || 0) + 1; const hurt = k === 'hit' || k === 'crit';
         if (b.res !== k || r.react !== (hurt ? 'hit' : k === 'block' ? 'block' : 'dodge') || r.mark !== (k === 'miss' ? '' : k) || !r.snd.includes(k) || !r.tag.includes(k)) bad.push(['result', r]);
-        if (b.hit !== 305 || b.end !== 785) bad.push(['plan', b]); if (gap > 40) { rough++; return; } exact++;
+        if (b.hit !== 305 || b.end !== 785) bad.push(['plan', b]); if (late < -1) bad.push(['contact before the plan', r]); if (gap > 40) { rough++; return; } exact++;
+        if (late >= 45) bad.push(['contact late on a fast computer', r]);   // greitame kompiuteryje kontaktas - pagal planą (305 ms)
         if (r.launch < .66 || r.gather > .12 || Math.abs(full) < W.size * .1 && w > 600) bad.push(['timing', r, full]);
         if (hurt && (r.after < .96 || r.body < .07 || r.early > .02) || k === 'block' && (r.after > .92 || r.body > .035) || k === 'miss' && r.body < .10) bad.push(['body', r]);
       });

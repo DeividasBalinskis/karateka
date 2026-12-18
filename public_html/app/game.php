@@ -89,8 +89,15 @@ function game_k25_ready(): bool
     return is_file(PUBLIC_DIR . '/assets/game-k25.js') && is_file($a . 'k25.json') && is_file($a . 'k25.webp') && is_file($a . 'k25-ink.png');
 }
 
-/** Vienuolikos kovotojų judesių kadrai (2026-12-18): assets/game-cels.js ir img/zaidimas/ink-shadow/actions/cels/ (motion.json, po tris lapus Kxx-strike|kick|calm.webp) */
-const GAME_CELS = ['stone' => 'K01', 'icepanda' => 'K02', 'hedgehog' => 'K05', 'scat' => 'K12', 'kitsune' => 'K13', 'ghost' => 'K14', 'turtle' => 'K15', 'baku' => 'K22', 'wdragon' => 'K27', 'lava' => 'K32', 'gorilla' => 'K34'];
+/** Kovotojų judesių kadrai (2026-12-18): assets/game-cels.js ir img/zaidimas/ink-shadow/actions/cels/ (motion.json, po tris lapus Kxx-strike|kick|calm.webp).
+ *  Numeriai - GAME_ROSTER eilės tvarka (K33 nėra). K10 išimtas, K25 turi savo grotuvą (game-k25.js) - jų čia nėra */
+const GAME_CELS = [
+    'stone' => 'K01', 'icepanda' => 'K02', 'swolf-white' => 'K03', 'bison' => 'K04', 'hedgehog' => 'K05', 'moth' => 'K06', 'kangaroo' => 'K07', 'toad' => 'K08',
+    'weasel' => 'K09', 'icedragon' => 'K11', 'scat' => 'K12', 'kitsune' => 'K13', 'ghost' => 'K14', 'turtle' => 'K15', 'frog' => 'K16', 'deer' => 'K17',
+    'crane' => 'K18', 'oni' => 'K19', 'kitsune9' => 'K20', 'phoenix' => 'K21', 'baku' => 'K22', 'tree' => 'K23', 'swolf' => 'K24', 'moonwolf' => 'K26',
+    'wdragon' => 'K27', 'ram' => 'K28', 'octo' => 'K29', 'gdragon' => 'K30', 'medusa' => 'K31', 'lava' => 'K32', 'gorilla' => 'K34', 'quetzal' => 'K35',
+    'narwhal' => 'K36', 'manta' => 'K37',
+];
 
 /** Kuriems kovotojams kadrai paruošti: [raktas => Kxx] tik tiems, kurių visi failai vietoje. Kitiems (ir kol failų nėra) - senas judesys */
 function game_cels(): array
@@ -957,7 +964,7 @@ function game_catalog_json(): array
         }
     }
     $rver = max($rver, $sleepV, $liveV);
-    // Vienuolikos kovotojų judesių kadrai (game-cels.js): tik tie, kurių failai vietoje. Skaičius - lapų versija (?v=)
+    // Kovotojų judesių kadrai (game-cels.js): tik tie, kurių failai vietoje. Skaičius - lapų versija (?v=)
     $cels = $ink ? array_intersect_key(game_cels(), $ink) : [];
     $celsV = 0;
     foreach ($cels as $nr) {

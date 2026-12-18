@@ -1095,7 +1095,7 @@
     var b = A.petBox(sp); return [Math.round(90 * s / Math.max(.3, b[1])), Math.round(130.5 * s)];
   };
 
-  // ---------- Vienuolika kovotojų su judesių kadrais (2026-12-18): window.KaratekaCels (assets/game-cels.js), lapai - ink-shadow/actions/cels/ ----------
+  // ---------- Kovotojai su judesių kadrais (2026-12-18): window.KaratekaCels (assets/game-cels.js), lapai - ink-shadow/actions/cels/ ----------
   // Tik judesiai: smūgis, spyris, blokas, gautas smūgis ir glostymas (stovint, gyvūnėlis priekyje). Ramiai stovint, ilsintis, medituojant ir miegant - kaip anksčiau (gyvas sluoksnis).
   // Piešia savo drobėje (spyris ir uodega netelpa į langelį): pėdos ten pat, ūgis - kaip ramaus kovos piešinio. Smūgiuoja vietoje, kaip K25. Kraunasi ar nepavyko - senas judesys
   var CELACT = { punch: 'punch', mawashi: 'kick', yoko: 'kick', sweep: 'kick', block: 'block', dodge: 'block', hit: 'hit' }, CELPAT = 2730, CELTOUCH = [760, 1835], celT = 0;   // glostymas: visa seka, kada ranka paliečia ir kada baigia (ms)
@@ -1160,7 +1160,7 @@
     if (!cv._act && !still && st === 'treniruote') { var d = beat(cv, t); if (k5 && d === 'block') d = ''; if (d) A.act(cv, d, { hold: d === 'block' ? 420 : 260 }); }   // K25 treniruojasi tik smūgiu ir spyriu, tarp jų ilsisi
     if (k5 && k25(cv, R, t, size, n, st)) return;
     if (cv._k25) cv._k25.style.visibility = 'hidden';
-    if (!k5 && cels(cv, R, t, size, n)) return;   // vienuolika kovotojų: judesiai kadrais (kitaip - kaip anksčiau)
+    if (!k5 && cels(cv, R, t, size, n)) return;   // kovotojai su kadrais: judesiai kadrais (kitaip - kaip anksčiau)
     var busy = !!(cv._act || cv._rpat || cv._fade || cv._mark), cover = living(cv, R, cv._st || '', busy);
     show(cv, n, t, function (c, s) { rpaint(c, cv, R, n, size, t, s, cover && s === cv._st); });
     if (cv._hearts) hearts(cv.getContext('2d'), n, cv, t);

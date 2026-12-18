@@ -1,28 +1,35 @@
-// 2026-12-18: vienuolika kovotojų judesiai kadrais (assets/game-cels.js): smūgis, spyris, blokas, gautas smūgis ir glostymas tikrame Dojo ir kovoje.
-// Kol lapai neįkelti į svetainę (img/zaidimas/ink-shadow/actions/cels/), testas juos tik skaito iš .ai/anim/Batch35/R5/eleven ir naršyklei paduoda tuo pačiu adresu,
+// 2026-12-18: 34 kovotojų judesiai kadrais (assets/game-cels.js): smūgis, spyris, blokas, gautas smūgis ir glostymas tikrame Dojo ir kovoje.
+// Kol lapai neįkelti į svetainę (img/zaidimas/ink-shadow/actions/cels/), testas juos tik skaito iš .ai/anim/Batch35/R6/transfer ir naršyklei paduoda tuo pačiu adresu,
 // o grotuvą ir katalogo žymą įjungia pats (taip, kaip padarytų serveris, radęs failus). Įkėlus - naudojami tikri failai, niekas neįterpiama.
 // Tikrinama: atsidarius niekas nevaidinama, smūgis pataiko ties 40 %, judesio metu vienas kūnas (gyvas sluoksnis ir ramus piešinys paslėpti), pėdos vietoje,
-// po judesio - vėl gyvas ramus sluoksnis, kovoje priešininkas žiūri į kairę, K25 ir kiti kovotojai - kaip anksčiau. Kadrai akims - .ai/shots/kadrai_*.png
+// po judesio - vėl gyvas ramus sluoksnis, kovoje priešininkas žiūri į kairę, K25 - savo grotuvas. Judesiais - atrinkti 11, visi 34 - įsikelia ir nupiešia po tris kadrus.
+// Trūkstant failo (tik šiame puslapyje, failas neliečiamas) - tas kovotojas rodo seną judesį, kiti - kadrus. Kadrai akims - .ai/shots/kadrai_*.png
 const { test, expect } = require('@playwright/test');
 const fs = require('fs'), path = require('path');
 const { login, gameStyle, noJsErrors, sql, BASE_URL } = require('./helpers');
 
 test.use({ trace: 'off', screenshot: 'off', video: 'off' });
-const ROOT = path.join(__dirname, '..', '..'), PUB = path.join(ROOT, 'public_html', 'img', 'zaidimas', 'ink-shadow', 'actions', 'cels'), SRC = path.join(ROOT, '.ai', 'anim', 'Batch35', 'R5', 'eleven');
+const ROOT = path.join(__dirname, '..', '..'), PUB = path.join(ROOT, 'public_html', 'img', 'zaidimas', 'ink-shadow', 'actions', 'cels'), SRC = path.join(ROOT, '.ai', 'anim', 'Batch35', 'R6', 'transfer');
 const JS = path.join(ROOT, 'public_html', 'assets', 'game-cels.js'), SHOTS = path.join(ROOT, '.ai', 'shots'), EYES = fs.existsSync(SHOTS);
-const CELS = { icepanda: 'K02', kitsune: 'K13', hedgehog: 'K05', scat: 'K12', turtle: 'K15', gorilla: 'K34', stone: 'K01', ghost: 'K14', baku: 'K22', wdragon: 'K27', lava: 'K32' };
+// Visi 34 - kaip serveris, radęs failus (app/game.php GAME_CELS). K10 išimtas, K25 - savo grotuvas
+const CELS = { stone: 'K01', icepanda: 'K02', 'swolf-white': 'K03', bison: 'K04', hedgehog: 'K05', moth: 'K06', kangaroo: 'K07', toad: 'K08', weasel: 'K09', icedragon: 'K11', scat: 'K12',
+  kitsune: 'K13', ghost: 'K14', turtle: 'K15', frog: 'K16', deer: 'K17', crane: 'K18', oni: 'K19', kitsune9: 'K20', phoenix: 'K21', baku: 'K22', tree: 'K23', swolf: 'K24', moonwolf: 'K26',
+  wdragon: 'K27', ram: 'K28', octo: 'K29', gdragon: 'K30', medusa: 'K31', lava: 'K32', gorilla: 'K34', quetzal: 'K35', narwhal: 'K36', manta: 'K37' };
+// Judesiais tikrinami: pirmieji trys, K04 ir ypatingieji - K20 vėduoklė, K21 sparnai, K24 spalvos, K29 aštunkojo spyris, K30 spyrio rūkas, K31 čiuptuvai, K37 didžiausia šaknų pataisa
+const PICK = ['icepanda', 'kitsune', 'hedgehog', 'bison', 'kitsune9', 'phoenix', 'swolf', 'octo', 'gdragon', 'medusa', 'manta'];
+const SPECIAL = ['kitsune9', 'phoenix', 'swolf', 'octo'];
 const HAVE = fs.existsSync(path.join(PUB, 'motion.json')), FROM = HAVE ? PUB : fs.existsSync(path.join(SRC, 'motion.json')) ? SRC : '';
 const ADMIN = 'info@karateka.lt', HERO = '.dl-home .dl-hero';
 const KEY = { punch: 's3', mawashi: 'k5', block: 's6', hit: 's7' }, SEQ = { punch: 'punch', mawashi: 'kick', block: 'block', hit: 'hit' };
 
-async function page(browser, width, height, reduced) {
+async function page(browser, width, height, reduced, noSw) {
   const first = await login(browser, ADMIN, width, height), mobile = width < 600;
   // serviceWorkers: 'block' - svetainės sw.js kitaip pats parsiunčia failus, ir route jų nemato
-  const ctx = await browser.newContext({ baseURL: BASE_URL, viewport: { width, height }, hasTouch: mobile, isMobile: mobile, storageState: await first.context().storageState(), reducedMotion: reduced ? 'reduce' : 'no-preference', serviceWorkers: HAVE ? 'allow' : 'block' });
+  const ctx = await browser.newContext({ baseURL: BASE_URL, viewport: { width, height }, hasTouch: mobile, isMobile: mobile, storageState: await first.context().storageState(), reducedMotion: reduced ? 'reduce' : 'no-preference', serviceWorkers: HAVE && !noSw ? 'allow' : 'block' });
   await first.context().close();
   const p = await ctx.newPage(); p.jsErrors = []; p.on('pageerror', e => p.jsErrors.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/favicon/.test(m.text())) p.jsErrors.push(m.text()); });
   await p.addLocatorHandler(p.locator('#celebrate'), async () => p.locator('#celebrate button').first().click(), { noWaitAfter: true });
-  if (!HAVE) await p.route('**/img/zaidimas/ink-shadow/actions/cels/**', r => {   // tik šie 34 failai, tik skaitomi
+  if (!HAVE) await p.route('**/img/zaidimas/ink-shadow/actions/cels/**', r => {   // tik lapai ir motion.json (103 failai), tik skaitomi
     const f = path.basename(new URL(r.request().url()).pathname), file = path.join(SRC, f);
     return /^(K\d\d-(strike|kick|calm)\.webp|motion\.json)$/.test(f) && fs.existsSync(file) ? r.fulfill({ path: file, headers: { 'cache-control': 'max-age=3600' } }) : r.fulfill({ status: 404, body: '' });
   });
@@ -104,7 +111,7 @@ async function quit(p, ids) {
 }
 
 for (const [width, height] of [[375, 812], [1440, 900]]) {
-  test(`Eleven fighters move with their own frames in the Dojo and in a fight (${width})`, async ({ browser }) => {
+  test(`Frame fighters move with their own frames in the Dojo and in a fight (${width})`, async ({ browser }) => {
     test.skip(!FROM, 'motion sheets are not here'); test.setTimeout(480_000); gameStyle('tusas');
     const p = await page(browser, width, height), wide = width >= 1100, sheet = [];
     let hid; const fights = [];
@@ -125,28 +132,52 @@ for (const [width, height] of [[375, 812], [1440, 900]]) {
       await expect.poll(() => p.evaluate(() => KaratekaCels.state('K13') + ' ' + KaratekaCels.count()), { message: 'the old fighter is released after the switch', timeout: 9000 }).toBe('0 1');
       expect(await api(p, { action: 'save', data: { species: 'kitsune' } })).toBe(true); await open(p);
 
-      for (const key of Object.keys(CELS)) await test.step(width + ' ' + CELS[key] + ' ' + key, async () => {
+      for (const key of PICK) await test.step(width + ' ' + CELS[key] + ' ' + key, async () => {
         await as(p, key); await loaded(p, CELS[key]);
-        const first = ['icepanda', 'kitsune', 'hedgehog'].includes(key);
+        const first = ['icepanda', 'kitsune', 'hedgehog'].includes(key), eye = first || SPECIAL.includes(key);
         for (const name of first || wide ? ['punch', 'mawashi', 'block', 'hit'] : ['punch', 'mawashi']) await move(p, name, key);
         // Akims: smūgio, spyrio ir glostymo kadrai tikrame Dojo
-        for (const name of ['punch', 'mawashi']) { await hold(p, name, key); if (first) await shot(p, CELS[key] + '_' + SEQ[name] + '_' + width); if (wide) sheet.push([key + ' ' + SEQ[name], await p.evaluate(() => document.querySelector('.dl-home .dl-hero canvas.ink-cel').toDataURL())]); await expect.poll(() => look(p).then(l => l.cel), { timeout: 4000 }).toBe(''); }
+        for (const name of ['punch', 'mawashi']) { await hold(p, name, key); if (eye) await shot(p, CELS[key] + '_' + SEQ[name] + '_' + width); if (wide) sheet.push([key + ' ' + SEQ[name], await p.evaluate(() => document.querySelector('.dl-home .dl-hero canvas.ink-cel').toDataURL())]); await expect.poll(() => look(p).then(l => l.cel), { timeout: 4000 }).toBe(''); }
         const pb = p.locator('.dl-pet [data-me="pet"]'); if (width < 600) await pb.tap(); else await pb.click();
         await expect.poll(() => look(p).then(l => l.cel), { message: key + ' strokes the pet with its own frames', timeout: 3000, intervals: [60] }).toMatch(/^pet:c[34]$/);
         const pt = await look(p); expect(pt.live, 'one body while stroking').toBe(false); expect(pt.body, 'one body while stroking').toBeLessThan(8); expect(pt.tx, 'strokes in place').toBe(0);
-        if (first) await shot(p, CELS[key] + '_pet_' + width); if (wide) sheet.push([key + ' pet', await p.evaluate(() => document.querySelector('.dl-home .dl-hero canvas.ink-cel').toDataURL())]);
+        if (eye) await shot(p, CELS[key] + '_pet_' + width); if (wide) sheet.push([key + ' pet', await p.evaluate(() => document.querySelector('.dl-home .dl-hero canvas.ink-cel').toDataURL())]);
         await expect.poll(() => look(p).then(l => !l.cel && l.live), { message: key + ': gets up and rests again', timeout: 5000 }).toBe(true);
       });
 
-      // K25 - savo grotuvas, ne kadrai; nepaliestas kovotojas (K04) - senas judesys
+      // K25 - savo grotuvas, ne kadrai
       await as(p, 'shark');
       if (await p.evaluate(() => !!(GAME.catalog.k25 && window.KaratekaK25))) await expect.poll(() => p.evaluate(() => GameArt.k25(document.querySelector('.dl-home .dl-hero'))), { message: 'K25 keeps its own player', timeout: 15_000 }).toBe(true);
       await p.evaluate(() => GameArt.act(document.querySelector('.dl-home .dl-hero'), 'punch', { hold: 900 })); await p.waitForTimeout(450);
       expect((await look(p)).cel, 'K25 never uses the frame player').toBe(''); await shot(p, 'K25_punch_' + width);
-      await as(p, 'bison'); await p.waitForTimeout(800);
-      expect(await p.evaluate(() => GameArt.cel(document.querySelector('.dl-home .dl-hero'))), 'K04 has no frames').toBe('');
-      await p.evaluate(() => GameArt.act(document.querySelector('.dl-home .dl-hero'), 'punch', { hold: 900 })); await p.waitForTimeout(450);
-      const b = await look(p); expect(b.cel, 'K04 keeps its original move').toBe(''); expect(b.body, 'K04 draws its own picture').toBeGreaterThan(50); await shot(p, 'K04_punch_' + width);
+
+      // Visi 34 (tik plačiame - vieną kartą): įsikelia ir nupiešia smūgio, spyrio ir glostymo kadrą; po to atiduodami, kaip žaidime persijungus
+      if (wide) {
+        const all = await p.evaluate(async ({ list, eyes }) => {
+          const C = KaratekaCels, R = GAME.catalog.rosterImg || '/img/zaidimas/ink-shadow/', base = R + 'actions/cels/?v=' + (GAME.catalog.celsV || 1), live = R + 'assets/', out = [], tiles = [];
+          for (const nr of list) {
+            const ok = await C.load(nr, base, live), row = { nr, state: C.state(nr), error: C.error(nr), reach: Math.round(C.reach(nr)), drawn: [] };
+            if (ok) for (const seq of ['punch', 'kick', 'pet']) {
+              const c = document.createElement('canvas'); c.width = 412; c.height = 251; const g = c.getContext('2d'), now = performance.now() / 1000;
+              const name = C.draw(g, { nr, seq, phase: () => .4, time: now, t0: now - .3, k: .5, facing: 1, reduced: false, memo: {} });
+              const d = g.getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 16) if (d[i] > 150) n++;
+              row.drawn.push(name + (n > 300 ? '' : ' empty ' + n)); if (eyes) tiles.push([nr + ' ' + name, c.toDataURL()]);
+            }
+            C.release(nr); out.push(row);
+          }
+          return { out, tiles };
+        }, { list: Object.values(CELS), eyes: EYES });
+        const off = all.out.filter(r => r.state !== 2 || r.reach <= 0 || r.drawn.join(' ') !== 's3 k5 c4');
+        expect(off, 'all 34 load and paint their own frames ' + JSON.stringify(off)).toEqual([]);
+        if (EYES && all.tiles.length) {   // 34 × smūgis, spyris, glostymas - akims
+          const png = await p.evaluate(async list => {
+            const cols = 9, S = [206, 140], c = document.createElement('canvas'); c.width = cols * S[0]; c.height = Math.ceil(list.length / cols) * S[1]; const g = c.getContext('2d'); g.fillStyle = '#E9E3D6'; g.fillRect(0, 0, c.width, c.height);
+            for (let i = 0; i < list.length; i++) { const im = new Image(); im.src = list[i][1]; await im.decode(); const X = i % cols * S[0], Y = Math.floor(i / cols) * S[1]; g.drawImage(im, X, Y + 14, S[0], S[0] * im.height / im.width); g.fillStyle = '#222'; g.font = 'bold 12px sans-serif'; g.fillText(list[i][0], X + 4, Y + 12); }
+            return c.toDataURL('image/png').split(',')[1];
+          }, all.tiles);
+          fs.writeFileSync(path.join(SHOTS, 'kadrai_34_1440.png'), Buffer.from(png, 'base64'));
+        }
+      }
 
       // Kova: savas kairėje žiūri į dešinę, priešininkas dešinėje - į kairę; abu smūgiuoja kadrais vietoje
       await as(p, 'kitsune'); await loaded(p, 'K13');
@@ -163,7 +194,7 @@ for (const [width, height] of [[375, 812], [1440, 900]]) {
       await p.evaluate(() => GameArt.act(document.querySelector('.gl-f.my'), 'mawashi', { hold: 1400 })); await p.evaluate(() => GameArt.act(document.querySelector('.gl-f.op'), 'block', { hold: 1400 }));
       await expect.poll(() => look(p, '.gl-f.my').then(l => l.cel), { timeout: 3000 }).toBe('kick:k5'); await shot(p, 'kova_' + width);
 
-      if (wide && EYES && sheet.length) {   // visų vienuolikos smūgis, spyris ir glostymas - tos pačios drobės, kurias rodo Dojo
+      if (wide && EYES && sheet.length) {   // atrinktųjų smūgis, spyris ir glostymas - tos pačios drobės, kurias rodo Dojo
         const png = await p.evaluate(async list => {
           const cols = 6, S = 300, c = document.createElement('canvas'); c.width = cols * S; c.height = Math.ceil(list.length / cols) * S; const g = c.getContext('2d'); g.fillStyle = '#E9E3D6'; g.fillRect(0, 0, c.width, c.height);
           for (let i = 0; i < list.length; i++) { const im = new Image(); im.src = list[i][1]; await im.decode(); const k = Math.min(S / im.width, (S - 20) / im.height), X = i % cols * S, Y = Math.floor(i / cols) * S; g.drawImage(im, X + (S - im.width * k) / 2, Y + 18, im.width * k, im.height * k); g.fillStyle = '#222'; g.font = 'bold 14px sans-serif'; g.fillText(list[i][0], X + 6, Y + 14); g.fillStyle = '#E9E3D6'; }
@@ -250,7 +281,7 @@ for (const [width, height] of [[375, 812], [1440, 900]]) test(`Frame fighters fi
   } finally {
     await quit(p, fights);
     if (gear) for (const sq of ['desine', 'kaire']) await api(p, { action: 'gt', data: { gear: { sq, k: gear[sq] || '' } } }).catch(() => {});
-    if (hid && was) sql(`UPDATE game_heroes SET species = '${String(was).replace(/[^a-z0-9_]/gi, '')}' WHERE id = ${+hid}`);
+    if (hid && was) sql(`UPDATE game_heroes SET species = '${String(was).replace(/[^a-z0-9_-]/gi, '')}' WHERE id = ${+hid}`);
     await p.context().close();
   }
 });
@@ -268,4 +299,27 @@ test('Reduced motion: one clear key frame, hair still drawn, back to rest', asyn
     await expect.poll(() => look(p).then(x => x.cel), { timeout: 4000 }).toBe('');
     noJsErrors(p);
   } finally { await p.context().close(); }
+});
+
+// Atsarginis kelias: failas neištrinamas - tik šiame puslapyje vieno kovotojo (K18) spyrio lapas atsakomas 404. Be sw.js, kad užklausą matytų route
+test('A missing frame file: that fighter keeps its original move, the others keep their frames', async ({ browser }) => {
+  test.skip(!FROM, 'motion sheets are not here'); test.setTimeout(120_000); gameStyle('tusas');
+  const p = await page(browser, 1440, 900, false, true); let hid = 0, was = '';
+  try {
+    await p.route('**/img/zaidimas/ink-shadow/actions/cels/K18-kick.webp*', r => r.fulfill({ status: 404, body: '' }));
+    await open(p); hid = await p.evaluate(() => DL.hero().id); was = await p.evaluate(() => DL.hero().species);
+    for (const d of [{ action: 'test', all_items: 1 }, { action: 'gt', data: { tut: 'dojo' } }, { action: 'state', state: '' }]) expect(await api(p, d), JSON.stringify(d)).toBe(true);
+    await as(p, 'crane');
+    await expect.poll(() => p.evaluate(() => KaratekaCels.state('K18') + ' ' + KaratekaCels.error('K18')), { message: 'K18 falls back when a sheet is missing', timeout: 20_000 }).toBe('3 image unavailable');
+    await expect.poll(() => p.evaluate(() => GameArt.cel(document.querySelector('.dl-home .dl-hero'))), { message: 'the game no longer asks the frame player for K18', timeout: 3000 }).toBe('');
+    await p.evaluate(() => GameArt.act(document.querySelector('.dl-home .dl-hero'), 'punch', { hold: 900 })); await p.waitForTimeout(450);
+    const b = await look(p); expect(b.cel, 'K18 keeps its original move').toBe(''); expect(b.body, 'K18 draws its own picture').toBeGreaterThan(50); await shot(p, 'K18_atsarginis_1440');
+    await as(p, 'kitsune'); await loaded(p, 'K13'); await move(p, 'punch', 'after a missing file');
+    const errs = p.jsErrors.filter(e => !/^Failed to load resource/.test(e));
+    expect(p.jsErrors.length - errs.length, 'the missing sheet was really asked for').toBeGreaterThan(0);
+    expect(errs, 'no other errors').toEqual([]);
+  } finally {
+    if (hid && was) sql(`UPDATE game_heroes SET species = '${String(was).replace(/[^a-z0-9_-]/gi, '')}' WHERE id = ${+hid}`);
+    await p.context().close();
+  }
 });

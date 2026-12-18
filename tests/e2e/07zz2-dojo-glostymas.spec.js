@@ -15,7 +15,9 @@ const measure = p => p.evaluate(() => {
     const r = cv.getBoundingClientRect(), n = cv.width, d = cv.getContext('2d').getImageData(0, 0, n, n).data, flip = getComputedStyle(cv).transform.indexOf('matrix(-1') === 0, at = (x, y) => [flip ? r.right - x / n * r.width : r.left + x / n * r.width, r.top + y / n * r.height]; return want(d, n, at, r);
   };
   const h = document.querySelector('.dl-hero canvas'), q = document.querySelector('.dl-pet canvas');
-  const hand = read(h, (d, n, at) => { for (let x = 0; x < n; x++) { let ys = 0, c = 0; for (let y = Math.round(n * .2); y < n * .86; y++) if (d[(y * n + x) * 4 + 3] > 150) { ys += y; c++; } if (c > 2) return at(x, ys / c); } return null; });
+  // plaštaka - tas pečių-letenų juostos kraštas, kuris atsuktas į gyvūnėlį (ekrane), ne visada kairysis: uodega už nugaros nematuojama
+  const hb = h.getBoundingClientRect(), pb = q.getBoundingClientRect(), right = pb.left + pb.width / 2 > hb.left + hb.width / 2, flip = getComputedStyle(h).transform.indexOf('matrix(-1') === 0, fromHigh = right !== flip;   // kanvos x didėja į dešinę, jei neapversta
+  const hand = read(h, (d, n, at) => { for (let i = 0; i < n; i++) { const x = fromHigh ? n - 1 - i : i; let ys = 0, c = 0; for (let y = Math.round(n * .2); y < n * .86; y++) if (d[(y * n + x) * 4 + 3] > 150) { ys += y; c++; } if (c > 2) return at(x, ys / c); } return null; });
   // atstumas nuo plaštakos iki artimiausio gyvūnėlio taško
   const gap = read(q, (d, n, at) => { let best = 1e9; for (let y = 0; y < n * .93; y += 2) for (let x = 0; x < n; x += 2) if (d[(y * n + x) * 4 + 3] > 150) { const a = at(x, y); best = Math.min(best, Math.hypot(a[0] - hand[0], a[1] - hand[1])); } return best; });
   const pr = q.getBoundingClientRect(), hr = h.getBoundingClientRect(); return { hand, gap, pet: pr.width, petX: [pr.left, pr.right], petY: [pr.top, pr.bottom], feet: hr.top + hr.height * .95, left: hr.left };
