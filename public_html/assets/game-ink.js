@@ -154,15 +154,18 @@
     if (!host) return; name = ST[name] ? name : ''; host._ink = name;
     (host.matches('canvas') ? [host] : [].slice.call(host.querySelectorAll('canvas.ink-hero, canvas.ink-pet'))).forEach(function (cv) {
       var was = cv._st; if (was === name) return;
-      cv._was = was || ''; cv._st = name; cv._fade = still || was == null ? 0 : now(); cv._act = cv._walk = null; cv._next = 0; cv._st0 = now(); cv._done = false;
+      var sat = unpet(cv);   // R12: tikras būsenos keitimas nutraukia glostymą; K25, nutrauktas sėdint, medituoti pradeda iškart nuo M (ne atsisėsdamas iš stovėsenos)
+      cv._was = was || ''; cv._st = name; cv._fade = still || was == null ? 0 : now(); cv._act = cv._walk = null; cv._next = 0; cv._st0 = sat && (name === 'meditacija' || name === 'sit') ? 0 : now(); cv._done = false;
     });
     document.dispatchEvent(new Event('dojo-busena'));   // Dojo: miegoti - ant lovos, medituoti - ant pagalvės (layout())
   };
 
   A.act = function (host, name, o) {
     var cv = cvOf(host, 'canvas.ink-hero'); o = o || {}; name = ALIAS[name] || name; if (!cv || !POSE[name] && name !== 'dodge') return { hit: 0, end: 0 };
+    unpet(cv);   // R12: rankinis smūgis ar kitas judesys svarbesnis už glostymą (treniruotės ritmas glostant nesmūgiuoja - rHero)
     var st = stOf(cv), sit = seated(st) || st === 'miegas', strike = !!HITY[name], hold = o.hold == null ? (sit ? 420 : 700) : o.hold, step = 0, at = null;
-    var up = sit ? (name === 'hit' ? 40 : 200) : strike ? T_UP : name === 'win' ? 160 : name === 'lose' ? 260 : 0, wait = strike && !sit ? T_WAIT : 0, go = sit ? 140 : strike ? T_GO : name === 'hit' ? 40 : name === 'dodge' ? 110 : 90;
+    // R12: o.quick - paspartinta kova: trumpesnė įtampa, judesys visas
+    var up = sit ? (name === 'hit' ? 40 : 200) : strike ? T_UP : name === 'win' ? 160 : name === 'lose' ? 260 : 0, wait = strike && !sit ? (o.quick ? 40 : T_WAIT) : 0, go = sit ? 140 : strike ? T_GO : name === 'hit' ? 40 : name === 'dodge' ? 110 : 90;
     if (strike && o.to && !sit) {   // prieina tiek, kad smūgis pasiektų priešininką: kūną, o užblokuotas - pakeltą dilbį. Nebaigto judesio poslinkis neįskaitomas - matuojama nuo savos vietos
       var tc = cvOf(o.to, 'canvas.ink-hero') || o.to, home = function (q) { var r = q.getBoundingClientRect(), m = (q._tx || 0) * (q._w ? r.width / q._w : 1); return { left: r.left - m, right: r.right - m, width: r.width }; }, a = home(cv), b = home(tc), right = b.left + b.width / 2 > a.left + a.width / 2;
       var tR = isR(tc), rb = tR && rbox(tc), far = isR(cv) ? rspot(cv, name) : spot(cv, name), body = tR ? null : sheet(tc, ''), z = (tR ? rzones(tc) || ZONE[1] : body ? zones(body, 1) : ZONE[1])[GOAL[name]], low = name === 'sweep', kb = o.res === 'block';
@@ -188,7 +191,7 @@
   };
   /** Kovotojas ir jo mėgstamas gyvūnėlis: abu pašoka, tarp jų pakyla dvi trys tušo širdelės */
   A.friends = function (heroHost, petHost) {
-    var h = cvOf(heroHost, 'canvas.ink-hero'), p = cvOf(petHost, 'canvas.ink-pet'); if (!h || h._pat || h._rpat) return { hit: 0, end: 0 };
+    var h = cvOf(heroHost, 'canvas.ink-hero'), p = cvOf(petHost, 'canvas.ink-pet'); if (!h || h._pat || h._rpat || h._cut && now() < h._cut) return { hit: 0, end: 0 };   // R12: nutrauktas glostymas - be vėlesnio bendro džiaugsmo
     var a = h.getBoundingClientRect(), b = p && p.getBoundingClientRect(), left = !b || (b.left + b.width / 2 < a.left + a.width * .5), s = stOf(h), glide = p && !still && s === '' && (GLIDE[p.dataset.petPic] || flies(p.dataset.petPic));
     if (dirOf(h) < 0) left = !left; h._hearts = { t0: now() + (glide ? 1500 : 0), x: left ? .13 : .80, y: s === 'miegas' ? .74 : .50 }; h._done = false;   // miegančių galvos žemai - ir širdelės žemiau
     // v2.25: namie kovotojas pats nepašoka ir nepakelia rankų - džiaugiasi gyvūnėlis, tarp jų - širdelės
@@ -751,10 +754,11 @@
       var mc = s1 === 'meditacija' && !!h._home && SIT_C2[NR && NR.k], ck = c0 && !kk && (s1 === '' || s1 === 'eina' || mc) && sS * dirOf(h) > 0 && celOk(h);
       if (ck) { km = CELPAT; kc0 = CELTOUCH[0]; kc1 = CELTOUCH[1]; }
       // R10: kas namie ilsisi sėdėdamas (restSit), glosto sėdėdamas: kadrai c2 → c3/c4 → c2, neatsistoja (kovoje ir treniruojantis restSit nebūna)
-      if (c0) { h._act = null; h._rpat = { t0: t1, ms: kk || ck ? km : c0 + PAT * 1.3 + 300, side: sS * dirOf(h), cel: ck, sit: !!(ck && (mc || restSit(h, NR))) }; }
+      if (c0) { h._act = null; h._rpat = { t0: t1, ms: kk || ck ? km : c0 + PAT * 1.3 + 300, side: sS * dirOf(h), cel: ck, sit: !!(ck && (mc || restSit(h, NR))), k25: kk ? (s1 === 'meditacija' || s1 === 'sit' ? 'sit' : s1 === 'treniruote' ? 'train' : '') : null }; }   // R12: K25 - nuo ko pradėjo (sėdi - lieka sėdėti, stovėjo - atsistoja)
       p._act = { n: 'pat', t0: t1, ms: kc1 + JOY, c0: kc0, c1: kc1, side: -sS * dirOf(p), sy: 1 };
       p._hearts = { t0: t1 + (still ? 0 : kc0 || 160), x: nh ? nh[0] : .5 + (oq[0] - .5) * ok - .04, y: nh ? nh[1] - .02 : FOOT - (FOOT - oq[1]) * ok - .03, n: still ? 2 : 4, ms: still ? 1600 : 2100 };
-      return { hit: kc0 || 200, end: kk || ck ? km : kc1 + JOY };
+      var pend = kk || ck ? km : kc1 + JOY; h._patL = { p: p, act: p._act, hearts: p._hearts, until: t1 + pend + 600 }; h._cut = 0;   // R12: kuris gyvūnėlio džiaugsmas ir širdelės priklauso šiam glostymui (unpet)
+      return { hit: kc0 || 200, end: pend };
     }
     var st = stOf(h), t0 = now(), f = sheet(h, ''), G = full(h) && sheet(h, '-g'), R = full(h) && sheet(h, '-r'); p._done = h._done = false; p._walk = null;
     if (still || st === 'miegas' || !f || full(h) && !(G && R)) {   // miegančių nežadina; kol lapai dar kraunasi ir kai judesys sumažintas, džiaugiasi tik gyvūnėlis - širdelės prie jo paties galvos
@@ -791,6 +795,16 @@
     var lx = (headX - ax - D) / S; h._hearts = { t0: t0 + c0, x: Math.max(.10, Math.min(.90, face > 0 ? lx : 1 - lx)), y: Math.max(.30, FOOT - headH / S - .05), n: 6, ms: PAT * 2 + 900 };   // širdelės - nuo paties prisilietimo
     return { hit: c0, end: ms };
   };
+  /** R12: nutraukia glostymą (A.state - tikras būsenos keitimas, A.act - svarbesnis judesys). Gyvūnėlis tik to glostymo džiaugsmą baigia per ~0,24 s (be šuoliuko po jo),
+      dar neprasidėjusios širdelės nebeatsiranda, jau kylančios baigia savo kelią. Kitų gyvūnėlių judesių ir širdelių neliečia (tikrinama, ar tai tie patys objektai) */
+  function unpet(cv) {   // grąžina true, jei K25 tuo metu sėdėjo (game-k25.js: stovėjęs sėdi nuo ~.12 iki ~.93 glostymo)
+    var L = cv && cv._patL, P = cv && cv._rpat, t = now(); if (!P && !L) return false;
+    var k = P ? (t - P.t0) / P.ms : 1, sat = !!(P && P.k25 != null && (P.k25 === 'sit' || k > .12 && k < .93)); cv._rpat = cv._patL = null; cv._done = false;
+    if (!L || t >= L.until) return sat; var p = L.p, a = p._act, h = p._hearts; cv._cut = L.until; p._done = false;
+    if (a && a === L.act) { var e = t - a.t0; if (e < a.c0 - 90) p._act = null; else { a.cut = 1; a.c1 = Math.min(a.c1, e); a.ms = Math.min(a.ms, e + 240); } }
+    if (h && h === L.hearts) { var u = t - h.t0; if (u < 0) p._hearts = null; else if (!still) h.n = Math.max(1, Math.min(h.n, Math.floor(u / 330) + 1)); }
+    return sat;
+  }
   function limb(f, M) {   // trečia glostymo poza dviem sluoksniais: dilbis su plaštaka ir kūnas be jų
     if (f._limb) return f._limb; var w = f.width / 4, a = canvas(600), b = canvas(600), x = a.getContext('2d'), y = b.getContext('2d'); x.save(); route(x, M.p); x.clip(); x.drawImage(f, 2 * w, 0, w, w, 0, 0, 600, 600); x.restore();
     y.drawImage(f, 2 * w, 0, w, w, 0, 0, 600, 600); y.globalCompositeOperation = 'destination-out'; route(y, M.p); y.fill(); return (f._limb = [a, b]);
@@ -1010,8 +1024,8 @@
   var LIVES = [];
   // Kovoje - visada įprasta kovos stovėsena (idle); K25 - savo grotuve
   // v2.25 (rest): namie dauguma stovi atsipalaidavę (rest/assets/); K18, K19, K20, K28, K31 - savo originalia stovėsena; K21, K29, K37 - sėdi. Kol poilsio rinkinio nėra - sėdi kaip anksčiau
-  var SIT_HOME = { phoenix: 1, octo: 1, manta: 1, moonwolf: 1 };   // K26: jo poilsio stovėsena - gilus kovinis pritūpimas, todėl namie ilsisi medituodamas
-  var SIT_C2 = { phoenix: 1, octo: 1 };   // R10: K21, K29 c2 - užmerktos akys, rankos ramiai: tinka ir medituoti (K26, K37 c2 - atmerktos akys, ištiesta ranka - ne)
+  var SIT_HOME = { phoenix: 1, octo: 1, manta: 1, moonwolf: 1, frog: 1 };   // K26: jo poilsio stovėsena - gilus kovinis pritūpimas, todėl namie ilsisi medituodamas
+  var SIT_C2 = { phoenix: 1, octo: 1, frog: 1 };   // R10: K21, K29 (R12: ir K16) c2 - užmerktos akys, rankos ramiai: tinka ir medituoti (K26, K37 c2 - atmerktos akys, ištiesta ranka - ne)
   var restSit = function (cv, R) { return !!cv._home && !!(SIT_HOME[R.k] || RESTK[R.k] && !cat().rest); };
   function spotOf(cv) { var h = cv._home && cv.closest('[data-spot]'); return h ? h.dataset.spot : ''; }   // Dojo: ant nupieštos lovos ar pagalvės (layout())
   function living(cv, R, s, busy) {
@@ -1054,7 +1068,7 @@
     if (k25wait === 3) { cv._k25bad = 1; return false; }
     if (P && t - P.t0 >= P.ms) cv._rpat = P = null;
     if (a) { u = Math.max(0, t - a.t0); e2 = a.up + (a.wait || 0) + a.go; e4 = e2 + a.hold + a.back; if (u >= e4) cv._act = a = null; }
-    if (P) { state = 'pet'; phase = clamp((t - P.t0) / P.ms); }
+    if (P) { state = 'pet'; phase = clamp((t - P.t0) / P.ms); action = P.k25 || ''; }   // R12: 'sit' - M, perbraukimai, M; kitaip atsisėda ir atsistoja atgal (E0, treniruotėje - iki C4)
     else {
       state = home ? K25ST[st] || 'idle' : 'fight';
       if (a && K25ACT[a.n] && state !== 'sleep') { action = K25ACT[a.n]; phase = u < e2 ? .4 * u / Math.max(1, e2) : .4 + .6 * clamp((u - e2) / Math.max(1, e4 - e2)); if (state !== 'train') state = 'fight'; }   // smūgis pataiko ties .4 (A.land tą akimirką sulygina)
@@ -1152,9 +1166,14 @@
       else if (cv._home && !cv._glf && st === '' && SIT_HOME[R.k] && restSit(cv, R)) seq = 'med';   // R10: K21, K26, K29, K37 namie sėdi tuo pačiu c2, nuo kurio glosto - be persijungimo į kitą piešinį
       if (seq) { t0 = t; ph = function () { return 0; }; }
     }
-    // Sruogų atsilikimui: judesio metu - prieš jį buvęs judesys, ramybėje - paskutinis (jo gale - s0 / c0). Sumažinus judesį nereikia (sruogų šaknys nejuda)
-    var cur = cv._celCur;
-    if (mv && !still) { if (!cur || cur.m !== mv) { cv._celPrev = cur || null; cur = cv._celCur = { m: mv }; } cur.seq = seq; cur.t0 = t0 / 1000; cur.phase = ph; }
+    // Sruogų atsilikimui: prieš šią atkarpą buvusi atkarpa (judesys arba ramybė). Sumažinus judesį nereikia (sruogų šaknys nejuda).
+    // R12: ramybė (rest, calm, med, sleep, pergalė) - irgi atkarpa, jos pradžia - kada į ją įeita, ne kiekvienas kadras. Ankstesnis judesys lieka tik tol, kol jį dar mato
+    // sruogų atsilikimas (iki ~0,75 s), paskui nusistovėjusi poza tokia pati, kaip ką tik įkėlus (anksčiau 10/28 svorio visam laikui liko paskutinio judesio kadrui)
+    var cur = cv._celCur, mid = mv || seq;
+    if (seq && s === 2 && !still) {
+      if (!cur || cur.m !== mid) { cv._celPrev = cur || null; cur = cv._celCur = { m: mid, seq: seq, t0: t / 1000, phase: ph }; }
+      if (mv) { cur.seq = seq; cur.t0 = t0 / 1000; cur.phase = ph; } else t0 = cur.t0 * 1000;
+    }
     if (!seq || s !== 2) cv._celCur = cv._celPrev = null;   // senas būdas: vėliau atsilikimas skaičiuojamas iš naujo
     if (s === 2) cv._celK = R.r[5][3] * rfit(R.k, R.r) / R.r[4] / C.stage(nr).height * (cv.offsetWidth || size);   // ekrano px vienam scenos px (gyvūnėliui: kur pirštai, kiek siekia spyris)
     if (!seq || s !== 2) { celHide(o); return false; }
@@ -1165,7 +1184,7 @@
     var L = Math.round(cv.offsetLeft + (dir > 0 ? HIP : 1 - HIP) * W - X * z) + 'px', Tp = Math.round(cv.offsetTop + (FOOT + hop) * W - Y * z) + 'px', ws = Math.round(ow * z) + 'px', hs = Math.round(oh * z) + 'px';
     if (o.style.left !== L) o.style.left = L; if (o.style.top !== Tp) o.style.top = Tp; if (o.style.width !== ws) o.style.width = ws; if (o.style.height !== hs) o.style.height = hs;
     var c = o.getContext('2d'), name = false; c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.clearRect(0, 0, ow, oh);
-    try { name = C.draw(c, { nr: nr, seq: seq, phase: ph, time: t / 1000, t0: t0 / 1000, k: kd, facing: dir, reduced: still, prev: mv ? cv._celPrev : cv._celCur }); } catch (e) { name = false; cv._celBad = 1; }
+    try { name = C.draw(c, { nr: nr, seq: seq, phase: ph, time: t / 1000, t0: t0 / 1000, k: kd, facing: dir, reduced: still, prev: still ? null : cv._celPrev }); } catch (e) { name = false; cv._celBad = 1; }
     if (!name) { celHide(o); cv._celCur = cv._celPrev = null; return false; }   // senas judesys
     shift(cv, 0, a && a.strike || P ? 2 : '');   // smūgiuoja vietoje: nei šuolio, nei žingsnio
     var lab = (seq === 'petsit' ? 'pet' : seq) + ':' + name; if (o.dataset.cel !== lab) o.dataset.cel = lab;   // sėdint glostoma - irgi „pet“
@@ -1200,7 +1219,7 @@
       rfitCard(c, R.im, R.r[5], n, .92, .90, R.r[0]); c.setTransform(1, 0, 0, 1, 0, 0); cv._done = true; return;
     }
     var k5 = k25on(cv);
-    if (!cv._act && !still && st === 'treniruote') { var d = beat(cv, t); if (k5 && d === 'block') d = ''; if (d) A.act(cv, d, { hold: d === 'block' ? 420 : 260 }); }   // K25 treniruojasi tik smūgiu ir spyriu, tarp jų ilsisi
+    if (!cv._act && !cv._rpat && !still && st === 'treniruote') { var d = beat(cv, t); if (k5 && d === 'block') d = ''; if (d) A.act(cv, d, { hold: d === 'block' ? 420 : 260 }); }   // K25 treniruojasi tik smūgiu ir spyriu, tarp jų ilsisi
     if (k5 && k25(cv, R, t, size, n, st)) return;
     if (cv._k25) cv._k25.style.visibility = 'hidden';
     if (!k5 && cels(cv, R, t, size, n)) return;   // kovotojai su kadrais: judesiai kadrais (kitaip - kaip anksčiau)
@@ -1408,7 +1427,7 @@
         else if (a.n === 'pat' && rg) { }   // prisilietimą (užsimerkia, prisiglaudžia) rodo sąnariai - PetMotion.contact
         else if (a.n === 'pat') {   // laukia ir pasuka galvą, per perbraukimą glaudžiasi prie rankos savaip, pabaigoje - savas džiaugsmas (CUTE)
           e = t - a.t0; v = (e - a.c0) / PAT % 1; var on = e > a.c0 - 90 && e < a.c1 + 120, ct = !on ? 0 : still ? .7 : hump(seg(v, .06, .86)), cute = CUTE[sp]; if (on) { q.cell = 3; q.rot = a.side * .045 * ct; q.off = a.side * .020 * ct; q.sy *= a.sy * (1 + .016 * ct); q.flex = 2; if (cute && !still) cute[0](q, ct, Math.max(0, e - a.c0), a.side); }
-          else if (e > a.c1) { v = seg(e, a.c1 + 120, a.ms); q.cell = 0; if (cute && !still) cute[1](v, q, function (kind, z, x, y) { fx.push([kind, z, x, y]); }); } else q.rot -= a.side * .03 * hump(seg(e, 0, 500));
+          else if (e > a.c1 && !a.cut) { v = seg(e, a.c1 + 120, a.ms); q.cell = 0; if (cute && !still) cute[1](v, q, function (kind, z, x, y) { fx.push([kind, z, x, y]); }); } else q.rot -= a.side * .03 * hump(seg(e, 0, 500));
         } else if (a.n === 'round') {   // mėgstamas skraidantis draugas pirma pakyla, tada nuskrenda virš kovotojo galvos, apsisuka ir grįžta tuo pačiu lanku - per veidą neskrenda
           var D = a.cx < 0 ? -1 : 1, tn = function (m) { return io(clamp((u - m) / .09 + .5)); }; q.X = a.cx * 1.05 * (io(seg(u, .10, .50)) - io(seg(u, .52, .92))); q.Y = -a.r * .90 * io(seg(u, 0, .34)) * io(seg(1 - u, 0, .34));
           q.turn = D > 0 ? 1 - 2 * tn(.51) + 2 * tn(.95) : 1 - 2 * tn(.05) + 2 * tn(.51); q.cell = 1; q.rot = D * (-.16 * hump(seg(u, 0, .32)) - .13 * hump(seg(u, .66, .96))); q.flex = 2.4; fx.push([sp === 'dragonling' || sp === 'phoenix' ? 'ember' : 'puff', u * 4 % 1, .14, .62]);
@@ -1466,7 +1485,7 @@
     for (var j = LIVES.length - 1; j >= 0; j--) if (!LIVES[j].isConnected) unlive(LIVES[j]);   // kovotojas pakeistas - gyvas sluoksnis atiduodamas
     for (var i = 0; i < live.length; i++) {
       var cv = live[i]; if (!cv._kind || !RO && !cv._done) watch(cv); if (cv._kind > 2 || !cv._see) continue;
-      if (cv._done && !cv.closest('.lunge, .hero-jump')) continue; if (calm && !cv._act && !cv._mark && !cv._walk && !cv._fade && !cv._hearts && !cv._pat && !cv._bk) continue;
+      if (cv._done && !cv.closest('.lunge, .hero-jump')) continue; if (calm && !cv._act && !cv._mark && !cv._walk && !cv._fade && !cv._hearts && !cv._pat && !cv._rpat && !cv._bk) continue;   // R12: glostymas - visu greičiu
       if (cv._kind === 2) drawPet(cv, t); else drawHero(cv, t);
     }
   }

@@ -19,14 +19,14 @@
   // ---------- Rodymo tempas: bakstelėjus bet kur - greičiau ----------
   let fast = false, skip = null;
   const nap = ms => new Promise(r => { const t = setTimeout(done, fast ? Math.min(ms, 70) : ms); function done() { skip = null; r(); } skip = () => { clearTimeout(t); done(); }; });
-  // Iki absoliutaus laiko (performance.now): tikrina kiekviename kadre (rAF), o paslėptame lange - laikmatis. Niekada anksčiau, tik vieną kartą; bakstelėjus - kaip nap (iki 70 ms, skip)
+  // Iki absoliutaus laiko (performance.now): tikrina kiekviename kadre (rAF), o paslėptame lange - laikmatis. Niekada anksčiau, tik vieną kartą.
+  // R12: bakstelėjimas jo netrumpina - smūgio užsimojimas, kontaktas ir abiejų kovotojų grįžimas lieka visi; paspartinami tik kiti smūgiai ir pauzės (nap)
   const until = at => new Promise(r => {
-    if (fast) at = Math.min(at, performance.now() + 70);
     let raf = 0, tm = 0, over = false;
-    const cut = () => done(), done = () => { if (over) return; over = true; if (raf) cancelAnimationFrame(raf); clearTimeout(tm); if (skip === cut) skip = null; r(); };
+    const done = () => { if (over) return; over = true; if (raf) cancelAnimationFrame(raf); clearTimeout(tm); r(); };
     const frame = () => { raf = 0; if (over) return; if (performance.now() >= at) done(); else raf = requestAnimationFrame(frame); };
     const arm = () => { const left = at - performance.now(); if (left <= 0) return done(); tm = setTimeout(() => { if (!over) arm(); }, left); };
-    skip = cut; arm(); if (!over) raf = requestAnimationFrame(frame);
+    arm(); if (!over) raf = requestAnimationFrame(frame);
   });
   root.addEventListener('pointerdown', e => { if (anim && box().contains(e.target)) { fast = true; if (skip) skip(); } });
 
@@ -401,12 +401,15 @@
         Blokas pakeliamas ir išsisukama truputį anksčiau, todėl baigtį matyti ir be užrašo. land - kas dar parodoma tą akimirką. false - žaidimas uždarytas */
     async blow(x, name, k, zone, land) {
       // kontaktas - vienas absoliutus terminas nuo judesio pradžios (ne laikmačių suma): vėluojantis kadras nevėlina kito žingsnio
-      const y = other(x), S = A.SMUGIS, go = act(x, name, { to: host(y), res: k, hold: S.hold }), contact = performance.now() + go.hit, lead = k === 'block' ? 90 : k === 'miss' ? 110 : 0; snd('swing');
-      await until(contact - lead); if (!M) return false;
-      if (lead) { act(y, k === 'block' ? 'block' : 'dodge', { hold: S.hold + 40, res: k }); await until(contact); if (!M) return false; }
-      A.land(host(x)); if (!lead) act(y, 'hit', { hold: S.hold, res: k });
-      if (k !== 'miss') A.mark(host(y), zone, k, S.hold + S.back + 180, go.at);
-      snd(k); land(S.hold + S.back + 170); await nap(S.hold + S.back); return !!M;
+      // R12: terminai užrakinami smūgio pradžioje: užsimojimas 305 ms (jau paspartinus - 195 ms, quick, sulaikymas 90 ms), blokas ar išsisukimas visas iki kontakto; bakstelėjimai jų netrumpina.
+      // Baigiama tik abiem grįžus (pagal act grąžintą end): kontaktas + likusi puolančio judesio dalis ir gynybos pradžia + visa gynyba; ne trumpiau nei sulaikymas + grįžimas (sumažintam judesiui)
+      const y = other(x), S = A.SMUGIS, q = fast, hold = q ? 90 : S.hold, go = act(x, name, { to: host(y), res: k, hold: hold, quick: q }), t0 = performance.now(), contact = t0 + go.hit, lead = k === 'block' ? 90 : k === 'miss' ? 110 : 0; snd('swing');
+      let d0 = 0, rs = null;
+      if (lead) { await until(contact - lead); if (!M) return false; d0 = performance.now(); rs = act(y, k === 'block' ? 'block' : 'dodge', { hold: hold + 40, res: k }); }
+      await until(contact); if (!M) return false;
+      const t1 = performance.now(); A.land(host(x)); if (!lead) { d0 = t1; rs = act(y, 'hit', { hold: hold, res: k }); }
+      if (k !== 'miss') A.mark(host(y), zone, k, hold + S.back + 180, go.at);
+      snd(k); land(hold + S.back + 170); await until(Math.max(t1 + hold + S.back, t1 + go.end - go.hit, d0 + rs.end)); return !!M;
     },
     /** Ėjimas parodomas paeiliui: mano smūgis, jo smūgis, atsakomieji, deriniai. Vienas smūgis - apie 0,8 s, visas ėjimas - ne ilgiau kaip 4,5 s */
     async show(now) {
@@ -416,7 +419,7 @@
       const turns = [side, opp].flatMap(x => blows(l, x).map((strike, i) => ({ x, strike, i })));
       const perks = l.perk || [], restorations = perks.filter(f => f.k === 'gydo');
       const perkLabel = f => ((gear.perkSay || {})[f.k] || [T('Savybė')])[0] + (f.k === 'globa' || f.k === 'atsakas' ? ' −' : ' +') + f.v;
-      const S = A.SMUGIS, GAP = turns.length > 2 ? 80 : 170, one = S.up + S.wait + S.go + S.hold + S.back + GAP, rest = (note ? 800 : 0) + (shout ? 350 : 0) + fx.length * 420 + endFx.length * 900 + (heal.length || restorations.length ? 700 : 0) + 320, q = Math.min(1, Math.max(.35, (4400 - (turns.length + back.length) * one) / rest)), hold = ms => fast ? 120 : ms * q;   // smūgiai visada to paties tempo, trumpėja tik pauzės tarp jų
+      const S = A.SMUGIS, GAP = turns.length > 2 ? 80 : 170, one = S.up + S.wait + S.go + S.hold + S.back + 40 + GAP, rest = (note ? 800 : 0) + (shout ? 350 : 0) + fx.length * 420 + endFx.length * 900 + (heal.length || restorations.length ? 700 : 0) + 320, q = Math.min(1, Math.max(.35, (4400 - (turns.length + back.length) * one) / rest)), hold = ms => fast ? 120 : ms * q;   // smūgiai visada to paties tempo, trumpėja tik pauzės tarp jų
       const combo = f => { const v = f.v, o = other(f.s); snd('combo'); tag(f.s, f.f.split('+').map(t => L.sign(t)).join('') + '<b>' + esc(C.combos[f.f][0]) + '</b>', 'fx', hold(1300)); if (f.f === 'ugnis+vanduo' || f.f === 'vanduo+vejas' || f.f === 'zeme+vanduo') this.hit(f.s, -v); else if (f.f === 'zeme+zaibas' || f.f === 'vejas+zaibas') this.hit(o, v); else if (f.f === 'vanduo+zaibas') { this.hit(o, v); this.hit(f.s, -v); } };
       // Gyvūnėlio pagalba: jis pats sujuda, virš jo - kiek, po kovotoju - „Jau padėjo“. Vieną kartą per kovą
       const help = (f, ms) => { this.aid(f.s, true); petTag(f.s, L.petSay(f.k, f.v)[0], ms); petDo(f.s, { jega: 'strike', globa: 'guard', gydo: 'cast' }[f.k]); }, told = f => { const t = low(L.petSay(f.k, f.v)[0]); return esc(f.s === side ? T('Tavo gyvūnėlis padėjo: {t}', { t: t }) : T('Priešininko gyvūnėlis padėjo: {t}', { t: t })); };

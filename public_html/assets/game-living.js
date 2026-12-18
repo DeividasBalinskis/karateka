@@ -237,9 +237,16 @@ function mount(canvas,id,pose='idle',assetBaseUrl='./'){
     S.draw(tq,null,{...params,only:x=>x.front});
     paint(cv);
   }
+  // R12: kol žaidimas sluoksnį slepia (visibility:hidden - rodomas judesys kadrais), nepiešiama, tik laikrodis eina toliau.
+  // Vos parodžius - nupiešiama iškart (prieš ekrano atnaujinimą), todėl nei pasenusio kadro, nei sustojimo
+  let hid=false;
+  const mo=typeof MutationObserver!=='undefined'?new MutationObserver(()=>{if(hid&&!stopped&&canvas.style.visibility!=='hidden'){hid=false;if(!paused)t=performance.now()/1000-epoch;draw();schedule()}}):null;
+  mo?.observe(canvas,{attributes:true,attributeFilter:['style']});
   function tick(now){
     frame=0;if(!S||paused||!visible||stopped||document.hidden)return;
-    t=now/1000-epoch;draw();schedule();
+    t=now/1000-epoch;
+    if(canvas.style.visibility==='hidden'){hid=true;schedule();return}
+    hid=false;draw();schedule();
   }
   function schedule(){
     if(S&&visible&&!paused&&!document.hidden&&!stopped&&!frame)frame=requestAnimationFrame(tick);
@@ -258,7 +265,7 @@ function mount(canvas,id,pose='idle',assetBaseUrl='./'){
   io?.observe(canvas);
   function dispose(){
     if(stopped)return;
-    stopped=true;delete canvas.dataset.cover;abort.abort();release();io?.disconnect();still=P=null;
+    stopped=true;delete canvas.dataset.cover;abort.abort();release();io?.disconnect();mo?.disconnect();still=P=null;
     document.removeEventListener('visibilitychange',schedule);
     media.removeEventListener('change',onPref);mounts.delete(canvas);
     ctx.clearRect(0,0,canvas.width,canvas.height);

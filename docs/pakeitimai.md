@@ -4,6 +4,19 @@ Versija rodoma šalia logotipo (tik test svetainėje ir kompiuteryje, oficialioj
 Numeris saugomas faile `public_html/app/VERSION`. Kiekvienas įkėlimas į test = nauja versija.
 Jei svetainėje matai senesnį numerį nei čia viršuje - naujausia versija dar neįkelta.
 
+## v2.29 - 2026-12-18 (Dojo: sklandesnis glostymas ir kovos tempas)
+**Kur pažiūrėti**
+- Dojo: Valdymas → Testavimas → „Atidaryti Dojo →“ → veidrodis (Kovotojai) → maldininkas (K06), beždžionė (K16) arba elnias (K17) → paliesk gyvūnėlį.
+- Ten pat Vėjo drakonas (K25) → paliesk gyvūnėlį stovėdamas, paskui - pasirinkęs „Meditacija“.
+- Žaisti → Karate kova → kol rodomi smūgiai, kelis kartus bakstelėk ekraną.
+**Kas pasikeitė**
+- K06, K16 ir K17 glosto viena ranka: kūnas, veidas ir kita ranka nebešokinėja, juda tik ranka per alkūnę. Maldininko ašmenys glosto už ausų, ne pilvą; elnio ranka pakelta virš gyvūnėlio. Beždžionė (K16) namie ilsisi, medituoja ir glosto sėdėdama tuo pačiu kadru, todėl paglosčius nebepadidėja.
+- K25: pradėjęs glostyti stovėdamas, po glostymo vėl atsistoja; medituojantis glosto ir lieka sėdėti. Treniruotėje tarp smūgių ilsisi ta pačia stovėsena kaip kovoje.
+- Po smūgio ar spyrio plaukai ir uodegos nurimsta į tą pačią ramią pozą, kaip ką tik atidarius (anksčiau likdavo truputį patempti).
+- Glostymą nutraukia veiklos pasirinkimas arba smūgis: gyvūnėlio džiaugsmas ir likusios širdelės vėliau nebeatsiranda.
+- Kova: bakstelėjimas paspartina tik kitus smūgius ir pauzes - pradėtas smūgis, blokas ar išsisukimas parodomas visas, kitas prasideda abiem kovotojams grįžus. Taisyklės ir rezultatai nepasikeitė.
+- Duomenų bazė: naujų failų nėra.
+
 ## v2.28 - 2026-12-18 (Dojo: Nakties drakono žiedas ir tigro veidas spyryje)
 **Kur pažiūrėti**
 - Dojo → veidrodis (Kovotojai) → Nakties drakonas (K26) → paspausk kovotoją (smūgis) arba sužaisk kovą (gautas smūgis): ant peties lieka juodas žiedas.

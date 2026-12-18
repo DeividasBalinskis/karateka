@@ -231,9 +231,10 @@ class LivingInk extends InkStrips.Stream {
 
 
 
-let clockShift=0;
+// clockShift: real time minus film time now. flow -1 while the film runs backwards (R12: standing up after petting), film0 - film time now
+let clockShift=0,flow=1,film0=0;
 function breath(t,f){
- t+=clockShift;
+ t=film0+clockShift+flow*(t-film0);
  if(!['E0','M','D7'].includes(f.id))return 0;
  const rest=f.id==='D7',omega=rest?1.54:1.88;
  return -(rest?1.35:2.55)*(.5-.5*Math.cos(t*omega+.16*Math.sin(.82*t)));
@@ -255,7 +256,7 @@ function dynamics(t,layer,f){
  const y=a[1]+(layer==='hair'?breath(t,f):0)+clamp(p[1]-a[1],layer==='tail'?14:layer==='hair'?4:0)*(layer==='hair'&&breath(t,f)?0:1);
  return raw=>{
    if(lookup.has(raw))return lookup.get(raw);
-   const v=avg(raw-clockShift),a0={x:(x+.38*(v[0]-p[0]))/m.unit-root[0]*r+root[1]*u,y:(y+.31*(v[1]-p[1]))/m.unit-root[1]*r-root[0]*u,r:ang,ground:(G-6)/m.unit,bend:['D5','D6','D7','F7'].includes(f.id)?.07:0};
+   const v=avg(film0+flow*(raw-clockShift-film0)),a0={x:(x+.38*(v[0]-p[0]))/m.unit-root[0]*r+root[1]*u,y:(y+.31*(v[1]-p[1]))/m.unit-root[1]*r-root[0]*u,r:ang,ground:(G-6)/m.unit,bend:['D5','D6','D7','F7'].includes(f.id)?.07:0};
    lookup.set(raw,a0);return a0
  }
 }
@@ -314,18 +315,28 @@ function atPhase(state,action,p,red){
     const [a,b]=timeline.filter(s=>s.id==='G7').map(s=>s.t+s.d/2);
     const start=timeline.find(s=>s.id==='G4').t;
     const end=timeline.find(s=>s.label==='sleep').t;
-    if(p<.14)return {t:sit+(seat-sit)*p/.14};
+    // R12: action 'sit' - already seated (meditating): M, the two strokes, back to M. Otherwise sits down and afterwards stands up again
+    const down=action==='sit';
+    if(p<.14)return down?{id:'M'}:{t:sit+(seat-sit)*p/.14};
     if(p<.16)return {id:'M'};
     if(p<.4)return {t:start+(a-start)*(p-.16)/.24};
     if(p<.65)return {t:a+(b-a)*(p-.4)/.25};
-    return {t:b+(end-.001-b)*(p-.65)/.35};
+    if(down)return {t:b+(end-.001-b)*(p-.65)/.35};
+    // Standing start: the hand comes back (G7, G6, G5, G4 - the still G4 hold shortened), M, then the real sit keys in reverse
+    // (M, C6, C5, E4, C4) to the stance it started from: E0, in training C4 (next to A7 in the film)
+    const g4=timeline.filter(s=>s.id==='G4').pop().t,mp=timeline.filter(s=>s.id==='M').pop().t;
+    if(p<.80)return {t:b+(g4+.1-b)*(p-.65)/.15};
+    if(p<.86)return {t:mp-.1+.2*(p-.80)/.06};
+    const lo=action==='train'?sit+.001:sit-.06;
+    return {t:seat-(seat-lo)*(p-.86)/.14,dir:-1};
   }
   if(!red&&((state==='meditate'&&action==='sit')||(state==='sleep'&&action==='lie'))){
     const from=timeline.find(s=>s.label===state).t;
     const to=timeline.find(s=>s.id===(state==='meditate'?'M':'D7')).t;
     return {t:from+(to-from)*p};
   }
-  return {id:state==='sleep'?'D7':state==='meditate'?'M':state==='fight'?'A7':state==='train'?'A3':'E0'};
+  // R12: training rest A7, like fight - every beat ends on A7 (A3 is replaced by A7 in the film, see load())
+  return {id:state==='sleep'?'D7':state==='meditate'?'M':state==='fight'||state==='train'?'A7':'E0'};
 }
 function fresh(r){
   if(active!==r||!r.meta||!r.gl||r.gl.isContextLost())return false;
@@ -388,9 +399,9 @@ function draw(g,opt={}){
   if(!r.ready||!r.S||r.gl.isContextLost())return false;
   const time=reduced||!Number.isFinite(opt.time)?0:opt.time;
   const phase=Number.isFinite(opt.phase)?clip01(opt.phase):0;
-  const {id,t=0}=atPhase(state,action,phase,reduced);
+  const {id,t=0,dir=1}=atPhase(state,action,phase,reduced);
   const f=id?cels[id]:cels[pick(t).id];
-  held=id?f:null;clockShift=time-t;
+  held=id?f:null;clockShift=time-t;flow=id?1:dir;film0=t;
   const {S,gl,stage}=r,s=size/760;
   g.save();
   try{
