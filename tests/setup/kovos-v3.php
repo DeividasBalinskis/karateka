@@ -29,6 +29,10 @@ $side = function (string $hands, array $luck = [], string $species = '', string 
     $s['pow'] = $luck + ['dodge' => 0, 'crit' => 0, 'counter' => 0] + gt_gear_pow($s['pow'], $s['gear']);
     return $s;
 };
+// Išimtas K10 (beetle) be game.php: gt_gear veikia ir duoda pakaitalo (Kitsunės) savybę; kiti raktai - savo, nežinomas - jokios
+$perk = function (string $sp): string { return gt_gear(['id' => 0, 'equipped' => HANDS['one'], 'species' => $sp], array_fill_keys(array_keys(GT_KIT), 2))['perk']; };
+$ok('retired K10 fights with the Kitsune perk without game.php', $perk('beetle') === $perk('kitsune') && $perk('kitsune') === (GT_PERKS['kitsune'] ?? ''), [$perk('beetle'), $perk('kitsune')]);
+$ok('other fighters keep their own perk, unknown gets none', $perk('turtle') === (GT_PERKS['turtle'] ?? '') && $perk('nobody') === '' && $perk('') === '', [$perk('turtle'), $perk('nobody')]);
 /** Vienas ėjimas: pasirinkimai eina per tą patį patikrinimą, kaip iš naršyklės */
 $turn = function (array $st, array $a, array $b): array {
     $st['picks'] = ['a' => gt_fight_choice($st, 'a', $a), 'b' => gt_fight_choice($st, 'b', $b)];

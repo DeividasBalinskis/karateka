@@ -72,9 +72,7 @@ const GAME_INK = [
 const GAME_INK_START = ['kitsune', 'icepanda', 'hedgehog'];
 // Devynis pradinius buvo leidžiama keisti bet kada. Jau pradėję šią teisę išlaiko.
 const GAME_INK_START_V2 = ['kitsune', 'swolf', 'scat', 'stone', 'turtle', 'frog', 'weasel', 'crane', 'oni'];
-// Išimti kovotojai (2026-12-18: K10): jų nebėra sąraše, pasirinkime, dovanose, bandymuose ir skaičiuose (35).
-// Išsaugoti duomenys nekeičiami: kas jį jau turi, mato pradinį kovotoją (reikšmė), kol pats išsirinks kitą. Raktas, piešiniai ir matai (GAME_ROSTER - jo eilė duoda K numerius) lieka
-const GAME_INK_RETIRED = ['beetle' => 'kitsune'];
+// Išimti kovotojai (GAME_INK_RETIRED, game_ink_shown) - app/game_roster.php: jų reikia ir taisyklėms be duomenų bazės (game_gear.php, game_types.php)
 
 /** Dabartiniai kovotojai - be išimtų (35) */
 function game_ink_live(): array
@@ -736,12 +734,6 @@ function game_chars_owned(array $hero): array
     // Išimti (GAME_INK_RETIRED) rodomi kaip jų pakaitalas: įrašai (rūšis, dėžės) nekeičiami, sąraše - tik dabartiniai (35)
     $own = array_map('game_ink_shown', $own);
     return array_values(array_unique($own));
-}
-
-/** Kaip rodomas ir kokias savybes turi kovotojas: išimto - jo pakaitalo (K10 → Kitsunė), kitų - tas pats raktas. Išsaugotas įrašas nekeičiamas */
-function game_ink_shown(string $sp): string
-{
-    return GAME_INK_RETIRED[$sp] ?? $sp;
 }
 
 /** Ar tai tikro administratoriaus paties kovotojas (ne vaiko): tada renkasi bet kurį kovotoją. Testuotojai administratoriais nelaikomi (can) */

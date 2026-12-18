@@ -2,7 +2,7 @@
 // Dojo kovotojai ir gyvūnėliai „Ink Shadow“ stiliumi (2026-12-17): 36 kovotojai po du piešinius (stovi, medituoja) ir 18 gyvūnėlių.
 // Piešiniai: img/zaidimas/ink-shadow/fighters/<raktas>-idle.webp ir -meditate.webp, pets/<raktas>.webp. Matai - iš meno vadovo sąrašo (manifest.json):
 // abu kovotojo piešiniai vienodo dydžio, pėdos ir mastelis sutampa, skiriasi tik matoma dalis.
-// Čia nėra GAME_* konstantų ir funkcijų iš game.php: failą skaito ir taisyklių testai be duomenų bazės.
+// Čia nėra funkcijų iš game.php ir nieko iš duomenų bazės: failą skaito ir taisyklių testai be duomenų bazės (išimtis - GAME_INK_RETIRED ir game_ink_shown, žr. apačioje).
 
 // raktas => [plotis, aukštis, pėdų taškas x, y, mastelio vienetas, stovinčio matoma dalis [x, y, w, h], medituojančio [x, y, w, h]]
 const GAME_ROSTER = [
@@ -43,6 +43,17 @@ const GAME_ROSTER = [
     'narwhal'     => [946, 790, 473, 711, 631, [200, 177, 515, 537], [223, 191, 517, 522]],
     'manta'       => [1094, 910, 547, 819, 729, [245, 225, 539, 597], [242, 285, 542, 580]],
 ];
+
+// Išimti kovotojai (2026-12-18: K10): jų nebėra sąraše, pasirinkime, dovanose, bandymuose ir skaičiuose (35).
+// Išsaugoti duomenys nekeičiami: kas jį jau turi, mato pradinį kovotoją (reikšmė), kol pats išsirinks kitą. Raktas, piešiniai ir matai (GAME_ROSTER - jo eilė duoda K numerius) lieka.
+// Čia, o ne game.php: jų reikia ir taisyklėms be duomenų bazės (game_gear.php gt_gear, game_types.php), kurias skaito testai ir įrankiai
+const GAME_INK_RETIRED = ['beetle' => 'kitsune'];
+
+/** Kaip rodomas ir kokias savybes turi kovotojas: išimto - jo pakaitalo (K10 → Kitsunė), kitų - tas pats raktas. Išsaugotas įrašas nekeičiamas */
+function game_ink_shown(string $sp): string
+{
+    return GAME_INK_RETIRED[$sp] ?? $sp;
+}
 // raktas => [plotis, aukštis, pėdų taškas x, y, mastelio vienetas, matoma dalis [x, y, w, h]]
 const GAME_ROSTER_PETS = [
     'foxcub'      => [940, 780, 470, 702, 627, [231, 185, 511, 520]],
