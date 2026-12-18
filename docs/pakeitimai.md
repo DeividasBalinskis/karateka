@@ -4,6 +4,16 @@ Versija rodoma šalia logotipo (tik test svetainėje ir kompiuteryje, oficialioj
 Numeris saugomas faile `public_html/app/VERSION`. Kiekvienas įkėlimas į test = nauja versija.
 Jei svetainėje matai senesnį numerį nei čia viršuje - naujausia versija dar neįkelta.
 
+## v2.28 - 2026-12-18 (Dojo: Nakties drakono žiedas ir tigro veidas spyryje)
+**Kur pažiūrėti**
+- Dojo → veidrodis (Kovotojai) → Nakties drakonas (K26) → paspausk kovotoją (smūgis) arba sužaisk kovą (gautas smūgis): ant peties lieka juodas žiedas.
+- Dojo → veidrodis → tigras (K12) → spyris: akys ir veidas tie patys visuose šešiuose spyrio kadruose ir keliant kelį.
+**Kas pasikeitė**
+- K26 smūgio ir gauto smūgio kadre nebedingsta peties žiedas.
+- K12 spyryje veidas nebešokinėja, po smakru nelieka brūkšnio.
+- Animacijas toliau tobuliname - jei kur matosi šuolis, parašyk 💡.
+- Duomenų bazė: naujų failų nėra.
+
 ## v2.27 - 2026-12-18 (Dojo: dvi naujos vietos, glostymas sėdint, ramesnė meditacija)
 **Kur pažiūrėti**
 - Dojo: Valdymas → Testavimas → „Atidaryti Dojo →“.

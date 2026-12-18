@@ -239,6 +239,12 @@
       [[35, -3], [48, -8], [70, -16], [89, -13], [94, -9], [87, -15]],
       [[328, 58], [559, 58], [559, 157], [470, 157], [460, 180], [430, 180], [422, 180], [417, 183], [406, 200], [382, 195], [357, 180], [355, 172], [355, 159], [328, 159]]]
   };
+  // R11: K12 (tigras) - visi šeši spyrio veidai iš s0 su visu žandikauliu. Apačia - balti kailio plaukai tiesiai po žandikauliu (ne kimono kraštas ir ne dryžiai),
+  // dešinė - iki x 453 (kumščiai lieka savi); kadro galva nutrinama 2 px aukščiau - ties kaklu lieka 2 px persidengimas. l1 - iš k1. Atskiras įrašas: pašalinus grįžta ankstesnis
+  // Trinama sritis - ta pati 2 px aukščiau, tik po smakru (x 411-448) - iki y 186: ten ore nelieka senojo žandikaulio brūkšnio
+  FACES.K12 = [[[330, 100], [453, 100], [453, 183], [448, 183], [409, 183], [404, 191], [393, 188], [380, 183], [367, 180], [354, 177], [338, 177], [330, 177]],
+    [[29, 4], [57, 4], [90, 4], [79, 3], [54, 11], [79, 3]],
+    [[330, 98], [453, 98], [453, 181], [448, 181], [448, 186], [411, 186], [411, 181], [409, 181], [404, 189], [393, 186], [380, 181], [367, 178], [354, 175], [338, 175], [330, 175]]];
   var K26_K5 = [[314, 109], [472, 109], [472, 227], [437, 227], [403, 217], [314, 217]];   // K26 k5 - siauresnė veido sritis, delnas lieka matomas
   function shape(g, pts) { g.beginPath(); for (var i = 0; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]); g.closePath(); }
   /** Tarpinis kadras tarp s0 (a) ir k1 (b), u = 0..1: kojos po švarko kraštu sukamos kaip standžios dalys, atraminis kulnas ir pirštai vietoje, liemuo pasislenka (dx, dy).
@@ -391,6 +397,38 @@
     finally { S.width = S.height = D.width = D.height = O.width = O.height = 1; }
   }
 
+  // R11: K26 s1 (smūgis ir gautas smūgis) - rankovėje dingsta juodas peties žiedas. Įkeliant vieną kartą: tamsus s0 žiedo tušas (tik žiedo kontūro viduje)
+  // perkeliamas ant tos pačios rankovės s1 (vidurys 356,245 → 347,249, mastelis .9) ir padauginamas (multiply) tik ant nepermatomos, ne juodos s1 rankovės:
+  // raukšlės matosi pro tušą, kontūras ir atlapas (juodi) nekeičiami. s1 dydis, vieta ir taškai - tie patys. Nepavyko - lieka originalus s1
+  var RING26 = { at: [356, 245], to: [347, 249], k: .9,
+    pts: [[338, 242], [340, 238], [345, 234], [351, 231], [359, 230], [365, 232], [370, 236], [373, 242], [373, 247], [371, 252], [367, 257], [361, 260], [354, 258], [345, 254], [339, 249]] };
+  async function ring26(c) {
+    var s0 = c.s0, s1 = c.s1; if (!s0 || !s0.img || !s1 || !s1.img) return;
+    var R = RING26, mk = function (w, h) { var v = document.createElement('canvas'); v.width = w; v.height = h; return v; };
+    var S = mk(W, H), g = S.getContext('2d', { willReadFrequently: true });
+    g.drawImage(s0.img, s0.dx, s0.dy, s0.f, s0.h || s0.f);
+    g.globalCompositeOperation = 'destination-in'; shape(g, R.pts); g.fill(); g.globalCompositeOperation = 'source-over';   // tik žiedo kontūro vidus
+    var a = g.getImageData(0, 0, W, H), d = a.data, i;
+    for (i = 0; i < d.length; i += 4) { var lum = .299 * d[i] + .587 * d[i + 1] + .114 * d[i + 2]; d[i + 3] = Math.round(d[i + 3] * smooth((150 - lum) / 90)); }   // tik tamsus tušas
+    g.putImageData(a, 0, 0);
+    var im = s1.img, iw = im.width, ih = im.height, kx = iw / s1.f, ky = ih / (s1.h || s1.f);
+    var T = mk(iw, ih), t = T.getContext('2d', { willReadFrequently: true }), M = mk(iw, ih), m = M.getContext('2d', { willReadFrequently: true });
+    m.setTransform(kx * R.k, 0, 0, ky * R.k, kx * (R.to[0] - R.k * R.at[0] - s1.dx), ky * (R.to[1] - R.k * R.at[1] - s1.dy)); m.drawImage(S, 0, 0); m.setTransform(1, 0, 0, 1, 0, 0);
+    t.drawImage(im, 0, 0);
+    var bb = t.getImageData(0, 0, iw, ih), b = bb.data, q = m.getImageData(0, 0, iw, ih).data, any = 0;
+    // tik nepermatoma ir ne juoda s1 vieta (kontūras, atlapas - juodi - lieka kaip buvo). Patamsinamos tik spalvos (kaip multiply), permatomumas - baitas į baitą tas pats
+    for (i = 0; i < q.length; i += 4) {
+      var qa = q[i + 3] / 255; if (!qa || b[i + 3] < 250 || .299 * b[i] + .587 * b[i + 1] + .114 * b[i + 2] < 60) continue;
+      for (var ch = 0; ch < 3; ch++) b[i + ch] = Math.round(b[i + ch] * ((1 - qa) + qa * q[i + ch] / 255));
+      any = 1;
+    }
+    if (!any) return;
+    t.putImageData(bb, 0, 0);
+    var out = await bitmap(T), old = s1.img;
+    c.s1 = Object.assign({}, s1, { img: out }); if (old && old !== out && old.close) old.close();
+    S.width = S.height = M.width = M.height = 1;
+  }
+
   /** K20: šešios uodegos vėduoklėje, kiekviena savo spalvų, su kabančiais raišteliais (kaip studijoje). Piešiama tik šiam kovotojui, prieš kitas sruogas */
   var FAN = ['#332535', '#6c556e', '#9e859c', '#bea7b8', '#dac7d2', '#f6ebea'];
   // fold 0..1 - glostant (ranka ištiesta c2-c4) vėduoklė suglaudžiama: šonai ~24 % arčiau, pusė prie gyvūnėlio aukščiau, kraštinė - dar aukščiau; ranka ir gyvūnėlio galva matosi
@@ -440,6 +478,7 @@
         var g = ensureGL(), parts = act.parts.map(function (s, i) { return flame(Object.assign({}, s, { _i: i }), FLAME[nr]); });   // kopijos: taškų masyvas pakeičiamas nauju, ne perrašomas
         if (!parts.length && !A.fan) throw Error('no strands');
         var c = await cells(A, got.slice(1, 4), act); if (!c || A.dead) return false;
+        if (nr === 'K26') { try { await ring26(c); } catch (e) { /* lieka originalus s1 */ } }   // R11: peties žiedas s1 kadre
         if (!(await rig9(A, c, parts))) return false;   // R9: tas pats veidas spyryje ir tarpiniai kadrai
         A.has = {}; parts.forEach(function (s) { A.has[s.anchor + (s.front ? 1 : 0)] = 1; });
         A.cells = c; A.engine = new (inkClass())(g, got[0], parts); A.gl = g; A.state = 2; return true;
