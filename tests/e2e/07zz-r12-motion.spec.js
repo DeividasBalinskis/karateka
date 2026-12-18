@@ -3,6 +3,7 @@
 // 2) Glostymą nutraukia tikras būsenos keitimas ir rankinis smūgis: kartu - to glostymo gyvūnėlio džiaugsmas ir dar neprasidėjusios širdelės, vėliau bendro džiaugsmo nėra.
 // 3) Ramybė po judesio - atkarpa su pastovia pradžia: nusistovėjusi poza tokia pati, kaip ką tik įkėlus (ankstesnis judesys sruogų šaknų nebetempia).
 // 4) K06, K16, K17 glosto viena ranka: kūnas ir laisva ranka - c3 visą laiką, siekiančios rankos dilbis pasisuka per alkūnę (c3a, c3b, c3c, c4); gyvūnėlio galva - po pasukta ranka.
+// 5) R14: treniruojantis - visa stovint glostymo seka kadrais; ką tik prasidėjęs treniruotės smūgis baigiamas, glostymas - po jo (sėdinčių namie treniruotė - 07zzl).
 const { test, expect } = require('@playwright/test');
 const fs = require('fs'), path = require('path');
 const { login, gameStyle, noJsErrors, BASE_URL } = require('./helpers');
@@ -106,6 +107,40 @@ for (const [width, height] of [[375, 812], [1440, 900]]) {
       expect(k.before, 'stroking, four hearts planned ' + dk).toEqual({ rpat: true, act: 'pat', hearts: 4 });
       expect(k.after, 'a strike stops the stroke; the pet eases out, the hearts already shown stay, no new ones, no shared joy later ' + dk).toEqual({ rpat: false, eased: true, hearts: true, friends: 0 });
       expect(k.cel, 'the strike shows at once ' + dk).toMatch(/^punch:/);
+      await expect.poll(() => look(p), { message: 'K13 back at rest after the strike', timeout: 5000 }).toEqual({ cel: '', live: true });
+
+      // 2c) R14: treniruojantis glosto visa stovint glostymo seka kadrais (ne 420 ms pasilenkimu). Ką tik prasidėjęs treniruotės smūgis nenukertamas - baigiamas,
+      // glostymas (ir gyvūnėlio prisilietimas) - iškart po jo; glostant ritmo smūgių nėra, gyvūnėlis ne atstumiamas nuo kumščio, o pritraukiamas po ranka; po to - ta pati kovos stovėsena
+      const tr = await p.evaluate(() => new Promise(done => {
+        const h = document.querySelector('.dl-home .dl-hero'), pt = document.querySelector('.dl-home .dl-pet'), cv = h.querySelector('canvas.ink-hero'), pc = pt.querySelector('canvas.ink-pet'), fig = cv.closest('.dl-fig'), t00 = performance.now();
+        const cel = () => { const o = h.querySelector('canvas.ink-cel'); return o && getComputedStyle(o).visibility !== 'hidden' ? o.dataset.cel || '' : '-'; }, dir = getComputedStyle(cv).transform.indexOf('matrix(-1') === 0 ? -1 : 1;
+        GameArt.state(fig, 'treniruote');
+        (function wait() {
+          const a = cv._act;   // ritmo smūgis kadrais, prasidėjęs ne seniau kaip prieš 150 ms
+          if (!(a && a.n === 'punch' && /^punch:/.test(cel()) && performance.now() - a.t0 < 150)) { if (performance.now() - t00 < 9000) return requestAnimationFrame(wait); GameArt.state(fig, ''); return done({ error: 'no fresh training punch', cel: cel() }); }
+          const left = a.t0 + a.up + a.wait + a.go + a.hold + a.back - performance.now(), room0 = pc._room ? pc._room.x * dir : 0, seen = [], t0 = performance.now();
+          const snap = () => { const c = cel(); if (seen[seen.length - 1]?.[0] !== c) seen.push([c, Math.round(performance.now() - t0)]); };
+          snap(); const r = GameArt.pat(h, pt), P = cv._rpat, kept = cv._act === a, pet = pc._act ? pc._act.n : ''; let blows = 0, roomC = null;
+          (function f() {
+            snap(); const u = performance.now() - t0; if (cv._rpat && cv._act && cv._act !== a) blows++;
+            if (roomC === null && u >= r.hit + 450) roomC = pc._room ? pc._room.x * dir : 0;   // tarp dviejų prisilietimų (760 ir 1835 ms nuo glostymo pradžios)
+            if (u < r.end + 700) return requestAnimationFrame(f);
+            GameArt.state(fig, ''); done({ r: [r.hit, r.end], left: Math.round(left), cel: !!(P && P.cel), sit: !!(P && P.sit), kept, pet, blows, room0: Math.round(room0), roomC: Math.round(roomC), seen });
+          })();
+        })();
+      }));
+      const dt = JSON.stringify(tr), tn = (tr.seen || []).map(s => s[0]), first = tn.findIndex(x => /^pet:/.test(x)), last = tn.length - 1 - [...tn].reverse().findIndex(x => /^pet:/.test(x));
+      expect(tr.error, 'a training punch just started ' + dt).toBeUndefined();
+      expect([tr.cel, tr.sit, tr.kept, tr.pet, tr.blows], 'training: frame stroke, standing; the punch is not cut; the pet turns at once; no training blow during the stroke ' + dt).toEqual([true, false, true, 'pat', 0]);
+      expect(tr.left, 'the punch had most of its way to go ' + dt).toBeGreaterThan(300);
+      expect(first, 'punch frames first, then stroke frames ' + dt).toBeGreaterThan(0);
+      expect([Math.abs(tr.r[0] - 760 - tr.left) <= 20, tr.r[1] - tr.r[0]], 'the stroke starts when the punch ends: touch 760 ms later, whole stroke 2730 ms ' + dt).toEqual([true, 2730 - 760]);
+      expect(tn.slice(0, first).every(x => /^punch:/.test(x)) && tn.slice(0, first).includes('punch:s3'), 'the punch plays to its end first ' + dt).toBe(true);
+      expect(tr.seen[first][1], 'no stroke frame before the punch ends ' + dt).toBeGreaterThanOrEqual(tr.left - 40);
+      expect([tn[first], tn[last], tn[last + 1]], 'down from the fight stance and back into it in place ' + dt).toEqual(['pet:c0', 'pet:c0', 'rest:s0']);
+      expect(tn.slice(first, last + 1).every(x => /^pet:c[0-4]$/.test(x)) && tn.includes('pet:c3') && tn.includes('pet:c4'), 'one stroke with real contact (c3, c4), nothing in between ' + dt).toBe(true);
+      if (tr.room0 > 2) expect(tr.roomC, 'the pet is drawn in under the hand, not kept away from the fist ' + dt).toBeLessThan(tr.room0 - 2);
+      await expect.poll(() => look(p), { message: 'K13 back at rest after training', timeout: 5000 }).toEqual({ cel: '', live: true });
       noJsErrors(p);
     } finally {
       await api(p, { action: 'state', state: '' }).catch(() => {});

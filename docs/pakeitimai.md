@@ -4,6 +4,18 @@ Versija rodoma šalia logotipo (tik test svetainėje ir kompiuteryje, oficialioj
 Numeris saugomas faile `public_html/app/VERSION`. Kiekvienas įkėlimas į test = nauja versija.
 Jei svetainėje matai senesnį numerį nei čia viršuje - naujausia versija dar neįkelta.
 
+## v2.31 - 2026-12-18 (Dojo: glostymas treniruojantis)
+**Kur pažiūrėti**
+- Dojo: Valdymas → Testavimas → „Atidaryti Dojo →“ → veidrodis (Kovotojai) → feniksas (K21) arba aštuonkojis (K29), kurie namie sėdi → pasirink „Treniruojasi“ → kol treniruojasi, paliesk gyvūnėlį.
+- Ten pat žalia varlė (K08) → kol ramiai stovi namie, paliesk gyvūnėlį.
+**Kas pasikeitė**
+- Treniruojantis kovotojas glosto gyvūnėlį visu savo glostymu: pritūpia, du kartus perbraukia ranka ir grįžta į kovos stovėseną toje pačioje vietoje. Anksčiau tik trumpai pasilenkdavo, o gyvūnėlis buvo atitrauktas nuo rankos.
+- Tie, kurie namie sėdi, treniruojantis glosto stovėdami, nebeatsisėda staigiai iš kovos stovėsenos.
+- Jei gyvūnėlis paliečiamas, kai treniruotės smūgis jau prasidėjęs, kovotojas jį užbaigia ir tik tada glosto; gyvūnėlis atsisuka iš karto. Glostant treniruotės smūgių nėra, po glostymo kitas smūgis - tik nuo kito ritmo dūžio.
+- Žalia varlė (K08) namie stovi savo judesių piešiniu (atsipalaidavęs pritūpimas, rankos ant kelių), todėl pradėjusi glostyti ar smūgiuoti nebepersijungia į kitokį piešinį. Miega ir medituoja kaip anksčiau.
+- K08 smūgyje nykštys šiek tiek žemiau, nebeatrodo kaip ketvirtas pirštas.
+- Duomenų bazė: naujų failų nėra.
+
 ## v2.30 - 2026-12-18 (Dojo: smulkios judesių pataisos)
 **Kur pažiūrėti**
 - Dojo → veidrodis (Kovotojai) → žalia varlė (K08) arba lapė (K13) → paspausk kovotoją (smūgis); maldininkas (K06) ar beždžionė (K16) → paliesk gyvūnėlį.

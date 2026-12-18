@@ -580,14 +580,15 @@
     } finally { keep.forEach(function (v) { v.width = v.height = 1; }); }
   }
   var MEND = {
-    // K08 s4: ištiestoje rankoje 3 pirštų galai (s1 - 4). Nykštys su jungtimi prie delno - iš paties s1 (pagalvėlė 477,235 → 454,251, poslinkis -23,+16),
-    // tik daugiakampio viduje (be žandikaulio), piešiamas UŽ s4 delnu (destination-over): s4 kontūras ir pirštai lieka viršuje, penkto piršto nėra
+    // K08 s4: ištiestoje rankoje 3 pirštų galai (s1 - 4). Nykštys su jungtimi prie delno - iš paties s1 (pagalvėlė 477,235 → 459,259, poslinkis -18,+24),
+    // tik daugiakampio viduje (be žandikaulio), piešiamas UŽ s4 delnu (destination-over): s4 kontūras ir pirštai lieka viršuje, penkto piršto nėra.
+    // R14: +5,+8 nuo R13 - nykštys nebe smiliaus aukštyje (neatrodo kaip ketvirtas pirštas), tarpas iki smiliaus artimesnis s0/s1; jungtis dar giliau po delnu ir riešu
     K08: function (c) {
       return mend(c, 's4', function (g, stage) {
         if (!c.s1 || !c.s1.img) return false;
         var T = stage(c.s1), t = T.getContext('2d');
         t.globalCompositeOperation = 'destination-in'; shape(t, [[467, 225], [478, 222], [487, 228], [492, 238], [492, 250], [485, 255], [476, 249], [467, 242]]); t.fill();
-        g.save(); g.globalCompositeOperation = 'destination-over'; g.drawImage(T, -23, 16); g.restore(); return true;
+        g.save(); g.globalCompositeOperation = 'destination-over'; g.drawImage(T, -18, 24); g.restore(); return true;
       });
     },
     // K13 s1: galinė (atraminė) pėda nuslysta 10-14 px į dešinę ir grįžta. Žemiau y 420, x 278-357 - s0 galinė kulkšnis ir pėda; y 420-425 - švelnus perėjimas

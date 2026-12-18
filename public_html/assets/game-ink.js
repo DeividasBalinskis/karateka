@@ -751,14 +751,19 @@
       var kk = c0 && k25on(h) && k25wait === 2, km = 3600, kc0 = kk ? Math.round(km * .36) : c0, kc1 = kk ? Math.round(km * .74) : c0 + PAT * 1.3;
       // Vienuolika su kadrais: stovintis atsitupia, atsisėda ir du kartus perbraukia ranka priekyje (gyvūnėlis - priekyje); sėdintys ir gulintys - kaip anksčiau
       // R10: K21, K29 medituodami glosto tuo pačiu sėdimu c2
-      var mc = s1 === 'meditacija' && !!h._home && SIT_C2[NR && NR.k], ck = c0 && !kk && (s1 === '' || s1 === 'eina' || mc) && sS * dirOf(h) > 0 && celOk(h);
+      // R14: treniruojantis - irgi visa stovint glostymo seka kadrais (c0 → c3/c4 du kartus → c0, tada vėl kovos stovėsena vietoje), visiems 34; ne senas 420 ms pasilenkimas
+      var tr = s1 === 'treniruote', mc = s1 === 'meditacija' && !!h._home && SIT_C2[NR && NR.k], ck = c0 && !kk && (s1 === '' || s1 === 'eina' || tr || mc) && sS * dirOf(h) > 0 && celOk(h);
       if (ck) { km = CELPAT; kc0 = CELTOUCH[0]; kc1 = CELTOUCH[1]; }
-      // R10: kas namie ilsisi sėdėdamas (restSit), glosto sėdėdamas: kadrai c2 → c3/c4 → c2, neatsistoja (kovoje ir treniruojantis restSit nebūna)
-      if (c0) { h._act = null; h._rpat = { t0: t1, ms: kk || ck ? km : c0 + PAT * 1.3 + 300, side: sS * dirOf(h), cel: ck, sit: !!(ck && (mc || restSit(h, NR))), k25: kk ? (s1 === 'meditacija' || s1 === 'sit' ? 'sit' : s1 === 'treniruote' ? 'train' : '') : null }; }   // R12: K25 - nuo ko pradėjo (sėdi - lieka sėdėti, stovėjo - atsistoja)
-      p._act = { n: 'pat', t0: t1, ms: kc1 + JOY, c0: kc0, c1: kc1, side: -sS * dirOf(p), sy: 1 };
-      p._hearts = { t0: t1 + (still ? 0 : kc0 || 160), x: nh ? nh[0] : .5 + (oq[0] - .5) * ok - .04, y: nh ? nh[1] - .02 : FOOT - (FOOT - oq[1]) * ok - .03, n: still ? 2 : 4, ms: still ? 1600 : 2100 };
-      var pend = kk || ck ? km : kc1 + JOY; h._patL = { p: p, act: p._act, hearts: p._hearts, until: t1 + pend + 600 }; h._cut = 0;   // R12: kuris gyvūnėlio džiaugsmas ir širdelės priklauso šiam glostymui (unpet)
-      return { hit: kc0 || 200, end: pend };
+      // R14: jau prasidėjęs treniruotės smūgis ar blokas (kadrais) nenukertamas - baigiamas iki galo (ne ilgiau ~0,8 s), glostymas prasideda iškart po jo.
+      // Gyvūnėlis atsisuka ir laukia iš karto (jo prisilietimas ir širdelės pasislenka tiek pat). Rankinis judesys ar būsenos keitimas vis tiek nutraukia (unpet)
+      var a0 = h._act, lag = ck && tr && a0 && CELACT[a0.n] && !a0.sit ? a0.t0 + a0.up + (a0.wait || 0) + a0.go + a0.hold + a0.back - t1 : 0; lag = lag > 0 ? Math.min(900, Math.round(lag)) : 0;
+      // R10: kas namie ilsisi sėdėdamas (restSit), glosto sėdėdamas: kadrai c2 → c3/c4 → c2, neatsistoja.
+      // R14: tik ramiai ilsėdamasis (s1 === ''): Dojo restSit tiesa ir treniruojantis ar einant, o tada jis stovi - glosto stovėdamas, ne šokteli iš s0 tiesiai į sėdimą c2
+      if (c0) { if (!lag) h._act = null; h._rpat = { t0: t1 + lag, ms: kk || ck ? km : c0 + PAT * 1.3 + 300, side: sS * dirOf(h), cel: ck, sit: !!(ck && (mc || s1 === '' && restSit(h, NR))), k25: kk ? (s1 === 'meditacija' || s1 === 'sit' ? 'sit' : s1 === 'treniruote' ? 'train' : '') : null }; }   // R12: K25 - nuo ko pradėjo (sėdi - lieka sėdėti, stovėjo - atsistoja)
+      p._act = { n: 'pat', t0: t1, ms: lag + kc1 + JOY, c0: lag + kc0, c1: lag + kc1, side: -sS * dirOf(p), sy: 1 };
+      p._hearts = { t0: t1 + lag + (still ? 0 : kc0 || 160), x: nh ? nh[0] : .5 + (oq[0] - .5) * ok - .04, y: nh ? nh[1] - .02 : FOOT - (FOOT - oq[1]) * ok - .03, n: still ? 2 : 4, ms: still ? 1600 : 2100 };
+      var pend = lag + (kk || ck ? km : kc1 + JOY); h._patL = { p: p, act: p._act, hearts: p._hearts, until: t1 + pend + 600 }; h._cut = 0;   // R12: kuris gyvūnėlio džiaugsmas ir širdelės priklauso šiam glostymui (unpet)
+      return { hit: lag + (kc0 || 200), end: pend };
     }
     var st = stOf(h), t0 = now(), f = sheet(h, ''), G = full(h) && sheet(h, '-g'), R = full(h) && sheet(h, '-r'); p._done = h._done = false; p._walk = null;
     if (still || st === 'miegas' || !f || full(h) && !(G && R)) {   // miegančių nežadina; kol lapai dar kraunasi ir kai judesys sumažintas, džiaugiasi tik gyvūnėlis - širdelės prie jo paties galvos
@@ -1136,6 +1141,9 @@
   var CELCALM = { K24: 1, K17: 1, K06: 1, K12: 1, K34: 1 };   // namie ramiai stovint - savo ramus kadras (c0) su gyvomis sruogomis: senas gyvas piešinys kitų spalvų ir su kitais ragais; R10: + K06, K12, K34 (tas pats piešimas kaip glostant)
   // R10: K12, K34 c2 - atmerktos akys ir ištiesta ranka (glostymo pradžia), todėl pasirinkus meditaciją - jų originalus gyvas meditacijos piešinys (rankos ant kelių)
   var MEDLIVE = { K12: 1, K34: 1 };
+  // R14: K08 (rupūžė) namie ramiai stovint - savo c0 (atsipalaidavęs pritūpimas, rankos ant kelių - kaip jos gyvas ramus piešinys), todėl glostymas ir judesiai prasideda nuo to paties kūno.
+  // Tik stovint namie: miegas ir meditacija - kaip buvo (ne CELCALM)
+  var CELHOME = { K08: 1 };
   function cels(cv, R, t, size, n) {
     var C = window.KaratekaCels, nr = celNr(cv), o = cv._cel;
     if (o && o._nr !== nr) { o.remove(); o = cv._cel = null; cv._celCur = cv._celPrev = null; }
@@ -1152,7 +1160,8 @@
       if (wu >= w3 + a.back) { cv._act = a = null; win = false; }
       else if (!still && wu >= w2 && wu < w3) hop = -.09 * Math.abs(Math.sin(wh / 190)) * clamp(1.15 - wh / Math.max(300, a.hold)); }
     if (win) { seq = 'rest'; t0 = t; ph = function () { return 0; }; }
-    else if (P && P.cel) { seq = P.sit ? 'petsit' : 'pet'; mv = P; t0 = P.t0; ph = function (q) { return clamp((q * 1000 - P.t0) / P.ms); }; }
+    // R14: treniruotės smūgis, kurio pabaigos glostymas laukia (A.pat lag), rodomas savo kadrais iki galo; glostymas - nuo P.t0
+    else if (P && P.cel && !(a && CELACT[a.n] && !a.sit && t < P.t0)) { seq = P.sit ? 'petsit' : 'pet'; mv = P; t0 = P.t0; ph = function (q) { return clamp((q * 1000 - P.t0) / P.ms); }; }
     else if (a && CELACT[a.n] && !a.sit) { seq = CELACT[a.n]; mv = a; t0 = a.t0; ph = still ? function () { return .4; } : function (q) { var u = Math.max(0, q * 1000 - a.t0); return u < e2 ? .4 * u / Math.max(1, e2) : .4 + .6 * clamp((u - e2) / Math.max(1, e4 - e2)); }; }   // pataiko ties .4 (A.land); sumažinus judesį - visą laiką tik tas vienas kadras, kaip senas judesys
     else if (s === 2 && !a && !P && cv._home && !cv._glf && (CELCALM[nr] && (st === 'miegas' || st === 'meditacija' && !MEDLIVE[nr]) || SIT_C2[R.k] && st === 'meditacija')) {   // R10: K21, K29 medituoja tuo pačiu c2, kuriuo ilsisi
       // K17, K24 namie medituoja (c2) ir miega (c7) savo ramaus lapo kadrais - tos pačios spalvos ir ragai, kaip kovoje; iškart, be 260 ms seno piešinio
@@ -1162,7 +1171,7 @@
       if (cv._fade && t - cv._fade >= 260) cv._fade = 0;   // perėjimas (show(), 260 ms) jau baigėsi, kol judesys buvo kadrais - senas piešinys nebereikalingas nė vienam kadrui
       // Tarp judesių kovoje (abiem pusėms) ir treniruojantis - ta pati kovos stovėsena (s0) tuo pačiu piešimu, ne senas piešinys: ir baigus, ir kol dar matyti ženklas.
       // Namie ramiai stovint - gyvas ramus sluoksnis (į kovos stovėseną negrįžtama), o kuriems nurodyta - savas ramus kadras. Ėjimą, sėdėjimą, miegą ir būsenos keitimą piešia senas būdas
-      if (!cv._fade && (cv._glf || st === 'treniruote' || cv._mark && !cv._home)) seq = 'rest'; else if (cv._home && !cv._glf && st === '' && CELCALM[nr] && !restSit(cv, R)) seq = 'calm';
+      if (!cv._fade && (cv._glf || st === 'treniruote' || cv._mark && !cv._home)) seq = 'rest'; else if (cv._home && !cv._glf && st === '' && (CELCALM[nr] || CELHOME[nr]) && !restSit(cv, R)) seq = 'calm';
       else if (cv._home && !cv._glf && st === '' && SIT_HOME[R.k] && restSit(cv, R)) seq = 'med';   // R10: K21, K26, K29, K37 namie sėdi tuo pačiu c2, nuo kurio glosto - be persijungimo į kitą piešinį
       if (seq) { t0 = t; ph = function () { return 0; }; }
     }
@@ -1219,6 +1228,8 @@
       rfitCard(c, R.im, R.r[5], n, .92, .90, R.r[0]); c.setTransform(1, 0, 0, 1, 0, 0); cv._done = true; return;
     }
     var k5 = k25on(cv);
+    // R14: glostant kadrais ritmo dūžiai praleidžiami - po glostymo kovotojas pastovi kovos stovėsenoje iki kito dūžio, ne smūgiuoja tą pačią akimirką (K25 - kaip buvo)
+    if (cv._rpat && cv._rpat.cel && !still && st === 'treniruote') cv._beat = Math.floor(t / BEAT);
     if (!cv._act && !cv._rpat && !still && st === 'treniruote') { var d = beat(cv, t); if (k5 && d === 'block') d = ''; if (d) A.act(cv, d, { hold: d === 'block' ? 420 : 260 }); }   // K25 treniruojasi tik smūgiu ir spyriu, tarp jų ilsisi
     if (k5 && k25(cv, R, t, size, n, st)) return;
     if (cv._k25) cv._k25.style.visibility = 'hidden';
@@ -1392,7 +1403,7 @@
       var hr = h.getBoundingClientRect(), pr = cv.getBoundingClientRect(), dir = dirOf(h), k = h._celK, s0 = o.s || 1;
       var fx = hr.left - (h._tx || 0) + (dir > 0 ? HIP : 1 - HIP) * hr.width, W = pr.width / s0, H = pr.height / s0, cx = (pr.left + pr.right) / 2 - o.x, foot = pr.top - (cv._ty || 0) + FOOT * pr.height;   // vieta be šio pataisymo; mastelis - apie pėdas
       var P = h._rpat, a = h._act, side = (cx - fx) * dir > 0;
-      if (P && P.cel && side) {   // glosto: kakta - tarp c3 ir c4 pirštų, c4 aukštyje
+      if (P && P.cel && side && t >= P.t0) {   // glosto: kakta - tarp c3 ir c4 pirštų, c4 aukštyje. R14: kol baigiamas treniruotės smūgis (A.pat lag) - dar toliau nuo kumščio
         var tp = C.tip(nr), nh = rpetHead(cv.dataset.petPic), u = (t - P.t0) / P.ms, w = smooth01((u - .10) / .17) * (1 - smooth01((u - .70) / .16));
         if (tp && nh && w > 0) {
           var tx = fx + dir * k * (tp[0][0] + tp[1][0]) / 2, ty = hr.top + FOOT * hr.height - k * tp[1][1], hx = dirOf(cv) < 0 ? 1 - nh[0] : nh[0], top = H * (FOOT - nh[1]) + .05 * H;

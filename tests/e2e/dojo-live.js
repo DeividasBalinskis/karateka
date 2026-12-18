@@ -1,12 +1,24 @@
 // Dojo kovotojo gyvas vaizdas (v2.25). live(p, id, pose): pose - ką kovotojas veikia namie: 'idle' (nieko), 'meditate'; K25 - dar 'sleep', 'train'.
 // K25 (shark), kai yra grotuvas (GAME.catalog.k25 ir window.KaratekaK25) ir WebGL: piešia tik .ink-k25 - ji juda, groja prašytą būseną, .ink-live nėra, .ink-hero tuščia.
 // Kiti 35 (ir K25 be grotuvo ar be WebGL): KaratekaLiving sluoksnis .ink-live su tikrąja namų poza; be WebGL - ramus piešinys. Kovoje visi - 'idle' (čia netikrinama).
+// R14b: kadrų kovotojams pirma laukiama, kol kadrai įsikels; kuriems namie nurodytas savas kadras (celWant) - tikrinama viena matoma, nupiešta ir judanti .ink-cel.
 const { expect } = require('@playwright/test');
 
 const SIT_HOME = ['phoenix', 'octo', 'manta'];                       // K21, K29, K37 - namie visada sėdi
 const OWN_IDLE = ['crane', 'oni', 'kitsune9', 'ram', 'medusa', 'shark'];   // K18, K19, K20, K28, K31 - sava stovėsena; K25 be grotuvo - taip pat
 const REST = ['stone', 'icepanda', 'swolf-white', 'bison', 'hedgehog', 'moth', 'kangaroo', 'toad', 'weasel', 'icedragon', 'scat', 'kitsune', 'ghost', 'turtle', 'frog', 'deer', 'baku', 'tree', 'swolf', 'moonwolf', 'wdragon', 'gdragon', 'lava', 'gorilla', 'quetzal', 'narwhal'];   // 26: poilsio rinkinys (rest/, failų 27 - K10 Vabalas išimtas 2026-12-18), kol jo nėra - sėdi
 const K25ST = { idle: 'idle', meditate: 'meditate', sleep: 'sleep', train: 'train' };
+// Kadrų kovotojai (game-ink.js cels()), kai yra visas kadrų rinkinys ir poilsio rinkinys (cat.rest). Namie tada piešia viena .ink-cel, gyvas sluoksnis paslėptas:
+// stovint - CELCALM (K06, K12, K17, K24, K34) ir CELHOME (K08) savo c0; SIT_HOME (K16, K21, K26, K29, K37) sėdi savo c2;
+// medituojant - CELCALM be MEDLIVE (K06, K17, K24) ir SIT_C2 (K16, K21, K29) savo c2. Kiti (ir K12, K34, K08, K26, K37 medituojant) - gyvas sluoksnis
+const CEL_IDLE_CALM = ['moth', 'scat', 'deer', 'swolf', 'gorilla', 'toad'];
+const CEL_IDLE_SIT = ['frog', 'phoenix', 'moonwolf', 'octo', 'manta'];
+const CEL_MED = ['moth', 'deer', 'swolf', 'frog', 'phoenix', 'octo'];
+/** Kuris kadras namie turi būti .ink-cel ('calm:c0' | 'med:c2') arba '' - gyvas sluoksnis */
+function celWant(id, pose, cat) {
+  if (pose === 'idle') return CEL_IDLE_SIT.includes(id) ? 'med:c2' : CEL_IDLE_CALM.includes(id) && cat.rest ? 'calm:c0' : '';
+  return pose === 'meditate' && CEL_MED.includes(id) ? 'med:c2' : '';
+}
 
 /** Kokia .ink-live poza namie ir ar iš poilsio rinkinio (rest/). cat - {rest, idleOvr: [raktai]} */
 function expected(id, pose, cat) {
@@ -39,8 +51,37 @@ const live = async (p, id, pose = 'idle') => {
   const env = await p.evaluate(() => {
     if (window.__dlGL == null) { const x = document.createElement('canvas').getContext('webgl'); window.__dlGL = !!x; if (x) { const e = x.getExtension('WEBGL_lose_context'); if (e) e.loseContext(); } }   // vienas bandymas puslapiui, kontekstas iškart atiduodamas
     const C = (window.GAME && GAME.catalog) || {};
-    return { k25: !!(C.k25 && window.KaratekaK25), gl: window.__dlGL, reduced: matchMedia('(prefers-reduced-motion: reduce)').matches, cat: { rest: !!C.rest, idleOvr: Object.keys(C.idleOvr || {}) } };
+    return { k25: !!(C.k25 && window.KaratekaK25), gl: window.__dlGL, reduced: matchMedia('(prefers-reduced-motion: reduce)').matches, cat: { rest: !!C.rest, idleOvr: Object.keys(C.idleOvr || {}) }, cels: Object.assign({}, C.cels || {}) };
   });
+  // Kadrų kovotojas: pirma jo kadrai iki galo įkeliami (būsena 2, be klaidos) - tik tada tikrinama, kas matosi (ne gyvas sluoksnis, kol kadrai dar kraunasi)
+  const nr = env.cels[id];
+  if (nr && id !== 'shark' && (pose === 'idle' || pose === 'meditate')) await expect.poll(() => p.evaluate(nr => GameArt.cel(document.querySelector('.dl-hero')) + ' ' + (window.KaratekaCels ? KaratekaCels.error(nr) : 'no player'), nr), { message: id + ' frames ready before the check', timeout: 20_000 }).toBe(nr + ':2 ');
+  const want = id === 'shark' ? '' : celWant(id, pose, env.cat);
+  if (want) {
+    expect(nr, id + ': the atlas must have its frames (' + want + ' at home), no silent fallback').toBeTruthy();
+    const o = p.locator('.dl-hero canvas.ink-cel');
+    await expect(o).toHaveCount(1, { timeout: 15_000 });
+    await expect.poll(() => o.evaluate(el => getComputedStyle(el).visibility !== 'hidden' && el.offsetWidth > 0 ? el.dataset.cel || '' : ''), { message: id + ' ' + pose + ' shows ' + want, timeout: 10_000 }).toBe(want);
+    // 10 ėminių kas 200 ms: kiekviename - tas pats kadras, matomas, nupieštas, gyvas sluoksnis paslėptas, ramaus piešinio kūno nėra; juda pikseliai (sruogos) arba CSS kvėpavimas
+    const r = await p.evaluate(() => new Promise(done => {
+      const h = document.querySelector('.dl-hero'), o = h.querySelector('canvas.ink-cel'), b = h.querySelector('canvas.ink-hero'), n = 96, c = document.createElement('canvas'); c.width = c.height = n;
+      const g = c.getContext('2d', { willReadFrequently: true }), vis = e => !!e && getComputedStyle(e).visibility !== 'hidden' && e.offsetWidth > 0, rows = [];
+      const body = () => { const d = b.getContext('2d').getImageData(0, 0, b.width, b.height).data; let k = 0; for (let i = 3; i < d.length; i += 16) if (d[i] > 200) k++; return k; };
+      const snap = () => { g.clearRect(0, 0, n, n); g.drawImage(o, 0, 0, n, n); const d = g.getImageData(0, 0, n, n).data; let k = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 32) k++; return { d, k }; };
+      const first = snap();
+      (function f(i) {
+        const s = i ? snap() : first, lv = [...h.querySelectorAll('canvas.ink-live')].filter(vis).length;
+        rows.push({ cel: vis(o) ? o.dataset.cel || '' : '', cels: h.querySelectorAll('canvas.ink-cel').length, live: lv, body: body(), painted: s.k, tf: o.style.transform, px: i ? s.d.some((v, j) => Math.abs(v - first.d[j]) > 3) : false });
+        if (i < 9) setTimeout(() => f(i + 1), 200); else done(rows);
+      })(0);
+    }));
+    const d = id + ' ' + pose + ' ' + JSON.stringify(r.map(x => [x.cel, x.cels, x.live, x.body, x.painted, x.tf, x.px]));
+    expect(r.every(x => x.cel === want && x.cels === 1 && x.live === 0), 'one visible frame canvas, the living layer hidden, every sample: ' + d).toBe(true);
+    expect(r.every(x => x.body < 8), 'no still body under the frames: ' + d).toBe(true);
+    expect(r.every(x => x.painted > 100), 'the frame is painted: ' + d).toBe(true);
+    if (!env.reduced) expect(r.some(x => x.px) || new Set(r.map(x => x.tf)).size > 1, 'the frame moves (strands or breathing): ' + d).toBe(true);
+    return env.reduced ? 'static' : 'live';
+  }
 
   if (id === 'shark' && env.k25 && env.gl) {
     const want = K25ST[pose]; if (!want) throw new Error('K25: unknown pose ' + pose);

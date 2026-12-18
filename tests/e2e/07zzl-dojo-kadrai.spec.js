@@ -23,7 +23,8 @@ const ADMIN = 'info@karateka.lt', HERO = '.dl-home .dl-hero';
 const KEY = { punch: 's3', mawashi: 'k5', block: 's6', hit: 's7' }, SEQ = { punch: 'punch', mawashi: 'kick', block: 'block', hit: 'hit' };
 // Namie ramiai stovint K24 (swolf) ir K17 (deer) rodo savo ramų kadrą calm:c0 su gyvomis sruogomis (senas gyvas piešinys - kitų spalvų ir su kitais ragais); kiti - gyvą ramų sluoksnį
 // R10: + K06 (moth), K12 (scat), K34 (gorilla) - tuo pačiu piešimu, kaip glostant. Sėdintys namie K21, K29, K37, K26 - savo sėdimas kadras med:c2 (nuo jo ir glosto)
-const HOME_CALM = ['swolf', 'deer', 'moth', 'scat', 'gorilla'], HOME_SIT = ['phoenix', 'octo', 'manta', 'moonwolf'];
+// R14: + K08 (toad) - tik stovint namie (jo gyvas ramus piešinys - tas pats atsipalaidavęs pritūpimas); miega ir medituoja kaip anksčiau
+const HOME_CALM = ['swolf', 'deer', 'moth', 'scat', 'gorilla', 'toad'], HOME_SIT = ['phoenix', 'octo', 'manta', 'moonwolf'];
 const atRest = (p, key, sel = HERO) => look(p, sel).then(l => sel === HERO && HOME_CALM.includes(key) ? l.cel === 'calm:c0' && !l.live : sel === HERO && HOME_SIT.includes(key) ? l.cel === 'med:c2' && !l.live : !l.cel && l.live);
 /** Tik savo judesio kadrai; ramybės kadras (rest / calm / sėdinčiojo med) leidžiamas tik prieš judesį ir po jo, ne viduryje */
 const ownFrames = (seen, seq) => { const n = seen.map(s => s[0]), own = n.map(x => x.startsWith(seq + ':')), a = own.indexOf(true), b = own.lastIndexOf(true); return a >= 0 && n.every((x, i) => own[i] || /^(rest|calm|med):/.test(x) && (i < a || i > b)); };
@@ -33,6 +34,19 @@ const petWatch = p => p.evaluate(() => new Promise(done => {
   const snap = () => { const o = h.querySelector('canvas.ink-cel'), k = (vis(o) && o.dataset.cel || '-') + (vis(h.querySelector('canvas.ink-live')) ? '+live' : ''); if (seen[seen.length - 1]?.[0] !== k) seen.push([k, Math.round(performance.now() - t0)]); };
   snap(); const r = GameArt.pat(h, document.querySelector('.dl-home .dl-pet'));
   (function f() { snap(); if (performance.now() - t0 < (r.end || 0) + 1500) requestAnimationFrame(f); else done({ seen, r }); })();
+}));
+/** R14: treniruotė namie (tik vaizdas, serveris nekeičiamas). Kai kovos stovėsenoje joks smūgis nevyksta - glostymas; kas matosi kiekvieną kadrą (kaip petWatch) iki 700 ms po jo,
+    ar glostymas kadrais ir stovint (_rpat.cel, .sit), kiek kadrų tuo metu vyko treniruotės smūgis. Pabaigoje vėl ramiai (būsena - tik vaizdas) */
+const trainWatch = p => p.evaluate(() => new Promise(done => {
+  const h = document.querySelector('.dl-home .dl-hero'), cv = h.querySelector('canvas.ink-hero'), fig = cv.closest('.dl-fig'), t00 = performance.now(), vis = e => !!e && getComputedStyle(e).visibility !== 'hidden' && e.offsetWidth > 0;
+  const cel = () => { const o = h.querySelector('canvas.ink-cel'); return (vis(o) && o.dataset.cel || '-') + (vis(h.querySelector('canvas.ink-live')) ? '+live' : ''); };
+  GameArt.state(fig, 'treniruote');
+  (function ready() {
+    if (cel() !== 'rest:s0' || cv._act) { if (performance.now() - t00 < 9000) return requestAnimationFrame(ready); GameArt.state(fig, ''); return done({ error: 'no quiet training stance', cel: cel() }); }
+    const seen = [], t0 = performance.now(), snap = () => { const k = cel(); if (seen[seen.length - 1]?.[0] !== k) seen.push([k, Math.round(performance.now() - t0)]); };
+    snap(); const r = GameArt.pat(h, document.querySelector('.dl-home .dl-pet')), P = cv._rpat; let blows = 0;
+    (function f() { snap(); if (cv._rpat && cv._act) blows++; if (performance.now() - t0 < (r.end || 0) + 700) requestAnimationFrame(f); else { GameArt.state(fig, ''); done({ seen, r: [r.hit, r.end], cel: !!(P && P.cel), sit: !!(P && P.sit), blows }); } })();
+  })();
 }));
 
 async function page(browser, width, height, reduced, noSw) {
@@ -173,6 +187,20 @@ for (const [width, height] of [[375, 812], [1440, 900]]) {
             expect([n[0], n[n.length - 1]], 'standing: at rest before and after stroking ' + diag).toEqual([restK, restK]);
             expect(n.includes('pet:c0') || n.includes('pet:c1'), 'standing: goes down from standing ' + diag).toBe(true);
           }
+        }
+        // R14: treniruojantis glosto visa stovint glostymo seka kadrais - ir tie, kurie namie sėdi (Dojo restSit tiesa ir treniruojantis): iš kovos stovėsenos c0 → c3/c4 → c0
+        // ir atgal į ją vietoje. Ne senas 420 ms pasilenkimas, ne šuolis iš s0 tiesiai į sėdimą c2, glostant - jokio treniruotės smūgio
+        if (HOME_SIT.includes(key)) {
+          const w = await trainWatch(p), n = (w.seen || []).map(s => s[0]), diag = key + ' training ' + JSON.stringify(w);
+          expect(w.error, 'a quiet training stance before stroking ' + diag).toBeUndefined();
+          expect([w.r, w.cel, w.sit, w.blows], 'training: the frame stroke (touch 760 ms, whole 2730 ms), standing, no training blow during it ' + diag).toEqual([[760, 2730], true, false, 0]);
+          const a = n.findIndex(x => x.startsWith('pet:')), b = n.length - 1 - [...n].reverse().findIndex(x => x.startsWith('pet:'));
+          expect([n[0], a], 'training: strokes from the fight stance ' + diag).toEqual(['rest:s0', 1]);
+          expect([n[a], n[b], n[b + 1]], 'training: goes down from the fight stance and back into it in place (c0 … c0 → s0), not from the seated c2 ' + diag).toEqual(['pet:c0', 'pet:c0', 'rest:s0']);
+          expect(n.slice(a, b + 1).every(x => /^pet:c[0-4][abc]?$/.test(x)), 'training: one stroke, nothing in between ' + diag).toBe(true);
+          expect(['pet:c3', 'pet:c4'].every(x => n.includes(x)), 'training: real contact on c3 and c4 ' + diag).toBe(true);
+          expect(n.some(x => x === '-' || x.includes('+live') || x.startsWith('med:')), 'training: no fallback picture, living layer or seated frame ' + diag).toBe(false);
+          await expect.poll(() => atRest(p, key), { message: key + ': seated at rest again after training', timeout: 5000 }).toBe(true);
         }
         // R10: K21, K29 medituoja tuo pačiu c2, kuriuo ilsisi (užmerktos akys) - be persijungimo į gyvą sluoksnį. Būsena - per tą pačią API, kaip pasiruošiant; pabaigoje grąžinama
         if (key === 'phoenix' || key === 'octo') {

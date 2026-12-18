@@ -794,8 +794,10 @@
   // ---------- Paspaudimai ----------
   /** Palietus gyvūnėlį (ar paspaudus klaviatūra) kovotojas prieina ir jį paglosto. Su mėgstamiausiu draugu po to - bendras šuolis; tai tik vaizdas, taškų neduoda */
   const stroke = () => {
-    if (root.classList.contains('in-mini') || !petNow()) return; const r = A.pat($('.dl-hero'), $('.dl-pet')); if (!r.end) return; S('tap');
-    if (favNow() === petNow()) setTimeout(() => { if (!sheet && !root.classList.contains('in-game') && !root.classList.contains('in-mini')) A.friends($('.dl-hero'), $('.dl-pet')); }, r.end + 150);
+    if (root.classList.contains('in-mini') || !petNow()) return; const h = $('.dl-hero'), pt = $('.dl-pet'), pk = petNow(), r = A.pat(h, pt); if (!r.end) return; S('tap');
+    // R14c: priimtas naujas glostymas panaikina ankstesnio laukiantį bendrą džiaugsmą; džiaugiasi tik tie patys kovotojas ir gyvūnėlis, jei draugas vis dar mėgstamiausias
+    clearTimeout(stroke.t); stroke.t = 0;
+    if (favNow() === pk) stroke.t = setTimeout(() => { stroke.t = 0; if (!sheet && !root.classList.contains('in-game') && !root.classList.contains('in-mini') && $('.dl-hero') === h && $('.dl-pet') === pt && petNow() === pk && favNow() === pk) A.friends(h, pt); }, r.end + 150);
   };
   // R11: kovotojui smūgiuojant ar spiriant namie vietos draugas trumpam pasitraukia (gyvūnėlis tuo metu atsitraukia pats)
   const vbusy = r => { const ms = r && r.end; if (!ms) return; root.classList.add('vpet-busy'); clearTimeout(vbusy.t); vbusy.t = setTimeout(() => root.classList.remove('vpet-busy'), ms + 150); };
