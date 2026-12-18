@@ -34,14 +34,18 @@ for (const [name, w, h] of [['1440', 1440, 900], ['375', 375, 812]]) {
     await api(p, { action: 'gt', data: { buddy: 'clouddragon' } });
     const set = () => p.evaluate(() => { document.body.dataset.theme = 'winter'; document.body.classList.remove('theme-dark'); });
     const restore = await legacySheets(p);
-    await p.goto('dojo.php'); await ready(p); await set(); await p.waitForTimeout(4600);
+    await p.goto('dojo.php'); await ready(p); await set();
+    expect(await p.evaluate(() => !GAME.catalog.roster && !navigator.serviceWorker?.controller), 'the page really is the legacy fallback (no roster, no service worker in between)').toBe(true);
+    await p.waitForTimeout(4600);
     check('the small cloud dragon is the white dragon\'s favourite', await p.evaluate(() => DL.hero().gt.fav === 'clouddragon' && DL.hero().pet.species === 'clouddragon'));
     await snap(p, 'glacier_home_' + name);
 
     // Glostymas: pele ar pirštu, klaviatūra - tas pats mygtukas
     const spot = () => p.evaluate(() => { const c = document.querySelector('.dl-hero canvas'), r = c.getBoundingClientRect(); return [r.left - (c._tx || 0) * r.width / c._w, Math.abs(c._tx || 0)]; }), home = (await spot())[0];   // be pasivaikščiojimo
     if (w > 800) await p.click('.dl-pet .dl-hit'); else { await p.focus('.dl-pet .dl-hit'); await p.keyboard.press('Enter'); }
-    await p.waitForFunction(() => { const c = document.querySelector('.dl-hero canvas'); return c._pat; });
+    await p.waitForFunction(() => { const c = document.querySelector('.dl-hero canvas'); return c._pat; }, null, { timeout: 10_000 }).catch(async e => {
+      throw Error('legacy petting did not start: ' + JSON.stringify(await p.evaluate(() => { const c = document.querySelector('.dl-hero canvas'); return { cls: c.className, ink: c.dataset.ink, rpat: !!c._rpat, act: c._act && c._act.n, roster: !!GAME.catalog.roster }; })) + ' ' + e.message);
+    });
     const at = await p.evaluate(() => { const c = document.querySelector('.dl-hero canvas'); c._hearts = null; return c._pat.at; }), until   /* širdelės nupieštos ant to paties piešinio - matuojama tik ranka */ = ms => p.waitForFunction(ms => { const c = document.querySelector('.dl-hero canvas'); return !c._pat || performance.now() - c._pat.t0 >= ms; }, ms, { polling: 'raf' });
     await until(170); await snap(p, 'glacier_turn_' + name);
     const gaps = []; for (const k of [.35, .60, 1.35, 1.60]) { await until(at[0] + 950 * k); gaps.push(await measure(p)); if (k === .60) await snap(p, 'glacier_pat_' + name); }

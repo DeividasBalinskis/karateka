@@ -54,13 +54,15 @@ async function move(p, name, label, sel = HERO) {
   const r = await p.evaluate(([sel, name]) => new Promise(done => {
     const h = document.querySelector(sel), seen = [], t0 = performance.now(); let o = null;
     const mo = new MutationObserver(() => { const c = o && o.dataset.cel; if (c && seen[seen.length - 1]?.[0] !== c) seen.push([c, Math.round(performance.now() - t0)]); });
-    const res = GameArt.act(h, name, { hold: 520 });
+    const res = GameArt.act(h, name, { hold: 520 }), fr = []; (function tick() { fr.push(Math.round(performance.now() - t0)); if (fr.length < 600) requestAnimationFrame(tick); })();
     (function wait() { o = h.querySelector('canvas.ink-cel'); if (o) { mo.observe(o, { attributes: true, attributeFilter: ['data-cel'] }); const c = o.dataset.cel; if (c) seen.push([c, Math.round(performance.now() - t0)]); } else if (performance.now() - t0 < 400) return requestAnimationFrame(wait); })();
-    setTimeout(() => { mo.disconnect(); done({ seen, hit: res.hit, end: res.end }); }, res.end + 250);
+    // gap - ilgiausias tarpas tarp kadrų apie smūgio akimirką (± 120 ms): kadras negali pasirodyti anksčiau, nei naršyklė piešia
+    setTimeout(() => { mo.disconnect(); const near = fr.filter(v => Math.abs(v - res.hit) <= 120); let gap = 0; for (let i = 1; i < near.length; i++) gap = Math.max(gap, near[i] - near[i - 1]); done({ seen, hit: res.hit, end: res.end, gap }); }, res.end + 250);
   }), [sel, name]);
   const key = SEQ[name] + ':' + KEY[name], at = r.seen.find(s => s[0] === key), diag = label + ' ' + name + ' ' + JSON.stringify(r);
   expect(at, 'plays its own frames: ' + diag).toBeTruthy();
-  if (name === 'punch' || name === 'mawashi') expect(Math.abs(at[1] - r.hit), 'the blow lands at 40 % (on time): ' + diag).toBeLessThan(60);
+  // 60 ms, o perkrautame kompiuteryje - vienas išmatuotas kadrų tarpas + 15 ms, bet ne daugiau 90 ms (kaip 07zz8: max(45, gap + 15))
+  if (name === 'punch' || name === 'mawashi') expect(Math.abs(at[1] - r.hit), 'the blow lands at 40 % (on time): ' + diag).toBeLessThan(Math.min(90, Math.max(60, r.gap + 15)));
   expect(r.seen.every(s => s[0].startsWith(SEQ[name] + ':')), diag).toBe(true);
   await expect.poll(() => look(p, sel).then(l => !l.cel && l.live), { message: label + ' ' + name + ': back to the living rest layer', timeout: 3000 }).toBe(true);
   return r;
@@ -79,11 +81,33 @@ async function hold(p, name, label, sel = HERO) {
   return l;
 }
 
+/** Smūgio kryptis iš paties kadro: pečių juostoje (nuo viršaus 15-45 % figūros) priekinis ir galinis kraštai nuo pėdų - pasiruošus (s0/s1) ir smūgio akimirką (s3).
+    gain - kiek priekis pailgėjo žiūrėjimo pusėn, backGain - kiek užpakalis; h - figūros aukštis px. null - kadrų nematyti */
+const swing = (p, sel) => p.evaluate(sel => new Promise(done => {
+  const h = document.querySelector(sel), c = h.querySelector('canvas.ink-hero'), dir = getComputedStyle(c).transform.indexOf('matrix(-1') === 0 ? -1 : 1, t0 = performance.now(), seen = {};
+  const edge = o => { const g = o.getContext('2d'), w = o.width, d = g.getImageData(0, 0, w, o.height).data, r = o.getBoundingClientRect(), k = r.width / w; let top = -1, bot = -1;
+    for (let y = 0; y < o.height && top < 0; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 150) { top = y; break; }
+    for (let y = o.height - 1; y >= 0 && bot < 0; y--) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 150) { bot = y; break; }
+    if (top < 0) return null; let mn = 1e9, mx = -1e9; const y0 = Math.round(top + (bot - top) * .15), y1 = Math.round(top + (bot - top) * .45);
+    for (let y = y0; y <= y1; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 150) { mn = Math.min(mn, x); mx = Math.max(mx, x); }
+    const cr = c.getBoundingClientRect(), fx = cr.left + (dir > 0 ? .43 : .57) * cr.width, L = r.left + mn * k, R = r.left + (mx + 1) * k;
+    return { fwd: dir > 0 ? R - fx : fx - L, back: dir > 0 ? fx - L : R - fx, h: (bot - top) * k }; };
+  GameArt.act(h, 'punch', { hold: 900 });
+  (function f() { const o = h.querySelector('canvas.ink-cel'), n = o && o.style.visibility !== 'hidden' ? o.dataset.cel : '';
+    if ((n === 'punch:s0' || n === 'punch:s1') && !seen.base) seen.base = edge(o); if (n === 'punch:s1') seen.base = edge(o);
+    if (n === 'punch:s3' && seen.base) { const s = edge(o); return done(s ? { dir, gain: s.fwd - seen.base.fwd, backGain: s.back - seen.base.back, h: s.h, base: seen.base, hit: s } : null); }
+    if (performance.now() - t0 > 2500) return done(null); requestAnimationFrame(f); })();
+}), sel);
+/** Testo pradėtos kovos baigiamos (pasiduodama), kad nebaigta neliktų kitiems testams; jau baigtos - nekeičiamos */
+async function quit(p, ids) {
+  for (const id of ids.filter(Boolean)) await p.evaluate(async id => { try { const d = await DL.api({ match: id }); if (d.match && d.match.status === 'active') await DL.api({ action: 'forfeit', match: id }); } catch (e) { } }, id).catch(() => {});
+}
+
 for (const [width, height] of [[375, 812], [1440, 900]]) {
   test(`Eleven fighters move with their own frames in the Dojo and in a fight (${width})`, async ({ browser }) => {
     test.skip(!FROM, 'motion sheets are not here'); test.setTimeout(480_000); gameStyle('tusas');
     const p = await page(browser, width, height), wide = width >= 1100, sheet = [];
-    let hid;
+    let hid; const fights = [];
     try {
       await open(p); hid = await p.evaluate(() => DL.hero().id);
       for (const d of [{ action: 'test', reset: 1 }, { action: 'gt', data: { start: 'kitsune' } }, { action: 'gt', data: { tut: 'dojo' } }, { action: 'test', all_items: 1 }, { action: 'gt', data: { buddy: 'jellyfish' } }, { action: 'state', state: '' }]) expect(await api(p, d), JSON.stringify(d)).toBe(true);
@@ -126,13 +150,16 @@ for (const [width, height] of [[375, 812], [1440, 900]]) {
 
       // Kova: savas kairėje žiūri į dešinę, priešininkas dešinėje - į kairę; abu smūgiuoja kadrais vietoje
       await as(p, 'kitsune'); await loaded(p, 'K13');
-      await p.evaluate(() => DL.start('kova', 'easy')); await p.waitForSelector('.gl-f.op canvas.ink-hero'); await p.waitForTimeout(1200);
-      await p.evaluate(() => { const c = document.querySelector('.gl-f.op canvas.ink-hero'); c.dataset.ink = 'icepanda'; c._done = false; });   // priešininkas - irgi su kadrais (tik šioje naršyklėje)
-      await expect.poll(() => p.evaluate(() => GameArt.cel(document.querySelector('.gl-f.op')) + ' ' + GameArt.cel(document.querySelector('.gl-f.my'))), { timeout: 20_000 }).toBe('K02:2 K13:2');
+      await p.evaluate(() => DL.start('kova', 'easy')); await p.waitForSelector('.gl-f.op canvas.ink-hero'); fights.push(await p.evaluate(() => +new URL(location.href).searchParams.get('m')));
+      // tikras priešininkas: Senpai Bambukas - vėžlys K15 (irgi kadrų kovotojas); niekas nepakeičiamas
+      await expect.poll(() => p.evaluate(() => ['op', 'my'].map(c => { const q = document.querySelector('.gl-f.' + c + ' canvas.ink-hero'); return q.dataset.ink + ' ' + GameArt.cel(q); }).join(' | ')), { message: 'actors', timeout: 20_000 }).toBe('turtle K15:2 | kitsune K13:2');
       const mine = await hold(p, 'punch', 'fight my', '.gl-f.my'), theirs = await hold(p, 'punch', 'fight op', '.gl-f.op');
       expect(mine.dir, 'mine faces right').toBe(1); expect(theirs.dir, 'the opponent is mirrored').toBe(-1);
-      expect(mine.mass.cx > mine.feet[0], 'my punch goes right, towards the opponent ' + JSON.stringify(mine)).toBe(true);
-      expect(theirs.mass.cx < theirs.feet[0], 'the opponent punches left, towards me ' + JSON.stringify(theirs)).toBe(true);
+      // kryptis - iš kumščio, ne iš viso kūno masės (ilga uodega už nugaros ją patraukia atgal): pečių juostoje priekinis kraštas nuo pasiruošimo iki smūgio išauga į žiūrėjimo pusę
+      for (const [sel, who] of [['.gl-f.my', 'my punch goes right, towards the opponent'], ['.gl-f.op', 'the opponent punches left, towards me']]) {
+        const s = await swing(p, sel); expect(s, who + ': frames seen').toBeTruthy();
+        expect(s.gain, who + ' ' + JSON.stringify(s)).toBeGreaterThan(Math.max(6, s.backGain, s.h * .08));
+      }
       await p.evaluate(() => GameArt.act(document.querySelector('.gl-f.my'), 'mawashi', { hold: 1400 })); await p.evaluate(() => GameArt.act(document.querySelector('.gl-f.op'), 'block', { hold: 1400 }));
       await expect.poll(() => look(p, '.gl-f.my').then(l => l.cel), { timeout: 3000 }).toBe('kick:k5'); await shot(p, 'kova_' + width);
 
@@ -146,6 +173,7 @@ for (const [width, height] of [[375, 812], [1440, 900]]) {
       }
       noJsErrors(p);
     } finally {
+      await quit(p, fights);   // nebaigta kova nelieka kitiems testams
       if (hid) sql(`UPDATE game_heroes SET species = 'kitsune' WHERE id = ${hid}`);
       await p.context().close();
     }
@@ -155,7 +183,12 @@ for (const [width, height] of [[375, 812], [1440, 900]]) {
 // Tikra kova prieš kompiuterį: abu - kadrų kovotojai (Kitsunė K13 prieš Senpai Bambuką - vėžlį K15). Smūgiuoja vietoje (šuolio ir atmetimo matai - 07zz8, seniems piešiniams),
 // todėl čia tikrinama tai, kas matosi: puolančiojo smūgio kadras (s3 / k5) - kontakto akimirką, gynėjo reakcija (hit:s7 arba block:s6) - ne anksčiau, ženklas ir garsas - tą pačią akimirką, rezultatas - kaip serverio
 const idle = p => p.waitForFunction(() => { const g = document.querySelector('.dl-game'); return g && !g.classList.contains('busy') && (g.classList.contains('fin') || document.querySelector('[data-att]:not(:disabled)')); }, null, { timeout: 20_000 });
-const turn = async (p, i) => { const A = await p.locator('[data-att]').count(), D = await p.locator('[data-def]').count(); await p.locator('[data-att]').nth(i % A).click(); await p.locator('[data-def]').nth((i * 2 + (i >> 2)) % D).click(); await p.locator('[data-go]').click(); };
+// Vienas ėjimas: viena smūgio ir viena bloko vieta (ginklų rinkinys - vienos rankos, žr. fixture), „Pirmyn!“ turi tapti aktyvus - jei ne, klaida iškart, o ne laukimas iki testo galo
+const turn = async (p, i) => {
+  const box = p.locator('.dl-game'), A = await box.locator('[data-att]').count(), D = await box.locator('[data-def]').count();
+  await box.locator('[data-att]').nth(i % A).click({ timeout: 10_000 }); await box.locator('[data-def]').nth((i * 2 + (i >> 2)) % D).click({ timeout: 10_000 });
+  await expect(box.locator('.kv-go'), 'one strike and one block are enough to go').toBeEnabled({ timeout: 5_000 }); await box.locator('.kv-go').click({ timeout: 10_000 });
+};
 const watchCels = () => {
   const A = GameArt, S = window.DojoSound, W = window.W9 = { ev: [], fr: [] }, who = h => { const g = h && h.closest && h.closest('.gl-f'); return g ? g.classList.contains('my') ? 'my' : 'op' : ''; };
   const wrap = (o, k, f) => { const was = o[k]; o[k] = function (...a) { const r = was.apply(this, a); f(a, r || {}); return r; }; };
@@ -166,12 +199,18 @@ const watchCels = () => {
 };
 for (const [width, height] of [[375, 812], [1440, 900]]) test(`Frame fighters fight in place: the right blow and reaction at contact, nothing early (${width})`, async ({ browser }) => {
   test.skip(!FROM, 'motion sheets are not here'); test.setTimeout(360_000); gameStyle('tusas');
-  const p = await page(browser, width, height), bad = [], seen = {};
+  const p = await page(browser, width, height), bad = [], seen = {}, fights = []; let gear = null, hid = 0, was = '';
   try {
-    await open(p); for (const t of ['kova', 'dojo']) await api(p, { action: 'gt', data: { tut: t } });
+    // Fixture: tas pats kiekvieną kartą - mokymai praleisti, vienos rankos rinkinys (kaip 07zz8: kairė tuščia, dešinėje pagalys), Kitsunė. Viskas grąžinama finally
+    await open(p); hid = await p.evaluate(() => DL.hero().id); was = await p.evaluate(() => DL.hero().species); gear = await p.evaluate(() => Object.assign({}, DL.hero().gt.gear.sq));
+    for (const t of ['kova', 'keturi', 'kortos2', 'dojo']) await api(p, { action: 'gt', data: { tut: t } });
+    expect(await api(p, { action: 'test', all_items: 1 }), 'items for the fixture').toBe(true);
+    for (const [sq, k] of [['kaire', ''], ['desine', 's_pagalys']]) expect(await api(p, { action: 'gt', data: { gear: { sq, k } } }), 'gear ' + sq).toBe(true);
     await as(p, 'kitsune'); await loaded(p, 'K13');
+    expect(await p.evaluate(() => DL.hero().gt.gear.style), 'one strike per turn').toBe('one');
     const start = async () => {
-      await open(p); await p.evaluate(() => DL.start('kova', 'easy')); await p.waitForSelector('.kv [data-att], .kv-c [data-att]');
+      await open(p); if (await p.locator('.dl-skip').isVisible()) await p.click('.dl-skip');
+      await p.evaluate(() => DL.start('kova', 'easy')); await p.waitForSelector('.kv [data-att], .kv-c [data-att]', { timeout: 15_000 }); fights.push(await p.evaluate(() => +new URL(location.href).searchParams.get('m')));
       // ne tie kovotojai - testas nieko nereikštų: savas K13, priešininkas K15, abu paruošti
       await expect.poll(() => p.evaluate(() => ['my', 'op'].map(c => { const q = document.querySelector('.gl-f.' + c + ' canvas.ink-hero'); return q.dataset.ink + ' ' + GameArt.cel(q); }).join(' | ')), { message: 'actors', timeout: 20_000 }).toBe('kitsune K13:2 | turtle K15:2');
       const dir = await p.evaluate(() => ['my', 'op'].map(c => getComputedStyle(document.querySelector('.gl-f.' + c + ' canvas.ink-hero')).transform.indexOf('matrix(-1') === 0 ? -1 : 1));
@@ -208,7 +247,12 @@ for (const [width, height] of [[375, 812], [1440, 900]]) test(`Frame fighters fi
     expect(bad, 'blows of frame fighters: ' + JSON.stringify(bad.slice(0, 5))).toEqual([]);
     expect(['my', 'op'].every(x => seen[x + ' hit'] && seen[x + ' block']), 'hits and blocks seen both ways ' + JSON.stringify(seen)).toBe(true);
     noJsErrors(p);
-  } finally { await p.context().close(); }
+  } finally {
+    await quit(p, fights);
+    if (gear) for (const sq of ['desine', 'kaire']) await api(p, { action: 'gt', data: { gear: { sq, k: gear[sq] || '' } } }).catch(() => {});
+    if (hid && was) sql(`UPDATE game_heroes SET species = '${String(was).replace(/[^a-z0-9_]/gi, '')}' WHERE id = ${+hid}`);
+    await p.context().close();
+  }
 });
 const api2 = (p, d) => p.evaluate(d => DL.api(d), d);
 
