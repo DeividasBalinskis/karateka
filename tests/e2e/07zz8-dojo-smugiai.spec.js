@@ -111,11 +111,14 @@ for (const [name, w, h] of [['1440', 1440, 900], ['375', 375, 812]]) {
           const k = i % 2 ? 'block' : 'hit', g = GameArt.act(my, ['punch', 'mawashi', 'yoko'][i % 3], { to: op, res: k, hold: 250 }); GameArt.mark(op, 'krutine', k, 600, g.at); await to(t + 330);
           const y = GameArt.act(op, 'punch', { to: my, res: 'hit', hold: 250 }), z = GameArt.act(my, 'hit', { hold: 250, res: 'hit' }); end = t + Math.max(y.end, z.end) + 160; await to(t + 140);
         }
-        await to(end); out.push({ step, x: [a._tx || 0, b._tx || 0], act: [!!a._act, !!b._act], mark: [!!a._mark, !!b._mark], jump: +(jump / W).toFixed(2) }); FT.go();
+        await to(end);
+        // ta pati užšaldyta akimirka (end) dar vienam kadrui: abu kovotojai tikrai nupiešti ties end, nepriklausomai nuo rAF eilės; laikas nepajuda
+        FT.set(end); await new Promise(requestAnimationFrame); const frozen = performance.now() === end;
+        out.push({ step, x: [a._tx || 0, b._tx || 0], act: [!!a._act, !!b._act], mark: [!!a._mark, !!b._mark], jump: +(jump / W).toFixed(2), frozen }); FT.go();
       }
       return out;
     });
-    console.log(name, 'interrupted', JSON.stringify(r)); check('interrupted moves end exactly at home with no old marks, on a fast and on a slow computer', r.length === 3 && r.every(q => !q.x.some(Boolean) && !q.act.some(Boolean) && !q.mark.some(Boolean)), JSON.stringify(r));
+    console.log(name, 'interrupted', JSON.stringify(r)); check('interrupted moves end exactly at home with no old marks, on a fast and on a slow computer', r.length === 3 && r.every(q => q.frozen && !q.x.some(Boolean) && !q.act.some(Boolean) && !q.mark.some(Boolean)), JSON.stringify(r));
     check('an interrupted fighter does not jump', r[0].jump < .5, JSON.stringify(r[0])); noJsErrors(p); await p.context().close();
   });
 
