@@ -4,6 +4,15 @@ Versija rodoma šalia logotipo (tik test svetainėje ir kompiuteryje, oficialioj
 Numeris saugomas faile `public_html/app/VERSION`. Kiekvienas įkėlimas į test = nauja versija.
 Jei svetainėje matai senesnį numerį nei čia viršuje - naujausia versija dar neįkelta.
 
+## v2.30 - 2026-12-18 (Dojo: smulkios judesių pataisos)
+**Kur pažiūrėti**
+- Dojo → veidrodis (Kovotojai) → žalia varlė (K08) arba lapė (K13) → paspausk kovotoją (smūgis); maldininkas (K06) ar beždžionė (K16) → paliesk gyvūnėlį.
+**Kas pasikeitė**
+- K08 smūgyje ištiestoje rankoje vėl keturi pirštai (nykštys nebedingsta).
+- K13 smūgyje galinė pėda stovi vietoje, nebeslysta į šoną.
+- K06 ir K16 glostant alkūnėje nebelieka tamsaus brūkšnelio ir dygliuko virš rankovės.
+- Duomenų bazė: naujų failų nėra.
+
 ## v2.29 - 2026-12-18 (Dojo: sklandesnis glostymas ir kovos tempas)
 **Kur pažiūrėti**
 - Dojo: Valdymas → Testavimas → „Atidaryti Dojo →“ → veidrodis (Kovotojai) → maldininkas (K06), beždžionė (K16) arba elnias (K17) → paliesk gyvūnėlį.
