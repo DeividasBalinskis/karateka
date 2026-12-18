@@ -22,10 +22,18 @@ const HAVE = fs.existsSync(path.join(PUB, 'motion.json')), FROM = HAVE ? PUB : f
 const ADMIN = 'info@karateka.lt', HERO = '.dl-home .dl-hero';
 const KEY = { punch: 's3', mawashi: 'k5', block: 's6', hit: 's7' }, SEQ = { punch: 'punch', mawashi: 'kick', block: 'block', hit: 'hit' };
 // Namie ramiai stovint K24 (swolf) ir K17 (deer) rodo savo ramų kadrą calm:c0 su gyvomis sruogomis (senas gyvas piešinys - kitų spalvų ir su kitais ragais); kiti - gyvą ramų sluoksnį
-const HOME_CALM = ['swolf', 'deer'];
-const atRest = (p, key, sel = HERO) => look(p, sel).then(l => sel === HERO && HOME_CALM.includes(key) ? l.cel === 'calm:c0' && !l.live : !l.cel && l.live);
-/** Tik savo judesio kadrai; ramybės kadras (rest / calm) leidžiamas tik prieš judesį ir po jo, ne viduryje */
-const ownFrames = (seen, seq) => { const n = seen.map(s => s[0]), own = n.map(x => x.startsWith(seq + ':')), a = own.indexOf(true), b = own.lastIndexOf(true); return a >= 0 && n.every((x, i) => own[i] || /^(rest|calm):/.test(x) && (i < a || i > b)); };
+// R10: + K06 (moth), K12 (scat), K34 (gorilla) - tuo pačiu piešimu, kaip glostant. Sėdintys namie K21, K29, K37, K26 - savo sėdimas kadras med:c2 (nuo jo ir glosto)
+const HOME_CALM = ['swolf', 'deer', 'moth', 'scat', 'gorilla'], HOME_SIT = ['phoenix', 'octo', 'manta', 'moonwolf'];
+const atRest = (p, key, sel = HERO) => look(p, sel).then(l => sel === HERO && HOME_CALM.includes(key) ? l.cel === 'calm:c0' && !l.live : sel === HERO && HOME_SIT.includes(key) ? l.cel === 'med:c2' && !l.live : !l.cel && l.live);
+/** Tik savo judesio kadrai; ramybės kadras (rest / calm / sėdinčiojo med) leidžiamas tik prieš judesį ir po jo, ne viduryje */
+const ownFrames = (seen, seq) => { const n = seen.map(s => s[0]), own = n.map(x => x.startsWith(seq + ':')), a = own.indexOf(true), b = own.lastIndexOf(true); return a >= 0 && n.every((x, i) => own[i] || /^(rest|calm|med):/.test(x) && (i < a || i > b)); };
+/** R10: glostymas nuo pradžios iki 1,5 s po jo - kas matosi kiekvieną kadrą: kadrų drobė (data-cel) ir ar matomas gyvas sluoksnis. „-“ - nei kadro, nei gyvo sluoksnio (senas piešinys) */
+const petWatch = p => p.evaluate(() => new Promise(done => {
+  const h = document.querySelector('.dl-home .dl-hero'), seen = [], t0 = performance.now(), vis = e => !!e && getComputedStyle(e).visibility !== 'hidden' && e.offsetWidth > 0;
+  const snap = () => { const o = h.querySelector('canvas.ink-cel'), k = (vis(o) && o.dataset.cel || '-') + (vis(h.querySelector('canvas.ink-live')) ? '+live' : ''); if (seen[seen.length - 1]?.[0] !== k) seen.push([k, Math.round(performance.now() - t0)]); };
+  snap(); const r = GameArt.pat(h, document.querySelector('.dl-home .dl-pet'));
+  (function f() { snap(); if (performance.now() - t0 < (r.end || 0) + 1500) requestAnimationFrame(f); else done({ seen, r }); })();
+}));
 
 async function page(browser, width, height, reduced, noSw) {
   const first = await login(browser, ADMIN, width, height), mobile = width < 600;
@@ -150,6 +158,36 @@ for (const [width, height] of [[375, 812], [1440, 900]]) {
         const pt = await look(p); expect(pt.live, 'one body while stroking').toBe(false); expect(pt.body, 'one body while stroking').toBeLessThan(8); expect(pt.tx, 'strokes in place').toBe(0);
         if (eye) await shot(p, CELS[key] + '_pet_' + width); if (wide) sheet.push([key + ' pet', await p.evaluate(() => document.querySelector('.dl-home .dl-hero canvas.ink-cel').toDataURL())]);
         await expect.poll(() => atRest(p, key), { message: key + ': gets up and rests again', timeout: 5000 }).toBe(true);
+        // R10: sėdintys glosto sėdėdami (c2 → c3/c4 → c2, niekada neatsistoja), stovintys - nuo savo ramybės; prieš, per ir 1,5 s po - nė vieno seno piešinio kadro
+        if (key === 'kitsune' || key === 'swolf' || HOME_SIT.includes(key)) {
+          const w = await petWatch(p), n = w.seen.map(s => s[0]), diag = key + ' ' + JSON.stringify(w);
+          // kadrų glostymas: visa seka 2730 ms, ranka paliečia ties 760 ms (game-ink.js CELPAT, CELTOUCH) - ne senojo glostymo 420 ms ir ne K25 3600 ms
+          expect([w.r.hit, w.r.end], 'frame stroke timing: touch at 760 ms, whole stroke 2730 ms ' + diag).toEqual([760, 2730]);
+          expect(n.includes('-'), 'no fallback picture before, during or after stroking ' + diag).toBe(false);
+          expect(n.some(x => /^pet:c[34]$/.test(x)), 'strokes with its own frames ' + diag).toBe(true);
+          if (HOME_SIT.includes(key)) {
+            expect(n.every(x => /^(med:c2|pet:c[234])$/.test(x)), 'seated: stays seated (c2 → c3/c4 → c2), never stands up, no living-layer swap ' + diag).toBe(true);
+            expect([n[0], n[n.length - 1]], 'seated before and after stroking ' + diag).toEqual(['med:c2', 'med:c2']);
+          } else {
+            const restK = HOME_CALM.includes(key) ? 'calm:c0' : '-+live';
+            expect([n[0], n[n.length - 1]], 'standing: at rest before and after stroking ' + diag).toEqual([restK, restK]);
+            expect(n.includes('pet:c0') || n.includes('pet:c1'), 'standing: goes down from standing ' + diag).toBe(true);
+          }
+        }
+        // R10: K21, K29 medituoja tuo pačiu c2, kuriuo ilsisi (užmerktos akys) - be persijungimo į gyvą sluoksnį. Būsena - per tą pačią API, kaip pasiruošiant; pabaigoje grąžinama
+        if (key === 'phoenix' || key === 'octo') {
+          try {
+            expect(await api(p, { action: 'state', state: 'meditacija' }), 'meditate ' + key).toBe(true); await open(p);
+            await expect.poll(() => look(p).then(l => l.cel + (l.live ? '+live' : '')), { message: key + ' meditates on the same c2 as at rest', timeout: 5000 }).toBe('med:c2');
+            if (width < 600) {   // telefone vieta ta pati (plačiame medituoja ant nupieštos pagalvėlės, gyvūnėlis gali likti už nugaros - tada glostoma senu būdu)
+              const w = await petWatch(p), n = w.seen.map(s => s[0]), diag = key + ' meditating ' + JSON.stringify(w);
+              expect([w.r.hit, w.r.end], 'frame stroke timing while meditating ' + diag).toEqual([760, 2730]);
+              expect(n.every(x => /^(med:c2|pet:c[234])$/.test(x)), 'meditating: strokes seated on c2 and stays meditating, no swap ' + diag).toBe(true);
+              expect([n[0], n[n.length - 1]], 'meditating before and after stroking ' + diag).toEqual(['med:c2', 'med:c2']);
+            }
+          } finally { await api(p, { action: 'state', state: '' }); await open(p); }
+          await expect.poll(() => atRest(p, key), { message: key + ': back to rest after meditating', timeout: 5000 }).toBe(true);
+        }
       });
 
       // K25 - savo grotuvas, ne kadrai

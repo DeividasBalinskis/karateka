@@ -5228,6 +5228,8 @@ From 2013 he trained with the team of the traditional karate-do club "Sanrei", a
     'Debesų biblioteka' => 'Cloud Library',
     'Žiedų planeta' => 'Ringed Planet',
     'Visterijų sodas' => 'Wisteria Garden',
+    'Ūdros vingis' => 'Otter Bend',
+    'Mėnulio ketera' => 'Moon Ridge',
     'Beržo lapas' => 'Birch leaf',
     'Paparčio lapas' => 'Fern leaf',
     'Erelio plunksna' => 'Eagle feather',

@@ -20,21 +20,38 @@
     '11': [.42, .82, .2162, .7108, .1494, .8037, .0722, .731, 0, .6528, .1443, .0879],        // Giedras Dojo rytas - dojo
     '12': [.42, .85, .2118, .725, .156, .791, .077, .7195, .007, .659, .14, .068],            // Debesų biblioteka - aurora
     '13': [.42, .735, .2354, .5905, .145, .672, .09, .611, .014, .546, .152, .073],           // Žiedų planeta - space
-    '14': [.42, .82, .2377, .695, .18, .807, .1015, .737, .021, .68, .161, .064]              // Visterijų sodas - nature, antroji (pasirenkama šiame įrenginyje)
+    '14': [.42, .82, .2377, .695, .18, .807, .1015, .737, .021, .68, .161, .064],             // Visterijų sodas - nature, antroji (pasirenkama šiame įrenginyje)
+    // R11: be lovos ir pagalvėlės - tik 4 skaičiai (pėdos, skrynios vidurys). Miega ir medituoja savo vietoje, ant nupiešto futono ir pagalvėlės (game-ink.js)
+    '15': [.39, .79, .075, .63],     // Ūdros vingis - nature, dar viena (pasirenkama šiame įrenginyje): skrynia kairėje
+    '16': [.485, .8, .906, .615]     // Mėnulio ketera - space, antroji: skrynia dešinėje, ant akmens lentynos
   };
-  var PHONE = { feet: [.5, .67], mark: [.6, .33] };   // stačias (visi 14 vienodai): baldų nėra
+  var PHONE = { feet: [.5, .67], mark: [.6, .33] };   // stačias (visos vienodai): baldų nėra
   // Plačiame: dešiniausias veidrodžio pagrindo vidurys, kuris dar stovi ant nupieštos žemės (pločio dalis; toliau - skardis, vanduo). Kitose vietose žemė siekia kraštą
-  var MIRROR = { '04': .665, '05': .66, '08': .665, '09': .705, '10': .65, '12': .69, '14': .65 };
+  // 16 - ne toliau kaip iki nupieštos skrynios lentynos
+  var MIRROR = { '04': .665, '05': .66, '08': .665, '09': .705, '10': .65, '12': .69, '14': .65, '15': .63, '16': .8 };
+  // R11: vietos be lovos - nupieštos skrynios plotis (pločio dalis). Kitų - .072 (game-ink.js A.scena)
+  var CHEST_W = { '15': .111, '16': .095 };
+  // R11: veidrodis kairėje nuo kovotojo - pagrindo vidurys ant nupieštos žemės (pločio dalis): 15 - prie suolo, 16 - ant akmens. Telpa ne visada - game-langas.js layout()
+  var MIRROR_L = { '15': .24, '16': .29 };
+  // R11: planšetė gulsčiai (skydelis apačioje) - pėdos aukščiau ant tos pačios nupieštos uolos (aukščio dalis), kad uola matytųsi virš skydelio
+  var UP = { '15': .72, '16': .75 };
+  // R11: ką Dojo scenoje dengia skydelis (tik 15, 16) - nustato game-langas.js layout() prieš kamerą. Naujienose ir Pamokose skydelio nėra - null.
+  // {id, W, V, floor} - skydelis apačioje: pėdų aukštis ekrane (virš skydelio); {id, W, V, side: 1, hx} - skydelis dešinėje: kur stovi kovotojas (px nuo lango kairės)
+  var VIEW = null;
+  function view(o) { VIEW = o && o.id && CHEST_W[o.id] ? o : null; }
+  function viewOf(W, V, id) { return VIEW && VIEW.id === id && VIEW.W === W && VIEW.V === V ? VIEW : null; }
 
   /** Nupieštų pėdų aukštis ekrane (px nuo lango viršaus): plačiame - matomo ploto po antrašte ta pati dalis, kaip piešinyje; stačiame - kaip Dojo žemė */
   function ground(W, V, top, id, tall) {
     if (tall) { var pic = Math.max(V, W * 1.5); return (V - pic) * .78 + pic * PHONE.feet[1]; }
-    return top + (V - top) * PLACES[id][1];
+    var g = top + (V - top) * PLACES[id][1], v = viewOf(W, V, id);
+    return v && v.floor != null ? Math.min(g, v.floor) : g;   // R11: skydelis apačioje uždengtų nupieštas pėdas - stovi virš jo
   }
   /**
    * o: {W, V - lango plotis ir aukštis, top - antraštės apačia (px), id - vieta, tall - stačias ekranas}. Grąžina {x, y (kairysis viršutinis kampas), w, h, fit, floor} arba null.
    * Platus: viršus - ties antrašte, uždengia visą matomą plotą, iki 9 % suspaudžiamas į plotį, kad matytųsi svarbi dalis (x .02-.94). fit - baldai telpa, kovotojas stovi
    * savo nupieštoje vietoje (.35 pločio); netelpa (siauras gulsčias, iki 768 px) - nupiešta skrynia visa už kairiojo krašto. Stačias - visada visas ekranas, orientyras po antrašte.
+   * Vietos be lovos (CHEST_W: 15, 16) - fit, kai visa nupiešta skrynia ekrane; netelpa - skrynia už to krašto, prie kurio nupiešta (16 - už dešiniojo).
    */
   function camera(o) {
     var W = o.W, V = o.V, top = Math.max(0, o.top || 0), id = o.id, y, h, w, x, a, fit = false;
@@ -45,9 +62,35 @@
       return { x: Math.round((W - w) * .54), y: Math.round(Math.min(0, Math.max(V - h, y - a[1] * h))), w: w, h: h, fit: false, floor: Math.round(y), tall: true };
     }
     a = PLACES[id]; if (!a) return null;
+    var y0 = top + (V - top) * a[1], f = a[1], v = CHEST_W[id] ? viewOf(W, V, id) : null;
     y = ground(W, V, top, id); top = Math.max(0, Math.min(top, y - 40));
-    h = Math.ceil(Math.max(V - top, W / 2, (y - top) / a[1], (V - y) / (1 - a[1])));
+    if (v && y < y0 - .5) f = UP[id] || a[1];   // R11: pėdos virš apatinio skydelio - aukščiau ant tos pačios uolos
+    h = Math.ceil(Math.max(V - top, W / 2, (y - top) / f, (V - y) / (1 - f)));
     w = Math.round(Math.max(W, Math.min(h * 2, Math.max(h * 2 * .91, W * 1.06))));
+    var cw = CHEST_W[id];
+    if (cw) {
+      // R11: vieta be lovos. Tinka - visa nupiešta skrynia ekrane (ne arčiau 6 px nuo krašto), kovotojas - ne dešiniau .62 pločio. Skrynia svarbiau už tolimą kraštą:
+      // 15 siauresniame (pvz. 1024 px) nukerpama dalis upės dešinėje, o ne skrynia
+      var e0 = a[2] - cw / 2, e1 = a[2] + cw / 2, L = Math.max(W - w, 6 - e0 * w), U = Math.min(0, W - 6 - e1 * w), left = a[2] < .5;
+      if (v && v.side && v.hx != null) {
+        // R11 gulsčias telefonas (skydelis dešinėje): kovotojas stovi savo nupieštoje vietoje ties hx (kairėje nuo skydelio), piešinys dengia visą langą.
+        // Nupiešta skrynia - visa už kairiojo krašto (15) arba visa po skydeliu (16); Inventorius ir veidrodis - mygtukai kairėje nuo kovotojo (layout())
+        var hx = v.hx, need = (W - hx) / (1 - a[0]);
+        if (left) need = Math.max(need, hx / Math.max(.05, a[0] - e1 - .01));
+        h = Math.max(h, Math.ceil(Math.max(w, need) / 2)); w = h * 2;
+        x = Math.round(Math.min(0, hx - a[0] * w));
+        return { x: x, y: Math.round(y - f * h), w: w, h: h, fit: true, floor: Math.round(y), tall: false };
+      }
+      x = Math.round(Math.min(U, Math.max(L, W * .35 - a[0] * w)));
+      // su skydeliu apačioje kovotojas dar ir ne per arti kairiojo krašto (16 siaurame skrynia nustumtų jį už krašto)
+      fit = W > 768 && L <= U && x + a[0] * w <= W * .62 && (!v || x + a[0] * w >= W * .2);
+      if (!fit) {
+        // Netelpa (siauras gulsčias): skrynia visa už to krašto, prie kurio nupiešta (15 - kairėje, 16 - dešinėje), kad nebūtų dviejų skrynių. Inventorius ir veidrodis - mygtukai
+        h = Math.ceil(Math.max(h, W / ((left ? 1 - e1 - .01 : e0 - .01) * 2))); w = Math.round(h * 2);
+        x = Math.round(left ? Math.max(W - w, Math.min(0, W * .5 - a[0] * w, -(e1 + .01) * w)) : Math.min(0, Math.max(W - w, W * .5 - a[0] * w, W - (e0 - .01) * w)));
+      }
+      return { x: x, y: Math.round(y - f * h), w: w, h: h, fit: fit, floor: Math.round(y), tall: false };
+    }
     var lo = 8 - a[8] * w;   // lova - ne arčiau 8 px nuo kairiojo krašto
     fit = W > 768 && lo + a[0] * w <= W * .62;
     if (fit) { var L0 = Math.max(W - w, -.02 * w), U0 = Math.min(0, W - .94 * w); x = Math.round(L0 > U0 ? U0 : Math.min(U0, Math.max(L0, W * .35 - a[0] * w, lo))); }
@@ -66,5 +109,5 @@
     var g = parseFloat(cs.getPropertyValue('--gylis')) || 1;
     return { h: c.h, deep: g > 1, room: g > 1 ? Math.max(0, Math.floor(c.y + c.h * g - V)) : 0 };
   }
-  window.DojoVietos = Object.freeze({ PLACES: PLACES, PHONE: PHONE, MIRROR: MIRROR, ground: ground, camera: camera, page: page });
+  window.DojoVietos = Object.freeze({ PLACES: PLACES, PHONE: PHONE, MIRROR: MIRROR, CHEST_W: CHEST_W, MIRROR_L: MIRROR_L, ground: ground, camera: camera, page: page, view: view });
 })();

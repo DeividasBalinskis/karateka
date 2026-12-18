@@ -843,6 +843,7 @@ body.dl-page[data-theme="volcano"]{--pk-top:#3A2A2C; --pk-side:#1A1012; --pk-lin
 .dl.painted-chest .dl-chest{height:calc(var(--chw) * .867); z-index:5;}
 .dl.painted-chest .dl-chest svg{visibility:hidden;}
 .dl.painted-chest .dl-chest .lb{left:50%; top:100%; transform:translateX(-50%);}
+.dl.painted-chest.chest-up .dl-chest .lb{top:auto; bottom:calc(100% + 6px);}   /* R11: užrašas siektų apatinį skydelį - virš nupieštos skrynios */
 .dl.painted-chest .dl-chest:is(:hover,:focus-visible){box-shadow:0 0 16px #f7d8886b; background:#fff3bc19;}
 .dojo-world .dl-pak svg{display:none;}
 .dojo-world .dl-pak::before{bottom:22%; height:53%;}
@@ -943,5 +944,16 @@ body.dl-page[data-theme="volcano"]{--pk-top:#3A2A2C; --pk-side:#1A1012; --pk-lin
 .dl.mirror-dock .dl-mirror .lb{position:static; transform:none; padding:0; background:none; border:0; -webkit-backdrop-filter:none; backdrop-filter:none; color:#F6F0E3;}
 .dl.mirror-dock .dl-mirror:focus-visible{outline:2px solid #F6F0E3; outline-offset:2px;}
 .dl.mirror-up .dl-mirror .lb{left:50%; right:auto; top:auto; bottom:calc(100% + 6px); transform:translateX(-50%);}
+/* R11 (15, 16) gulsčias telefonas, skydelis dešinėje: skrynios mygtukas prie kairiojo krašto - užrašas nuo jo kairės, neišlenda už ekrano;
+   jei veidrodis vis tiek taptų mygtuku - prie viršaus mygtukų kairėje (dešinėje - skydelis) */
+.dl.v-props .dl-chest .lb{left:0; transform:none;}
+.dl.v-side.mirror-dock .dl-mirror{right:auto; left:12px; top:60px;}
+/* R11: vietos draugas (places-v225/NN-pet.webp) - tik kai gyvūnėlio nėra; stovi ten, kur stovėtų gyvūnėlis (--pfx, --vpw - layout()). Tik paveikslėlis: paspaudimai eina kiaurai.
+   Pasitraukia (išblunka) atidarius langą, žaidžiant, per Kata, kovotojui smūgiuojant, medituojant, miegant ar treniruojantis */
+.dl-vpet{position:absolute; z-index:2; left:calc(var(--pfx, 120px) - var(--vpw) * .5); top:calc(var(--vpw) * -.97); width:var(--vpw); height:var(--vpw); pointer-events:none; transition:opacity .3s ease-out;
+  background:var(--vpet, none) 50% 100% / contain no-repeat, radial-gradient(closest-side, rgba(0, 0, 0, .32), transparent) 50% 100% / 68% 9% no-repeat;}   /* piešinys, po juo - šešėlis ant žemės */
+.dl-vpet[hidden]{display:none;}
+.dl.enter .dl-vpet{animation:dl-fade .4s .2s ease-out both;}
+.dl:is(.has-sheet, .in-mini, .in-game, .vpet-busy, .vpet-off) .dl-vpet, .dl:has(.kt-kata) .dl-vpet{opacity:0;}
 /* Dojo - be plaukiojančio „Atsiliepimas“ mygtuko (atsiliepimai, jų duomenys ir mygtukas kituose puslapiuose - nepakeisti) */
 body.dl-page #fb{display:none !important;}

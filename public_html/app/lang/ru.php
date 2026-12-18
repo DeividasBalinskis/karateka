@@ -5227,6 +5227,8 @@ Nuo 2013 m. treniravosi Tradicinio karate-do klubo „Sanrei“ komandoje, o 201
     'Debesų biblioteka' => 'Облачная библиотека',
     'Žiedų planeta' => 'Планета колец',
     'Visterijų sodas' => 'Сад глициний',
+    'Ūdros vingis' => 'Излучина выдры',
+    'Mėnulio ketera' => 'Лунный хребет',
     'Jūsų vieta ta pati. Jos šviesa lydi abu.' => 'У вас одно и то же место. Его свет сопровождает обоих.',
     'Beržo lapas' => 'Лист берёзы',
     'Paparčio lapas' => 'Лист папоротника',

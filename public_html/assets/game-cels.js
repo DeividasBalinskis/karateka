@@ -28,6 +28,8 @@
     block: [['s5', 0], ['s6', .20], ['s5', .80], ['s0', .90]],
     hit: [['s7', 0], ['s1', .64], ['s0', .82]],
     pet: [['c0', 0], ['c1', .0586], ['c2', .1209], ['c3', .2784], ['c4', .3736], ['c3', .4487], ['c4', .5293], ['c3', .6062], ['c2', .6722], ['c1', .8791], ['c0', .9414]],
+    // R10: sėdintis namie (SIT_HOME ir kiti, kurie ilsisi sėdėdami) glosto nuo c2 iki c2 - neatsistoja; prisilietimai (c3 760 ms, c4) - tie patys
+    petsit: [['c2', 0], ['c3', .2784], ['c4', .3736], ['c3', .4487], ['c4', .5293], ['c3', .6062], ['c2', .6722]],
     rest: [['s0', 0]], calm: [['c0', 0]], med: [['c2', 0]], sleep: [['c7', 0]]   // ramybė tarp judesių: kovoje ir treniruojantis - kovos stovėsena, namie (kuriems nurodyta) - ramus kadras
   };
   // R9: spyris su tarpiniais kadrais b1-b4 (tarp stovėsenos ir k1) - ir keliant koją, ir grįžtant. Tik kovotojams, kurie turi RIG (žemiau); smūgis - vis tiek ties .4 (k5)
@@ -162,7 +164,7 @@
     K23: [396, [[305, 331], [341, 316], [360, 319], [391, 336], [409, 341], [429, 336], [462, 321], [485, 324]], 305, 430, 487, 430, 355, -1.3, [320, 370, -0.57]],
     K24: [397, [[262, 358], [294, 353], [314, 358], [350, 375], [377, 378], [416, 370], [452, 359], [469, 345], [493, 348], [510, 356]], 312, 432, 462, 432, 380, 0.55]
   };
-  var HEEL = { K06: 16, K11: 8, K17: 3, K09: 4, K03: 3, K14: 6, K16: 6, K21: 6, K22: 6, K23: 7 };   // kiek atraminis kulnas pakyla tarpiniuose kadruose
+  var HEEL = { K06: 22, K11: 8, K17: 9, K09: 4, K03: 3, K14: 6, K16: 6, K21: 6, K22: 6, K23: 7 };   // kiek atraminis kulnas pakyla tarpiniuose kadruose
   // FACES[nr] = [veido sritis (iš s0), poslinkiai k1..k6 [x, y], (trinama k1..k6 sritis), (trinama k5 sritis)] - kad kiekviename spyrio kadre būtų tas pats veidas ir ragai
   var FACES = {
     K04: [[[300, 75], [483, 75], [483, 194], [455, 196], [439, 201], [430, 205], [420, 209], [412, 207], [397, 201], [379, 186], [362, 172], [347, 166], [311, 177]],
@@ -459,7 +461,7 @@
     var A = ACT[o.nr], S = A && seqOf(A, o.seq); if (!A || A.state !== 2 || !S || A.gl !== gl || !gl || gl.isContextLost()) return false;
     var t = o.time - T0, t0 = (o.t0 || o.time) - T0, pv = o.prev && seqOf(A, o.prev.seq) && typeof o.prev.phase === 'function' ? o.prev : null;
     var rotOf = function (e, an) { return an === 'head' && e.hrot != null ? e.hrot : (e.rot || 0); };   // R9: spyryje galva sukasi kaip s0 veidas, liemuo - kaip kūnas
-    var base = function (seq) { return seq === 'med' ? 'c2' : seq === 'sleep' ? 'c7' : seq === 'pet' || seq === 'calm' ? 'c0' : 's0'; };
+    var base = function (seq) { return seq === 'med' || seq === 'petsit' ? 'c2' : seq === 'sleep' ? 'c7' : seq === 'pet' || seq === 'calm' ? 'c0' : 's0'; };
     var pick = function (L, ph, q) { var p = ph(q + T0), id = L[0][0]; for (var i = 1; i < L.length && L[i][1] <= p; i++) id = L[i][0]; return id; };
     // iki šios sekos - ankstesnė (jos gale ramus kadras): sruogos atsilieka tolygiai ir pasibaigus judesiui, ir prasidedant kitam
     var key = function (q) { if (q >= t0) return pick(S, o.phase, q); if (!pv) return base(o.seq); return q < pv.t0 - T0 ? base(pv.seq) : pick(seqOf(A, pv.seq), pv.phase, q); };
@@ -481,7 +483,7 @@
       ['head', 'hip', 'belt', 'face', 'arm', 'torso'].forEach(function (an) {
         if (!A.has[an + (front ? 1 : 0)]) return;
         if (an === 'belt' && (/^c[5-7]$/.test(name) || (name === 'k3' && o.nr === 'K12'))) return;   // diržo galai paslėpti ten pat, kur studijoje
-        var x = cell[an], rk = an === 'head' ? 1 : an === 'torso' ? .58 : 0, lx = an === 'hip' ? 17 : an === 'belt' ? 0 : 7, ly = an === 'hip' ? 14 : an === 'belt' ? 0 : 4, at;
+        var x = cell[an], rk = an === 'head' ? 1 : an === 'torso' ? .58 : 0, lx = an === 'hip' ? 17 : an === 'belt' ? 0 : 7, ly = an === 'hip' ? 14 : an === 'belt' ? 0 : 4, at;   // galva ir veidas - v2.26 švelnus atsilikimas (≤ 7/4 px; visiškai prisegus spyrių siluetai išsiskyrė labiau)
         if (red) { var r0 = rk * rotOf(cell, an); at = function () { return { x: x[0], y: x[1], r: r0 }; }; }
         else {
           // šaknies posūkis - lygiai nupieštos galvos (neatitrūksta); galai seka tolygų posūkių vidurkį
@@ -494,7 +496,7 @@
     };
     ctx.save(); ctx.setTransform(f * k, 0, 0, k, f > 0 ? 0 : w, 0); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
     if (A.fan) {   // glostant: sklandžiai suglaudžiama įeinant į c2 ir išskleidžiama grįžtant į c1 (pagal glostymo fazę); kovoje ir ramiai - kaip buvo
-      var pp = o.seq === 'pet' ? o.phase(t + T0) : 0, fold = o.seq === 'pet' ? smooth((pp - .06) / .09) * (1 - smooth((pp - .80) / .10)) : 0;
+      var pt = o.seq === 'pet' || o.seq === 'petsit', pp = pt ? o.phase(t + T0) : 0, fold = pt ? smooth((pp - .06) / .09) * (1 - smooth((pp - .80) / .10)) : 0;
       fan(ctx, A, cell, tt, name, wind, clearGL, put, fold);
     }
     pass(false);

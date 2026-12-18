@@ -4,7 +4,8 @@
 const { test, expect } = require('@playwright/test');
 const { login, gameStyle, noJsErrors, sql, BASE_URL } = require('./helpers');
 const { live, spy, played } = require('./dojo-live');
-const fs = require('node:fs');
+const fs = require('node:fs'), path = require('node:path');
+const PLACES_DIR = path.join(__dirname, '..', '..', 'public_html', 'img', 'zaidimas', 'ink-shadow', 'places-v225');
 
 test.use({ trace: 'off', screenshot: 'off', video: 'off' });
 const ADMIN = 'info@karateka.lt', hero = '.dl-home .dl-hero canvas.ink-k25', pet = '.dl-home .dl-pet canvas.ink-pet';
@@ -61,8 +62,10 @@ async function theme(p, key) {
 }
 async function themeCheck(p, width, info) {
   // v2.25: įkeltos visos 14 vietų - 13 temų ir antroji gamtos (14 „Visterijų sodas“); fonas - tas pats failas, kurį rodo Vietos
+  // R11: po jų - 15 „Ūdros vingis“ (gamta) ir 16 „Mėnulio ketera“ (kosmosas), tiksliai tos, kurių platus failas įkeltas (kitaip sąraše jų nėra)
   const list = await p.evaluate(() => (GAME.catalog.places225 || []).map(q => q[0] + ':' + q[1] + ':' + q[3]));
-  expect(list, 'all 14 places-v225 files are installed').toEqual(['01:autumn:0', '02:nature:0', '03:sea:0', '04:dark:0', '05:light:0', '06:volcano:0', '07:mountains:0', '08:dunes:0', '09:sakura:0', '10:winter:0', '11:dojo:0', '12:aurora:0', '13:space:0', '14:nature:1']);
+  const r11 = [['15', 'nature'], ['16', 'space']].filter(([id]) => fs.existsSync(path.join(PLACES_DIR, id + '.webp'))).map(([id, th]) => id + ':' + th + ':1');
+  expect(list, 'all 14 places-v225 files are installed').toEqual(['01:autumn:0', '02:nature:0', '03:sea:0', '04:dark:0', '05:light:0', '06:volcano:0', '07:mountains:0', '08:dunes:0', '09:sakura:0', '10:winter:0', '11:dojo:0', '12:aurora:0', '13:space:0', '14:nature:1'].concat(r11));
   // Stačias ekranas (375 x 812) - NN-m.webp be baldų (nei skrynios, nei lovos, nei pagalvėlės); gulsčias - NN.webp su jais
   // R8: visos 14 vietų - gilūs piešiniai (app/themes.php)
   const sfx = width === 375 ? '-m' : '', pic = id => 'places-v225/deep/' + id + sfx + '.webp', now = () => p.evaluate(() => { const m = GameArt.kadras.me; return { id: m.v225, f: getComputedStyle(document.body).getPropertyValue('--fonas'), furniture: !!(m.chest || m.bed || m.med), fit: !!m.fit }; });

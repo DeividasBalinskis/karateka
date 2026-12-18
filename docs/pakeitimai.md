@@ -4,6 +4,25 @@ Versija rodoma šalia logotipo (tik test svetainėje ir kompiuteryje, oficialioj
 Numeris saugomas faile `public_html/app/VERSION`. Kiekvienas įkėlimas į test = nauja versija.
 Jei svetainėje matai senesnį numerį nei čia viršuje - naujausia versija dar neįkelta.
 
+## v2.27 - 2026-12-18 (Dojo: dvi naujos vietos, glostymas sėdint, ramesnė meditacija)
+**Kur pažiūrėti**
+- Dojo: Valdymas → Testavimas → „Atidaryti Dojo →“.
+- Naujos vietos: Dojo → skrynia (Inventorius) → skiltis „Vietos“ → „Ūdros vingis“ arba „Mėnulio ketera“ → „Keliauti“. Atgal - ten pat pasirink kitą vietą (pvz. „Už krioklio“ ar „Žiedų planeta“). Perkrovus puslapį vieta lieka.
+- Tas pats vaizdas: pasirinkęs naują vietą atsidaryk Naujienas arba Pamokas.
+- Glostymas sėdint ir meditacija: veidrodis (Kovotojai) → K21, K29, K26 ar K37 → paliesk gyvūnėlį; K12, K34, K21 ar K29 → veikla „Meditacija“.
+**Kas pasikeitė**
+- **Dvi naujos Dojo vietos:** „Ūdros vingis“ (gamta, prie upės) ir „Mėnulio ketera“ (kosmosas). Renkamos Inventorius → Vietos ir įsimenamos šiame įrenginyje, kaip „Visterijų sodas“. Spalvos, suvenyrai ir taisyklės - temos, kaip ir kitose vietose. Naujienose ir Pamokose - tas pats vaizdas, piešinys žemyn nesileidžia.
+- Šiose vietose nupiešta tik skrynia (Inventorius): „Ūdros vingyje“ - kairėje, „Mėnulio keteroje“ - dešinėje. Lovos ir pagalvėlės nėra: kovotojas miega ir medituoja savo vietoje, ant futono ir pagalvėlės, kaip telefone. Veidrodis (Kovotojai) stovi kairėje nuo kovotojo; kur netelpa - kaip kitose vietose. Kai skrynia nesimato visa (siauras gulsčias ekranas), Inventorius - mygtukas.
+- Kai kovotojas be gyvūnėlio, priekyje ilsisi tos vietos draugas. Tai tik paveikslėlis: jo paspausti negalima, nieko neduoda, pasitraukia atidarius langą, žaidžiant ir kovotojui ką nors veikiant.
+- Telefone (stačiai) - atskiras stačias paveikslėlis be baldų; skrynia ir veidrodis - juostoje, kaip anksčiau.
+- Įsijungia, kai įkelti paveikslėliai `img/zaidimas/ink-shadow/places-v225/` 15 ir 16 (`NN.webp`, `NN-m.webp`, `NN-s.webp`, draugas - `NN-pet.webp`). Kol jų nėra - Vietose jų nėra, viskas kaip anksčiau.
+- **Glostymas sėdint:** K21, K26, K29 ir K37 namie ilsisi sėdėdami, todėl ir gyvūnėlį glosto nesistodami - pradeda ir baigia sėdėdami.
+- **Meditacija:** K21 ir K29 medituoja savo sėdimu kadru, užsimerkę. K12 ir K34 - kaip anksčiau: gyvai, rankos ant kelių, užsimerkę.
+- **Ramūs namie:** K06, K12 ir K34 (kaip K17 ir K24) namie stovi savo ramiu kadru ir miega savo miego kadru; K06 medituoja savo sėdimu kadru. Ilsėdamiesi, medituodami ir miegodami kovotojai vos vos kvėpuoja; judesio metu ir su „Mažiau judesio“ - ne.
+- K06 ir K17 spyrio tarpiniuose kadruose atraminis kulnas pakyla aiškiau.
+- Dar tikriname vaizdo įrašais - jei kur nors matosi šuolis ar keista poza, parašyk 💡.
+- Duomenų bazė: naujų failų nėra.
+
 ## v2.26 - 2026-12-18 (Dojo: sklandesni spyriai, tas pats veidas, vienodas fonas)
 **Kur pažiūrėti**
 - Dojo: Valdymas → Testavimas → „Atidaryti Dojo →“.

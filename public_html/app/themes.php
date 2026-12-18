@@ -252,19 +252,20 @@ function theme_body_attrs(string $t, string $class = ''): string
 
 /**
  * v2.25 Dojo vietos - img/zaidimas/ink-shadow/places-v225/NN.webp (1774 x 887, 2:1): numeris => [tema, pavadinimas].
- * Vieta - tik paveikslėlis ir pavadinimas: spalvos, suvenyrai ir taisyklės lieka temos. 14 - antroji gamtos vieta, renkama tik šiame įrenginyje
- * (localStorage „dojo-vieta“ → html[data-vieta]). Kur Dojo scenoje stovi kovotojas, skrynia, pagalvėlė ir lova - assets/game-ink.js PLACES_V225.
+ * Vieta - tik paveikslėlis ir pavadinimas: spalvos, suvenyrai ir taisyklės lieka temos. 14 ir 15 - kitos gamtos vietos, 16 - antroji kosmoso; jos renkamos tik šiame įrenginyje
+ * (localStorage „dojo-vieta“ → html[data-vieta]). Kur Dojo scenoje stovi kovotojas, skrynia, pagalvėlė ir lova - assets/vietos.js (15 ir 16 - be lovos ir pagalvėlės).
  */
 const PLACES_V225 = [
     '01' => ['autumn', 'Rudens tyla Vilniuje'], '02' => ['nature', 'Už krioklio'], '03' => ['sea', 'Šiaurės švyturys'], '04' => ['dark', 'Perlų grota'],
     '05' => ['light', 'Auksinis ginkmedis'], '06' => ['volcano', 'Dangaus prieplauka'], '07' => ['mountains', 'Viršukalnių pastogė'], '08' => ['dunes', 'Vario kopos'],
     '09' => ['sakura', 'Vyšnių pakrantė'], '10' => ['winter', 'Po ledu'], '11' => ['dojo', 'Giedras Dojo rytas'], '12' => ['aurora', 'Debesų biblioteka'],
-    '13' => ['space', 'Žiedų planeta'], '14' => ['nature', 'Visterijų sodas'],
+    '13' => ['space', 'Žiedų planeta'], '14' => ['nature', 'Visterijų sodas'], '15' => ['nature', 'Ūdros vingis'], '16' => ['space', 'Mėnulio ketera'],
 ];
 
 /**
- * Įkeltos vietos: [numeris, tema, pavadinimas, antroji (0/1), platus NN.webp, status NN-m.webp, plytelė NN-s.webp] - kiekvienas su savo versija (failo data).
- * Plataus failo nėra - tema lieka su ankstesniu fonu; stataus ar plytelės nėra - '' (stačiame ekrane tada irgi ankstesnis fonas, plytelei - platus failas)
+ * Įkeltos vietos: [numeris, tema, pavadinimas, antroji (0/1), platus NN.webp, status NN-m.webp, plytelė NN-s.webp, vietos draugas NN-pet.webp] - kiekvienas su savo versija (failo data).
+ * Plataus failo nėra - tema lieka su ankstesniu fonu; stataus ar plytelės nėra - '' (stačiame ekrane tada irgi ankstesnis fonas, plytelei - platus failas).
+ * Vietos draugas (R11, kol kas 15 ir 16) - tik paveikslėlis Dojo scenoje, kai kovotojas be gyvūnėlio; failo nėra - ''
  */
 function places_v225(): array
 {
@@ -284,7 +285,7 @@ function places_v225(): array
         if (!isset(THEMES[$th]) || $wide === '') {
             continue;
         }
-        $list[] = [$id, $th, t($name), isset($seen[$th]) ? 1 : 0, $wide, $src($id . '-m.webp'), $src($id . '-s.webp')];
+        $list[] = [$id, $th, t($name), isset($seen[$th]) ? 1 : 0, $wide, $src($id . '-m.webp'), $src($id . '-s.webp'), $src($id . '-pet.webp')];
         $seen[$th] = 1;
     }
     return $list;
