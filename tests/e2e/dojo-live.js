@@ -2,31 +2,45 @@
 // K25 (shark), kai yra grotuvas (GAME.catalog.k25 ir window.KaratekaK25) ir WebGL: piešia tik .ink-k25 - ji juda, groja prašytą būseną, .ink-live nėra, .ink-hero tuščia.
 // Kiti 35 (ir K25 be grotuvo ar be WebGL): KaratekaLiving sluoksnis .ink-live su tikrąja namų poza; be WebGL - ramus piešinys. Kovoje visi - 'idle' (čia netikrinama).
 // R14b: kadrų kovotojams pirma laukiama, kol kadrai įsikels; kuriems namie nurodytas savas kadras (celWant) - tikrinama viena matoma, nupiešta ir judanti .ink-cel.
+// R15: namie ramiai stovint (pose 'idle') visi 34 - tas pats piešinys, kaip inventoriaus peržiūroje (fighters/<raktas>-idle.webp; K20 - idleOvr), gyvas:
+// .ink-live iš assets/ (K20 - rest/assets/), niekada .ink-cel, sėdėjimas ar buvęs namų poilsio rinkinys. Tikrinama pikseliais (previewMatch): gyvo sluoksnio
+// kontūras sutampa su peržiūros piešiniu (IoU ≥ .80) ir labiau nei su buvusiu poilsio piešiniu, ir sluoksnis juda.
 const { expect } = require('@playwright/test');
 
-const SIT_HOME = ['phoenix', 'octo', 'manta'];                       // K21, K29, K37 - namie visada sėdi
-const OWN_IDLE = ['crane', 'oni', 'kitsune9', 'ram', 'medusa', 'shark'];   // K18, K19, K20, K28, K31 - sava stovėsena; K25 be grotuvo - taip pat
-const REST = ['stone', 'icepanda', 'swolf-white', 'bison', 'hedgehog', 'moth', 'kangaroo', 'toad', 'weasel', 'icedragon', 'scat', 'kitsune', 'ghost', 'turtle', 'frog', 'deer', 'baku', 'tree', 'swolf', 'moonwolf', 'wdragon', 'gdragon', 'lava', 'gorilla', 'quetzal', 'narwhal'];   // 26: poilsio rinkinys (rest/, failų 27 - K10 Vabalas išimtas 2026-12-18), kol jo nėra - sėdi
+// 35 dabartiniai kovotojai (K10 išimtas). K25 (shark) - savo grotuve
+const FIGHTERS = ['stone', 'icepanda', 'swolf-white', 'bison', 'hedgehog', 'moth', 'kangaroo', 'toad', 'weasel', 'icedragon', 'scat', 'kitsune', 'ghost', 'turtle', 'frog', 'deer', 'crane', 'oni', 'kitsune9', 'phoenix', 'baku', 'tree', 'swolf', 'shark', 'moonwolf', 'wdragon', 'ram', 'octo', 'gdragon', 'medusa', 'lava', 'gorilla', 'quetzal', 'narwhal', 'manta'];
+// Kurie turi buvusį namų poilsio piešinį (rest/assets/Kxx-idle-still.webp) - su juo palyginama, kad rodomas ne jis
+const REST_FILES = ['stone', 'icepanda', 'swolf-white', 'bison', 'hedgehog', 'moth', 'kangaroo', 'toad', 'weasel', 'icedragon', 'scat', 'kitsune', 'ghost', 'turtle', 'frog', 'deer', 'baku', 'tree', 'swolf', 'moonwolf', 'wdragon', 'gdragon', 'lava', 'gorilla', 'quetzal', 'narwhal'];
 const K25ST = { idle: 'idle', meditate: 'meditate', sleep: 'sleep', train: 'train' };
-// Kadrų kovotojai (game-ink.js cels()), kai yra visas kadrų rinkinys ir poilsio rinkinys (cat.rest). Namie tada piešia viena .ink-cel, gyvas sluoksnis paslėptas:
-// stovint - CELCALM (K06, K12, K17, K24, K34) ir CELHOME (K08) savo c0; SIT_HOME (K16, K21, K26, K29, K37) sėdi savo c2;
-// medituojant - CELCALM be MEDLIVE (K06, K17, K24) ir SIT_C2 (K16, K21, K29) savo c2. Kiti (ir K12, K34, K08, K26, K37 medituojant) - gyvas sluoksnis
-const CEL_IDLE_CALM = ['moth', 'scat', 'deer', 'swolf', 'gorilla', 'toad'];
-const CEL_IDLE_SIT = ['frog', 'phoenix', 'moonwolf', 'octo', 'manta'];
+// Kadrų kovotojai (game-ink.js cels()) namie piešia viena .ink-cel, gyvas sluoksnis paslėptas, tik medituodami:
+// CELCALM be MEDLIVE (K06, K17, K24) ir SIT_C2 (K16, K21, K29) - savo c2. Kiti medituojant ir visi 34 stovint - gyvas sluoksnis
 const CEL_MED = ['moth', 'deer', 'swolf', 'frog', 'phoenix', 'octo'];
-/** Kuris kadras namie turi būti .ink-cel ('calm:c0' | 'med:c2') arba '' - gyvas sluoksnis */
-function celWant(id, pose, cat) {
-  if (pose === 'idle') return CEL_IDLE_SIT.includes(id) ? 'med:c2' : CEL_IDLE_CALM.includes(id) && cat.rest ? 'calm:c0' : '';
-  return pose === 'meditate' && CEL_MED.includes(id) ? 'med:c2' : '';
-}
+/** Kuris kadras namie turi būti .ink-cel ('med:c2') arba '' - gyvas sluoksnis */
+function celWant(id, pose) { return pose === 'meditate' && CEL_MED.includes(id) ? 'med:c2' : ''; }
 
-/** Kokia .ink-live poza namie ir ar iš poilsio rinkinio (rest/). cat - {rest, idleOvr: [raktai]} */
+/** Kokia .ink-live poza namie ir ar iš rest/ (tik K20 pataisytas idleOvr). cat - {idleOvr: [raktai]} */
 function expected(id, pose, cat) {
-  if (![...SIT_HOME, ...OWN_IDLE, ...REST].includes(id)) throw new Error('dojo-live.js: unknown fighter ' + id + ' - add it to a list');
-  if (pose !== 'idle') return { pose, rest: false };
-  if (SIT_HOME.includes(id) || REST.includes(id) && !cat.rest) return { pose: 'meditate', rest: false };
-  return { pose: 'idle', rest: REST.includes(id) && !!cat.rest || cat.idleOvr.includes(id) };
+  if (!FIGHTERS.includes(id)) throw new Error('dojo-live.js: unknown fighter ' + id + ' - add it to FIGHTERS');
+  return { pose, rest: pose === 'idle' && cat.idleOvr.includes(id) };
 }
+/** K numeris kaip app/game.php: GAME_ROSTER eilė, K33 nėra */
+const kNr = (keys, id) => { const i = keys.indexOf(id) + 1; return i ? 'K' + String(i >= 33 ? i + 1 : i).padStart(2, '0') : ''; };
+/** Puslapyje: drobės (el) kontūras prieš peržiūros piešinį ir buvusį poilsio piešinį, nupieštus taip pat, kaip KaratekaLiving (pėdų taškas data-x/y, data-unit).
+    64 × 64 kaukės (alfa > 96), IoU. a = {id, rest: ar lyginti su rest/, flip: piešinys apverstas pačioje drobėje (ramus piešinys .ink-hero)} */
+const previewMatch = (el, a) => new Promise(done => {
+  const C = GAME.catalog, r = C.roster[a.id], keys = Object.keys(C.roster), ovr = (C.idleOvr || {})[a.id], i = keys.indexOf(a.id) + 1, K = 'K' + String(i >= 33 ? i + 1 : i).padStart(2, '0');
+  const base = C.rosterImg || '/img/zaidimas/ink-shadow/', v = '?v=' + (C.rosterV || 1), N = 64, W = el.width, H = el.height;
+  const d = el.dataset.unit ? el.dataset : { unit: a.unit, x: a.x, y: a.y }, z = +d.unit * W / r[4], x0 = W * +d.x - z * r[2], y0 = H * +d.y - z * r[3];
+  const load = src => new Promise(ok => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = src; });
+  const mask = draw => { const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; draw(g); const p = g.getImageData(0, 0, N, N).data, m = new Uint8Array(N * N); for (let j = 0; j < N * N; j++) m[j] = p[j * 4 + 3] > 96 ? 1 : 0; return m; };
+  const ref = im => mask(g => { g.scale(N / W, N / H); if (a.flip) { g.translate(2 * W * +d.x, 0); g.scale(-1, 1); } g.drawImage(im, x0, y0, z * r[0], z * r[1]); });
+  const iou = (p, q) => { let n = 0, u = 0; for (let j = 0; j < p.length; j++) { n += p[j] & q[j]; u += p[j] | q[j]; } return u ? +(n / u).toFixed(3) : 0; };
+  Promise.all([load(base + (ovr ? 'rest/assets/' + ovr + '-idle-still' : 'fighters/' + a.id + '-idle') + '.webp' + v), a.rest && !ovr ? load(base + 'rest/assets/' + K + '-idle-still.webp' + v) : null]).then(([m, rs]) => {
+    if (!m) return done({ err: 'preview picture missing' });
+    const live = mask(g => g.drawImage(el, 0, 0, N, N));
+    done({ err: '', master: iou(live, ref(m)), rest: rs ? iou(live, ref(rs)) : null, px: live.reduce((p, q) => p + q, 0) });
+  });
+});
 /** Kiek taškų nupiešta (alfa > th), drobė sumažinta iki n × n */
 const painted = (el, [n, th]) => { const c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'); g.drawImage(el, 0, 0, n, n); const d = g.getImageData(0, 0, n, n).data; let k = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > th) k++; return k; };
 /** Ar vaizdas keičiasi: du kadrai 420 ms skirtumu */
@@ -56,7 +70,7 @@ const live = async (p, id, pose = 'idle') => {
   // Kadrų kovotojas: pirma jo kadrai iki galo įkeliami (būsena 2, be klaidos) - tik tada tikrinama, kas matosi (ne gyvas sluoksnis, kol kadrai dar kraunasi)
   const nr = env.cels[id];
   if (nr && id !== 'shark' && (pose === 'idle' || pose === 'meditate')) await expect.poll(() => p.evaluate(nr => GameArt.cel(document.querySelector('.dl-hero')) + ' ' + (window.KaratekaCels ? KaratekaCels.error(nr) : 'no player'), nr), { message: id + ' frames ready before the check', timeout: 20_000 }).toBe(nr + ':2 ');
-  const want = id === 'shark' ? '' : celWant(id, pose, env.cat);
+  const want = id === 'shark' ? '' : celWant(id, pose);
   if (want) {
     expect(nr, id + ': the atlas must have its frames (' + want + ' at home), no silent fallback').toBeTruthy();
     const o = p.locator('.dl-hero canvas.ink-cel');
@@ -128,6 +142,15 @@ const live = async (p, id, pose = 'idle') => {
     await expect.poll(() => c.evaluate(moves), { message: id + ' live layer animates', timeout: 6000 }).toBe(true);
   }
   await expect.poll(() => c.evaluate(painted, [64, 32]), { message: id + ' live layer is drawn' }).toBeGreaterThan(100);
+  if (pose === 'idle') {
+    // R15: matosi pats kortelės piešinys - virš jo nėra matomo kadro, kontūras sutampa su peržiūra, o ne su buvusiu poilsio piešiniu
+    await expect.poll(() => p.evaluate(() => [...document.querySelectorAll('.dl-hero canvas.ink-cel')].filter(e => getComputedStyle(e).visibility !== 'hidden').length), { message: id + ' idle: no frame canvas over the preview', timeout: 5000 }).toBe(0);
+    const m = await c.evaluate(previewMatch, { id, rest: REST_FILES.includes(id) });
+    const d = id + ' idle vs preview ' + JSON.stringify(m);
+    expect(m.err, d).toBe('');
+    expect(m.master, 'the living layer is the inventory picture: ' + d).toBeGreaterThanOrEqual(.8);
+    if (m.rest !== null) expect(m.master, 'closer to the inventory picture than to the old rest drawing: ' + d).toBeGreaterThan(m.rest);
+  }
   return status.mode;
 };
-module.exports = { live, expected, spy, played };
+module.exports = { live, expected, spy, played, previewMatch, kNr, FIGHTERS, REST_FILES, CEL_MED };

@@ -285,8 +285,8 @@ body.dl-page .dl-sheet{background:color-mix(in srgb, var(--tn) 96%, transparent)
 .dl .mys{color:var(--muted);}
 .mys i{display:grid; place-items:center; width:76%; margin-block:auto; aspect-ratio:1; border:1.5px dashed var(--p-line2); border-radius:50%; font:700 1.5rem/1 var(--font-head);}
 .dl-sheet h2 small{margin-left:8px; font:600 1rem var(--font-body); color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap;}
-/* Vietos: paveikslėlis, vardas, suvenyras */
-.gd.vt{grid-template-columns:repeat(4, minmax(0, 1fr)); gap:12px;}
+/* Vietos: paveikslėlis, vardas, suvenyras. v2.32: dvi vietos - po dvi eilutėje, didesnės (.gd.nm.vt - stipriau už telefono ir siauro lango .gd.nm, kurie ateina vėliau) */
+.gd.vt, .gd.nm.vt{grid-template-columns:repeat(2, minmax(0, 1fr)); gap:12px;}
 .dl .iv-places img{aspect-ratio:3 / 2; object-fit:cover; border-radius:12px;}
 .dl .iv-places .pv-p > img{width:100%; height:auto;}
 .dl .iv-places .pv-p::before, .dl .iv-places .tl.on > .tl-p::before{display:none;}
@@ -778,9 +778,8 @@ body.dl-page[data-theme="volcano"]{--pk-top:#3A2A2C; --pk-side:#1A1012; --pk-lin
 @media (hover:hover){ .dl .eq-s:hover > i{transform:translateY(-2px); border-color:rgba(246, 238, 222, .8);} }
 .dl .eq-s:focus-visible{outline:none;}
 .dl .eq-s:focus-visible > i{outline:3px solid #F6F0E3; outline-offset:2px;}
-.eq-fx{display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:5px 6px; max-width:min(460px, 92vw); padding:7px 12px; border-radius:14px; background:var(--glass); border:1px solid var(--glass-b); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); color:#F6F0E3; font-size:.8125rem; line-height:1.25; pointer-events:auto;}
-.eq-fx > b{margin-right:4px; font:700 .9375rem/1.2 var(--font-head);}
-/* Ką duoda: ženkliukai su skaičiumi - tie patys virš kovotojo, lange ir daikto aprašyme */
+/* R15c: kovos būdo ir aprangos juostos virš kovotojo nebėra (.eq-fx) - tie patys ženkliukai tik lango viršuje (.gh) */
+/* Ką duoda: ženkliukai su skaičiumi - tie patys lange ir daikto aprašyme */
 .fx{display:inline-flex; align-items:center; gap:4px; padding:2px 9px 2px 6px; border-radius:999px; background:rgba(246, 238, 222, .10); border:1px solid rgba(246, 238, 222, .20); font-weight:600; font-size:.8125rem; line-height:1.4; white-space:nowrap;}
 .fx[style]{border-color:color-mix(in srgb, var(--t) 55%, transparent);}
 .dl .fx :is(.px-ic, .sg){width:16px; height:16px; vertical-align:0;}
@@ -814,7 +813,6 @@ body.dl-page[data-theme="volcano"]{--pk-top:#3A2A2C; --pk-side:#1A1012; --pk-lin
   .dl-eq{--eq:46px;}
   .eq-r{gap:5px;}
   .eq-gap{width:6px;}
-  .eq-fx{display:none;}   /* tie patys ženkliukai - lango viršuje */
   .dl-eq .eq-0 .px-ic{width:22px; height:22px;}
   .dl-prop .lb{font-size:.75rem; padding:2px 8px;}
   .iv-items .pv-p > .kit-i{width:84px;}
@@ -824,15 +822,11 @@ body.dl-page[data-theme="volcano"]{--pk-top:#3A2A2C; --pk-side:#1A1012; --pk-lin
 @media (max-width:1099px) and (max-height:560px) and (orientation:landscape){
   .dl.dress .dl-sheet[data-s="inv"]{inset:0 0 0 auto; width:min(440px, 54%); height:auto; max-height:none; margin:0; border-radius:20px 0 0 20px;}
   .dl-eq{--eq:42px;}
-  .eq-fx{display:none;}
 }
 
-/* Didelis monitorius: viskas stambiau */
+/* Didelis monitorius: tik žiedlapiai stambesni. v2.32: sąsaja nebedidinama (buvo zoom 1.2 ir 1.15, šriftas 1.125) - ji tokio pat dydžio, kaip 1440 ekrane */
 @media (min-width:1900px){
   .dl-air i{width:calc(var(--s) * 1.6); height:calc(var(--s) * 1.6);}
-  .dl{font-size:1.125rem;}
-  .dl-pan, .dl-tools, .dl-call, .gf, .fs, .dl-info{zoom:1.2;}
-  .dl-sheet{zoom:1.15;}
 }
 @media (prefers-reduced-motion:reduce){
   .dl-air{display:none;}
@@ -847,6 +841,11 @@ body.dl-page[data-theme="volcano"]{--pk-top:#3A2A2C; --pk-side:#1A1012; --pk-lin
 .dl.painted-chest .dl-chest:is(:hover,:focus-visible){box-shadow:0 0 16px #f7d8886b; background:#fff3bc19;}
 .dojo-world .dl-pak svg{display:none;}
 .dojo-world .dl-pak::before{bottom:22%; height:53%;}
+/* R15c: telefone persirengiant kovotojas pakeltas virš lango (ne ant nupieštos žemės) - po pėdomis vėl tušo pakyla ir tamsesnis šešėlis, kad nekabotų ore */
+@media (max-width:768px) and (orientation:portrait){
+  .dojo-world .dl.dress .dl-pak svg{display:block; opacity:.9;}
+  .dojo-world .dl.dress .dl-pak::before{bottom:-30%; height:64%; background:radial-gradient(closest-side, rgba(0, 0, 0, .5), transparent);}
+}
 @media (max-width:768px) and (orientation:portrait){
   .dl.painted-chest .dl-chest{left:max(5px,var(--chx));}
   .dl.painted-chest .dl-chest .lb{left:0; transform:none;}
@@ -887,6 +886,10 @@ body.dl-page[data-theme="volcano"]{--pk-top:#3A2A2C; --pk-side:#1A1012; --pk-lin
 
 /* ---------- v2.25: be didelio skydelio. Maža stiklo juosta: kas tu, lentelė „Žaisti“, ką veikia kovotojas. Gyvūnėlis - priekyje ---------- */
 .dl-fig.pet-front .dl-pet{left:calc(var(--pfx, 120px) - var(--pw) * .5); top:calc(var(--pw) * -.95);}
+/* R15c: prie K25 gyvūnėlis ramiai laukia truputį toliau (--k5dx) ir ~85 % dydžio, pėdos ant žemės; glostant (.k25-in) grįžta po delnu - prieš pirmą prisilietimą */
+.dl-fig.k25p .dl-pet{transform:translateX(var(--k5dx, 0px)) scale(.85); transform-origin:50% 95%; transition:transform .45s cubic-bezier(.3, .7, .4, 1);}
+.dl-fig.k25p.k25-in .dl-pet{transform:none;}
+@media (prefers-reduced-motion:reduce){ .dl-fig.k25p .dl-pet{transition:none;} }
 .dl-ctl{display:flex;}
 .dl .dl-ctl .dl-play{flex:1; min-height:54px; padding:0 26px; font-size:1.3125rem; letter-spacing:.01em;}
 .dl-ib[data-s="mus"] .x{display:none;}
@@ -957,3 +960,181 @@ body.dl-page[data-theme="volcano"]{--pk-top:#3A2A2C; --pk-side:#1A1012; --pk-lin
 .dl:is(.has-sheet, .in-mini, .in-game, .vpet-busy, .vpet-off) .dl-vpet, .dl:has(.kt-kata) .dl-vpet{opacity:0;}
 /* Dojo - be plaukiojančio „Atsiliepimas“ mygtuko (atsiliepimai, jų duomenys ir mygtukas kituose puslapiuose - nepakeisti) */
 body.dl-page #fb{display:none !important;}
+
+/* ---------- v2.32 (R15b): ramesnė Dojo sąsaja plačiame ekrane (nuo 1100 px). Daug oro, plonas kraštas, šiek tiek permatomas tamsus stiklas (tekstas šviesus - skaitomas
+   ir šviesioje 02, ir tamsioje 16), trumpas judesys. Inventorius - siauras šoninis langas: iš skrynios - kairėje, iš veidrodžio ir kitur - dešinėje (data-side, game-langas.js
+   L.open: pusė parenkama tik atveriant, keičiant skiltis nepašoka). Kitos pusės skrynia ar veidrodis lieka matomi ir veikia. Telefone ir planšetėje - kaip buvo ---------- */
+@keyframes dl-inl{from{opacity:0; transform:translateX(-12px);}}
+@keyframes dl-inr{from{opacity:0; transform:translateX(12px);}}
+@media (min-width:1100px){
+  .dl-sheet[data-s="inv"]{inset:16px 16px 16px auto; width:clamp(360px, 28vw, 408px); height:min(680px, 100% - 32px); container:dlinv / inline-size; animation:dl-inr .18s ease-out;}
+  .dl-sheet[data-s="inv"][data-side="l"]{inset:16px auto 16px 16px; animation-name:dl-inl;}
+  body.dl-page .dl-sheet{background:color-mix(in srgb, var(--tn) 86%, transparent); border-color:rgba(246, 238, 222, .22); -webkit-backdrop-filter:blur(16px) saturate(1.15); backdrop-filter:blur(16px) saturate(1.15); box-shadow:0 18px 48px -24px rgba(0, 0, 0, .75);}
+  /* Neuždengti skrynia ir veidrodis lieka matomi ir spaudžiami (data-keep - game-langas.js sideFor; uždengti - paslėpti, ne Tab sustojimai) */
+  .dl.has-sheet:has(.dl-sheet[data-s="inv"][data-keep~="mirror"]:not([hidden])) .dl-mirror, .dl.has-sheet:has(.dl-sheet[data-s="inv"][data-keep~="chest"]:not([hidden])) .dl-chest{visibility:visible;}
+  /* Pasirinkta plytelė - aiškus plonas žiedas (be to, kas buvo: potėpis po apačia ir lapelis) */
+  .dl-sheet[data-s="inv"] .tl[aria-pressed="true"]{background:rgba(246, 238, 222, .07); box-shadow:inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 80%, transparent);}
+  /* Apatinė juosta: viena eilutė (kas tu, „Žaisti“, trys veiklos), mažesnė ir permatoma */
+  .dl-pan{bottom:18px; right:18px; gap:10px; padding:6px 8px;}
+  body.dl-page .dl-pan::before{inset:-4px -6px; border-radius:20px; background:color-mix(in srgb, color-mix(in srgb, #111C36 62%, var(--tn)) 58%, transparent); border-color:rgba(246, 238, 222, .2); -webkit-backdrop-filter:blur(12px) saturate(1.15); backdrop-filter:blur(12px) saturate(1.15);}
+  .dl .dl-lv{min-height:44px; gap:8px;}
+  .dl-lv > b{width:44px; height:44px; font-size:1.125rem;}
+  .dl-lv strong{font-size:1rem;}
+  .dl .dl-lv small{font-size:.75rem;}
+  .dl .dl-ctl .dl-play{min-height:44px; padding:0 20px; font-size:1.125rem;}
+  .dl-pan .bs-r{gap:4px;}
+  .dl-pan .bs-b{min-width:80px; min-height:52px; gap:3px; padding:4px 8px 6px;}
+  .dl-pan .bs-b > b{font-size:.8125rem;}
+  .dl-pan .bs-i .px-ic:not(.bs-ok .px-ic){width:24px; height:24px;}
+  .dl-tools{top:14px; gap:8px;}
+  .dl .dl-ib{width:44px; height:44px;}
+  .dl-ib .px-ic{width:24px; height:24px;}
+  /* Gyvūnėlis švelnesnis - kiek mažiau sodrus ir kontrastingas, kad derėtų prie vietos ir kovotojo */
+  .dl-home .dl-pet canvas{filter:saturate(.92) contrast(.96);}
+}
+/* Siaurame inventoriaus lange - tas pats tankis, kaip telefone (tie patys dydžiai), todėl nė vienas užrašas ar mygtukas neišlenda, ir administratoriaus vaizde.
+   Konteineris pavadintas (dlinv): kortos .kc irgi konteineriai (game-dvikovos.css), be vardo šios taisyklės paliestų jų vidų visur */
+@container dlinv (max-width:440px){
+  .dl-sheet header{padding:6px 6px 2px;}
+  .dl-sheet header .dl-x{margin-left:0;}
+  .dl-sheet header h2{min-width:0; font-size:1.1875rem;}
+  .dl .dl-back{min-width:0;}
+  .iv-t{grid-template-columns:repeat(3, minmax(0, 1fr)); gap:0 4px; padding:0 8px;}
+  .dl .iv-t button{flex-direction:row; justify-content:flex-start; gap:7px; min-height:48px; padding:2px 2px 6px; text-align:left;}
+  .iv-t .px-ic{width:22px; height:22px; flex:none;}
+  .iv-t b{font-size:.8125rem;}
+  .iv-t small{font-size:.75rem;}
+  .iv-l{grid-template-columns:132px minmax(0, 1fr); grid-template-rows:minmax(72px, auto) auto; gap:6px 12px; padding:8px 14px 10px 10px;}
+  .pv-p{width:132px; height:132px;}
+  .iv:not(.iv-cards) .pv-p::before{width:132px;}
+  .pv-p > :is(canvas, img){width:100px; height:100px;}
+  .iv-items .pv-p > img{width:84px; height:84px;}
+  .iv-items .pv-p > .kit-i{width:84px;}
+  .pv-p > .kc{width:84px;}
+  .pv-p .lk{right:8px; top:6px; width:30px; height:30px;}
+  .pv-p .lk .px-ic{width:20px; height:20px;}
+  .pv-d{gap:3px; overflow:visible;}
+  .dl .pv-d h3{font-size:1.0625rem;}
+  .pv-d h3 .sg{width:20px; height:20px; margin-right:4px;}
+  .pv-d p{font-size:.875rem; line-height:1.3;}
+  .dl .pv-b{min-height:44px;}
+  .pv-g{grid-template-columns:1fr 1fr;}
+  .iv.rv .iv-l{grid-template-columns:112px minmax(0, 1fr); grid-template-rows:24px 44px 44px auto; gap:6px 12px;}
+  .iv.rv .pv-p{grid-row:1 / 4; width:112px; height:124px;}
+  .iv.rv .pv-a{grid-area:3 / 2; grid-template-columns:minmax(min-content, 4fr) minmax(min-content, 5fr);}
+  .iv.rv .pv-b.is-on .px-ic{display:none;}
+  .dl .iv.rv .pv-b{padding:0 4px; font-size:.9375rem;}
+  .iv.rv .rv-l{grid-area:2 / 2; justify-self:start;}
+  .iv.rv .rv-n{grid-area:4 / 1 / 5 / 3; gap:2px;}
+  .dl .iv.rv .rv-n textarea{min-height:44px; height:44px; padding:8px 12px;}
+  .iv.rv .rv-s{grid-area:4 / 1 / 5 / 3;}
+  .iv.rv .rv-s[data-st="err"]{grid-area:5 / 1 / 6 / 3;}
+  .rv-m{top:0; right:0; width:20px; height:20px;}
+  .dl .rv-m .px-ic{width:13px; height:13px;}
+  .iv-chars:not(.rv){grid-template-rows:min(222px, 52%) minmax(0, 1fr);}
+  .iv-r{padding:12px 12px 10px;}
+  .dl .rv-h{margin-bottom:8px; font-size:.875rem;}
+  .gd, .gd-h{gap:6px;}
+  .gd.nm, .iv-items .gd{grid-template-columns:repeat(4, minmax(0, 1fr));}
+  .tl > b{font-size:.75rem;}
+  .gd-h{margin:10px 0 6px;}
+  .gd-h span{flex-direction:column; gap:1px; font-size:.75rem;}
+  .tl .ck{width:20px; height:20px; right:0;}
+  .dl .tl{padding:3px;}
+  .tl .ck .px-ic{width:11px; height:11px;}
+  .lk{right:1px; top:1px; width:20px; height:20px;}
+  .lk .px-ic{width:14px; height:14px;}
+  .mys i{font-size:1.25rem;}
+  .wr{gap:6px;}
+  .dl .wr button{display:grid; justify-items:center; gap:2px; padding:2px; text-align:center;}
+  .wr i{width:54px; height:54px;}
+  .wr b{font-size:.75rem;}
+  .wr small{justify-content:center; font-size:.75rem;}
+  .tr{padding:14px 14px 28px;}
+  .tr-p > span > :is(img, canvas, .kc){width:88px;}
+  .gh{padding:8px 10px;}
+}
+
+/* v2.32 (R15c): animacijų būsena kovotojų pasirinkime - tik administratoriui testavimo aplinkoje (game-langas.js anTag). Tylus spalvotas taškas ir trumpas žodis po vardu,
+   ne kampuose, kur spyna (neturi), varnelė (naudojama) ir vertinimo ženklas - niekas neužsideda. Žalias - baigta, gintarinis - tobulinama */
+.an{display:inline-flex; align-items:center; gap:4px; min-width:0; font-size:.6875rem; font-weight:600; line-height:1.25; white-space:nowrap; opacity:.85;}
+.an i{flex:none; width:7px; height:7px; border-radius:50%; background:#C99A2E; box-shadow:0 0 0 1.5px rgba(0, 0, 0, .18);}
+.an.an-ok i{background:#3E9E68;}
+.tl .an{justify-self:center; max-width:100%; overflow:hidden; text-overflow:ellipsis;}
+.pv-d .an{margin-top:2px; font-size:.8125rem; opacity:.9;}
+.an-h{display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px;}
+.an-h .an{font-size:.8125rem;}
+.dl .an-f{min-height:32px; margin-left:auto; padding:0 12px; border:1px solid rgba(246, 238, 222, .28); border-radius:999px; background:transparent; color:inherit; font:inherit; font-size:.75rem; font-weight:600; cursor:pointer;}
+.dl .an-f[aria-pressed="true"]{border-color:#3E9E68; background:rgba(62, 158, 104, .18);}
+.dl .an-f:focus-visible{outline:2px solid var(--accent); outline-offset:2px;}
+.gd.an-only > .tl:not(:has(.an-ok)){display:none;}
+@media (max-width:768px){ .dl .an-f{min-height:44px;} }
+
+/* Pasirinkto kovotojo vardui ir būsenai skiriamos dvi eilutės, kai vertinimų nėra. */
+.iv.rv.iv-chars .pv-d:has(.an){min-height:0; gap:1px;}
+.iv.rv.iv-chars .pv-d .an{margin-top:0;}
+@media (max-width:768px){
+  .iv.rv.iv-chars .iv-l:not(:has(.pv-r)) .pv-d:has(.an){grid-area:1 / 2 / 3 / 3;}
+}
+@container dlinv (max-width:440px){
+  .iv.rv.iv-chars .iv-l:not(:has(.pv-r)) .pv-d:has(.an){grid-area:1 / 2 / 3 / 3;}
+}
+
+/* Gulsčioje planšetėje turi likti matoma žemė, skrynia ir užrašai. Telefonas turi savo šoninę juostą. */
+@media (min-width:769px) and (max-width:1099px) and (min-height:561px) and (orientation:landscape){
+  .dl .dl-pan{display:flex; flex-direction:row; align-items:center; justify-content:center; bottom:12px; max-width:min(94%,760px); gap:10px; padding:5px 10px;}
+  body.dl-page .dl .dl-pan::before{inset:-4px -6px; border-radius:20px; -webkit-mask:none; mask:none;}
+  .dl-pan > .dl-st{padding-top:0;}
+  .dl-pan > .dl-st::before, .dl-ty{display:none;}
+  .dl-pan .bs-r{gap:10px;}
+  .dl .dl-pan .bs-b{min-width:82px; min-height:50px; gap:3px; padding:4px 8px;}
+  .dl-pan .bs-b > b{font-size:.8125rem;}
+  .dl-pan .bs-i .px-ic:not(.bs-ok .px-ic){width:24px; height:24px;}
+  .dl .dl-ctl .dl-play{min-height:44px; padding:0 20px; font-size:1.125rem;}
+  .dl.mirror-side:not(.mirror-dock) .dl-mirror .lb{left:50%; right:auto; bottom:calc(100% + 6px); top:auto; transform:translateX(-50%);}
+  .dl-id{display:flex; align-items:center; gap:6px; min-width:0;}
+  .dl .dl-lv{width:auto; min-width:0; min-height:48px; gap:8px;}
+  .dl-lv > b{width:48px; height:48px; font-size:1.2rem;}
+  .dl .dl-lv small{font-size:.77rem;}
+  .dl-lv strong{font-size:1rem;}
+}
+
+/* Žemame lange aprašymas ir sąrašas slenka atskirai. Paliekame vietos pirmai pasirinkimo eilei. */
+@media (min-width:560px) and (max-width:1099px) and (orientation:landscape){
+  .dl-sheet[data-s="inv"] header{padding-block:3px 0;}
+  .dl .dl-sheet .iv-t{display:flex; flex-flow:row nowrap; overflow-x:auto; gap:4px; padding-inline:8px; scrollbar-width:thin;}
+  .dl .dl-sheet .iv-t button{flex:1 0 auto; min-height:44px; flex-direction:row; gap:4px; padding:4px 6px;}
+  .dl .dl-sheet .iv-t button :is(.px-ic,small){display:none;}
+  .dl .dl-sheet .iv-t b{font-size:.875rem;}
+  .dl .iv:is(.iv-chars,.iv-pets,.iv-items,.iv-places){display:grid; grid-template-columns:minmax(0,39%) minmax(0,1fr); grid-template-rows:minmax(0,1fr); min-height:0;}
+  .dl .iv:is(.iv-chars,.iv-pets,.iv-items,.iv-places) .iv-l{display:flex; flex-direction:column; align-items:stretch; overflow:auto; min-height:0; padding:8px; gap:8px; border-right:1px solid var(--border-soft);}
+  .dl .iv .iv-l > *{flex:none;}
+  .dl .iv .pv-d{text-align:center; gap:2px; justify-items:center; overflow-wrap:anywhere;}
+  .dl .iv .pv-d h3{font-size:1rem; max-width:100%;}
+  .dl .iv .pv-d p{font-size:.82rem;}
+  .dl .dl-sheet .iv .pv-p::before{display:none;}
+  .dl .dl-sheet .iv .pv-p{width:auto; height:clamp(72px,14vh,130px); align-self:center;}
+  .dl .dl-sheet .iv .pv-p > canvas{width:clamp(72px,14vh,130px); height:auto;}
+  .dl .iv .pv-a{display:flex; flex-wrap:wrap; justify-content:center; gap:5px;}
+  .dl .iv .pv-a .pv-b{flex:1 1 auto; width:auto; min-width:0; max-width:100%; padding-inline:6px; min-height:44px; font-size:.845rem;}
+  .dl .iv .iv-r{padding:8px 10px 24px; margin:0; overflow:auto;}
+  .dl .iv .iv-r .gd{grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px;}
+  .dl .iv .iv-r :is(.tl b,.iv-s){font-size:.8rem;}
+  .dl .iv .iv-r .gh{margin-bottom:5px;}
+  .dl .dl-sheet .iv-items .pv-p, .dl .iv-items .pv-p > :is(img,.kit-i){width:56px; height:56px;}
+  .dl .iv-items .iv-r{display:flex; flex-direction:column;}
+  .dl .iv-items .iv-r > .gh:not(:has(.gh-q)){order:2; margin-top:12px;}
+  .dl .iv-items .iv-r > .gd{flex:none; grid-template-columns:repeat(5,minmax(0,1fr));}
+  .dl .iv-items .iv-r :is(.gd-g,.gd-s){font-size:.875rem; margin:3px 0;}
+}
+@media (min-width:560px) and (max-width:1099px) and (max-height:560px) and (orientation:landscape){
+  .dl .iv .iv-r .iv-s:not(.an-h), .dl .iv .iv-r .an-h > b{display:none;}
+  .dl .iv .iv-r .iv-s.an-h{margin:0 0 4px;}
+  .dl .dl-sheet .iv .iv-r{padding:2px 6px 12px;}
+  .dl .dl-sheet .iv .iv-l{padding:5px; gap:4px;}
+  .dl .dl-sheet .iv.rv .iv-l .pv-p, .dl .dl-sheet .iv-items .iv-l .pv-p{display:none;}
+  .dl.dress .iv-items .iv-l .pv-d{justify-items:start; text-align:left;}
+  .dl.dress .iv-items .pv-d > *, .dl.dress .iv-items .pv-d span{min-width:0; max-width:100%; white-space:normal; flex-wrap:wrap;}
+  .dl .dl-sheet .iv .pv-b{padding:0 3px; min-width:0; white-space:normal; font-size:.81rem; overflow-wrap:anywhere;}
+  .dl .dl-sheet .iv-items .iv-r > .gd{grid-template-columns:repeat(3,minmax(0,1fr));}
+}

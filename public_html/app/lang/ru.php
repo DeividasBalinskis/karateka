@@ -5520,4 +5520,8 @@ Nuo 2013 m. treniravosi Tradicinio karate-do klubo „Sanrei“ komandoje, o 201
     'Savybė' => 'Особенность',
     'Antras smūgis į kitą vietą.' => 'Второй удар направлен в другую зону.',
     'Skydas perpus sumažina žalą kitoje vietoje.' => 'Щит вдвое уменьшает урон в другой зоне.',
+    'Animacijos' => 'Анимации',
+    'Animacija' => 'Анимация',
+    'Tobulinama' => 'В работе',
+    'Tik baigtos' => 'Только завершённые',
 ];

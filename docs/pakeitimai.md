@@ -4,6 +4,30 @@ Versija rodoma šalia logotipo (tik test svetainėje ir kompiuteryje, oficialioj
 Numeris saugomas faile `public_html/app/VERSION`. Kiekvienas įkėlimas į test = nauja versija.
 Jei svetainėje matai senesnį numerį nei čia viršuje - naujausia versija dar neįkelta.
 
+## v2.32 - 2026-12-19 (Dojo: dvi naujos vietos, naujas krabas, erdvesnis vaizdas kompiuteryje)
+**Kur pažiūrėti**
+- Viršutinis meniu → 🎨 (prisijungus): liko du pasirinkimai - „Už krioklio“ (šviesi) ir „Mėnulio ketera“ (tamsi).
+- Dojo: Valdymas → Testavimas → „Atidaryti Dojo →“ → skrynia (Inventorius) → Vietos. Kompiuteryje skrynia atidaro inventorių kairėje, veidrodis - kovotojus dešinėje.
+- Ten pat: skrynia → Gyvūnėliai → krabas → paliesk jį.
+- Ten pat: veidrodis (Kovotojai) - administratorius test svetainėje prie kiekvieno kovotojo mato „Baigta“ arba „Tobulinama“, viršuje „Animacijos · Baigta 5/35“ ir mygtuką „Tik baigtos“.
+- Naujienos ir Pamokos: fone tas pats naujas paveikslas.
+**Kas pasikeitė**
+- Dvi naujos vietos su naujais paveikslais: „Už krioklio“ (krioklys, šilta migla, maža skrynia, žemas futonas, be puodo) ir „Mėnulio ketera“ (tylus pilkas krateris, skrynia dešinėje). Telefone - atskiri stati paveikslai be baldų.
+- Kitų 14 vietų nebegalima pasirinkti, bet jų failai lieka. Kas buvo išsirinkęs kitą temą, mato šviesią arba tamsią naują vietą (pagal tai, ar jo tema šviesi, ar tamsi), su jos spalvomis. Paskyroje išsaugota tema, XP, daiktai ir suvenyrai nepakeisti; Budo ir LTKF - kaip buvo; neprisijungusiems svetainės spalvos kaip buvo.
+- Krabas naujas - pieštas teptuku, švelnesnis. Juda tik žnyplės: glostomas trumpai jas praskečia, miegodamas nuleidžia; akys mirksi.
+- Kompiuteryje kovotojas mažesnis, aplink daugiau vietos; dideliuose ekranuose nebėra papildomo didinimo. Gyvūnėliai visur šiek tiek mažesni, kompiuteryje - švelnesnių spalvų.
+- Apatinė juosta kompiuteryje mažesnė, permatoma, vienoje eilėje.
+- Inventorius kompiuteryje - siauras permatomas stalčius toje pusėje, iš kurios atidarytas (perjungiant skirtukus nešokinėja); kortelės išdėstytos kaip telefone, pasirinkta pažymėta žiedu; kita pusė (skrynia arba veidrodis) lieka paspaudžiama.
+- Namie, kai nieko neveikia, kiekvienas kovotojas atrodo kaip jo paveikslėlis inventoriuje (gyvas: vėjas, kvėpavimas); buvę sėdintys namie dabar stovi kaip kortelėje.
+- Vėjo drakonui (K25) grąžintos lieknesnės kojos 11 kadrų, įskaitant ramybę, kovos stovėseną ir pasiruošimą spyriui. Pakėlus koją per spyrį dar matyti skirtumas.
+- Administratorius savo Dojo vietinėje ir testavimo aplinkoje gali peržiūrėti visas 35 animacijas arba pasirinkti „Tik baigtos“. Kaip baigtas pristatome penkias (K02, K03, K15, K21, K29). Kitos 30 pažymėtos „Tobulinama“. Žaidėjams šių žymų nerodome.
+- Mėnulio keteroje veidrodis irgi atidaro kovotojus dešinėje, skrynia - inventorių kairėje. Ten skrynia stovi dešinėje, todėl atvėrus kovotojus ji pasislepia po langu (uždaryti - ✕ arba Esc).
+- Gulsčias telefonas: kovotojas su gyvūnėliu, veidrodis ir skrynia telpa kairėje nuo skydelio ir yra paspaudžiami; persirengiant aprangos langeliai lieka matomi šalia lango.
+- Persirengiant kovos būdas ir aprangos ženkliukai rodomi tik lango viršuje (nebe antrą kartą virš kovotojo). Telefone po persirengiančio kovotojo pėdomis - pakyla, kad jis nekabotų ore.
+- Prie Vėjo drakono (K25) gyvūnėlis ramiai laukia truputį toliau ir kiek mažesnis; glostomas prieina po ranka.
+- Dar nebaigta: ne visi kovos judesiai atitinka inventoriaus piešinį, kovose fonas dar senas - tai kitas žingsnis.
+- Duomenų bazė: naujų failų nėra.
+
 ## v2.31 - 2026-12-18 (Dojo: glostymas treniruojantis)
 **Kur pažiūrėti**
 - Dojo: Valdymas → Testavimas → „Atidaryti Dojo →“ → veidrodis (Kovotojai) → feniksas (K21) arba aštuonkojis (K29), kurie namie sėdi → pasirink „Treniruojasi“ → kol treniruojasi, paliesk gyvūnėlį.

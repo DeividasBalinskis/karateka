@@ -230,12 +230,16 @@ function site_theme(): string
     return isset(THEMES[$t]) ? $t : 'light';
 }
 
-/** Kokia tema rodoma: prisijungusiam - jo pasirinkta (išsaugota paskyrai), kitiems - svetainės */
+/** Kokia tema rodoma: prisijungusiam - jo pasirinkta (išsaugota paskyrai), kitiems - svetainės.
+ *  v2.32: prisijungusiam - viena iš dviejų žaidėjų vietų (place_theme). Išsaugota paskyros tema ir svetainės numatytoji nekeičiamos; Budo - budo_theme() */
 function current_theme(): string
 {
     $a = current_account();
     $t = (string) ($a['theme'] ?? '');
-    return $a && isset(THEMES[$t]) ? $t : site_theme();
+    if (!$a) {
+        return site_theme();
+    }
+    return place_theme(isset(THEMES[$t]) ? $t : site_theme());
 }
 
 function theme_is_dark(string $t): bool
@@ -252,8 +256,8 @@ function theme_body_attrs(string $t, string $class = ''): string
 
 /**
  * v2.25 Dojo vietos - img/zaidimas/ink-shadow/places-v225/NN.webp (1774 x 887, 2:1): numeris => [tema, pavadinimas].
- * Vieta - tik paveikslėlis ir pavadinimas: spalvos, suvenyrai ir taisyklės lieka temos. 14 ir 15 - kitos gamtos vietos, 16 - antroji kosmoso; jos renkamos tik šiame įrenginyje
- * (localStorage „dojo-vieta“ → html[data-vieta]). Kur Dojo scenoje stovi kovotojas, skrynia, pagalvėlė ir lova - assets/vietos.js (15 ir 16 - be lovos ir pagalvėlės).
+ * v2.32: nebenaudojamos ir nerenkamos (failai lieka diske) - žaidėjams tik PLACES_PLAY (02 ir 16 su naujais piešiniais, žemiau). Sąrašas lieka dėl pavadinimų vertimų.
+ * Vieta - tik paveikslėlis ir pavadinimas: spalvos, suvenyrai ir taisyklės lieka temos. Kur Dojo scenoje stovi kovotojas, skrynia, pagalvėlė ir lova - assets/vietos.js.
  */
 const PLACES_V225 = [
     '01' => ['autumn', 'Rudens tyla Vilniuje'], '02' => ['nature', 'Už krioklio'], '03' => ['sea', 'Šiaurės švyturys'], '04' => ['dark', 'Perlų grota'],
@@ -263,9 +267,26 @@ const PLACES_V225 = [
 ];
 
 /**
- * Įkeltos vietos: [numeris, tema, pavadinimas, antroji (0/1), platus NN.webp, status NN-m.webp, plytelė NN-s.webp, vietos draugas NN-pet.webp] - kiekvienas su savo versija (failo data).
- * Plataus failo nėra - tema lieka su ankstesniu fonu; stataus ar plytelės nėra - '' (stačiame ekrane tada irgi ankstesnis fonas, plytelei - platus failas).
- * Vietos draugas (R11, kol kas 15 ir 16) - tik paveikslėlis Dojo scenoje, kai kovotojas be gyvūnėlio; failo nėra - ''
+ * v2.32 (R15b): žaidėjai renkasi tik iš dviejų naujų vietų - 02 (gamta, krioklys rūke) ir 16 (kosmosas, Mėnulio krateris; nebe antroji).
+ * Piešiniai - img/zaidimas/ink-shadow/places-v232/ (NN.webp 1774 x 887, NN-m.webp 1024 x 1536, NN-s.webp 480 x 240; .ai/anim/Batch35/R15/r15b-pack.cjs).
+ * Kitos 14 vietų (places-v225/, PLACES_V225 viršuje) lieka diske, bet niekur nerodomos ir nerenkamos. Kiekviena tema rodo vieną iš dviejų (place_theme).
+ */
+const PLACES_PLAY = ['02' => ['nature', 'Už krioklio'], '16' => ['space', 'Mėnulio ketera']];
+
+/** Žaidėjo tema iš dviejų: 'nature' (02) arba 'space' (16). Senos temos - pagal šviesumą (šviesios - 02, tamsios - 16); išsaugota reikšmė nekeičiama */
+function place_theme(string $t): string
+{
+    foreach (PLACES_PLAY as [$th]) {
+        if ($t === $th) {
+            return $t;
+        }
+    }
+    return theme_is_dark($t) ? 'space' : 'nature';
+}
+
+/**
+ * Įkeltos vietos: [numeris, tema, pavadinimas, antroji (visada 0), platus NN.webp, status NN-m.webp, plytelė NN-s.webp, vietos draugas (visada '')] - kiekvienas su savo versija (failo data).
+ * Tik PLACES_PLAY. Plataus failo nėra - tos temos vieta nerodoma (lieka ankstesnis temos fonas); stataus ar plytelės nėra - ''.
  */
 function places_v225(): array
 {
@@ -274,56 +295,63 @@ function places_v225(): array
         return $list;
     }
     $list = [];
-    $seen = [];
-    $dir = __DIR__ . '/../img/zaidimas/ink-shadow/places-v225/';
+    $dir = __DIR__ . '/../img/zaidimas/ink-shadow/places-v232/';
     $src = function (string $name) use ($dir): string {
-        return is_file($dir . $name) ? url('img/zaidimas/ink-shadow/places-v225/' . $name) . '?v=' . filemtime($dir . $name) : '';
+        return is_file($dir . $name) ? url('img/zaidimas/ink-shadow/places-v232/' . $name) . '?v=' . filemtime($dir . $name) : '';
     };
-    foreach (PLACES_V225 as $id => [$th, $name]) {
+    foreach (PLACES_PLAY as $id => [$th, $name]) {
+        // raktas '16' PHP masyve tampa skaičiumi - visur tekstas '16', kaip '02'
         $id = sprintf('%02d', (int) $id);
         $wide = $src($id . '.webp');
         if (!isset(THEMES[$th]) || $wide === '') {
             continue;
         }
-        $list[] = [$id, $th, t($name), isset($seen[$th]) ? 1 : 0, $wide, $src($id . '-m.webp'), $src($id . '-s.webp'), $src($id . '-pet.webp')];
-        $seen[$th] = 1;
+        $list[] = [$id, $th, t($name), 0, $wide, $src($id . '-m.webp'), $src($id . '-s.webp'), ''];
     }
     return $list;
 }
 
 /**
- * Fonas Dojo pasauliuose (body.dojo-world) ir Naujienose bei Pamokose (body.fono-slinktis): temai - jos vieta, antroji - tik su html[data-vieta].
- * Gulsčias ekranas - platus NN.webp, stačias (plotis <= aukštis, kaip game-ink.js) - NN-m.webp. Paveikslėlis ramus (be gyvių). --vieta - kuri vieta rodoma
- * (assets/vietos.js: ta pati kamera Dojo, Naujienose ir Pamokose). Temą ar ekrano padėtį pakeitus - iš karto kitas.
- * Gilus piešinys (places-v225/deep/NN.webp ir NN-m.webp - visos 14): viršus - tas pats vaizdas, žemiau - tęsinys. --gylis - kiek kartų piešinys aukštesnis už sceną:
- * plačiam visada 2 (scena - viršutinė pusė), stačiam - išmatuota kiekvienam (pėdos ties .67 viršutinės scenos). Tik fonui pagal vietos numerį; plytelės ir sąrašai -
- * įprasti NN.webp ir NN-s.webp. Kiekviena vieta nustato --gylis pati (14 neperima 02). Nėra gilaus failo - įprastas, --gylis: 1.
+ * Fonas Dojo pasauliuose (body.dojo-world, prieš pirmą kadrą - body.dl-page) ir Naujienose bei Pamokose (body.fono-slinktis): kiekviena tema - viena iš dviejų vietų (place_theme), todėl
+ * ir su sena išsaugota tema iš karto rodomas naujas piešinys, be ankstesnio. Gulsčias ekranas - platus NN.webp, stačias (plotis <= aukštis, kaip game-ink.js) - NN-m.webp.
+ * --vieta - kuri vieta rodoma (assets/vietos.js: ta pati kamera Dojo, Naujienose ir Pamokose). Gilių piešinių ir slinkimo nebėra (--gylis: 1), html[data-vieta] nenaudojamas.
  */
-const PLACES_V225_DEEP_TALL = ['01' => 1.91, '02' => 2, '03' => 2, '04' => 1.81, '05' => 1.68, '06' => 1.85, '07' => 2, '08' => 1.78, '09' => 1.78, '10' => 2.15,
-    '11' => 1.72, '12' => 1.8, '13' => 2, '14' => 1.87];
-
 function places_v225_head(): string
 {
     $wide = '';
     $tall = '';
-    $alt = false;
-    $dir = __DIR__ . '/../img/zaidimas/ink-shadow/places-v225/deep/';
-    $deep = function (string $name) use ($dir): string {
-        return is_file($dir . $name) ? url('img/zaidimas/ink-shadow/places-v225/deep/' . $name) . '?v=' . filemtime($dir . $name) : '';
-    };
-    foreach (places_v225() as [$id, $th, , $second, $src, $srcM]) {
-        $sel = ($second ? 'html[data-vieta="' . $id . '"]' : 'html') . ' body:is(.dojo-world,.fono-slinktis)[data-theme="' . $th . '"]';
-        $dw = $deep($id . '.webp');
-        $dm = $srcM !== '' && isset(PLACES_V225_DEEP_TALL[$id]) ? $deep($id . '-m.webp') : '';
-        $wide .= $sel . '{--fonas:url("' . ($dw !== '' ? $dw : $src) . '");--vieta:' . $id . ';--gylis:' . ($dw !== '' ? 2 : 1) . '}';
-        $tall .= $srcM !== '' ? $sel . '{--fonas:url("' . ($dm !== '' ? $dm : $srcM) . '");--vieta:' . $id . ';--gylis:' . ($dm !== '' ? PLACES_V225_DEEP_TALL[$id] : 1) . '}' : '';
-        $alt = $alt || $second;
+    foreach (places_v225() as [$id, $th, , , $src, $srcM]) {
+        $of = [];
+        foreach (array_keys(THEMES) as $k) {
+            if (place_theme($k) === $th) {
+                $of[] = '[data-theme="' . $k . '"]';
+            }
+        }
+        // .dl-page:not(.scena) - Dojo puslapis dar prieš game-ink.js (pirmas piešimas jau su nauju piešiniu, ne su senu temos); kovoje (be dojo-world) - kaip buvo
+        $sel = 'body:is(.dojo-world,.fono-slinktis,.dl-page:not(.scena)):is(' . implode(',', $of) . ')';
+        $wide .= $sel . '{--fonas:url("' . $src . '");--vieta:' . $id . ';--gylis:1}';
+        $tall .= $srcM !== '' ? $sel . '{--fonas:url("' . $srcM . '");--vieta:' . $id . ';--gylis:1}' : '';
     }
     if ($wide === '') {
         return '';
     }
-    return '<style>@media (orientation:landscape){' . $wide . '}' . ($tall !== '' ? '@media (orientation:portrait){' . $tall . '}' : '') . '</style>'
-        . ($alt ? '<script>try{var v=localStorage.getItem("dojo-vieta");if(v)document.documentElement.dataset.vieta=v}catch(e){}</script>' : '');
+    return '<style>@media (orientation:landscape){' . $wide . '}' . ($tall !== '' ? '@media (orientation:portrait){' . $tall . '}' : '') . '</style>';
+}
+
+/** Vietos piešinys kiekvienai temai (Dojo naršyklei, GAME.catalog.placeOf): tema => vietos numeris */
+function places_of_themes(): array
+{
+    $ids = [];
+    foreach (places_v225() as [$id, $th]) {
+        $ids[$th] = $id;
+    }
+    $out = [];
+    foreach (array_keys(THEMES) as $k) {
+        if (isset($ids[place_theme($k)])) {
+            $out[$k] = $ids[place_theme($k)];
+        }
+    }
+    return $out;
 }
 
 /** Budo puslapių tema: prisijungusiam - jo paskyros (ta pati, kaip karateka.lt), kitiems - numatytoji Budo („taika_ui“) */
@@ -345,8 +373,20 @@ function theme_picker_html(string $scope, string $current, string $btnClass = ''
     $likes = $scope === 'me' && can('design');   // v1.95: „👍 Patinka“ - administratoriams
     $named = $likes ? design_likes_named() : [];
     $me = (int) (current_account()['id'] ?? 0);
-    foreach (THEMES as $id => [$icon, $name, $dark, $scene]) {
-        $bg = THEME_PAPER[$id] . " url('" . url('img/temos/' . $scene) . "') center/cover no-repeat";
+    // v2.32: žaidėjo tema („me“) - tik dvi vietos (PLACES_PLAY), vietos pavadinimu ir naujo piešinio plytele. Budo, įrenginio ir svetainės - visos 13, kaip buvo
+    $list = THEMES;
+    $tiles = [];
+    if ($scope === 'me') {
+        $list = [];
+        foreach (PLACES_PLAY as [$th, $pname]) {
+            $list[$th] = [THEMES[$th][0], $pname, THEMES[$th][2], THEMES[$th][3]];
+        }
+        foreach (places_v225() as [, $th, , , $wide, , $tile]) {
+            $tiles[$th] = $tile !== '' ? $tile : $wide;
+        }
+    }
+    foreach ($list as $id => [$icon, $name, $dark, $scene]) {
+        $bg = THEME_PAPER[$id] . " url('" . ($tiles[$id] ?? url('img/temos/' . $scene)) . "') center/cover no-repeat";
         $btn = '<button type="button" class="tp-sw' . ($id === $current ? ' on' : '') . '" data-theme-id="' . $id . '" data-dark="' . ($dark ? 1 : 0) . '" aria-pressed="' . ($id === $current ? 'true' : 'false') . '">'
             . '<span class="tp-prev" style="background:' . e($bg) . '; --sw:' . e(THEME_ACCENTS[$id] ?? 'transparent') . '"></span><span class="tp-name">' . e(t($name)) . '</span></button>';
         $html .= $likes ? '<div class="tp-item">' . $btn . design_like_html('theme', $id, $named, $me) . '</div>' : $btn;

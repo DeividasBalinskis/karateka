@@ -54,6 +54,11 @@ function game_ink_shown(string $sp): string
 {
     return GAME_INK_RETIRED[$sp] ?? $sp;
 }
+
+// v2.32 (R15c): animacijos, kurias pristatome kaip baigtas - mūsų patikrinta, kad kovos judesiai atitinka inventoriaus piešinį (.ai/anim/Batch35/R15/matched-movie.mp4, real375/).
+// Ne vartotojo patvirtinimas ir ne duomenų bazės būsena. Raktai - GAME_ROSTER (GameArt), ne eilės numeriai: K02 icepanda, K03 swolf-white, K15 turtle, K21 phoenix, K29 octo.
+// Rodoma tik administratoriui testavimo aplinkoje (app/game_ui.php, Dojo → veidrodis), vaikams ir oficialioje svetainėje - niekada. Kiti, ir K25, - „Tobulinama“
+const GAME_ANIM_READY = ['icepanda', 'swolf-white', 'turtle', 'phoenix', 'octo'];
 // raktas => [plotis, aukštis, pėdų taškas x, y, mastelio vienetas, matoma dalis [x, y, w, h]]
 const GAME_ROSTER_PETS = [
     'foxcub'      => [940, 780, 470, 702, 627, [231, 185, 511, 520]],
@@ -71,7 +76,8 @@ const GAME_ROSTER_PETS = [
     'hedgehog'    => [768, 640, 384, 576, 512, [136, 160, 467, 434]],
     'pandacub'    => [940, 780, 470, 702, 627, [240, 276, 579, 427]],
     'turtle'      => [768, 640, 384, 576, 512, [153, 220, 507, 357]],
-    'crab'        => [768, 640, 384, 576, 512, [137, 139, 463, 438]],
+    // R15b: naujas teptuku pieštas krabas - .ai/anim/Batch35/R15/r15b-pack.cjs jį tolygiai įrašo į šią dėžutę (apačia - pėdos, per vidurį)
+    'crab'        => [768, 640, 384, 576, 512, [154, 179, 460, 397]],
     'octopus'     => [1718, 1430, 859, 1287, 1145, [404, 495, 944, 793]],
     'jellyfish'   => [768, 640, 384, 576, 512, [202, 83, 457, 497]],
 ];

@@ -240,8 +240,13 @@ function mount(canvas,id,pose='idle',assetBaseUrl='./'){
   // R12: kol žaidimas sluoksnį slepia (visibility:hidden - rodomas judesys kadrais), nepiešiama, tik laikrodis eina toliau.
   // Vos parodžius - nupiešiama iškart (prieš ekrano atnaujinimą), todėl nei pasenusio kadro, nei sustojimo
   let hid=false;
-  const mo=typeof MutationObserver!=='undefined'?new MutationObserver(()=>{if(hid&&!stopped&&canvas.style.visibility!=='hidden'){hid=false;if(!paused)t=performance.now()/1000-epoch;draw();schedule()}}):null;
-  mo?.observe(canvas,{attributes:true,attributeFilter:['style']});
+  const mo=typeof MutationObserver!=='undefined'?new MutationObserver(changes=>{
+    if(stopped)return;
+    // Pakeitus drobės matmenis naršyklė išvalo pikselius. Be WebGL nėra kito kadro, kuris grąžintų piešinį.
+    if(!S && still && changes.some(c=>c.attributeName==='width'||c.attributeName==='height'))paint(still);
+    if(hid&&canvas.style.visibility!=='hidden'){hid=false;if(!paused)t=performance.now()/1000-epoch;draw();schedule()}
+  }):null;
+  mo?.observe(canvas,{attributes:true,attributeFilter:['style','width','height']});
   function tick(now){
     frame=0;if(!S||paused||!visible||stopped||document.hidden)return;
     t=now/1000-epoch;

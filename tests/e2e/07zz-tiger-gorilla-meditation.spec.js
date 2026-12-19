@@ -1,5 +1,6 @@
 // R10: pasirinkus meditaciją K12 (tigras) ir K34 (gorila) medituoja savo originaliu gyvu meditacijos piešiniu (rankos ant kelių), ne glostymo kadru c2
-// (atmerktos akys, ištiesta ranka). K06 (moth) medituoja savo c2 (užmerktos akys). Namie nieko neveikiant visi trys - calm:c0. Prieš ir po - namie, viena drobė.
+// (atmerktos akys, ištiesta ranka). K06 (moth) medituoja savo c2 (užmerktos akys). R15: namie nieko neveikiant visi trys - inventoriaus peržiūros piešinys, gyvas (idle),
+// ne calm:c0. Prieš ir po - namie, vienas kūnas.
 // Kadrų lapai ir prisijungimas - kaip 07zzl-dojo-kadrai (tie patys bandomieji duomenys, jokių naujų paskyrų). Pavyzdžiai akims - .ai/shots/meditacija_*.png
 const { test, expect } = require('@playwright/test');
 const fs = require('fs'), path = require('path');
@@ -54,7 +55,7 @@ const state = (p, s) => api(p, { action: 'state', state: s }).then(ok => { expec
 async function sample(p, name) { if (EYES) await p.locator(HERO).screenshot({ path: path.join(SHOTS, 'meditacija_' + name + '.png') }); }
 
 for (const [width, height] of [[375, 812], [1440, 900]]) {
-  test(`K12 and K34 meditate with hands on knees, K06 on its own c2, all rest on calm c0 (${width})`, async ({ browser }) => {
+  test(`K12 and K34 meditate with hands on knees, K06 on its own c2, all rest on their living inventory picture (${width})`, async ({ browser }) => {
     test.skip(!FROM, 'motion sheets are not here'); test.setTimeout(240_000); gameStyle('tusas');
     const p = await page(browser, width, height);
     try {
@@ -64,9 +65,9 @@ for (const [width, height] of [[375, 812], [1440, 900]]) {
         expect(await api(p, { action: 'save', data: { species: key } }), 'save ' + key).toBe(true); await open(p);
         await expect(p.locator(HERO + ' canvas.ink-hero')).toHaveAttribute('data-ink', key);
         await expect.poll(() => p.evaluate(nr => GameArt.cel(document.querySelector('.dl-home .dl-hero')) + ' ' + KaratekaCels.error(nr), nr), { message: nr + ' frames loaded', timeout: 20_000 }).toBe(nr + ':2 ');
-        // namie: savas ramus kadras, viena drobė
-        await expect.poll(() => look(p).then(l => l.cel + (l.live ? '+live' : '')), { message: key + ' rests on calm:c0 at home', timeout: 5000 }).toBe('calm:c0');
-        const home = await look(p); expect(home.body, key + ' one body at home ' + JSON.stringify(home)).toBeLessThan(8); await sample(p, nr + '_namie_' + width);
+        // R15 namie: kortelės gyvas piešinys (idle), jokio kadro, jis uždengia ramų piešinį - vienas kūnas
+        await expect.poll(() => look(p).then(l => ({ layers: (l.cel2 ? 'cel' : '-') + ' ' + (l.live ? 'live' : '-'), pose: l.pose, cover: l.cover })), { message: key + ' rests on its living inventory picture at home', timeout: 10_000 }).toEqual({ layers: '- live', pose: 'idle', cover: true });
+        const home = await look(p); expect(home.body, key + ' one body at home ' + JSON.stringify(home)).toBeLessThan(8); expect(home.solid.frac, key + ' no second opaque body under the living layer at home ' + JSON.stringify(home.solid)).toBeLessThan(TWO); await sample(p, nr + '_namie_' + width);
         // meditacija
         await state(p, 'meditacija');
         if (MED[key] === 'cel') {
@@ -87,7 +88,7 @@ for (const [width, height] of [[375, 812], [1440, 900]]) {
         expect(JSON.stringify([med.cel, med.pose]), key + ': meditation is a different picture than home ' + JSON.stringify([home, med])).not.toBe(JSON.stringify([home.cel, home.pose]));
         // atgal namo
         await state(p, '');
-        await expect.poll(() => look(p).then(l => l.cel + (l.live ? '+live' : '')), { message: key + ' back to calm:c0 at home', timeout: 5000 }).toBe('calm:c0');
+        await expect.poll(() => look(p).then(l => (l.cel2 ? 'cel' : '-') + ' ' + (l.live ? 'live:' + l.pose : '-')), { message: key + ' back to its living inventory picture at home', timeout: 5000 }).toBe('- live:idle');
       });
       noJsErrors(p);
     } finally {

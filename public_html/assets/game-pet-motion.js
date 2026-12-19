@@ -69,13 +69,11 @@ const specs={
   joint(293,153,[253,-8,411,-8,412,157,327,176,287,145,263,107,260,74],1.66,-3.3,6.8),
   joint(223,208,[166,223,219,182,258,199,266,259,236,338,216,411,88,411,101,347],3.7,3.2,1.9,.86,-.97),
   joint(312,225,[272,227,320,192,406,214,407,413,310,399,281,294],-3.4,-5.5,-1.8,.86,-.47)),
- crab:rig(3.74,[eye(192,142,12,13,'#fa872c'),eye(266,145,11.8,12,'#fa872c')],
-  joint(103,201,[-8,-8,223,-8,223,81,158,143,125,179,103,206,64,204,-8,219],.98,-10,-3,.82,-.18,[
-    joint(74,132,[55,106,108,75,157,66,201,25,206,78,157,144,117,151,72,154],4.05,-6,3.9,1.29,-1.25)]),
-  joint(337,202,[225,16,408,16,408,235,351,231,337,204,324,174,287,131,260,99,225,95],-1.6,10,3.8,.82,-.76,[
-    joint(350,145,[249,56,315,99,357,126,353,168,290,128,245,101],-4.1,5.5,-3.5,1.29,-2.36)]),
-  joint(197,171,[158,117,213,117,209,171,177,177],3.2,5,4.4,1,-.2),
-  joint(260,171,[246,116,283,124,283,181,244,170],-3.4,-5,-5,1,-.44)),
+ // R15b: naujas teptuku pieštas krabas (pets/crab.webp, .ai/anim/Batch35/R15/r15b-pack.cjs). Juda tik žnyplės - kiekviena apie savo riešą;
+ // glostomas abi trumpai praskečia į šonus, miegant nuleidžia į vidų. Akys ant stiebelių - tik voko mirktelėjimas
+ crab:rig(3.74,[eye(183.5,148.6,13.4,15.5,'#a4592e'),eye(249.9,148.1,12.9,15,'#a4592e')],
+  joint(77.9,177,[-8,-8,212.9,-8,212.9,60.4,184.9,84.1,150.6,120.3,122.5,157.4,101.6,184.3,76.6,194.6,48.1,189.4,25.8,168.8,-8,148.1],1.4,-5,3.5,1,0),
+  joint(328.7,186.3,[215.6,33.5,276.2,8.8,408,8.8,408,170.3,370.6,199.7,338.5,202.8,311.8,189.4,289.5,161.5,263.7,122.3,237,96.5,215.6,75.9],-1.3,5,-3.5,.94,-.55)),
  octopus:rig(4.15,[eye(214,118,20,20,'#dfd5c6',.06),eye(273,106,6,14,'#413141',.2,paper)],
   joint(178,166,[49,-8,301,-8,300,145,263,161,205,155,135,166,91,143,60,101],1.02,-1.95,2.4),
   joint(253,206,[274,134,410,96,408,236,351,236,293,222,247,188],-5.3,-4.2,3.8,.82,-.38),
@@ -169,13 +167,14 @@ function contact(a,t,still=false){
 }
 // Crown UV in each original visible art box, measured on the touched pose.
 // Offset from the planted pivot in canvas-size units, including the requested fit.
-const crowns={"foxcub":[0.835,0.14014],"clouddragon":[0.77,0.1333],"dragonling":[0.8725,0.1749],"kitten":[0.7125,0.11955],"puppy":[0.6475,0.14366],"squirrel":[0.77,0.10841],"axolotl":[0.7925,0.16349],"tanuki":[0.8675,0.11304],"bunny":[0.8225,0.15263],"owlet":[0.8025,0.09109],"bat":[0.7625,0.25843],"phoenix":[0.805,0.13797],"hedgehog":[0.89,0.37604],"pandacub":[0.7125,0.13804],"turtle":[0.81,0],"crab":[0.57,0.39863],"octopus":[0.435,0.00306],"jellyfish":[0.545,0.01757]};
+const crowns={"foxcub":[0.835,0.14014],"clouddragon":[0.77,0.1333],"dragonling":[0.8725,0.1749],"kitten":[0.7125,0.11955],"puppy":[0.6475,0.14366],"squirrel":[0.77,0.10841],"axolotl":[0.7925,0.16349],"tanuki":[0.8675,0.11304],"bunny":[0.8225,0.15263],"owlet":[0.8025,0.09109],"bat":[0.7625,0.25843],"phoenix":[0.805,0.13797],"hedgehog":[0.89,0.37604],"pandacub":[0.7125,0.13804],"turtle":[0.81,0],"crab":[0.541,0.445],"octopus":[0.435,0.00306],"jellyfish":[0.545,0.01757]};
 function head(id,r,flip=false,fit=.8){
   const u=crowns[id];if(!u||!r||!r[5])return null;
   const [x,y,w,h]=r[5],k=fit/r[4];
   return [(x+u[0]*w-r[2])*k*(flip?-1:1),(y+u[1]*h-r[3])*k];
 }
-const api={prepare,contact,head,ids:Object.keys(specs)};
+// specs - tik peržiūrai (r15b-pack.cjs piešia akių vokus ir žnyplių kontūrus ant krabo)
+const api={prepare,contact,head,ids:Object.keys(specs),specs};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 else host.PetMotion=api;
 })(globalThis);

@@ -1,19 +1,13 @@
 // v2.25 Dojo vieta tuo pačiu vaizdu Dojo, Naujienose ir Pamokose (assets/vietos.js - viena kamera): piešinio vieta ir dydis sutampa ±2 px (375 × 812 ir 1440 × 900),
-// persijungus kovotoją fonas nejuda. Gilūs piešiniai (places-v225/deep/) - visoms 14 pagal numerį (14 ir 02 - ta pati tema, kiekviena savo), gylis - platus 2, stačias išmatuotas;
-// viršutinė scena - ten pat, kur įprastas piešinys; plytelės ir sąrašai - įprasti failai. Tema ir antroji vieta keičiamos tik puslapyje (paskyra nekeičiama), kovotojas grąžinamas.
+// persijungus kovotoją fonas nejuda. v2.32: žaidėjams - tik dvi vietos, 02 „Už krioklio“ (gamta) ir 16 „Mėnulio ketera“ (kosmosas), nauji piešiniai places-v232/;
+// gilių piešinių nebėra (--gylis 1), antrųjų vietų (html[data-vieta], „dojo-vieta“) - irgi; plytelės ir sąrašai - tie patys nauji failai.
+// Tema keičiama tik puslapyje (paskyra nekeičiama), kovotojas grąžinamas.
 const { test, expect } = require('@playwright/test');
-const fs = require('fs'), path = require('path');
 const { login, gameStyle, noJsErrors, sql } = require('./helpers');
 
 test.use({ trace: 'off', screenshot: 'off', video: 'off' });
-const DEEP = path.join(__dirname, '..', '..', 'public_html', 'img', 'zaidimas', 'ink-shadow', 'places-v225', 'deep');
-// [tema, html[data-vieta], kuri vieta rodoma] - visos 14 (14 - antroji gamtos)
-const PLACES = [['autumn', '', '01'], ['nature', '', '02'], ['sea', '', '03'], ['dark', '', '04'], ['light', '', '05'], ['volcano', '', '06'], ['mountains', '', '07'],
-  ['dunes', '', '08'], ['sakura', '', '09'], ['winter', '', '10'], ['dojo', '', '11'], ['aurora', '', '12'], ['space', '', '13'], ['nature', '14', '14']];
-// Gylis: platus - 2 (scena - viršutinė pusė), stačias - išmatuotas (app/themes.php PLACES_V225_DEEP_TALL); gilaus failo nėra - 1
-const TALL = { '01': 1.91, '02': 2, '03': 2, '04': 1.81, '05': 1.68, '06': 1.85, '07': 2, '08': 1.78, '09': 1.78, '10': 2.15, '11': 1.72, '12': 1.8, '13': 2, '14': 1.87 };
-const deep = (id, tall) => fs.existsSync(path.join(DEEP, id + (tall ? '-m' : '') + '.webp'));
-const depth = (id, tall) => deep(id, tall) ? (tall ? TALL[id] : 2) : 1;
+// [tema, kuri vieta rodoma] - abi žaidėjų vietos (app/themes.php PLACES_PLAY)
+const PLACES = [['nature', '02'], ['space', '16']];
 
 /** Kamera (--sc-*, ką nustatė Dojo ar vietos.js) ir kas iš tikrųjų nupiešta (body::before, kai perėjimas baigėsi): kairė, viršus, plotis, aukštis be gylio, gylis, failas */
 const rect = p => p.evaluate(async () => {
@@ -24,11 +18,10 @@ const rect = p => p.evaluate(async () => {
   return { cam, seen, g, scena: b.classList.contains('scena'), src: (c.backgroundImage.match(/url\("?([^")]+)/) || [])[1] || '', fs: b.style.getPropertyValue('--fs-y') };
 });
 const near = (a, b) => ['x', 'y', 'w', 'h'].every(k => Math.abs(a[k] - b[k]) <= 2);
-/** Tik šiame puslapyje: tema ir antroji vieta (kaip „dojo-vieta“ šiame įrenginyje); Dojo perskaičiuoja kaip pasikeitus langui */
-const pick = (p, th, alt) => p.evaluate(([th, alt]) => {
-  if (alt) document.documentElement.dataset.vieta = alt; else delete document.documentElement.dataset.vieta;
-  document.body.dataset.theme = th; document.body.classList.remove('theme-dark'); window.scrollTo(0, 0); dispatchEvent(new Event('resize'));
-}, [th, alt]);
+/** Tik šiame puslapyje: tema (kosmosas - tamsi); Dojo perskaičiuoja kaip pasikeitus langui */
+const pick = (p, th) => p.evaluate(th => {
+  document.body.dataset.theme = th; document.body.classList.toggle('theme-dark', th === 'space'); window.scrollTo(0, 0); dispatchEvent(new Event('resize'));
+}, th);
 const dojo = async p => { await p.goto('dojo.php'); await p.waitForFunction(() => window.DL && DL.hero() && document.querySelector('.dl-home .dl-hero canvas.ink-hero') && document.body.classList.contains('scena')); };
 
 for (const [width, height] of [[375, 812], [1440, 900]]) test(`Dojo place: the same view in the Dojo, news and lessons; it stays when the fighter changes (${width})`, async ({ browser }) => {
@@ -38,24 +31,28 @@ for (const [width, height] of [[375, 812], [1440, 900]]) test(`Dojo place: the s
     await dojo(p); hid = await p.evaluate(() => DL.hero().id); was = await p.evaluate(() => DL.hero().species);
     for (const d of [{ action: 'test', all_items: 1 }, { action: 'gt', data: { tut: 'dojo' } }]) expect(await p.evaluate(async d => !!(await DL.api(d)).ok, d), JSON.stringify(d)).toBe(true);
     await dojo(p);
-    expect(await p.evaluate(() => (GAME.catalog.places225 || []).length), 'places are there').toBeGreaterThanOrEqual(13);
-    expect(await p.evaluate(() => (GAME.catalog.places225 || []).every(l => !/\/deep\//.test([l[4], l[5], l[6]].join(' ')))), 'tiles and lists keep the usual pictures').toBe(true);
+    // v2.32: tik dvi vietos, ir plati, ir stati, ir plytelė - nauji places-v232 failai (senų places-v225 nebėra)
+    expect(await p.evaluate(() => (GAME.catalog.places225 || []).map(l => l[0]).join(' ')), 'only the two places').toBe('02 16');
+    expect(await p.evaluate(() => (GAME.catalog.places225 || []).every(l => [['', 4], ['-m', 5], ['-s', 6]].every(([s, i]) => String(l[i]).includes('/places-v232/' + l[0] + s + '.webp')))), 'wide, tall and tile pictures are the new ones').toBe(true);
     const D = {};
-    for (const [th, alt, id] of PLACES) {
-      await pick(p, th, alt); await p.waitForTimeout(700);   // Dojo fonas pereina per .5 s
+    for (const [th, id] of PLACES) {
+      await pick(p, th); await p.waitForTimeout(700);   // Dojo fonas pereina per .5 s
       const r = D[id] = await rect(p), diag = id + ' ' + JSON.stringify(r);
       expect(r.scena && r.cam.w > 0 && near(r.seen, r.cam), 'Dojo draws its camera ' + diag).toBe(true);
-      expect(r.g, 'depth by place number (portrait - measured) ' + diag).toBe(depth(id, tall));
-      expect(/\/deep\//.test(r.src) && r.src.includes('/deep/' + id + (tall ? '-m' : '') + '.webp'), 'its own deep picture ' + diag).toBe(deep(id, tall));
+      expect(r.g, 'no deep picture: depth 1 ' + diag).toBe(1);
+      expect(r.src.includes('/places-v232/' + id + (tall ? '-m' : '') + '.webp') && !r.src.includes('places-v225'), 'its own new picture ' + diag).toBe(true);
     }
-    // Kitas kovotojas (ir jo gyvūnėlis) - fonas tas pats
+    // Kitas kovotojas (ir jo gyvūnėlis) - fonas tas pats; likęs senas antrosios vietos įrašas („dojo-vieta“ šiame įrenginyje) nieko nekeičia
     expect(await p.evaluate(async () => !!(await DL.api({ action: 'save', data: { species: 'gorilla' } })).ok), 'another fighter').toBe(true);
-    await dojo(p); await pick(p, 'nature', ''); await p.waitForTimeout(700);
-    const other = await rect(p);
+    await p.evaluate(() => { try { localStorage.setItem('dojo-vieta', '14'); } catch (e) {} });
+    await dojo(p); await pick(p, 'nature'); await p.waitForTimeout(700);
+    const other = await rect(p), alt = await p.evaluate(() => document.documentElement.dataset.vieta || '');
     expect(near(other.cam, D['02'].cam), 'the picture does not move when the fighter changes ' + JSON.stringify([other.cam, D['02'].cam])).toBe(true);
+    expect(other.src === D['02'].src && other.g === 1 && alt === '', 'an old second place left in this browser changes nothing ' + JSON.stringify([other, alt])).toBe(true);
+    await p.evaluate(() => { try { localStorage.removeItem('dojo-vieta'); } catch (e) {} });
 
-    for (const u of ['naujienos.php', 'pamokos.php']) for (const [th, alt, id] of PLACES) {
-      await p.goto(u); await pick(p, th, alt); await p.waitForTimeout(250);
+    for (const u of ['naujienos.php', 'pamokos.php']) for (const [th, id] of PLACES) {
+      await p.goto(u); await pick(p, th); await p.waitForTimeout(250);
       const r = await rect(p), diag = u + ' ' + id + ' ' + JSON.stringify([r, D[id]]);
       expect(r.scena, 'the Dojo place, not the old travelling picture ' + diag).toBe(true);
       expect(near(r.cam, D[id].cam) && near(r.seen, D[id].seen), 'the same view as the Dojo, within 2 px ' + diag).toBe(true);

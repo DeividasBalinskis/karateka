@@ -1,15 +1,17 @@
 // v2.25 Dojo: kovotojas niekur neina ir nesisuka. K25 (vėjo drakonas) - savo grotuve, visose temose; veiklos įsijungia ir antru paspaudimu išsijungia (išsaugoma serveryje);
-// plačiame ekrane 14 vietų (places-v225) miega ant nupieštos lovos, medituoja ant pagalvėlės (trumpai išnyksta ir atsiranda), telefone - vietoje; gyvūnėlis lieka vietoje;
-// glostymas, Kata telefone, skrynia ir veidrodis, 💡 Dojo paslėptas. Pagal .ai/anim/roster/SiteQA/07zzk-dojo-stationary.spec.js. Veikla ir tema pabaigoje grąžinamos
+// v2.32: dvi vietos (places-v232) - plačiame ekrane 02 „Už krioklio“ miega ant nupieštos lovos, medituoja ant pagalvėlės (trumpai išnyksta ir atsiranda), 16 „Mėnulio ketera“
+// (tik skrynia) ir telefone - vietoje; gyvūnėlis lieka vietoje; glostymas, Kata telefone, skrynia ir veidrodis, 💡 Dojo paslėptas.
+// Pagal .ai/anim/roster/SiteQA/07zzk-dojo-stationary.spec.js. Veikla ir tema pabaigoje grąžinamos
 const { test, expect } = require('@playwright/test');
 const { login, gameStyle, noJsErrors, sql, BASE_URL } = require('./helpers');
 const { live, spy, played } = require('./dojo-live');
-const fs = require('node:fs'), path = require('node:path');
-const PLACES_DIR = path.join(__dirname, '..', '..', 'public_html', 'img', 'zaidimas', 'ink-shadow', 'places-v225');
+const fs = require('node:fs');
 
 test.use({ trace: 'off', screenshot: 'off', video: 'off' });
 const ADMIN = 'info@karateka.lt', hero = '.dl-home .dl-hero canvas.ink-k25', pet = '.dl-home .dl-pet canvas.ink-pet';
 const themes = 'light dark dojo nature dunes volcano mountains winter autumn space sea aurora sakura'.split(' ');
+// Tamsios temos (app/themes.php THEMES): v2.32 jos rodo vietą 16, šviesios - 02
+const DARK = ['dark', 'aurora', 'space', 'volcano'];
 const POSE = { meditacija: 'meditate', miegas: 'sleep', treniruote: 'train' };
 
 async function prepare(p) {
@@ -56,34 +58,40 @@ async function frame(p, label, info, save = false) {
   return f;
 }
 async function theme(p, key) {
-  if (await p.evaluate(() => document.body.dataset.theme) !== key) await p.locator('.theme-pick .tp-sw[data-theme-id="' + key + '"]').first().evaluate(b => b.click());
+  // v2.32: 🎨 žaidėjui - tik dvi vietos (gamta, kosmosas); kitos temos - tik šiame puslapyje, kaip sena išsaugota ar svetainės tema
+  const sw = p.locator('.theme-pick[data-scope="me"] .tp-sw[data-theme-id="' + key + '"]');
+  if (await p.evaluate(() => document.body.dataset.theme) !== key) {
+    if (await sw.count()) await sw.first().evaluate(b => b.click());
+    else await p.evaluate(([t, dark]) => { document.body.dataset.theme = t; document.body.classList.toggle('theme-dark', dark); }, [key, DARK.includes(key)]);
+  }
   await p.waitForFunction(t => document.body.dataset.theme === t && GameArt.gyva()?.me === t, key, { timeout: 6000 });
   await p.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done(true)))));
 }
 async function themeCheck(p, width, info) {
-  // v2.25: įkeltos visos 14 vietų - 13 temų ir antroji gamtos (14 „Visterijų sodas“); fonas - tas pats failas, kurį rodo Vietos
-  // R11: po jų - 15 „Ūdros vingis“ (gamta) ir 16 „Mėnulio ketera“ (kosmosas), tiksliai tos, kurių platus failas įkeltas (kitaip sąraše jų nėra)
+  // v2.32: žaidėjams - tik dvi vietos (app/themes.php PLACES_PLAY), nauji piešiniai places-v232/; antrųjų nebėra. 🎨 - tik jos dvi
   const list = await p.evaluate(() => (GAME.catalog.places225 || []).map(q => q[0] + ':' + q[1] + ':' + q[3]));
-  const r11 = [['15', 'nature'], ['16', 'space']].filter(([id]) => fs.existsSync(path.join(PLACES_DIR, id + '.webp'))).map(([id, th]) => id + ':' + th + ':1');
-  expect(list, 'all 14 places-v225 files are installed').toEqual(['01:autumn:0', '02:nature:0', '03:sea:0', '04:dark:0', '05:light:0', '06:volcano:0', '07:mountains:0', '08:dunes:0', '09:sakura:0', '10:winter:0', '11:dojo:0', '12:aurora:0', '13:space:0', '14:nature:1'].concat(r11));
-  // Stačias ekranas (375 x 812) - NN-m.webp be baldų (nei skrynios, nei lovos, nei pagalvėlės); gulsčias - NN.webp su jais
-  // R8: visos 14 vietų - gilūs piešiniai (app/themes.php)
-  const sfx = width === 375 ? '-m' : '', pic = id => 'places-v225/deep/' + id + sfx + '.webp', now = () => p.evaluate(() => { const m = GameArt.kadras.me; return { id: m.v225, f: getComputedStyle(document.body).getPropertyValue('--fonas'), furniture: !!(m.chest || m.bed || m.med), fit: !!m.fit }; });
-  for (const key of width === 375 ? themes : ['light', 'sakura']) await test.step(width + ' ' + key, async () => {
-    await theme(p, key); await frame(p, width + '-' + key, info, key === 'sakura' || key === 'light');
-    const n = await now(), diag = key + ' ' + JSON.stringify(n);
-    expect(n.id, 'its own place: ' + diag).toBe(PLACE_ID[key]); expect(n.f, 'its own picture: ' + diag).toContain(pic(PLACE_ID[key]));
+  expect(list, 'only the two places 02 and 16').toEqual(['02:nature:0', '16:space:0']);
+  expect(await p.evaluate(() => (GAME.catalog.places225 || []).map(q => [q[4], q[5], q[6]].join(' ')).join(' ')), 'the new pictures, nothing from places-v225').not.toContain('places-v225');
+  expect(await p.locator('.theme-pick[data-scope="me"] .tp-sw').evaluateAll(l => l.map(b => b.dataset.themeId)), 'the player picks one of the two places').toEqual(['nature', 'space']);
+  // Stačias ekranas (375 x 812) - NN-m.webp be baldų (nei skrynios, nei lovos, nei pagalvėlės); gulsčias - NN.webp su jais (16 - tik skrynia). Gilių piešinių nebėra
+  const sfx = width === 375 ? '-m' : '', pic = id => 'places-v232/' + id + sfx + '.webp', now = () => p.evaluate(() => { const m = GameArt.kadras.me, cs = getComputedStyle(document.body);
+    return { id: m.v225, f: cs.getPropertyValue('--fonas'), g: parseFloat(cs.getPropertyValue('--gylis')) || 1, furniture: !!(m.chest || m.bed || m.med), chest: !!m.chest, bed: !!(m.bed && m.med), fit: !!m.fit }; });
+  // Telefone - visos 13 temų (šviesios - 02, tamsios - 16), plačiame - abi vietos
+  for (const key of width === 375 ? themes : ['nature', 'space']) await test.step(width + ' ' + key, async () => {
+    await theme(p, key); await frame(p, width + '-' + key, info, key === 'nature' || key === 'space');
+    const n = await now(), id = placeOf(key), diag = key + ' ' + JSON.stringify(n);
+    expect(n.id, 'its place by lightness: ' + diag).toBe(id); expect(n.f, 'its new picture: ' + diag).toContain(pic(id)); expect(n.f, diag).not.toContain('places-v225'); expect(n.g, 'no deep picture: ' + diag).toBe(1);
     expect(n.furniture, (sfx ? 'no painted furniture on a tall screen: ' : 'painted furniture on a wide screen: ') + diag).toBe(!sfx); if (sfx) expect(n.fit, diag).toBe(false);
+    if (!sfx) expect([n.chest, n.bed], 'wide: 02 - chest, bed and cushion; 16 - only the chest: ' + diag).toEqual([true, id === '02']);
   });
-  await test.step(width + ' nature 14', async () => {   // antroji vieta - tik šiame įrenginyje (html[data-vieta]); scena persitvarko be perkrovimo
-    await theme(p, 'nature'); await p.evaluate(() => { document.documentElement.dataset.vieta = '14'; });
-    await expect.poll(async () => { const n = await now(); return n.id + ' ' + n.f.includes(pic('14')); }).toBe('14 true');
-    await frame(p, width + '-nature-14', info);
-    await p.evaluate(() => { delete document.documentElement.dataset.vieta; }); await expect.poll(async () => { const n = await now(); return n.id + ' ' + n.f.includes(pic('02')); }).toBe('02 true');
+  await test.step(width + ' old second place is ignored', async () => {   // v2.32: likęs html[data-vieta] (buvusi antroji vieta) nieko nekeičia
+    await theme(p, 'nature'); await p.evaluate(() => { document.documentElement.dataset.vieta = '14'; dispatchEvent(new Event('resize')); }); await p.waitForTimeout(400);
+    const n = await now(); expect(n.id + ' ' + n.f.includes(pic('02')), 'still 02: ' + JSON.stringify(n)).toBe('02 true');
+    await p.evaluate(() => { delete document.documentElement.dataset.vieta; });
   });
 }
-// Temos vieta (app/themes.php PLACES_V225): buvę raktai (pvz. sakura) dabar - numeriai
-const PLACE_ID = { autumn: '01', nature: '02', sea: '03', dark: '04', light: '05', volcano: '06', mountains: '07', dunes: '08', sakura: '09', winter: '10', dojo: '11', aurora: '12', space: '13' };
+// Kuri vieta rodoma temai (app/themes.php place_theme): šviesios - 02, tamsios - 16
+const placeOf = th => DARK.includes(th) ? '16' : '02';
 /** Kur stovi kovotojas ir gyvūnėlis, ar kovotojas pastatytas ant lovos ar pagalvės, ar drobės pasislinko (ėjimas) ir kur žiūri */
 const where = p => p.evaluate(() => {
   const r = e => { const b = e.getBoundingClientRect(); return [Math.round(b.left), Math.round(b.top), Math.round(b.width), Math.round(b.height)]; }, h = document.querySelector('.dl-hero'), c = h.querySelector('canvas.ink-hero'), k = h.querySelector('canvas.ink-k25'), s = k && window.__k25seen && window.__k25seen.get(k);
@@ -94,7 +102,7 @@ const stateOf = hid => sql(`SELECT IFNULL(JSON_UNQUOTE(JSON_EXTRACT(home, '$.sta
 
 async function states(p, info, mobile, hid) {
   const width = p.viewportSize().width, wide = width >= 1100, press = l => mobile ? l.tap() : l.click(), state = k => p.locator('.dl-st [data-state="' + k + '"]');
-  await theme(p, 'autumn');   // v2.25 vieta 01 „Rudens tyla Vilniuje“: nupiešta lova, pagalvėlė ir skrynia
+  await theme(p, 'nature');   // v2.32 vieta 02 „Už krioklio“: nupiešta lova (žemas futonas), pagalvėlė ir skrynia
   await p.waitForTimeout(1200); const idle = await frame(p, width + '-idle', info), home = await where(p);
   expect(home.spot + home.tr, 'idle: in its own place').toBe(''); expect(home.walk, 'idle: no step').toBe('');
   for (const k of ['meditacija', 'miegas', 'treniruote']) {
@@ -117,13 +125,14 @@ async function states(p, info, mobile, hid) {
   await press(state('treniruote')); await expect(state('treniruote')).toHaveAttribute('aria-pressed', 'false');
   await p.waitForFunction(() => !document.querySelector('.dl-hero .ink-hero')._st); await expect.poll(() => stateOf(hid), { message: 'off is saved too' }).toBe('');
   await expect.poll(async () => near((await where(p)).hero, home.hero), { message: 'back in its own place' }).toBe(true);
-  if (wide) {   // v2.25: ir kitose vietose (sakura - 09 „Vyšnių pakrantė“) medituoja ant savo nupieštos pagalvėlės, niekas neišlenda; be vietos failo - savo vietoje
-    await theme(p, 'sakura'); await p.waitForTimeout(800); const s0 = await where(p), drawn = await p.evaluate(() => (GAME.catalog.places225 || []).some(q => q[1] === 'sakura'));
+  if (wide) {   // v2.32: kita vieta - 16 „Mėnulio ketera“ (kosmosas): nupiešta tik skrynia, todėl medituoja savo vietoje, niekas neišlenda
+    await theme(p, 'space'); await p.waitForTimeout(800); const s0 = await where(p), drawn = await p.evaluate(() => { const m = GameArt.kadras.me; return m.v225 + ' ' + !!(m.med || m.bed); });
     await press(state('meditacija')); await expect(state('meditacija')).toHaveAttribute('aria-pressed', 'true'); await p.waitForTimeout(1200);
     const s1 = await where(p), diag = JSON.stringify([s0, s1]);
-    expect(s1.spot, 'sakura: ' + (drawn ? 'on its drawn cushion' : 'no drawn cushion without the place file') + ' ' + diag).toBe(drawn ? 'cushion' : '');
-    expect(near(s1.pet, s0.pet), 'the pet stays in place: ' + diag).toBe(true); if (!drawn) expect(near(s1.hero, s0.hero), diag).toBe(true);
-    await frame(p, width + '-sakura-meditacija', info);
+    expect(drawn, 'space: place 16 without a drawn bed or cushion').toBe('16 false');
+    expect(s1.spot, 'space: meditates in its own place ' + diag).toBe('');
+    expect(near(s1.pet, s0.pet), 'the pet stays in place: ' + diag).toBe(true); expect(near(s1.hero, s0.hero), 'the fighter stays where he stood: ' + diag).toBe(true);
+    await frame(p, width + '-space-meditacija', info);
     await press(state('meditacija')); await expect(state('meditacija')).toHaveAttribute('aria-pressed', 'false'); await expect.poll(() => stateOf(hid)).toBe('');
   }
 
@@ -187,11 +196,11 @@ for (const [width, height] of [[375, 812], [1440, 900]]) {
       await states(p, info, mobile, hid);
       if (mobile) await kata(p, info);
       await p.goto('naujienos.php'); await expect(p.locator('#fbFab'), 'the feedback button stays on other pages').toBeVisible();
-      // Naujienose - tos pačios temos vieta (stačiame ekrane - NN-m.webp) ir tas pats lėtas slinkimas (apačios atsarga)
-      // R8: atsarga - tikras gilaus piešinio aukštis žemiau lango apačios (ta pati kamera: --sc-y + --sc-h * --gylis - lango aukštis), ne senasis padding
-      const news = await p.evaluate(() => { const b = document.body, cs = getComputedStyle(b), n = k => parseFloat(cs.getPropertyValue(k)) || 0;
-        return { th: b.dataset.theme, f: cs.getPropertyValue('--fonas'), scena: b.classList.contains('scena'), room: Math.floor(n('--sc-y') + n('--sc-h') * (n('--gylis') || 1) - innerHeight), slide: b.classList.contains('fono-slinktis') }; });
-      expect(news.slide && news.scena && news.f.includes('places-v225/deep/' + PLACE_ID[news.th] + (mobile ? '-m' : '') + '.webp') && news.room > 0, 'news: same place picture, slow scroll kept ' + JSON.stringify(news)).toBe(true);
+      // Naujienose - tos pačios temos vieta (stačiame ekrane - NN-m.webp). v2.32: gilaus piešinio nebėra (--gylis 1) - nuslinkus į apačią piešinys stovi vietoje
+      await p.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      const news = await p.evaluate(async () => { await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); const b = document.body, cs = getComputedStyle(b);
+        return { th: b.dataset.theme, f: cs.getPropertyValue('--fonas'), scena: b.classList.contains('scena'), g: parseFloat(cs.getPropertyValue('--gylis')) || 1, fs: b.style.getPropertyValue('--fs-y'), slide: b.classList.contains('fono-slinktis') }; });
+      expect(news.slide && news.scena && news.f.includes('places-v232/' + placeOf(news.th) + (mobile ? '-m' : '') + '.webp') && news.g === 1 && !news.fs, 'news: same place picture, it stays put at the bottom ' + JSON.stringify(news)).toBe(true);
       noJsErrors(loginPage, p);
     } finally {
       if (p && !p.isClosed()) await p.goto('dojo.php').then(() => p.evaluate(() => DL.api({ action: 'state', state: '' }))).catch(() => {});

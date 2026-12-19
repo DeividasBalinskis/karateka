@@ -48,15 +48,16 @@ test('events calendar: month grid, next month, subscription for phones', async (
   noJsErrors(g);
 });
 
-test('new themes in the picker: dunes, dojo, aurora (dark)', async ({ browser }) => {
+// v2.32: paskyros 🎨 - tik dvi Dojo vietos (nature - 02, space - 16); visos 13 temų lieka Budo pasirinkime (07zv-budo-ziurovai)
+test('theme picker: only the two places, space is dark', async ({ browser }) => {
   const a = await login(browser, 'info@karateka.lt', 1280, 900);
   await a.goto('admin/');
   await a.click('.theme-li .tp-btn');
-  for (const id of ['dunes', 'dojo', 'aurora']) check('theme ' + id + ' offered', await a.locator(`.theme-li [data-theme-id="${id}"]`).count() === 1);
-  await a.click('.theme-li [data-theme-id="aurora"]');
+  check('only nature and space offered', (await a.locator('.theme-li [data-theme-id]').evaluateAll(l => l.map(b => b.dataset.themeId).join(' '))) === 'nature space');
+  await a.click('.theme-li [data-theme-id="space"]');
   await a.waitForTimeout(500);
   await a.reload();
-  check('aurora is dark', await a.evaluate(() => document.body.dataset.theme === 'aurora' && document.body.classList.contains('theme-dark')));
+  check('space is dark', await a.evaluate(() => document.body.dataset.theme === 'space' && document.body.classList.contains('theme-dark')));
   const img = await a.request.get('img/temos/pasvaiste.svg');
   check('scene image', img.status() === 200);
   sql("DELETE FROM site_settings WHERE name = 'site_theme'");

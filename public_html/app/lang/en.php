@@ -5520,4 +5520,8 @@ From 2013 he trained with the team of the traditional karate-do club "Sanrei", a
     'Savybė' => 'Trait',
     'Antras smūgis į kitą vietą.' => 'The second strike targets another zone.',
     'Skydas perpus sumažina žalą kitoje vietoje.' => 'The shield halves damage in another zone.',
+    'Animacijos' => 'Animations',
+    'Animacija' => 'Animation',
+    'Tobulinama' => 'In progress',
+    'Tik baigtos' => 'Finished only',
 ];

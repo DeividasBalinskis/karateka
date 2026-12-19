@@ -149,7 +149,8 @@
     ['pointerover', 'pointerdown', 'focusin'].forEach(n => $('.dl-ctl').addEventListener(n, fall)); air.addEventListener('animationend', e => { if (e.target.matches('.b')) air.removeChild(e.target); });
   }
   const typeChips = L.typeChips = pts => TYPES.filter(t => pts[t]).map(t => '<span class="tp" title="' + esc(C.types[t].n) + '">' + L.sign(t) + pts[t] + '</span>').join('');
-  let heroKey = '', petKey = null, guest = false, opener = null; const roomy = matchMedia('(min-width:1100px)');
+  // tapFrom - paspaustas mygtukas, kuris atveria langą (Safari mygtuko paspaudus nefokusuoja, todėl document.activeElement neužtenka)
+  let heroKey = '', petKey = null, guest = false, opener = null, tapFrom = null; const roomy = matchMedia('(min-width:1100px)');
   /** Administratorius išbando bet kurį kovotoją ir gyvūnėlį, ir neturimą: jie stovi scenoje tik šiame lange. Į serverį niekas nesiunčiama, todėl kolekcija, skaičiai, mainai ir žaidimai lieka kaip buvę; perkrovus puslapį grįžta savi */
   const trial = { fighter: '', pet: '' }; let kind = 'pet';   // kind - ką dabar keičia juostos rodyklės
   const petNow = () => trial.pet || (H.pet ? H.pet.species : ''), heroNow = () => trial.fighter ? { species: trial.fighter, belt: H.belt } : H, favNow = () => trial.fighter ? (C.fav || {})[trial.fighter] : H.gt.fav;
@@ -199,18 +200,23 @@
     // R11 (15, 16): skydelis dengia dalį scenos. Gulsčias telefonas (skydelis dešinėje) - kovotojas, gyvūnėlis, veidrodis ir skrynia telpa kairėje nuo jo;
     // planšetė gulsčiai (skydelis apačioje) - pėdos ant nupieštos uolos virš skydelio. Kamera - assets/vietos.js view(); stačias ir platus (nuo 1100 px) - kaip buvo
     const bareId = nw && !tall && window.DojoVietos && DojoVietos.view && DojoVietos.CHEST_W && DojoVietos.CHEST_W[nw.id] ? nw.id : '';
-    const vside = !!bareId && wide && W < 1100, vup = !!bareId && !wide;
-    const VW = vside ? { id: bareId, W: W, V: V, side: 1, hx: null } : vup ? { id: bareId, W: W, V: V, floor: pan.top - 34 } : null;
+    // R15c: skydelis dešinėje (gulsčias telefonas) - visose vietose (ir 02 su lova), ne tik be lovos: viskas kairėje nuo skydelio ar atverto dešiniojo lango (edge).
+    // Kamera keičiama tik vietoms be lovos (DojoVietos.view), kitur - kovotojas su gyvūnėliu pastatomi iki krašto, veidrodis ir skrynia - mygtukai kairėje nuo jų
+    const vside = !!nw && !tall && wide && W < 1100, vup = !!bareId && !wide, shR = vside && !$('.dl-sheet').hidden ? $('.dl-sheet').getBoundingClientRect() : null;
+    const edge = Math.min(pan.left, shR && shR.right > W - 24 ? shR.left : 1e9);
+    const VW = vside && bareId ? { id: bareId, W: W, V: V, side: 1, hx: null } : vup ? { id: bareId, W: W, V: V, floor: pan.top - 34 } : null;
     if (window.DojoVietos && DojoVietos.view) DojoVietos.view(VW);
     root.classList.toggle('v-side', vside);
     // v2.25 gulsčias: pėdos - matomo ploto po antrašte (s.top..V) toje pačioje dalyje, kaip piešinyje (game-ink.js A.scena viršų lygina su antrašte)
     const ground = nw && window.DojoVietos ? DojoVietos.ground(W, V, s.top, nw.id, nw.r < 1) : (V - pic) * .78 + pic * crest;   // v2.25 - ta pati žemė, kaip Naujienose ir Pamokose (assets/vietos.js)
-    const y = dr && sh.height ? s.bottom - sh.height - 16 : Math.min(ground, wide ? s.bottom - 40 : pan.top - 34 - (strip && !vup ? 44 : 0)), want = W <= 768 ? Math.min(250, W * .587) : !wide ? 290 : 390 * Math.max(.7, Math.min(1.5, W / 1440, V / 900));
+    // v2.32: plačiame kovotojas ramesnis - 1440 x 900 lange ~312 px, didžiausias ~350 px (1920 ir platesni), mažesniuose - proporcingai
+    const y = dr && sh.height ? s.bottom - sh.height - 16 : Math.min(ground, wide ? s.bottom - 40 : pan.top - 34 - (strip && !vup ? 44 : 0)), want = W <= 768 ? Math.min(250, W * .587) : !wide ? 290 : 312 * Math.max(.7, Math.min(350 / 312, W / 1440, V / 900));
     // Bandymo juosta gali persikelti po meniu. Paliekame vietos ir aukščiausioms ausims.
     const trialBar = $('.dl-try'), reserve = !trialBar.hidden && !sheet && trialBar.offsetHeight
       ? (y - s.top - trialBar.offsetTop - trialBar.offsetHeight - 8) * .78 / .89 : want;
     const fig = Math.max(90, Math.min(reserve, want, y - s.top - (dr ? 12 : wide ? 24 : 58) - (dress ? 84 : 0))), kov = fig / .78, pk = petNow(), k5 = !!(A.k25 && A.k25($('.dl-hero'))), kp = k5 && pk && A.k25pet ? A.k25pet(kov, pk) : null;
-    const pet = pk ? kp ? kp[0] : fig * .68 * (A.petSize ? A.petSize(pk, true) : 1) : 0;   // gyvūnėlis - apie pusę kovotojo ūgio, skraidantys ir drakonas - didesni; prie K25 - tiek, kad ranka glostytų galvą
+    // gyvūnėlis - kiek mažiau nei pusė kovotojo ūgio (v2.32: .58, buvo .68 - švelnesnis, ramesnis), skraidantys ir drakonas - didesni; prie K25 - tiek, kad ranka glostytų galvą
+    const pet = pk ? kp ? kp[0] : fig * .58 * (A.petSize ? A.petSize(pk, true) : 1) : 0;
     // R11: vietos draugas - tik kai gyvūnėlio nėra ir vietai įkeltas NN-pet.webp (GAME.catalog.places225, 8-as laukas). Stovi ten, kur stovėtų gyvūnėlis, todėl ir skaičiuojamas taip pat
     const vsrc = !pk && nw ? ((G.catalog.places225 || []).find(q => q[0] === nw.id) || [])[7] || '' : '', vp = vsrc ? fig * .62 : 0, pw = pet || vp, vEl = $('.dl-vpet');
     if (vEl) { vEl.hidden = !vsrc; if (vsrc && vEl._src !== vsrc) { vEl._src = vsrc; vEl.style.setProperty('--vpet', 'url("' + vsrc + '")'); } }
@@ -222,11 +228,14 @@
     const gap = Math.max(.385, .445 - (A.back && A.back($('.dl-hero')) || .06)); root.style.setProperty('--pl', gap.toFixed(3));
     // v2.25: gyvūnėlis - priekyje (visi žiūri į dešinę), už pėdos piršto; kovotojas niekur neina - glostydamas tik atsisėda
     const pfx = kp ? kp[1] : kov * ((toe || .80) - .43) + 14 + pw * .42; set('--pfx', pfx); $('.dl-fig').classList.add('pet-front');
+    // R15c: prie K25 gyvūnėlis ramiai laukia ~.055 kovotojo (12-25 px) dešiniau ir ~85 % dydžio - neliečia nagų ir pėdos; glostant grįžta po delnu (stroke(), .k25-in), prisilietimo laikas tas pats
+    const k5dx = kp ? Math.max(12, Math.min(25, kov * .055)) : 0; set('--k5dx', k5dx); $('.dl-fig').classList.toggle('k25p', !!kp);
     // R11 gulsčias telefonas: kovotojas su gyvūnėliu - iki skydelio, kairėje nuo jo lieka veidrodis (22 px tarpas) ir skrynia (56 px); netelpa - mažesni (ne mažiau .5)
-    const vfree = vside ? pan.left - root.getBoundingClientRect().left - 16 - 56 - 12 - Math.min(Math.max(34, kov * .14), 70) - 22 : 0;
-    const l = kov * (k5 ? .80 : .30), r = pw ? pfx + pw * .5 : kov * ((toe || .80) - .43) + 10, k = Math.min(1, (wide ? s.width * .35 - 8 : s.width * (l / (l + r)) - 4) / Math.max(1, l), (s.width - 16) / (l + r), vside ? Math.max(.5, vfree / Math.max(1, l + r)) : 1);
-    if (VW && vside) VW.hx = pan.left - 8 - r * k;   // pėdos ekrane: gyvūnėlio dešinys kraštas - 8 px nuo skydelio
-    let dxv = wide ? s.width * -.15 : (l - r) / 2 * k;
+    const vfree = vside ? edge - root.getBoundingClientRect().left - 16 - 56 - 12 - Math.min(Math.max(34, kov * .14), 70) - 22 : 0;
+    const l = kov * (k5 ? .80 : .30), r = pw ? pfx + pw * .5 + (kp ? Math.max(0, k5dx - pw * .075) : 0) : kov * ((toe || .80) - .43) + 10, k = Math.min(1, (wide ? s.width * .35 - 8 : s.width * (l / (l + r)) - 4) / Math.max(1, l), (s.width - 16) / (l + r), vside ? Math.max(.5, vfree / Math.max(1, l + r)) : 1);
+    if (VW && vside) VW.hx = edge - 8 - r * k;   // pėdos ekrane: gyvūnėlio dešinys kraštas - 8 px nuo skydelio
+    // R15c: vieta su lova (kamera nekeičiama) - pėdos taip, kad gyvūnėlio dešinys kraštas būtų 8 px nuo skydelio ar lango
+    let dxv = vside && !bareId ? edge - root.getBoundingClientRect().left - 8 - r * k - s.width / 2 : wide ? s.width * -.15 : (l - r) / 2 * k;
     // v2.25: pasaulis išmatuotas (game-ink.js WORLDS). Kai jis telpa (plačiau), kovotojas stovi savo nupieštoje vietoje, o kairėje matosi lova ir pagalvė;
     // telefone kovotojas lieka per vidurį, o nupiešta skrynia - už krašto (Inventorius - juostoje, ne dvi skrynios)
     const rl0 = root.getBoundingClientRect().left, st = $('.dl-fig')._ink || '';
@@ -236,7 +245,8 @@
     const room = rl0 + kov * k * (k5 ? .30 : .43) + 6;
     A.scena({ y: gy + s.top, home: true, cx: s.width / 2 + dxv + rl0, strip: strip || dr, room: room, top: s.top });
     const map = A.kadras && A.kadras.me;
-    if (map && map.fit && map.hero) dxv = map.hero[0] - rl0 - s.width / 2;
+    // R15c: gulsčias telefonas vietoje su lova (812 x 375 jau telpa) - kovotojas lieka iki skydelio krašto (dxv nuo edge), ne nupieštoje vietoje po skydeliu
+    if (map && map.fit && map.hero && !(vside && !bareId)) dxv = map.hero[0] - rl0 - s.width / 2;
     set('--dx', dxv); root.style.setProperty('--ds', k.toFixed(3));
     // Skrynia - kairėje už gyvūnėlio, veidrodis - dešinėje prieš kovotoją, ant tos pačios žemės. Kur šone vietos nėra (telefone) - priekyje, ant juostos virš skydelio
     const cx = s.width / 2 + dxv, gl = cx - l * k, gr = cx + r * k, rl = s.width - 8, low = pan.top - s.top - 12;   // low - skydelio stiklo viršus; skydelis - mažas, apačioje, veidrodžio neužstoja
@@ -294,13 +304,19 @@
     }
     if (!mleft && painted && bare && chx > gr) mrx = Math.min(mrx, chx - 12 - mw);
     // R11 gulsčias telefonas (skydelis dešinėje): veidrodis - 22 px kairėje nuo kovotojo, skrynios mygtukas - dar kairiau; abu ant tos pačios žemės, ne po skydeliu
-    const vprops = vside && !!(map && map.fit) && !painted;
+    const vprops = vside && !painted && (!!(map && map.fit) || !bareId);
     if (vprops) { mw = Math.min(Math.max(34, kov * .14), 70); mrx = gl - 22 - mw; mrb = gy + kov * k * .03; cw = 56; chx = mrx - 12 - cw; chb = gy + kov * k * .05; mleft = true; }
+    // R15c: ten pat, kai naudojama nupiešta skrynia (02): veidrodis, kuris siektų skydelį, - irgi kairėje nuo kovotojo; kairėje netelpa (skrynia) - mygtukas kairėje viršuje (v-side, mirror-dock)
+    let vdock = false, vleft = false;
+    if (vside && !mleft && Math.min(mrx, s.width - 8 - mw) + mw > edge - rl0 - 8) {
+      const mwl = Math.min(Math.max(34, kov * .14), 70), mx = gl - 22 - mwl;
+      if (mx >= (painted ? chx + cw + 12 : 8)) { mw = mwl; mrx = mx; mrb = gy + kov * k * .03; mleft = vleft = true; } else vdock = true;
+    }
     // R8.5 plačiame: veidrodis (su 10 px paspaudimo atsarga) neturi užlįsti ant gyvūnėlio. Netelpa normalaus dydžio - ne mažinamas ir ne ant gyvūnėlio,
     // o pastatomas kaip mygtukas dešinėje po apvaliais viršaus mygtukais (.dl.mirror-dock, game-langas.css). Klasė perskaičiuojama kiekvieną kartą (ir keičiant dydį).
     // R11: vietos draugas - kaip gyvūnėlis, veidrodis ant jo neužlenda
     const petEl = $('.dl-pet'), petR = Math.max(petEl && petEl.offsetWidth ? petEl.getBoundingClientRect().right - rl0 : -1e4, vEl && !vEl.hidden && vEl.offsetWidth ? vEl.getBoundingClientRect().right - rl0 : -1e4);
-    const dock = !!(wide && !strip && !mleft && Math.min(mrx, s.width - 8 - mw) - 10 < Math.max(gr + 4, petR + 4));
+    const dock = !!(wide && !strip && !mleft && (vdock || Math.min(mrx, s.width - 8 - mw) - 10 < Math.max(gr + 4, petR + 4)));
     root.classList.toggle('mirror-dock', dock);
     // Vietos draugas pasitraukia, kai kovotojas medituoja, miega ar treniruojasi (futonas, judesiai)
     root.classList.toggle('vpet-off', !!st);
@@ -309,7 +325,7 @@
     const side2 = !strip && !dock && mrb + 34 > pan.top - s.top && Math.min(mrx, s.width - 8 - mw) + mw > pan.left - rl0, mlb = $('.dl-mirror .lb');
     // R11: veidrodis kairėje nuo kovotojo - užrašas ne į dešinę (ant kovotojo), o virš veidrodžio
     const right = side2 && !mleft && (!mlb || Math.min(mrx, s.width - 8 - mw) + mw + 10 + mlb.offsetWidth <= s.width - 8);
-    root.classList.toggle('mirror-side', side2 && right); root.classList.toggle('mirror-up', (side2 && !right) || vprops);   // R11: šalia skrynios - užrašas virš veidrodžio
+    root.classList.toggle('mirror-side', side2 && right); root.classList.toggle('mirror-up', (side2 && !right) || vprops || vleft);   // R11: šalia skrynios - užrašas virš veidrodžio (R15c: ir gulsčiame - po juo žemė baigiasi)
     root.classList.toggle('v-props', vprops);
     eqPlace();
   }
@@ -318,16 +334,26 @@
   document.addEventListener('dojo-busena', () => layout());   // miega - ant lovos, medituoja - ant pagalvės
   const panWatch = () => { if (window.ResizeObserver) new ResizeObserver(layout).observe($('.dl-pan')); };
   new MutationObserver(layout).observe(document.body, { attributes: true, attributeFilter: ['data-theme'] });   // kitos temos kalva gali būti kitur
-  new MutationObserver(layout).observe(document.documentElement, { attributes: true, attributeFilter: ['data-vieta'] });   // v2.25: antroji tos pačios temos vieta
 
   // ---------- Langai ant scenos ----------
   const SH = {}, more = x => x && x.classList.toggle('more', x.scrollHeight - x.scrollTop - x.clientHeight > 8);   // yra dar žemiau - apačia išblunka
   root.addEventListener('scroll', e => { if (e.target.matches && e.target.matches('.dl-body, .iv-r, .iv-f, .tr')) more(e.target); }, true);
   addEventListener('resize', () => [$('.dl-body'), $('.iv-r, .iv-f, .tr')].forEach(more));
+  // v2.32: plačiame ekrane siauras Inventorius - visada iš skrynios kairėje, iš veidrodžio ir kitur dešinėje (R15c: ir Mėnulyje, kur skrynia dešinėje - tada ją uždengia,
+  // bet Inventorius pasiekiamas skiltimi lange). Grąžina [pusė, kurie daiktai neuždengti] - jie lieka matomi ir spaudžiami (data-keep, game-langas.css; tik nuo 1100 px),
+  // uždengti lieka paslėpti (visibility) - be nematomų Tab sustojimų
+  const sideFor = from => {
+    const W = innerWidth, dw = Math.min(408, Math.max(360, W * .28)) + 24, at = {}, side = from === 'chest' ? 'l' : 'r';
+    ['chest', 'mirror'].forEach(k => { const e = $('.dl-' + k), r = e && e.getBoundingClientRect(); if (r && r.width) at[k] = (r.left + r.right) / 2; });
+    return [side, Object.keys(at).filter(k => !(side === 'l' ? at[k] < dw : at[k] > W - dw)).join(' ')];
+  };
   /** keep - ką atidarytas langas jau žino (pvz. kuris kovotojas pasirinktas) */
   L.open = function (name, keep) {
     L.hush(); if (INV[name]) { if (view.tab !== name) view = { tab: name, deck: view.deck }; name = 'inv'; } else if (!SH[name]) return; else if (sheet !== name) view = { from: sheet }; Object.assign(view, keep);
-    const el = $('.dl-sheet'), body = $('.dl-body'), fresh = sheet !== name, was = $('.iv-r, .tr'), tab = body.dataset.tab; if (!sheet) opener = document.activeElement; sheet = name; if (fresh) S('open');
+    const el = $('.dl-sheet'), body = $('.dl-body'), fresh = sheet !== name, was = $('.iv-r, .tr'), tab = body.dataset.tab;
+    // v2.32: pusė parenkama tik atveriant (sideFor), keičiant skiltis nepašoka
+    if (!sheet) { opener = tapFrom || document.activeElement; const o = opener && opener.closest ? opener.closest('.dl-chest') ? 'chest' : opener.closest('.dl-mirror') ? 'mirror' : '' : ''; [el.dataset.side, el.dataset.keep] = sideFor(o); }
+    tapFrom = null; sheet = name; if (fresh) S('open');
     const r = SH[name](), top = fresh ? 0 : body.scrollTop, inner = was && tab === view.tab ? was.scrollTop : 0;
     el.dataset.s = name; el.dataset.tab = name === 'inv' ? view.tab || '' : ''; el.querySelector('h2').innerHTML = esc(r[0]) + (r[3] ? '<small>' + r[3] + '</small>' : ''); $('.iv-t').innerHTML = r[2] || ''; body.innerHTML = r[1]; body.dataset.tab = view.tab || ''; el.hidden = false; body.scrollTop = top; root.classList.add('has-sheet');
     if ($('.iv-r')) { sync(); $('.iv-r').scrollTop = inner; if ((fresh || tab !== view.tab) && trial[judge()] === view.sel) show('[data-pick="' + view.sel + '"]', 1); } else if ($('.tr')) $('.tr').scrollTop = inner; else if (name === 'skins') skinState(); figure(); [body, $('.iv-r, .iv-f, .tr')].forEach(more);
@@ -357,11 +383,16 @@
   // ---------- Inventorius: keturios skiltys, visur tas pats. Vienas paspaudimas parodo, antras (arba mygtukas) - naudoja ----------
   const drawn = Object.keys(G.catalog.ink), ownChars = () => (H.chars || []).filter(k => drawn.indexOf(k) >= 0), ownPets = () => H.pets.map(p => p.species);
   const typeOf = k => C.pets[k] || (C.items[k] || C.cards[k] || [])[1], save = data => L.api({ action: 'gt', data: data });
+  // v2.32 (R15c): animacijų būsena kovotojų pasirinkime - tik administratoriui testavimo aplinkoje (app/game_ui.php 'anim' = GAME_ANIM_READY, kitiems null).
+  // Baigta - mūsų patikrinta, kad judesiai atitinka inventoriaus piešinį; kiti - tobulinama. Atskirai nuo „turi“ (spyna) ir „naudojama“ (varnelė)
+  const AN = G.admin && Array.isArray(G.anim) ? G.anim : null, anOk = k => !!AN && AN.indexOf(k) >= 0;
+  const anSay = k => T(anOk(k) ? 'Baigta' : 'Tobulinama');
+  const anTag = (k, lab) => AN ? '<span class="an ' + (anOk(k) ? 'an-ok' : 'an-wip') + '"><i aria-hidden="true"></i>' + (lab ? esc(T('Animacija')) + ': ' : '') + esc(anSay(k)) + '</span>' : '';
+  const anHead = () => AN ? '<p class="iv-s an-h"><b>' + esc(T('Animacijos')) + '</b><span class="an an-ok"><i aria-hidden="true"></i>' + esc(T('Baigta')) + ' ' + drawn.filter(anOk).length + '/' + drawn.length + '</span>'
+    + '<button type="button" class="an-f" data-anf aria-pressed="' + !!view.anOnly + '">' + esc(T('Tik baigtos')) + '</button></p>' : '';
   const inGift = () => T('Rasi dovanoje. Iki jos liko {n} tšk.', { n: Math.max(0, H.xp.need) }), count = k => '<p class="pv-s">' + stars(starOf(qty(k))) + (need(qty(k)) ? '<small>' + need(qty(k)) + '</small>' : '') + '</p>';
-  // v2.25 vietos: [numeris, tema, pavadinimas, antroji, paveikslėlis] (GAME.catalog.places225); placeAlt - antroji tos pačios temos vieta šiame įrenginyje
+  // v2.25 vietos: [numeris, tema, pavadinimas, antroji, paveikslėlis] (GAME.catalog.places225). v2.32: tik dvi (02 - gamta, 16 - kosmosas), kiekvienos temos viena
   const P225 = () => G.catalog.places225 || [], p225 = k => P225().find(p => p[0] === k), thOf = k => p225(k) ? p225(k)[1] : k;
-  const placeAlt = id => { try { if (id) localStorage.setItem('dojo-vieta', id); else localStorage.removeItem('dojo-vieta'); } catch (e) { /* privatus režimas - tik šiam kartui */ }
-    if (id) document.documentElement.dataset.vieta = id; else delete document.documentElement.dataset.vieta; };
   const INV = {
     chars: {
       n: T('Kovotojai'), ic: 'kimono', all: () => drawn, has: k => ownChars().indexOf(k) >= 0, used: k => (A.inkId(H.species) || H.species) === k, name: charName, pic: k => L.heroPic({ species: k, belt: H.belt }),
@@ -385,9 +416,8 @@
       n: T('Kortos'), ic: 'kortos', all: () => Object.keys(C.cards), has: k => qty(k) > 0, used: k => deck().indexOf(k) >= 0, name: k => C.cards[k][0], pic: k => L.cardHtml(k, { cls: 'mini' }),
       say: k => '<p>' + T('Įveikia {t}.', { t: esc(accOf(C.types[typeOf(k)].beats)) }) + ' <b class="pv-n">+2</b>, ' + esc(C.types[typeOf(k)].rule) + '.</p>' + (qty(k) ? count(k) : ''), where: inGift, act: [T('Dėti į kaladę'), T('Kaladėje')], use: putCard, first: () => deck()[0]
     },
-    // v2.25: 14 vietų, R11 - 16 (app/themes.php PLACES_V225; tik tos, kurių failai įkelti; kol nėra - 13 temų, kaip anksčiau). Vieta - paveikslėlis ir pavadinimas; keliaujant pasikeičia
-    // svetainės tema (spalvos), o suvenyras - temos (gt_souvenir), todėl kelios tos pačios temos vietos turi vieną suvenyrą. Kita tos pačios temos vieta - tik šiame įrenginyje
-    // (localStorage „dojo-vieta“, viena: pasirinkus kitą temos vietą ankstesnė pamirštama)
+    // v2.32: dvi vietos (app/themes.php PLACES_PLAY; tik tos, kurių failai įkelti; kol nėra - 13 temų, kaip anksčiau). Vieta - paveikslėlis ir pavadinimas; keliaujant pasikeičia
+    // žaidėjo tema (spalvos), o suvenyras - tos vietos temos (gt_souvenir). Sena išsaugota tema rodoma kaip 02 (šviesi) arba 16 (tamsi) - ji ir pažymėta „Tu čia“
     places: {
       n: T('Vietos'), ic: 'aplinka', free: 1, all: () => P225().length ? P225().map(p => p[0]) : Object.keys(C.places), has: k => (H.gt.places || []).indexOf(thOf(k)) >= 0,
       used: k => document.body.dataset.theme === thOf(k) && (!p225(k) || (A.place225 && (A.place225() || {}).id) === k), name: k => p225(k) ? p225(k)[2] : C.places[k][0], souv: k => C.places[thOf(k)][1],
@@ -396,8 +426,7 @@
       say: k => (p225(k) ? '<p class="mut">' + T('Tema: {n}', { n: esc(C.places[thOf(k)][0]) }) + '</p>' : '') + (INV.places.has(k) ? '<p>' + T('Suvenyras: {n}', { n: '<b>' + esc(C.places[thOf(k)][1]) + '</b>' }) + '</p>' : ''),
       where: () => T('Sužaisk čia vieną žaidimą ir gausi suvenyrą.'), act: [T('Keliauti'), T('Tu čia')], first: () => P225().length ? ((A.place225 && A.place225()) || {}).id || P225()[0][0] : document.body.dataset.theme,
       // Keliaujant išsaugoma tik žaidėjo tema (theme-pick.js ThemePick.mine: scope „me“, be „all“) - ne viršutinio 🎨 mygtuko paspaudimas, kuris su varnele pakeistų temą visiems
-      use: k => { const p = p225(k), th = thOf(k); if (p && P225().some(q => q[1] === th && q[0] !== k)) placeAlt(p[3] ? k : '');
-        return { ok: document.body.dataset.theme === th || !!(window.ThemePick && ThemePick.mine(th)) }; }
+      use: k => { const th = thOf(k); return { ok: document.body.dataset.theme === th || !!(window.ThemePick && ThemePick.mine(th)) }; }
     },
     trade: { n: T('Mainai'), svg: SWAP }
   };
@@ -457,13 +486,16 @@
       const two = s === 'kaire' && !g.sq.kaire && kindOf(g.sq.desine) === 'two', k = g.sq[s] || (two ? g.sq.desine : ''), on = view.sq === s;
       return '<button type="button" class="eq-s' + (k ? ' has' : '') + (two ? ' two' : '') + (on ? ' on' : '') + '" data-sq="' + s + '" aria-pressed="' + on + '" aria-label="' + esc((GR.squares[s] || SQ_SHORT[s]) + ': ' + (k ? gName(k) + (two ? ', ' + KIND_SAY.two : '') : T('tuščia'))) + '" title="' + esc(k ? gName(k) : GR.squares[s] || SQ_SHORT[s]) + '"><i>' + (k ? gearPic(k) : '<span class="eq-0">' + (s === 'kunas' ? ic('kimono') : line(SQ_IC[s])) + '</span>') + '</i><small>' + esc(SQ_SHORT[s]) + '</small></button>';
     };
-    return '<div class="eq-r">' + SQS.map(sq).join('') + '<span class="eq-gap" aria-hidden="true"></span><button type="button" class="eq-s eq-p' + (pet ? ' has' : '') + '" data-s="pets" aria-label="' + esc(T('Gyvūnėliai') + ': ' + (pet ? petName(pet) : T('tuščia'))) + '"><i>' + (pet ? A.pet(pet) : '<span class="eq-0">' + ic('letena') + '</span>') + '</i><small>' + T('Draugas') + '</small></button></div>' +
-      '<p class="eq-fx"><b>' + esc(GR.styles[g.style] || '') + '</b>' + fxAll() + '</p>';
+    // R15c: kovos būdas ir ką duoda apranga - tik lango viršuje (gearHead), ne antrą kartą virš kovotojo
+    return '<div class="eq-r">' + SQS.map(sq).join('') + '<span class="eq-gap" aria-hidden="true"></span><button type="button" class="eq-s eq-p' + (pet ? ' has' : '') + '" data-s="pets" aria-label="' + esc(T('Gyvūnėliai') + ': ' + (pet ? petName(pet) : T('tuščia'))) + '"><i>' + (pet ? A.pet(pet) : '<span class="eq-0">' + ic('letena') + '</span>') + '</i><small>' + T('Draugas') + '</small></button></div>';
   }
   function eqPlace() {
     const el = $('.dl-eq'), cv = $('.dl-hero canvas'); if (!el || el.hidden || !cv) return; const s = L.stage(), rr = root.getBoundingClientRect(), r = cv.getBoundingClientRect(), bx = A.box && A.box(cv), b = bx || [.22, .24, .78, .95], w = el.offsetWidth, h = el.offsetHeight;
-    const sh = $('.dl-sheet'), q = !sh.hidden && side.matches ? sh.getBoundingClientRect() : null, lim = q && q.left - rr.left > s.width / 2 ? q.left - rr.left - 12 : s.width - 8;   // plačiame ekrane langas dešinėje - langeliai jo neuždengia
-    el.style.left = Math.round(Math.max(8, Math.min(lim - w, r.left - rr.left + r.width * (b[0] + b[2]) / 2 - w / 2))) + 'px'; el.style.top = Math.round(Math.max(8, r.top - s.top + r.height * b[1] - h - 14)) + 'px';
+    // plačiame ekrane langeliai neužlenda ant atverto lango: jis dešinėje - riba dešinėje, v2.32 kairėje (atvėrus skrynią) - riba kairėje
+    // R15c: kuri pusė - pagal lango vidurį (gulsčiame telefone dešinysis langas prasideda kairiau scenos vidurio ir anksčiau buvo nepaisomas - uždengdavo du langelius)
+    const sh = $('.dl-sheet'), q = !sh.hidden && side.matches ? sh.getBoundingClientRect() : null, qc = q ? (q.left + q.right) / 2 - rr.left : 0;
+    const lim = q && qc > s.width / 2 ? q.left - rr.left - 12 : s.width - 8, lo = q && qc <= s.width / 2 ? q.right - rr.left + 12 : 8;
+    el.style.left = Math.round(Math.max(lo, Math.min(lim - w, r.left - rr.left + r.width * (b[0] + b[2]) / 2 - w / 2))) + 'px'; el.style.top = Math.round(Math.max(8, r.top - s.top + r.height * b[1] - h - 14)) + 'px';
     if (!bx && (eqPlace.n = (eqPlace.n || 0) + 1) < 20) setTimeout(eqPlace, 300);   // piešinys dar kraunasi
   }
   function dress(on) {
@@ -480,25 +512,25 @@
     const I = cur(), k = view.sel, has = I.has(k), can = has || I.free, on = can && I.used(k), t = typeOf(k), act =I.act || [T('Naudoti'), T('Naudojama')], g = judge();
     const pic = '<div class="pv-p' + (can ? '' : ' no') + '">' + (view.tab === 'cards' && !has && !G.admin ? blank(k) : I.pic(k)) + (can ? '' : lock) + '</div>', name = '<h3>' + (t ? L.sign(t) : '') + esc(I.name(k)) + '</h3>';
     const btn = has && view.tab === 'items' ? '<div class="pv-g">' + gearBtns(k) + '</div>' : can ? '<button type="button" class="dl-b pv-b' + (on ? ' is-on' : g ? '' : ' pri') + '" data-use="' + k + '"' + (on && !I.off ? ' disabled' : '') + '>' + (on && !I.off ? OK : '') + act[on ? 1 : 0] + '</button>' : G.admin && view.tab === 'chars' ? tryBtn('fighter', k) : G.admin && view.tab === 'pets' ? tryBtn('pet', k) : '<span class="dl-b pv-b nil">' + LOCK + T('Dar neturi') + '</span>';
-    if (g) return pic + '<div class="pv-d">' + name + '</div><div class="pv-a"><button type="button" class="dl-b pv-b pri" data-big>' + T('Atidaryti') + '</button>' + btn + '</div>' + (NT() ? '<div class="pv-r">' + rateHtml(keyOf(g, k), 2) + '</div>' : '');
+    if (g) return pic + '<div class="pv-d">' + name + (view.tab === 'chars' ? anTag(k, 1) : '') + '</div><div class="pv-a"><button type="button" class="dl-b pv-b pri" data-big>' + T('Atidaryti') + '</button>' + btn + '</div>' + (NT() ? '<div class="pv-r">' + rateHtml(keyOf(g, k), 2) + '</div>' : '');
     return pic + '<div class="pv-d">' + name + (has ? I.say(k) : (view.tab === 'chars' ? '' : I.say(k)) + '<p class="mut">' + I.where(k) + '</p>') + '</div>' + btn;
   }
   /** Administratorius mato visus dizainus spalvotus, o kovotojus ir gyvūnėlius čia pat įvertina. Kas jo, skaičiai, kaladė ir mainai - kaip visiems */
   // v2.25: išbandymas (visi 36/18, ir negauti; du paspaudimai - didelis, be užsidėjimo) - administratoriui kaip anksčiau, atskirai nuo vertinimų (NT išjungtas)
   const judge = () => G.admin && { chars: 'fighter', pets: 'pet' }[view.tab] || '';
-  const tile = (k, name) => { const I = cur(), has = I.has(k), t = typeOf(k), g = judge(); return '<button type="button" class="tl" data-pick="' + k + '"' + (t ? ' style="--t:var(--t-' + t + ')"' : '') + '><span class="tl-p">' + (view.tab !== 'cards' || has || G.admin ? I.pic(k) : blank(k)) + '</span>' + (name ? '<b>' + esc(I.name(k)) + '</b>' : '') + (I.free ? '<small>' + (has ? esc(I.souv(k)) : '?') + '</small>' : has ? '' : lock) + (view.tab === 'pets' && H.gt.fav === k ? '<span class="hr" title="' + T('mėgstamiausias draugas') + '">' + HEART + '</span>' : '') + (g && NT() ? '<i class="rv-m">' + tileMark(g, k) + '</i>' : '') + '<span class="ck">' + OK + '</span></button>'; };
+  const tile = (k, name) => { const I = cur(), has = I.has(k), t = typeOf(k), g = judge(); return '<button type="button" class="tl" data-pick="' + k + '"' + (t ? ' style="--t:var(--t-' + t + ')"' : '') + '><span class="tl-p">' + (view.tab !== 'cards' || has || G.admin ? I.pic(k) : blank(k)) + '</span>' + (name ? '<b>' + esc(I.name(k)) + '</b>' : '') + (view.tab === 'chars' ? anTag(k) : '') + (I.free ? '<small>' + (has ? esc(I.souv(k)) : '?') + '</small>' : has ? '' : lock) + (view.tab === 'pets' && H.gt.fav === k ? '<span class="hr" title="' + T('mėgstamiausias draugas') + '">' + HEART + '</span>' : '') + (g && NT() ? '<i class="rv-m">' + tileMark(g, k) + '</i>' : '') + '<span class="ck">' + OK + '</span></button>'; };
   const judgeSay = () => judge() ? '<p class="iv-s rv-h">' + T('Paspaudus du kartus, atsidaro didelis.') + ' <b class="rv-c"></b></p>' : '';
   const mystery = n => n > 0 ? ('<span class="tl mys" role="img" aria-label="' + T('dar paslaptis') + '" title="' + T('dar paslaptis') + '"><i>?</i></span>').repeat(n) : '';   // vieta jau paskaičiuota, piešinys dar kuriamas
   const heads = () => '<div class="gd-h">' + TYPES.map(t => '<span>' + L.sign(t) + '<b>' + esc(C.types[t].n) + '</b></span>').join('') + '</div>';
   // Pažymi, kas pasirinkta ir kas naudojama. Plytelių neperpiešia, kad piešiniai nemirgėtų. on - būtinai true arba false: gavęs undefined, toggle kas paspaudimą uždėtų ir nuimtų varneles visiems neturimiems
   function sync() {
     const I = cur(), l = $('.iv-l'); if (!l) return;
-    $$('.iv-r [data-pick]').forEach(b => { const k = b.dataset.pick, has = I.has(k), on = !!(has || I.free) && !!I.used(k); b.classList.toggle('on', on); b.classList.toggle('no', !has); b.setAttribute('aria-pressed', view.sel === k); b.setAttribute('aria-label', I.name(k) + (on ? ', ' + T('naudojama') : has ? '' : ', ' + T('dar neturi'))); });
+    $$('.iv-r [data-pick]').forEach(b => { const k = b.dataset.pick, has = I.has(k), on = !!(has || I.free) && !!I.used(k); b.classList.toggle('on', on); b.classList.toggle('no', !has); b.setAttribute('aria-pressed', view.sel === k); b.setAttribute('aria-label', I.name(k) + (on ? ', ' + T('naudojama') : has ? '' : ', ' + T('dar neturi')) + (AN && view.tab === 'chars' ? ', ' + T('Animacija') + ': ' + anSay(k) : '')); });
     const key = [view.sel, I.used(view.sel), I.has(view.sel), qty(view.sel), trial.fighter, trial.pet, view.tab === 'items' ? JSON.stringify(gearNow().sq) : ''].join(); if (l._key !== key) { l._key = key; l.innerHTML = preview(); skinState(); }
   }
   const GRID = {
     // Vaikui pirma jo kovotojai, administratoriui - visada ta pati tvarka, kaip ir vertinimo lange
-    chars: () => { const own = judge() ? [] : ownChars(); return judgeSay() + '<div class="gd nm">' + own.concat(drawn.filter(k => own.indexOf(k) < 0)).map(k => tile(k, 1)).join('') + mystery(C.book.chars - drawn.length) + '</div>'; },
+    chars: () => { const own = judge() ? [] : ownChars(); return judgeSay() + anHead() + '<div class="gd nm' + (AN && view.anOnly ? ' an-only' : '') + '">' + own.concat(drawn.filter(k => own.indexOf(k) < 0)).map(k => tile(k, 1)).join('') + mystery(C.book.chars - drawn.length) + '</div>'; },
     pets: () => {   // stulpelis - ženklas
       const by = TYPES.map(t => Object.keys(C.pets).filter(k => C.pets[k] === t)), rows = Math.max.apply(0, by.map(a => a.length)); let h = ''; for (let r = 0; r < rows; r++) h += by.map(a => a[r] ? tile(a[r]) : '<i></i>').join('');
       return (H.pets.length ? judgeSay() || '<p class="iv-s">' + T('Su savimi imi vieną. Jis padeda karate kovoje ir „Keturi iš eilės“.') + '</p>' : judgeSay() + '<button type="button" class="dl-b" data-firstpet>' + T('Išsirink draugą') + '</button>') + heads() + '<div class="gd">' + h + mystery(C.book.pets - Object.keys(C.pets).length) + '</div>';
@@ -518,10 +550,10 @@
         '<p class="iv-s' + (miss.length ? ' bad' : '') + '">' + (miss.length ? T('Kiekvienas skaičius turi būti vieną kartą. Trūksta: {n}.', { n: miss.join(', ') }) : T('Kaladėje yra visi penki ženklai ir visi skaičiai nuo 1 iki 5, po vieną.')) + '</p>' +
         '<h3>' + T('Kas ką įveikia') + '</h3>' + L.ringHtml({ row: 1, on: t0 }) + '<div class="dk-h"><h3>' + L.sign(t0) + esc(C.types[t0].n) + '</h3><small>' + T('Turi {a} iš {b}', { a: all.filter(qty).length, b: all.length }) + '</small></div><div class="gd ks">' + all.map(k => tile(k)).join('') + '</div>';
     },
-    // Skilties skaičius (x / 13) - suvenyrai, ne vietos: vietų 14, nes dvi gamtos vietos turi vieną suvenyrą
+    // Skilties skaičius - suvenyrai temomis (v2.32: dvi vietos, dvi temos - x / 2; senų temų suvenyrai išsaugoti, bet čia neskaičiuojami)
     places: () => '<p class="iv-s">' + T('Suvenyrai: {a} iš {b} - po vieną kiekvienai temai.', { a: have('places'), b: C.book.places }) + '</p><div class="gd nm vt">' + INV.places.all().map(k => tile(k, 1)).join('') + '</div>'
   };
-  // Kiek turi ir kiek visko bus (gt_catalog book): tas pats skaičius ir ant skilties, ir antraštėje. Vietos - suvenyrai skaičiuojami temomis (13, dvi gamtos vietos - vienas)
+  // Kiek turi ir kiek visko bus (gt_catalog book): tas pats skaičius ir ant skilties, ir antraštėje. Vietos - suvenyrai skaičiuojami temomis (v2.32: įkeltų vietų temos - 2)
   const have = k => (k === 'places' ? [...new Set(INV[k].all().map(thOf))] : INV[k].all()).filter(x => INV[k].has(x) && !isKit(x)).length, book = () => { const b = Object.keys(C.book); return b.reduce((n, k) => n + have(k), 0) + ' / ' + b.reduce((n, k) => n + C.book[k], 0); };
   SH.inv = function () {
     const v = view; v.tab = v.tab || (NT() && !tut ? (kind === 'pet' && trial.pet ? 'pets' : 'chars') : H.pets.length ? 'items' : 'pets'); const I = INV[v.tab];
@@ -795,6 +827,8 @@
   /** Palietus gyvūnėlį (ar paspaudus klaviatūra) kovotojas prieina ir jį paglosto. Su mėgstamiausiu draugu po to - bendras šuolis; tai tik vaizdas, taškų neduoda */
   const stroke = () => {
     if (root.classList.contains('in-mini') || !petNow()) return; const h = $('.dl-hero'), pt = $('.dl-pet'), pk = petNow(), r = A.pat(h, pt); if (!r.end) return; S('tap');
+    // R15c: K25 - gyvūnėlis iškart grįžta po delnu (.45 s, pirmas prisilietimas ~1,3 s), glostymui pasibaigus vėl atsitraukia
+    const fg = $('.dl-fig'); if (fg.classList.contains('k25p')) { fg.classList.add('k25-in'); clearTimeout(stroke.k5); stroke.k5 = setTimeout(() => fg.classList.remove('k25-in'), r.end); }
     // R14c: priimtas naujas glostymas panaikina ankstesnio laukiantį bendrą džiaugsmą; džiaugiasi tik tie patys kovotojas ir gyvūnėlis, jei draugas vis dar mėgstamiausias
     clearTimeout(stroke.t); stroke.t = 0;
     if (favNow() === pk) stroke.t = setTimeout(() => { stroke.t = 0; if (!sheet && !root.classList.contains('in-game') && !root.classList.contains('in-mini') && $('.dl-hero') === h && $('.dl-pet') === pt && petNow() === pk && favNow() === pk) A.friends(h, pt); }, r.end + 150);
@@ -808,11 +842,13 @@
     if (t.matches('.dl-skip')) return endTut(true);
     if ('close' in d) return L.close();
     if ('goback' in d) return L.back();
+    // v2.32: „Tik baigtos“ - rodo tik baigtų animacijų kovotojus (perpiešti nereikia: paslepia kitus, pasirinkimas nepasikeičia)
+    if ('anf' in d) { view.anOnly = !view.anOnly; t.setAttribute('aria-pressed', view.anOnly); const g = $('.iv-r .gd.nm'); if (g) g.classList.toggle('an-only', view.anOnly); return; }
     if (d.s === 'snd') { if (window.DojoSound) DojoSound.toggle(); return sound(); }
     if (d.s === 'mus') { if (window.DojoSound && DojoSound.musicToggle) { DojoSound.musicToggle(); tune(); } return sound(); }
     if (d.game === 'kata') { L.close(); if (window.DojoKata) DojoKata.open({ host: root, T: T, sound: S }); return emit('game'); }   // Kata – atkartok: tik pratimas naršyklėje, į serverį nieko nesiunčia
     if (d.s === 'gift') return gift();
-    if (d.s) return L.open(d.s);
+    if (d.s) { tapFrom = t; return L.open(d.s); }
     if (d.me === 'pet') return stroke();
     if (d.me) { if (e.pointerType === 'mouse' || tut) vbusy(A.act($('.dl-hero'), ['mawashi', 'punch', 'yoko'][L._n = ((L._n || 0) + 1) % 3], { hold: 420 })); return emit('hero'); }
     if (d.pick) return pick(d.pick, e);

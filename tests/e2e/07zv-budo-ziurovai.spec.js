@@ -1,14 +1,20 @@
 // v2.17 Budo žiūrovų puslapis (Denis: „pažiūrėk kaip pas juos“ - kumitetechnology, tg-app):
 // skaičiai viršuje, skirtukai Dabar / Kategorijos / Rezultatai, ☆ - „Mano“ (šiame telefone), grupė per visą ekraną su medžiu ir linijomis,
 // nuoroda į grupę (#g=), „atgal“ uždaro. v2.18: sekami dalyviai - kortelė „kitas startas“, „☆ Sekti visus“, sąrašo nuoroda (#d=).
+// v2.32: dvi Dojo vietos (karateka.lt) Budo neliečia - Budo rodo išsaugotą temą, kaip buvo, ir jo 🎨 - visos 13 temų.
 const { test } = require('@playwright/test');
-const { sql, linkToken, login, nav, check, noJsErrors } = require('./helpers');
+const { sql, login, nav, check, noJsErrors } = require('./helpers');
+
+// Visos 13 temų (app/themes.php THEMES) - Budo jas visas rodo ir leidžia rinktis
+const THEMES = 'light nature mountains sea dunes sakura autumn winter dojo dark aurora space volcano'.split(' ');
 
 test('Budo spectators v2.17-v2.18: numbers, tabs, Mine, bracket tree, group link, followed participants', async ({ browser }) => {
   const a = await login(browser, 'info@karateka.lt', 1300, 900);
   await a.goto('admin/varzybos.php');
   await nav(a, () => a.click('text=🎲 Sukurti test varžybas'));
-  const tid = +sql('SELECT MAX(id) FROM tournaments');
+  await a.waitForFunction(() => window.VARZ?.isTest && VARZ.id && VARZ.shareUrl);
+  const tid = await a.evaluate(() => Number(VARZ.id));
+  check('this is the newly created test competition', Number.isSafeInteger(tid) && tid > 0);
   // Santrauka išsaugoma serveryje; olimpinės lentelės kovos turi vietą rate (i)
   let res = null, cat = null;
   for (let k = 0; k < 20 && !cat; k++) {
@@ -20,12 +26,16 @@ test('Budo spectators v2.17-v2.18: numbers, tabs, Mine, bracket tree, group link
     }
   }
   check('summary has elimination brackets with slot numbers', !!cat);
-  const share = linkToken('live', tid);
+  const share = await a.evaluate(() => new URL(VARZ.shareUrl, location.href).searchParams.get('k'));
+  check('the spectator link is available', !!share);
 
   // Telefonas
   const v = await login(browser, null, 390, 844);
   await v.goto(`varzybos-gyvai.php?k=${share}`);
   await v.waitForSelector('#gv-stats .gv-stat');
+  // v2.32: žiūrovams be paskyros - numatytoji Budo tema („taika_ui“), ne Dojo vieta
+  const t0 = sql("SELECT IFNULL(MAX(JSON_UNQUOTE(JSON_EXTRACT(value, '$.theme'))), '') FROM site_settings WHERE name = 'taika_ui'"), budoDefault = THEMES.includes(t0) ? t0 : 'light';
+  check('spectators: the Budo default theme, not a Dojo place', await v.evaluate(() => document.body.dataset.theme) === budoDefault, budoDefault);
   check('numbers on top', /Kategorijos/.test(await v.locator('#gv-stats').innerText()) && await v.locator('#gv-stats .gv-stat').count() >= 3);
   check('hint shown while nobody is followed', await v.locator('#gv-find-hint').isVisible());
   check('Now tab open by default', await v.locator('.gv-pane[data-pane="now"]').isVisible() && await v.locator('.gv-pane[data-pane="cats"]').isHidden());
@@ -119,4 +129,26 @@ test('Budo spectators v2.17-v2.18: numbers, tabs, Mine, bracket tree, group link
 
   sql(`DELETE FROM tournaments WHERE id = ${tid}`);
   noJsErrors(a, v, d, d2);
+});
+
+// v2.32: karateka.lt paskyrai rodo vieną iš dviejų Dojo vietų (tamsi tema - kosmosas), o Budo - tą pačią išsaugotą temą ir 🎨 su visomis 13; paskyros tema nekeičiama
+test('Budo keeps the saved theme and all 13 themes in its picker (v2.32 places stay out of Budo)', async ({ browser }) => {
+  const email = 'info@karateka.lt', was = sql(`SELECT IFNULL(theme, '') FROM accounts WHERE email = '${email}'`);
+  const a = await login(browser, email, 1300, 900);
+  try {
+    sql(`UPDATE accounts SET theme = 'volcano' WHERE email = '${email}'`);
+    await a.goto('admin/varzybos.php');
+    const budo = await a.evaluate(() => ({ th: document.body.dataset.theme, dark: document.body.classList.contains('theme-dark'), pick: [...document.querySelectorAll('.theme-pick .tp-sw')].map(b => b.dataset.themeId),
+      pic: getComputedStyle(document.body, '::before').backgroundImage + ' ' + getComputedStyle(document.body).getPropertyValue('--fonas') }));
+    check('Budo: the saved theme itself (volcano), not a Dojo place', budo.th === 'volcano' && budo.dark, JSON.stringify(budo));
+    check('Budo: all 13 themes to pick from', new Set(budo.pick).size === 13 && THEMES.every(t => budo.pick.includes(t)), budo.pick.join(' '));
+    check('Budo: no Dojo place picture', !/places-v2/.test(budo.pic), budo.pic);
+    await a.goto('naujienos.php');
+    const site = await a.evaluate(() => ({ th: document.body.dataset.theme, pick: [...document.querySelectorAll('.theme-pick[data-scope="me"] .tp-sw')].map(b => b.dataset.themeId).join(' ') }));
+    check('karateka.lt: the same saved dark theme shows the space place, the picker - the two places', site.th === 'space' && site.pick === 'nature space', JSON.stringify(site));
+    check('the saved theme stays as it was', sql(`SELECT IFNULL(theme, '') FROM accounts WHERE email = '${email}'`) === 'volcano');
+    noJsErrors(a);
+  } finally {
+    sql(`UPDATE accounts SET theme = ${was ? `'${was.replace(/'/g, "''")}'` : 'NULL'} WHERE email = '${email}'`);
+  }
 });

@@ -897,4 +897,10 @@ return [
     'Savybė',
     'Antras smūgis į kitą vietą.',
     'Skydas perpus sumažina žalą kitoje vietoje.',
+    // v2.32: animacijų būsena kovotojų pasirinkime (tik administratoriui testavimo aplinkoje)
+    'Animacijos',
+    'Animacija',
+    'Baigta',
+    'Tobulinama',
+    'Tik baigtos',
 ];

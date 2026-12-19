@@ -1107,7 +1107,8 @@ function gt_place(?array $hero): string
     if ($hero && !isset(THEMES[$t]) && !empty($hero['member_id'])) {
         $t = (string) q_value('SELECT a.theme FROM account_members am JOIN accounts a ON a.id = am.account_id WHERE am.member_id = ? AND a.theme IS NOT NULL ORDER BY a.id LIMIT 1', [(int) $hero['member_id']]);
     }
-    return isset(THEMES[$t]) ? $t : site_theme();
+    // v2.32: tik dvi žaidėjų vietos (app/themes.php place_theme) - suvenyras tos, kuri iš tikrųjų rodoma; išsaugota tema nekeičiama
+    return place_theme(isset(THEMES[$t]) ? $t : site_theme());
 }
 
 /** Baigtas žaidimas: iš vietos, kurioje stovėta, lieka prisiminimas (vieną kartą) */
@@ -1156,7 +1157,7 @@ function gt_catalog(): array
         $cards[$k] = [t($c['n']), $c['type'], $c['num'], $c['r'], $c['img']];
     }
     return ['types' => $types, 'slots' => array_map('t', GT_SLOTS), 'items' => $items, 'att' => GT_ATTACK_NAMES, 'sec' => ['kova' => GT_TURN_SEC, 'keturi' => GT_TABLE_SEC, 'kortos' => GT_TABLE_SEC], 'fly' => GT_PET_FLY, 'fav' => GT_FAVORITE,
-            'combos' => array_map(function ($f) { return [t($f[0]), t($f[1]), $f[2]]; }, GT_COMBOS), 'rar' => [1 => t('Paprasta korta'), t('Reta korta'), t('Ypatinga korta'), t('Legendinė korta')], 'cards' => $cards, 'stars' => GT_STARS, 'pets' => GT_PETS, 'petStart' => GT_PET_START, 'book' => GT_BOOK, 'charStart' => GAME_INK_START,
+            'combos' => array_map(function ($f) { return [t($f[0]), t($f[1]), $f[2]]; }, GT_COMBOS), 'rar' => [1 => t('Paprasta korta'), t('Reta korta'), t('Ypatinga korta'), t('Legendinė korta')], 'cards' => $cards, 'stars' => GT_STARS, 'pets' => GT_PETS, 'petStart' => GT_PET_START, 'book' => array_replace(GT_BOOK, ['places' => count(places_v225()) ?: GT_BOOK['places']]), 'charStart' => GAME_INK_START,
             'places' => array_combine(array_keys(GT_PLACES), array_map(function ($k, $n) { return [t(THEMES[$k][1]), t($n)]; }, array_keys(GT_PLACES), GT_PLACES)),
             'petDo' => array_map(function ($c) { return [t($c[0]), t($c[1])]; }, GT_POWERS), 'petAid' => GT_PET_AID, 'petV' => GT_PET_V, 'petSay' => array_map(function ($c) { return [t($c[0]), t($c[1])]; }, GT_PET_SAY), 'img' => url('img/zaidimas/daiktai/'),
             'gear' => gt_gear_catalog() + ['k' => ['one' => GT_ONE_K, 'dual' => GT_DUAL_K, 'staff' => GT_STAFF_K, 'shield' => GT_SHIELD_K]]];

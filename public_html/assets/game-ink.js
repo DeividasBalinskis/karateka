@@ -403,9 +403,10 @@
     c.restore();
   }
   // Dojo namuose (v2.25 vieta): šešėlio spalva iš vietos - šilta žemė ar vėsus akmuo / vanduo, kad kovotojas ir gyvūnėlis priklausytų tai pačiai šviesai. Kovose - kaip buvo
-  var SHADE = { rgb: '18,16,28', k: 1 }, SHADE_AT = { '01': ['46,28,14', 1], '02': ['16,30,40', 1.15], '03': ['14,26,40', 1], '04': ['10,20,34', 1], '05': ['48,34,14', .95], '06': ['44,22,14', 1],
+  // v2.32: 02 - šviesus akmuo krioklio rūke (vėsiai pilkas šešėlis), 16 - šaltas skalūnas Mėnulio kraterio dugne
+  var SHADE = { rgb: '18,16,28', k: 1 }, SHADE_AT = { '01': ['46,28,14', 1], '02': ['30,34,44', 1.05], '03': ['14,26,40', 1], '04': ['10,20,34', 1], '05': ['48,34,14', .95], '06': ['44,22,14', 1],
     '07': ['20,26,38', 1], '08': ['50,30,12', .95], '09': ['36,22,30', 1], '10': ['16,28,44', 1], '11': ['42,28,16', 1], '12': ['18,22,42', 1], '13': ['16,14,34', 1.05], '14': ['24,28,30', 1.1],
-    '15': ['38,32,26', 1.05], '16': ['22,14,40', 1.05] };   // R11: šviesus šiltas akmuo prie upės; violetinis mėnulio akmuo
+    '15': ['38,32,26', 1.05], '16': ['18,16,34', 1.05] };   // R11: šviesus šiltas akmuo prie upės
   function shade(c, n, x, w, k) {   // šešėlis po kojomis - kad stovėtų ant žemės, o ne kabotų
     k *= SHADE.k; if (k <= 0) return; var rgb = SHADE.rgb;
     c.save(); c.translate(x * n, (FOOT + .004) * n); c.scale(1, .13); var g = c.createRadialGradient(0, 0, 0, 0, 0, w * n); g.addColorStop(0, 'rgba(' + rgb + ',' + .46 * k + ')'); g.addColorStop(.55, 'rgba(' + rgb + ',' + .26 * k + ')'); g.addColorStop(1, 'rgba(' + rgb + ',0)');
@@ -757,9 +758,9 @@
       // R14: jau prasidėjęs treniruotės smūgis ar blokas (kadrais) nenukertamas - baigiamas iki galo (ne ilgiau ~0,8 s), glostymas prasideda iškart po jo.
       // Gyvūnėlis atsisuka ir laukia iš karto (jo prisilietimas ir širdelės pasislenka tiek pat). Rankinis judesys ar būsenos keitimas vis tiek nutraukia (unpet)
       var a0 = h._act, lag = ck && tr && a0 && CELACT[a0.n] && !a0.sit ? a0.t0 + a0.up + (a0.wait || 0) + a0.go + a0.hold + a0.back - t1 : 0; lag = lag > 0 ? Math.min(900, Math.round(lag)) : 0;
-      // R10: kas namie ilsisi sėdėdamas (restSit), glosto sėdėdamas: kadrai c2 → c3/c4 → c2, neatsistoja.
-      // R14: tik ramiai ilsėdamasis (s1 === ''): Dojo restSit tiesa ir treniruojantis ar einant, o tada jis stovi - glosto stovėdamas, ne šokteli iš s0 tiesiai į sėdimą c2
-      if (c0) { if (!lag) h._act = null; h._rpat = { t0: t1 + lag, ms: kk || ck ? km : c0 + PAT * 1.3 + 300, side: sS * dirOf(h), cel: ck, sit: !!(ck && (mc || s1 === '' && restSit(h, NR))), k25: kk ? (s1 === 'meditacija' || s1 === 'sit' ? 'sit' : s1 === 'treniruote' ? 'train' : '') : null }; }   // R12: K25 - nuo ko pradėjo (sėdi - lieka sėdėti, stovėjo - atsistoja)
+      // R10: medituojantis savo c2 (SIT_C2) glosto sėdėdamas: kadrai c2 → c3/c4 → c2, neatsistoja.
+      // R15: namie ramiai ilsėdamasis niekas nebesėdi (stovi kaip kortelėje), todėl glosto stovėdamas - kaip treniruojantis ar einant
+      if (c0) { if (!lag) h._act = null; h._rpat = { t0: t1 + lag, ms: kk || ck ? km : c0 + PAT * 1.3 + 300, side: sS * dirOf(h), cel: ck, sit: !!(ck && mc), k25: kk ? (s1 === 'meditacija' || s1 === 'sit' ? 'sit' : s1 === 'treniruote' ? 'train' : '') : null }; }   // R12: K25 - nuo ko pradėjo (sėdi - lieka sėdėti, stovėjo - atsistoja)
       p._act = { n: 'pat', t0: t1, ms: lag + kc1 + JOY, c0: lag + kc0, c1: lag + kc1, side: -sS * dirOf(p), sy: 1 };
       p._hearts = { t0: t1 + lag + (still ? 0 : kc0 || 160), x: nh ? nh[0] : .5 + (oq[0] - .5) * ok - .04, y: nh ? nh[1] - .02 : FOOT - (FOOT - oq[1]) * ok - .03, n: still ? 2 : 4, ms: still ? 1600 : 2100 };
       var pend = lag + (kk || ck ? km : kc1 + JOY); h._patL = { p: p, act: p._act, hearts: p._hearts, until: t1 + pend + 600 }; h._cut = 0;   // R12: kuris gyvūnėlio džiaugsmas ir širdelės priklauso šiam glostymui (unpet)
@@ -877,9 +878,8 @@
   var FLIPI = { icepanda: 1, bison: 1, moth: 1, toad: 1, beetle: 1, ghost: 1, frog: 1, crane: 1, kitsune9: 1, swolf: 1, moonwolf: 1, ram: 1, gdragon: 1, lava: 1 };
   var FLIPM = { beetle: 1, ghost: 1, frog: 1, swolf: 1, moonwolf: 1, ram: 1, gdragon: 1, lava: 1 };   // K20 (kitsune9) sėdėdamas jau žiūri į dešinę
   var flipOf = function (k, med) { return !!(med ? FLIPM : FLIPI)[k]; };
-  // Namų poilsio stovėsena (atskiras rinkinys rest/assets/, tie patys failų vardai kaip gyvų pozų): tik Dojo, tik ramiai stovint
-  var RESTK = { stone: 'K01', icepanda: 'K02', 'swolf-white': 'K03', bison: 'K04', hedgehog: 'K05', moth: 'K06', kangaroo: 'K07', toad: 'K08', weasel: 'K09', beetle: 'K10', icedragon: 'K11', scat: 'K12', kitsune: 'K13', ghost: 'K14', turtle: 'K15', frog: 'K16', deer: 'K17', baku: 'K22', tree: 'K23', swolf: 'K24', moonwolf: 'K26', wdragon: 'K27', gdragon: 'K30', lava: 'K32', gorilla: 'K34', quetzal: 'K35', narwhal: 'K36' };
-  var restOn = function (cv, R, s) { return !!(cv._home && s === '' && RESTK[R.k] && cat().rest); };
+  // R15: namie ramiai stovint - tas pats piešinys, kaip inventoriaus peržiūroje (assets/Kxx-idle, gyvas), visiems 34.
+  // Namų poilsio rinkinys rest/assets/ (rankos nuleistos) nebenaudojamas; failai lieka. K25 - savo grotuve
   // K20 šešių kaspinų eilė pataisyta (rest/assets/K20-idle-*; originalai nepakeisti): gyvas ir ramus piešinys, kortelės. Katalogas idleOvr - tik kai visi failai vietoje
   var idleAlt = function (k) { return (cat().idleOvr || {})[k] || ''; };
   // Miega gulėdamas: sleep/Kxx.webp (galva kairėje). Katalogas sleep - tik tikrai esantys failai; nėra - kaip anksčiau
@@ -973,7 +973,7 @@
   }
   /** Naujo kovotojo kadras vienai būsenai (s): stovi, treniruojasi, medituoja, sėdi, miega; smūgiai ir kiti judesiai - visu kūnu */
   function rpaint(c, cv, R, n, size, t, s, cover) {
-    var r = R.r, U = rfit(R.k, r), med = seated(s) || s === 'miegas' || s === '' && restSit(cv, R), a = cv._act, ph = cv._ph || (cv._ph = Math.random() * 6), x = 0, y = 0, rot = 0, dx = 0, ghost = 0, dash = 0, mix = med ? 1 : 0, sw = 0, e1 = 0, fl = 0, lean = 0;
+    var r = R.r, U = rfit(R.k, r), med = seated(s) || s === 'miegas', a = cv._act, ph = cv._ph || (cv._ph = Math.random() * 6), x = 0, y = 0, rot = 0, dx = 0, ghost = 0, dash = 0, mix = med ? 1 : 0, sw = 0, e1 = 0, fl = 0, lean = 0;
     if (a) {
       var u = Math.max(0, t - a.t0), e2, e3, e4, h, rr, v, w, q; e1 = a.up + (a.wait || 0); e2 = e1 + a.go; e3 = e2 + a.hold; e4 = e3 + a.back; h = u - e2; rr = clamp((u - e3) / a.back); if (still) h = a.n === 'hit' ? 150 : 0;
       if (u >= e4) { cv._bk = cv._tx ? { t0: a.t0 + e4, x: cv._tx } : null; cv._act = a = null; }
@@ -998,10 +998,8 @@
     if (a || P) cv._bk = null;
     if (s === cv._st) shift(cv, a ? (a.step || 0) * (a.go_ || 0) + dx * size * dirOf(cv) + (a.x0 ? a.x0 * (1 - io(clamp((t - a.t0) / 110))) : 0) : P ? dx * size * dirOf(cv) : homing(cv, t), a && a.strike || P ? 2 : '');
     if (cv._home) { var LY = lieImg(R.k); if (s === 'miegas' && !a && !P && LY) { rlie(c, cv, n, size, t, n >= 260 ? rlit(LY, R.k + 's') : LY); return; } }   // miega gulėdamas; piešinys kraunasi iš anksto, o kol kraunasi - kaip anksčiau (niekada tuščia)
+    // R15: ramus piešinys (kol gyvas kraunasi, be WebGL, sumažinus judesį) - pati kortelės nuotrauka (R.im), todėl įsikrovęs gyvas sluoksnis nepakeičia kūno
     var B = rbox(cv, mix > .5), bed = null, big = n >= 260, im = big ? rlit(R.im, R.k + 'i') : R.im, md = big ? rlit(R.md, R.k + 'm') : R.md, spot = spotOf(cv);
-    if (restOn(cv, R, s) && !a && !P) {   // namie ilsisi: rankos nuleistos (rest/), ne kovos stovėsena; kol kraunasi - tik šešėlis, nepavyko - sėdi
-      var rs = shot('rest/assets/' + RESTK[R.k] + '-idle-still'); if (rs) { rs._fl = flipOf(R.k); im = big ? rlit(rs, R.k + 'r') : rs; } else mix = 1;   // kraunasi ar nepavyko - sėdi (niekada tik šešėlis)
-    }
     if (s === 'meditacija') enso(c, n, t);
     if (s === 'miegas' && spot !== 'bed') bed = futon(c, n, B, t); else if (s !== 'miegas') shade(c, n, (B[0] + B[2]) / 2 + x, Math.max(.16, (B[2] - B[0]) * .62), 1 + y * 8);   // ant nupieštos lovos - be antro čiužinio
     if (s === 'meditacija' && mix > .5 && spot !== 'cushion') cushion(c, n, B);
@@ -1028,14 +1026,12 @@
       Drobės data-x, data-y - pėdų taškas, data-unit - manifesto vienetas (drobės pločio dalimis). Klaida ar išjungtas judesys - lieka ramus piešinys */
   var LIVES = [];
   // Kovoje - visada įprasta kovos stovėsena (idle); K25 - savo grotuve
-  // v2.25 (rest): namie dauguma stovi atsipalaidavę (rest/assets/); K18, K19, K20, K28, K31 - savo originalia stovėsena; K21, K29, K37 - sėdi. Kol poilsio rinkinio nėra - sėdi kaip anksčiau
-  var SIT_HOME = { phoenix: 1, octo: 1, manta: 1, moonwolf: 1, frog: 1 };   // K26: jo poilsio stovėsena - gilus kovinis pritūpimas, todėl namie ilsisi medituodamas
+  // R15: namie ramiai stovint - visi 34 savo kortelės stovėsena (gyvas assets/ piešinys; K20 - pataisytas idleOvr). Nebesėdi ir nebenuleidžia rankų (buvę rest/ ir SIT_HOME)
   var SIT_C2 = { phoenix: 1, octo: 1, frog: 1 };   // R10: K21, K29 (R12: ir K16) c2 - užmerktos akys, rankos ramiai: tinka ir medituoti (K26, K37 c2 - atmerktos akys, ištiesta ranka - ne)
-  var restSit = function (cv, R) { return !!cv._home && !!(SIT_HOME[R.k] || RESTK[R.k] && !cat().rest); };
   function spotOf(cv) { var h = cv._home && cv.closest('[data-spot]'); return h ? h.dataset.spot : ''; }   // Dojo: ant nupieštos lovos ar pagalvės (layout())
   function living(cv, R, s, busy) {
     // gyvi plaukai ir uodegos - ir kovoje (ne tik Dojo), kortelėse ne; per judesį sluoksnis paslepiamas
-    var L = window.KaratekaLiving, pose = s === '' ? (restSit(cv, R) ? 'meditate' : 'idle') : s === 'meditacija' ? 'meditate' : '', rest = pose === 'idle' && (restOn(cv, R, s) || !!idleAlt(R.k)), key =!still && (cv._home || cv._w >= 160) && L && typeof L.mount === 'function' && pose ? R.k + '|' + pose + (rest ? '|rest' : '') : '', o = cv._liveCv;
+    var L = window.KaratekaLiving, pose = s === '' ? 'idle' : s === 'meditacija' ? 'meditate' : '', rest = pose === 'idle' && !!idleAlt(R.k), key =!still && (cv._home || cv._w >= 160) && L && typeof L.mount === 'function' && pose ? R.k + '|' + pose + (rest ? '|rest' : '') : '', o = cv._liveCv;
     if ((cv._liveKey || '') !== key) {
       unlive(cv); cv._liveKey = key;
       if (key) {
@@ -1138,12 +1134,10 @@
     C.keep(keep); if (C.count()) celT = setTimeout(celSweep, 3000);
   }
   function celOk(cv) { var nr = celNr(cv); return !!nr && celBig(cv) && window.KaratekaCels.state(nr) === 2; }
-  var CELCALM = { K24: 1, K17: 1, K06: 1, K12: 1, K34: 1 };   // namie ramiai stovint - savo ramus kadras (c0) su gyvomis sruogomis: senas gyvas piešinys kitų spalvų ir su kitais ragais; R10: + K06, K12, K34 (tas pats piešimas kaip glostant)
+  // Namie medituoja (c2) ir miega (c7) savo ramaus lapo kadrais. R15: ramiai stovint - nebe c0, o kortelės gyvas piešinys (kaip visi)
+  var CELCALM = { K24: 1, K17: 1, K06: 1, K12: 1, K34: 1 };
   // R10: K12, K34 c2 - atmerktos akys ir ištiesta ranka (glostymo pradžia), todėl pasirinkus meditaciją - jų originalus gyvas meditacijos piešinys (rankos ant kelių)
   var MEDLIVE = { K12: 1, K34: 1 };
-  // R14: K08 (rupūžė) namie ramiai stovint - savo c0 (atsipalaidavęs pritūpimas, rankos ant kelių - kaip jos gyvas ramus piešinys), todėl glostymas ir judesiai prasideda nuo to paties kūno.
-  // Tik stovint namie: miegas ir meditacija - kaip buvo (ne CELCALM)
-  var CELHOME = { K08: 1 };
   function cels(cv, R, t, size, n) {
     var C = window.KaratekaCels, nr = celNr(cv), o = cv._cel;
     if (o && o._nr !== nr) { o.remove(); o = cv._cel = null; cv._celCur = cv._celPrev = null; }
@@ -1170,9 +1164,8 @@
     else if (s === 2 && !a && !P && !cv._walk && (st === '' || st === 'treniruote')) {
       if (cv._fade && t - cv._fade >= 260) cv._fade = 0;   // perėjimas (show(), 260 ms) jau baigėsi, kol judesys buvo kadrais - senas piešinys nebereikalingas nė vienam kadrui
       // Tarp judesių kovoje (abiem pusėms) ir treniruojantis - ta pati kovos stovėsena (s0) tuo pačiu piešimu, ne senas piešinys: ir baigus, ir kol dar matyti ženklas.
-      // Namie ramiai stovint - gyvas ramus sluoksnis (į kovos stovėseną negrįžtama), o kuriems nurodyta - savas ramus kadras. Ėjimą, sėdėjimą, miegą ir būsenos keitimą piešia senas būdas
-      if (!cv._fade && (cv._glf || st === 'treniruote' || cv._mark && !cv._home)) seq = 'rest'; else if (cv._home && !cv._glf && st === '' && (CELCALM[nr] || CELHOME[nr]) && !restSit(cv, R)) seq = 'calm';
-      else if (cv._home && !cv._glf && st === '' && SIT_HOME[R.k] && restSit(cv, R)) seq = 'med';   // R10: K21, K26, K29, K37 namie sėdi tuo pačiu c2, nuo kurio glosto - be persijungimo į kitą piešinį
+      // Namie ramiai stovint - visiems kortelės gyvas piešinys (R15: ir buvusiems c0 / c2), į kovos stovėseną negrįžtama. Ėjimą, sėdėjimą, miegą ir būsenos keitimą piešia senas būdas
+      if (!cv._fade && (cv._glf || st === 'treniruote' || cv._mark && !cv._home)) seq = 'rest';
       if (seq) { t0 = t; ph = function () { return 0; }; }
     }
     // Sruogų atsilikimui: prieš šią atkarpą buvusi atkarpa (judesys arba ramybė). Sumažinus judesį nereikia (sruogų šaknys nejuda).
@@ -1525,15 +1518,17 @@
     sea: [.4187, .3413, .2241, .2767, .1930, .3198, .1021, .2703, .0351, .2181, .134, .0562],
     volcano: [.4274, .3828, .2217, .3262, .1938, .3740, .0949, .3333, .0279, .2811, .134, .0562]
   }, WORLD_OLD = { autumn: 1, nature: 1, aurora: 1, sea: 1, volcano: 1 };
-  // v2.25: 14 Dojo vietų - img/zaidimas/ink-shadow/places-v225/NN.webp (plačiam ekranui, 2:1), NN-m.webp (stačiam, 1024 x 1536, 2:3), NN-s.webp (Inventoriaus plytelė).
+  // v2.32: dvi Dojo vietos - img/zaidimas/ink-shadow/places-v232/NN.webp (plačiam ekranui, 2:1), NN-m.webp (stačiam, 1024 x 1536, 2:3), NN-s.webp (Inventoriaus plytelė).
+  // Ankstesnės 16 (places-v225/) lieka diske, bet nerodomos.
   // Kurios įkeltos ir kuriai temai - GAME.catalog.places225 (serveris tikrina failus, app/themes.php). Nupieštos vietos ir kamera - bendros su Naujienomis ir Pamokomis:
   // assets/vietos.js (window.DojoVietos, įkeliamas antraštėje). Jo nėra - v2.25 vietos nenaudojamos (lieka ankstesni pasauliai)
   var DV = window.DojoVietos || null, PLACES_V225 = DV ? DV.PLACES : {}, PHONE_V225 = DV ? DV.PHONE : { feet: [.5, .67], mark: [.6, .33] };
-  // Kuri vieta rodoma temai: html[data-vieta] (antroji, localStorage „dojo-vieta“), kitaip - pirmoji tos temos.
+  // Kuri vieta rodoma temai. v2.32: tik dvi (02, 16) - kiekviena tema rodo savąją (GAME.catalog.placeOf, app/themes.php place_theme: šviesios - 02, tamsios - 16).
+  // html[data-vieta] ir localStorage „dojo-vieta“ nebenaudojami (likęs senas įrašas nieko nekeičia).
   // [numeris, tema, pavadinimas, antroji, plati, stati, plytelė]; stačiame ekrane - tik jei yra stačias failas (kaip ir app/themes.php)
   var place225 = function (th, tall) {
-    var L = cat().places225 || [], alt = document.documentElement.dataset.vieta || '', main = null, i;
-    for (i = 0; i < L.length; i++) if (L[i][1] === th && PLACES_V225[L[i][0]] && (!tall || L[i][5])) { if (L[i][0] === alt) return L[i]; if (!L[i][3] && !main) main = L[i]; }
+    var L = cat().places225 || [], id = (cat().placeOf || {})[th] || '', main = null, i;
+    for (i = 0; i < L.length; i++) if (PLACES_V225[L[i][0]] && (!tall || L[i][5])) { if (L[i][0] === id) return L[i]; if (L[i][1] === th && !main) main = L[i]; }
     return main;
   };
   // Stačias - kaip themes.css (orientation:portrait): plotis <= aukštis

@@ -8,7 +8,8 @@
   // [kovotojo pėdos x, y,  skrynios vidurys x, y,  pagalvėlės vidurys x, y,  miegančiojo atrama x, y,  čiužinys kairė, viršus, plotis, aukštis]
   var PLACES = {
     '01': [.466, .799, .2175, .6461, .212, .7372, .1006, .6972, .0186, .637, .164, .0676],    // Rudens tyla Vilniuje - autumn
-    '02': [.407, .762, .259, .6651, .208, .7496, .1277, .6851, .0564, .6189, .1426, .0744],   // Už krioklio - nature
+    // v2.32 Už krioklio - nature, naujas piešinys (places-v232/02.webp): žemas futonas, pagalvėlė, maža skrynia, be puodo
+    '02': [.435, .76, .248, .684, .193, .744, .114, .722, .043, .672, .142, .056],
     '03': [.429, .765, .2515, .6657, .1922, .7744, .1167, .6727, .0372, .6065, .159, .0744],  // Šiaurės švyturys - sea
     '04': [.42, .7114, .2331, .6105, .1708, .7135, .0969, .6467, .0242, .5885, .1454, .0654], // Perlų grota - dark
     '05': [.42, .7531, .2299, .6601, .1871, .7552, .0975, .6978, .0141, .6246, .1669, .0823], // Auksinis ginkmedis - light
@@ -22,17 +23,18 @@
     '13': [.42, .735, .2354, .5905, .145, .672, .09, .611, .014, .546, .152, .073],           // Žiedų planeta - space
     '14': [.42, .82, .2377, .695, .18, .807, .1015, .737, .021, .68, .161, .064],             // Visterijų sodas - nature, antroji (pasirenkama šiame įrenginyje)
     // R11: be lovos ir pagalvėlės - tik 4 skaičiai (pėdos, skrynios vidurys). Miega ir medituoja savo vietoje, ant nupiešto futono ir pagalvėlės (game-ink.js)
-    '15': [.39, .79, .075, .63],     // Ūdros vingis - nature, dar viena (pasirenkama šiame įrenginyje): skrynia kairėje
-    '16': [.485, .8, .906, .615]     // Mėnulio ketera - space, antroji: skrynia dešinėje, ant akmens lentynos
+    '15': [.39, .79, .075, .63],     // Ūdros vingis - nature (nebenaudojama nuo v2.32)
+    // v2.32 Mėnulio ketera - space, naujas piešinys (places-v232/16.webp), pagrindinė kosmoso vieta: plokščias kraterio dugnas, skrynia dešinėje
+    '16': [.47, .79, .893, .657]
   };
   var PHONE = { feet: [.5, .67], mark: [.6, .33] };   // stačias (visos vienodai): baldų nėra
   // Plačiame: dešiniausias veidrodžio pagrindo vidurys, kuris dar stovi ant nupieštos žemės (pločio dalis; toliau - skardis, vanduo). Kitose vietose žemė siekia kraštą
-  // 16 - ne toliau kaip iki nupieštos skrynios lentynos
-  var MIRROR = { '04': .665, '05': .66, '08': .665, '09': .705, '10': .65, '12': .69, '14': .65, '15': .63, '16': .8 };
+  // 02 - akmens aikštelė baigiasi prie krioklio laiptelio; 16 - ne toliau kaip iki nupieštos skrynios
+  var MIRROR = { '02': .64, '04': .665, '05': .66, '08': .665, '09': .705, '10': .65, '12': .69, '14': .65, '15': .63, '16': .82 };
   // R11: vietos be lovos - nupieštos skrynios plotis (pločio dalis). Kitų - .072 (game-ink.js A.scena)
-  var CHEST_W = { '15': .111, '16': .095 };
-  // R11: veidrodis kairėje nuo kovotojo - pagrindo vidurys ant nupieštos žemės (pločio dalis): 15 - prie suolo, 16 - ant akmens. Telpa ne visada - game-langas.js layout()
-  var MIRROR_L = { '15': .24, '16': .29 };
+  var CHEST_W = { '15': .111, '16': .065 };
+  // R11: veidrodis kairėje nuo kovotojo - pagrindo vidurys ant nupieštos žemės (pločio dalis). v2.32: 16 - veidrodis vėl dešinėje (prieš skrynią), todėl čia jo nebėra
+  var MIRROR_L = { '15': .24 };
   // R11: planšetė gulsčiai (skydelis apačioje) - pėdos aukščiau ant tos pačios nupieštos uolos (aukščio dalis), kad uola matytųsi virš skydelio
   var UP = { '15': .72, '16': .75 };
   // R11: ką Dojo scenoje dengia skydelis (tik 15, 16) - nustato game-langas.js layout() prieš kamerą. Naujienose ir Pamokose skydelio nėra - null.

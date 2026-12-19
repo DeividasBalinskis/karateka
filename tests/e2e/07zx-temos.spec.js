@@ -5,6 +5,10 @@ const { sql, login, check, noJsErrors, gameStyle } = require('./helpers');
 const { audit, overPicture } = require('./ux-audit');
 
 const PAGES = ['naujienos.php', 'renginiai.php', 'paskyra.php', 'dojo.php'];
+// v2.32: žaidėjas 🎨 renkasi tik iš dviejų vietų (nature - 02, space - 16), bet visos 13 temų lieka (svetainės numatytoji lankytojams, Budo, senos išsaugotos) - tikrinamos visos.
+// Naujienose ir Dojo kiekviena tema rodo vieną iš dviejų vietų (places-v232), kituose puslapiuose - savo piešinį
+const THEMES = [['light', false], ['nature', false], ['mountains', false], ['sea', false], ['dunes', false], ['sakura', false], ['autumn', false], ['winter', false], ['dojo', false],
+  ['dark', true], ['aurora', true], ['space', true], ['volcano', true]];
 
 for (const [w, h] of [[1440, 900], [375, 812]]) {
   test(`every theme is readable over its picture (${w} px)`, async ({ browser }) => {
@@ -15,8 +19,8 @@ for (const [w, h] of [[1440, 900], [375, 812]]) {
     for (const u of PAGES) {
       await p.goto(u);
       await p.waitForTimeout(900);
-      const themes = await p.evaluate(() => [...new Set([...document.querySelectorAll('[data-theme-id]')].map(b => b.dataset.themeId))].map(id => [id, (document.querySelector(`[data-theme-id="${id}"]`) || {}).dataset.dark === '1']));
-      if (u === PAGES[0]) check('thirteen themes to choose from', themes.length >= 13, themes.map(t => t[0]).join(' '));
+      const themes = THEMES, place = await p.evaluate(() => document.body.matches('.fono-slinktis, .dl-page'));
+      if (u === PAGES[0]) check('the player picks from the two places', (await p.evaluate(() => [...document.querySelectorAll('.theme-pick[data-scope="me"] [data-theme-id]')].map(b => b.dataset.themeId).join(' '))) === 'nature space');
       const pics = new Set(), bad = [];
       for (const [t, dark] of themes) {
         const pic = await p.evaluate(async ([t, dark]) => {
@@ -29,7 +33,8 @@ for (const [w, h] of [[1440, 900], [375, 812]]) {
         let low = await overPicture(p, 3.6); if (low.length) { await p.waitForTimeout(500); low = await overPicture(p, 3.6); }   // spalva galėjo dar keistis
         for (const b of low) bad.push(t + ': ' + b);
       }
-      check(`${u}: a picture of its own for every theme`, pics.size === themes.length, String(pics.size));
+      if (place) check(`${u}: every theme shows one of the two Dojo places`, pics.size === 2 && [...pics].every(s => /places-v232\/(02|16)(-m)?\.webp/.test(s)), [...pics].join(' '));
+      else check(`${u}: a picture of its own for every theme`, pics.size === themes.length, String(pics.size));
       check(`${u}: text can be read in every theme`, !bad.length, bad.slice(0, 12).join(' | '));
       const rows = (await p.evaluate(audit, { w, first: true })).filter(r => ['scroll', 'uneven', 'cards', 'over', 'clip'].includes(r[0]));
       check(`${u}: even buttons, nothing covered, nothing cut off`, !rows.length, rows.slice(0, 8).map(r => r.join(' ')).join(' | '));

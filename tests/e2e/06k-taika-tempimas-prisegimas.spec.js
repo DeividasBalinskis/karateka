@@ -89,7 +89,8 @@ test('themes: one list for karateka.lt and Taika, picker everywhere it changes t
   // karateka.lt: tema išsaugoma paskyrai; adminas pažymėjęs - ir numatytoji visiems lankytojams
   await a.goto('index.php');
   await a.click('.theme-li .tp-btn');
-  check('all themes shown at once', await a.locator('.theme-li .tp-sw').count() >= 10);
+  // v2.32: paskyros 🎨 karateka.lt - tik dvi Dojo vietos (nature, space); Budo - visos 13
+  check('the two places shown at once', (await a.locator('.theme-li .tp-sw').evaluateAll(l => l.map(b => b.dataset.themeId).join(' '))) === 'nature space');
   await a.check('.theme-li .tp-all-chk');
   await a.click('.theme-li [data-theme-id="nature"]');
   await a.waitForTimeout(400);
@@ -108,7 +109,8 @@ test('themes: one list for karateka.lt and Taika, picker everywhere it changes t
   await a.click('.theme-pick .tp-btn'); await a.click('.theme-pick [data-theme-id="autumn"]'); await a.waitForTimeout(400);
   check('Budo theme is saved to the account', sql("SELECT theme FROM accounts WHERE email = 'info@karateka.lt'") === 'autumn' && sql("SELECT COUNT(*) FROM site_settings WHERE name = 'taika_ui'") === '0');
   await a.goto('index.php');
-  check('the same theme on karateka.lt', await a.evaluate(() => document.body.dataset.theme) === 'autumn');
+  // v2.32: karateka.lt rodo vieną iš dviejų vietų - šviesi „autumn“ → „nature“ (išsaugota paskyros reikšmė lieka „autumn“, patikrinta aukščiau)
+  check('karateka.lt shows the light place for the saved light theme', await a.evaluate(() => document.body.dataset.theme) === 'nature');
   await a.goto('admin/varzybos.php');
   await a.click('.theme-pick .tp-btn'); await a.check('.theme-pick .tp-all-chk'); await a.click('.theme-pick [data-theme-id="sea"]'); await a.waitForTimeout(400);
   check('Taika theme from home', JSON.parse(sql("SELECT value FROM site_settings WHERE name = 'taika_ui'")).theme === 'sea');

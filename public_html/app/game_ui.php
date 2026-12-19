@@ -69,6 +69,9 @@ function game_window_html(array $hero, array $heroes, array $open = []): string
         'heroes' => array_map(function ($h) { return ['id' => (int) $h['id'], 'name' => $h['name']]; }, $heroes), 'heroUrl' => url('dojo.php?h=HID'), 'admin' => game_admin_own($hero),
         'fight' => ['att' => $att, 'def' => GT_BLOCKS, 'zones' => array_map('t', GT_ZONES), 'at' => array_map('t', GT_AT), 'turns' => GT_TURNS, 'kiai' => GT_KIAI, 'sec' => FIGHT_TURN_SEC],
         'reactions' => FIGHT_REACTIONS, 'urls' => game_urls(),
+        // v2.32: animacijų būsena veidrodyje (Baigta / Tobulinama) - tik savo kovotoją žiūrinčiam administratoriui ir tik kompiuteryje ar test svetainėje
+        // (config env: local | test; jei nenurodyta - nerodoma). Tik rodymui, ne teisėms
+        'anim' => game_admin_own($hero) && in_array(config('env'), ['local', 'test'], true) ? GAME_ANIM_READY : null,
     ] + $open;
     unset($cfg['catalog']['items'], $cfg['catalog']['species'], $cfg['hero']['owned'], $cfg['hero']['stats']);
     $js = '';

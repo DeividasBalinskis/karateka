@@ -2,6 +2,7 @@
 // 1) Gyvas ramus sluoksnis, kol paslėptas (judesys kadrais), nepiešiamas, o grįžęs - iškart juda (nesustingsta).
 // 2) Glostymą nutraukia tikras būsenos keitimas ir rankinis smūgis: kartu - to glostymo gyvūnėlio džiaugsmas ir dar neprasidėjusios širdelės, vėliau bendro džiaugsmo nėra.
 // 3) Ramybė po judesio - atkarpa su pastovia pradžia: nusistovėjusi poza tokia pati, kaip ką tik įkėlus (ankstesnis judesys sruogų šaknų nebetempia).
+//    R15: namie ramiai stovint kadrų nebėra (inventoriaus peržiūros gyvas piešinys), todėl matuojama treniruotės kovos stovėsena rest:s0 po rankinio smūgio.
 // 4) K06, K16, K17 glosto viena ranka: kūnas ir laisva ranka - c3 visą laiką, siekiančios rankos dilbis pasisuka per alkūnę (c3a, c3b, c3c, c4); gyvūnėlio galva - po pasukta ranka.
 // 5) R14: treniruojantis - visa stovint glostymo seka kadrais; ką tik prasidėjęs treniruotės smūgis baigiamas, glostymas - po jo (sėdinčių namie treniruotė - 07zzl).
 const { test, expect } = require('@playwright/test');
@@ -156,13 +157,18 @@ test('R12: rest after a move settles to the fresh pose, and K06, K16, K17 stroke
     await setup(p);
     expect(await api(p, { action: 'save', data: { species: 'moth' } }), 'save moth').toBe(true); await open(p);
     await expect(p.locator(HERO + ' canvas.ink-hero')).toHaveAttribute('data-ink', 'moth'); await loaded(p, 'K06');
-    await expect.poll(() => look(p), { message: 'K06 rests on calm:c0', timeout: 5000 }).toEqual({ cel: 'calm:c0', live: false });
+    // R15: namie ramiai stovint - inventoriaus peržiūros gyvas piešinys, ne calm:c0
+    await expect.poll(() => look(p), { message: 'K06 rests on its living inventory picture', timeout: 5000 }).toEqual({ cel: '', live: true });
 
     // 3) po smūgio ramybės pradžia nekinta; ta pati poza su buvusiu smūgiu ir be jo (tas pats laikas ir vėjas). Senas būdas (pradžia - „dabar“) - matuoklio jautrumui
-    // pirma tikrai matomas smūgis, tik tada ramybė - kitaip būtų paimta ramybė dar prieš smūgį (kita atkarpa, kita pradžia)
+    // pirma tikrai matomas smūgis, tik tada ramybė - kitaip būtų paimta ramybė dar prieš smūgį (kita atkarpa, kita pradžia).
+    // R15: kadrų ramybė po judesio dabar - treniruotės kovos stovėsena (rest:s0). Treniruotės ritmo smūgiai (jų kvietimas - su kovotojo drobe) šiam matavimui sulaikomi,
+    // rankinis smūgis - kaip žaidime; pabaigoje viskas grąžinama
+    await p.evaluate(() => { const act = GameArt.act; window.__act0 = act; window.__noDrill = 1; GameArt.act = function (h) { if (window.__noDrill && h && h.matches && h.matches('canvas.ink-hero')) return { hit: 0, end: 0 }; return act.apply(this, arguments); }; GameArt.state(document.querySelector('.dl-home .dl-fig'), 'treniruote'); });
+    await expect.poll(() => look(p).then(l => l.cel), { message: 'K06 in the training stance', timeout: 5000 }).toBe('rest:s0');
     await p.evaluate(() => GameArt.act(document.querySelector('.dl-home .dl-hero'), 'punch', { hold: 260 }));
     await expect.poll(() => look(p).then(l => l.cel), { message: 'K06 plays the punch', timeout: 2000, intervals: [30] }).toMatch(/^punch:/);
-    await expect.poll(() => look(p).then(l => l.cel), { message: 'K06 back to calm:c0 after the punch', timeout: 4000, intervals: [30] }).toBe('calm:c0');
+    await expect.poll(() => look(p).then(l => l.cel), { message: 'K06 back to rest:s0 after the punch', timeout: 4000, intervals: [30] }).toBe('rest:s0');
     const r = await p.evaluate(() => new Promise(done => {
       const cv = document.querySelector('.dl-home .dl-hero canvas.ink-hero'), a = cv._celCur && { m: cv._celCur.m, t0: cv._celCur.t0 };
       setTimeout(async () => {
@@ -170,14 +176,19 @@ test('R12: rest after a move settles to the fresh pose, and K06, K16, K17 stroke
         // Pradžia tikrinama po 1 s, o pozos lyginamos ne anksčiau kaip 2,6 s po ramybės pradžios: gyvo sluoksnio dūmeliai gyvena iki 1,65 s ir gimsta su savo atsilikimu, todėl smūgio pėdsakas teisėtai matosi ilgiau nei 1 s
         while (b && performance.now() / 1000 < b.t0 + 2.6) await new Promise(q => setTimeout(q, 50));
         const T = performance.now() / 1000;
-        const img = (t0, prev) => { const c = document.createElement('canvas'); c.width = 412; c.height = 251; C.draw(c.getContext('2d'), { nr: 'K06', seq: 'calm', phase: () => 0, time: T, t0, k: .5, facing: 1, reduced: false, prev }); return c.getContext('2d').getImageData(0, 0, 412, 251).data; };
+        const img = (t0, prev) => { const c = document.createElement('canvas'); c.width = 412; c.height = 251; C.draw(c.getContext('2d'), { nr: 'K06', seq: 'rest', phase: () => 0, time: T, t0, k: .5, facing: 1, reduced: false, prev }); return c.getContext('2d').getImageData(0, 0, 412, 251).data; };
         const diff = (x, y) => { let n = 0; for (let i = 0; i < x.length; i++) if (Math.abs(x[i] - y[i]) > 2) n++; return n; };
         const fresh = img(T - 30, null);
-        done({ a, b, prev: pv ? pv.seq : '', settled: b ? diff(img(b.t0, pv), fresh) : -1, everyFrame: diff(img(T, pv), fresh) });
+        // Neigiama kontrolė - senas būdas (ramybės pradžia kiekviename kadre „dabar“). Tikrasis smūgis baigėsi seniau nei prieš 2,6 s, o jo paskutinis kadras s0 toks pat kaip rest:s0, todėl jis šaknų nebetemptų.
+        // Todėl imituojamas nutrauktas smūgis: prasidėjo prieš 0,18 s, fazė pastovi - pataikymas (.4, kadras s3, kaip sumažinus judesį); su pradžia „dabar“ jis turi patraukti sruogų šaknis
+        const cut = { seq: 'punch', t0: T - .18, phase: () => .4 };
+        done({ a, b, prev: pv ? pv.seq : '', settled: b ? diff(img(b.t0, pv), fresh) : -1, everyFrame: diff(img(T, cut), fresh) });
       }, 1000);
     }));
+    await p.evaluate(() => { window.__noDrill = 0; GameArt.act = window.__act0; GameArt.state(document.querySelector('.dl-home .dl-fig'), ''); });
+    await expect.poll(() => look(p), { message: 'K06 back to its living inventory picture after training', timeout: 5000 }).toEqual({ cel: '', live: true });
     const dr = JSON.stringify(r);
-    expect([r.a && r.a.m, r.b && r.b.m, r.prev], 'rest is its own segment, the punch before it ' + dr).toEqual(['calm', 'calm', 'punch']);
+    expect([r.a && r.a.m, r.b && r.b.m, r.prev], 'rest is its own segment, the punch before it ' + dr).toEqual(['rest', 'rest', 'punch']);
     expect(r.b.t0, 'the rest start stays where it was entered ' + dr).toBe(r.a.t0);
     expect(r.settled, 'settled pose = fresh pose (same time, same wind) ' + dr).toBe(0);
     expect(r.everyFrame, 'detector: with the start reset every frame the old punch still pulls the strand roots ' + dr).toBeGreaterThan(0);

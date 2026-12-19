@@ -67,7 +67,10 @@
     var wind = L.wind;
     Ink = class extends L.Strands {
       chain(s, t, at, power) {
-        var fix = this.adj && s._i != null && this.adj[s._i];   // šio kadro pataisa (motion.json frames[].adjustments): visas taškas pastumiamas prieš skaičiuojant
+        // R15c: prisegta sruoga (motion.json parts[].bind = [tėvo id, vieta 0..1]) - šaknis ten, kur tą akimirką yra judančios tėvo sruogos taškas, kryptis - kaip tėvo ten
+        var on = s.bind && !s.transfer ? this.bound(s, t, at, power) : null;
+        var fix = !on && this.adj && s._i != null && this.adj[s._i];   // šio kadro pataisa (motion.json frames[].adjustments): visas taškas pastumiamas prieš skaičiuojant
+        if (on) at = on;
         if (fix) { var at0 = at; at = function (q) { var a = at0(q); return { x: a.x + fix[0], y: a.y + fix[1], r: a.r }; }; }
         if (!s.transfer) { var pts = super.chain(s, t, at, power); if (s.kind === 'cloth' || s.anchor === 'hip' || s.anchor === 'face') this.floor(pts); return pts; }
         var a = at(t), p = s.pts, n = p.length - 1, out = [[a.x + p[0][0], a.y + p[0][1]]], seg = s.len / n;
@@ -77,6 +80,20 @@
           out.push([prev[0] + seg * Math.cos(ang), prev[1] + seg * Math.sin(ang)]);
         }
         this.floor(out); return out;
+      }
+      // R15c: prisegtos sruogos šaknis. Tėvas skaičiuojamas tuo pačiu laiku ir tuo pačiu tvirtinimo tašku (su savo pataisa), todėl galas niekada neatitrūksta nuo judančios ausies.
+      // Posūkis - kiek tėvo grandis toje vietoje pasisuko nuo ramios formos (galvos posūkis ir siūbavimas). Praeities taškai (atsilikimui) - kaip tvirtinimo taško, tik pastumti.
+      // Tėvo nėra - null: sruoga piešiama nuo savo ramios šaknies (motion.json pts[0] - jau ant tėvo)
+      bound(s, t, at, power) {
+        var P = s._up;
+        if (P === undefined) { var id = s.bind[0]; P = s._up = (this.list || []).find(function (q) { return q.id === id && q !== s && !q.bind; }) || null; }
+        if (!P || !Array.isArray(P.pts) || P.pts.length < 2 || !Array.isArray(s.pts) || !s.pts.length) return null;
+        var c = this.chain(P, t, at, power), n = c.length - 1, u = sat(+s.bind[1] || 0) * n, i = Math.min(n - 1, Math.floor(u)), f = u - i, R = P.pts;
+        if (n < 1 || !R[i + 1]) return null;
+        var x = c[i][0] + (c[i + 1][0] - c[i][0]) * f, y = c[i][1] + (c[i + 1][1] - c[i][1]) * f;
+        var a = Math.atan2(c[i + 1][1] - c[i][1], c[i + 1][0] - c[i][0]) - Math.atan2(R[i + 1][1] - R[i][1], R[i + 1][0] - R[i][0]);
+        var p = s.pts[0], cs = Math.cos(a), sn = Math.sin(a), ox = x - (p[0] * cs - p[1] * sn), oy = y - (p[0] * sn + p[1] * cs), now = at(t), dx = ox - now.x, dy = oy - now.y;
+        return function (q) { if (q >= t) return { x: ox, y: oy, r: a }; var v = at(q); return { x: v.x + dx, y: v.y + dy, r: a }; };
       }
       floor(q) {
         var ox = q[0][0], oy = q[0][1], dir = Math.sign(q[q.length - 1][0] - ox) || -1;

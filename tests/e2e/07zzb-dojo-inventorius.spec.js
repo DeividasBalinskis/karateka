@@ -104,6 +104,44 @@ for (const [w, h] of [[1440, 900], [375, 812]]) {
   });
 }
 
+/** v2.32: plačiame ekrane Inventorius - siauras šoninis langas. Kur jis (px), kuri pusė, ar skrynia ir veidrodis matomi ir niekas jų neuždengia (paspaudžiami) */
+const drawer = p => p.evaluate(() => {
+  const el = document.querySelector('.dl-sheet'), r = el.getBoundingClientRect(), n = Math.round;
+  const free = s => { const e = document.querySelector(s); if (!e || !e.offsetWidth || getComputedStyle(e).visibility !== 'visible') return false; const b = e.getBoundingClientRect(), h = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return !!h && (h === e || e.contains(h)); };
+  return { open: !el.hidden, s: el.dataset.s, tab: el.dataset.tab, side: el.dataset.side || '', l: n(r.left), r: n(r.right), w: n(r.width), h: n(r.height), W: document.documentElement.clientWidth, chest: free('.dl-chest'), mirror: free('.dl-mirror') };
+});
+
+// R15c: ir Mėnulio keteroje (16, skrynia dešinėje) kovotojai atsiveria dešinėje, skrynia - kairėje; uždengtas daiktas paslėptas (ne tuščia Tab stotelė)
+for (const [theme, moon] of [['nature', false], ['space', true]]) test(`Wide screen: the inventory is a narrow side drawer - from the chest on the left, from the mirror on the right, tabs do not move it (1440 px, ${theme})`, async ({ browser }) => {
+  clean(); sql(`UPDATE accounts SET theme = '${theme}' WHERE email = '${ADMIN}'`); const p = await login(browser, ADMIN, 1440, 900); p.setDefaultTimeout(8000); await fresh(p);
+  const sheet = p.locator('.dl-sheet'), tab = async k => { await p.click(`.iv-t [data-s="${k}"]`); await expect(sheet).toHaveAttribute('data-tab', k); await p.waitForTimeout(250); };
+  const sfx = moon ? '_16' : '';
+  // Iš skrynios: kairėje, 16 px nuo krašto, 360-408 px pločio, ne aukštesnis už 680 px; veidrodis lieka matomas ir paspaudžiamas
+  await p.click('.dl-chest'); await expect(sheet).toBeVisible(); await expect(sheet).toHaveAttribute('data-s', 'inv'); await p.waitForTimeout(300);
+  let a = await drawer(p); check('the chest opens a narrow drawer on the left', a.side === 'l' && Math.abs(a.l - 16) <= 2 && a.w >= 360 && a.w <= 408 && a.h <= 681, JSON.stringify(a));
+  check('with the left drawer open the mirror stays visible and free to press', a.mirror, JSON.stringify(a)); await shot(p, 'inv_stalcius_kaire_1440' + sfx);
+  for (const k of ['pets', 'places', 'items']) { await tab(k); a = await drawer(p); check(k + ': switching tabs keeps the drawer on the left', a.side === 'l' && Math.abs(a.l - 16) <= 2 && a.w >= 360 && a.w <= 408, JSON.stringify(a)); }
+  // Veidrodis, kol kairysis atviras: tik skiltis „Kovotojai“, langas nepašoka į dešinę
+  await p.click('.dl-mirror'); await expect(sheet).toHaveAttribute('data-tab', 'chars'); await p.waitForTimeout(300); a = await drawer(p);
+  check('the mirror while the left drawer is open only switches the tab', a.open && a.side === 'l' && Math.abs(a.l - 16) <= 2, JSON.stringify(a));
+  await p.click('.dl-x'); await expect(sheet).toBeHidden(); await p.waitForTimeout(500);
+  // Iš veidrodžio: dešinėje, 16 px nuo krašto; skrynia lieka matoma ir paspaudžiama
+  await p.click('.dl-mirror'); await expect(sheet).toBeVisible(); await expect(sheet).toHaveAttribute('data-tab', 'chars'); await p.waitForTimeout(300);
+  a = await drawer(p); check('the mirror opens a narrow drawer on the right', a.side === 'r' && Math.abs(a.r - (a.W - 16)) <= 2 && a.w >= 360 && a.w <= 408 && a.h <= 681, JSON.stringify(a));
+  // 02: skrynia kairėje - lieka matoma ir paspaudžiama. 16: skrynia dešinėje po langu - paslėpta, ne fokusuojama (uždaryti - ✕ / Escape)
+  if (!moon) check('with the right drawer open the chest stays visible and free to press', a.chest, JSON.stringify(a));
+  else check('on the Moon the covered chest is hidden, not a dead tab stop', !a.chest && await p.evaluate(() => getComputedStyle(document.querySelector('.dl-chest')).visibility === 'hidden'), JSON.stringify(a));
+  await shot(p, 'inv_stalcius_desine_1440' + sfx);
+  for (const k of ['places', 'pets']) { await tab(k); a = await drawer(p); check(k + ': switching tabs keeps the drawer on the right', a.side === 'r' && Math.abs(a.r - (a.W - 16)) <= 2, JSON.stringify(a)); }
+  await p.keyboard.press('Escape'); await expect(sheet, 'Escape closes the drawer').toBeHidden();
+  // Vėl iš skrynios - vėl kairėje (pusė parenkama kiekvieną kartą atveriant)
+  await p.click('.dl-chest'); await expect(sheet).toBeVisible();
+  await expect.poll(async () => { const d = await drawer(p); return d.open && d.side === 'l' && Math.abs(d.l - 16) <= 2; },
+    { message: 'opened again from the chest it settles on the left again' }).toBe(true);
+  await p.keyboard.press('Escape'); await expect(sheet).toBeHidden();
+  sql(`UPDATE accounts SET theme = NULL WHERE email = '${ADMIN}'`); noJsErrors(p);
+});
+
 /** Telefone inventorius vėl atsidaro ten, kur buvo: prie bandomo, ir jis matomas */
 async function again(p, tab, k, bad) {
   await bag(p, tab); const s = await state(p), seen = await tile(p, k).evaluate(t => { const r = t.getBoundingClientRect(), v = t.closest('.iv-r').getBoundingClientRect(); return r.top >= v.top - 1 && r.bottom <= v.bottom + 1; });
