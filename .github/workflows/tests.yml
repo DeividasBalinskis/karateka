@@ -14,7 +14,7 @@ on:
 jobs:
   test:
     runs-on: ubuntu-24.04
-    timeout-minutes: 90   # visi testai jau trunka ~40 min; per maža riba nutrauktų gerą paleidimą
+    timeout-minutes: 120  # 2.32 per 90 min. spėjo tik 322 iš 343 testų. Paliekame laiko ir paskutiniams Dojo testams.
     services:
       mariadb:
         image: public.ecr.aws/docker/library/mariadb:10.11   # tas pats oficialus atvaizdas, tik ne iš Docker Hub: ten GitHub kompiuterių prisijungimas atmetamas dar prieš testus

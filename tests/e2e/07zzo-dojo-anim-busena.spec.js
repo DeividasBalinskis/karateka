@@ -1,5 +1,5 @@
-// v2.32 (R15c): animacijų būsena kovotojų pasirinkime (Dojo → veidrodis). Administratoriui testavimo aplinkoje prie kiekvieno kovotojo - tylus taškas ir „Baigta“ / „Tobulinama“,
-// vieną kartą „Animacijos · Baigta 5/35“, pasirinktam - „Animacija: …“, mygtukas „Tik baigtos“. Nariui (ir vaikui) - nieko. Sąrašas - app/game_roster.php GAME_ANIM_READY:
+// v2.33 (R16): animacijų būsena kovotojų pasirinkime (Dojo → veidrodis). Administratoriui testavimo aplinkoje prie kiekvieno kovotojo - tylus taškas ir „Baigta“ / „Tobulinama“,
+// vieną kartą „Animacijos · Baigta 8/35“, pasirinktam - „Animacija: …“, mygtukas „Tik baigtos“. Nariui (ir vaikui) - nieko. Sąrašas - app/game_roster.php GAME_ANIM_READY:
 // raktai (GameArt), ne eilės numeriai. Tai mūsų patikra (judesiai atitinka inventoriaus piešinį), ne vartotojo patvirtinimas; duomenų bazėje nieko nesaugoma
 const { test, expect } = require('@playwright/test');
 const fs = require('fs'), path = require('path');
@@ -7,8 +7,8 @@ const { sql, login, noJsErrors, gameStyle } = require('./helpers');
 
 test.use({ trace: 'off', screenshot: 'off', video: 'off' });
 const ROOT = path.join(__dirname, '..', '..'), ADMIN = 'info@karateka.lt', MEMBER = 'narys@karateka.test';
-// Penki pristatomi kaip baigti (.ai/anim/Batch35/R15/matched-movie.mp4, real375/); K25 ir visi kiti - tobulinami
-const READY = { icepanda: 'K02', 'swolf-white': 'K03', turtle: 'K15', phoenix: 'K21', octo: 'K29' };
+// Regresijos tikrinamos pagal peržiūrėtus R15 ir R16 kadrus. Sąrašas tikrinamas nepriklausomai nuo serverio atsakymo.
+const READY = { icepanda: 'K02', 'swolf-white': 'K03', turtle: 'K15', phoenix: 'K21', octo: 'K29', moth: 'K06', shark: 'K25', manta: 'K37' };
 const ready = p => p.waitForFunction(() => window.DL && DL.hero && DL.hero() && document.querySelector('.dl-hero canvas.ink-hero'));
 async function enter(p) {
   await p.goto('dojo.php'); await ready(p);
@@ -23,7 +23,7 @@ const mirror = async p => {
 test.beforeAll(() => { gameStyle('tusas'); sql("INSERT INTO site_settings (name, value) VALUES ('game_access', 'all') ON DUPLICATE KEY UPDATE value = 'all'"); });
 test.afterAll(() => { sql("DELETE FROM site_settings WHERE name = 'game_access'"); });
 
-test('the finished list is the audited five, by roster key; shown only to the own-hero admin and never on the live site', () => {
+test('the finished list is the audited eight, by roster key; shown only to the own-hero admin and never on the live site', () => {
   const src = fs.readFileSync(path.join(ROOT, 'public_html', 'app', 'game_roster.php'), 'utf8');
   const block = src.slice(src.indexOf('const GAME_ROSTER = ['), src.indexOf('];', src.indexOf('const GAME_ROSTER = [')));
   const keys = [...block.matchAll(/^\s*'([\w-]+)'\s*=>\s*\[/gm)].map(m => m[1]);
@@ -68,33 +68,33 @@ for (const [w, h] of [[375, 812], [1440, 900]]) {
     });
     const d = JSON.stringify(r);
     expect(r.n, '35 fighters ' + d).toBe(35);
-    expect(r.ok, 'exactly the five finished ' + d).toEqual(Object.keys(READY).sort());
-    expect(r.wip.length, 'the other 30 are in progress ' + d).toBe(30);
-    expect(r.wip, 'K25 (shark) is still in progress ' + d).toContain('shark');
+    expect(r.ok, 'exactly the eight finished ' + d).toEqual(Object.keys(READY).sort());
+    expect(r.wip.length, 'the other 27 are in progress ' + d).toBe(27);
+    expect(r.wip, 'K04 (bison) is still in progress ' + d).toContain('bison');
     expect(r.none, 'every fighter has a status ' + d).toEqual([]);
     expect(r.over, 'the status sits on nothing else ' + d).toEqual([]);
     expect(r.out, 'the status stays inside its tile ' + d).toEqual([]);
     expect(r.clipped, 'the word is not cut ' + d).toEqual([]);
     expect([r.heads, r.label], 'the count and the word "Animacijos" once ' + d).toEqual([1, 1]);
-    expect(r.head.replace(/\s+/g, ' '), 'count ' + d).toMatch(/Animacijos\s*Baigta 5\/35/);
+    expect(r.head.replace(/\s+/g, ' '), 'count ' + d).toMatch(/Animacijos\s*Baigta 8\/35/);
     // Pasirinktas: būsena - animacijos kontekste
-    await p.click('.iv-r [data-pick="turtle"]');
+    await p.click('.iv-r [data-pick="shark"]');
     await expect(p.locator('.iv-l .pv-d .an.an-ok')).toHaveText(/Animacija: Baigta/);
     await p.waitForTimeout(700);   // ne dvigubas paspaudimas (jis atidaro didelį)
-    await p.click('.iv-r [data-pick="shark"]');
+    await p.click('.iv-r [data-pick="bison"]');
     await expect(p.locator('.iv-l .pv-d .an.an-wip')).toHaveText(/Animacija: Tobulinama/);
     const title = p.locator('.iv-l .pv-d h3');
     await expect(title).toBeVisible();
-    await expect(title).toHaveText(/Vėjo drakonas/);
+    await expect(title).toHaveText(/Stumbras/);
     const nameBox = await title.boundingBox(), statusBox = await p.locator('.iv-l .an').boundingBox();
     expect(nameBox.height).toBeGreaterThan(12);
     expect(nameBox.y + nameBox.height).toBeLessThanOrEqual(statusBox.y + 1);
-    await expect(p.locator('.iv-r [data-pick="shark"]')).toHaveAttribute('aria-label', /Animacija: Tobulinama/);
-    // „Tik baigtos“: penki, vėl visi; ir klaviatūra
+    await expect(p.locator('.iv-r [data-pick="bison"]')).toHaveAttribute('aria-label', /Animacija: Tobulinama/);
+    // „Tik baigtos“: aštuoni, vėl visi; ir klaviatūra
     const f = p.locator('.iv-r [data-anf]'), seen = () => p.locator('.iv-r .gd.nm > .tl[data-pick]:visible').count();
-    await f.click(); await expect(f).toHaveAttribute('aria-pressed', 'true'); expect(await seen(), 'filter: five').toBe(5);
+    await f.click(); await expect(f).toHaveAttribute('aria-pressed', 'true'); expect(await seen(), 'filter: eight').toBe(8);
     await f.click(); await expect(f).toHaveAttribute('aria-pressed', 'false'); expect(await seen(), 'filter off: all').toBe(35);
-    await f.focus(); await p.keyboard.press('Enter'); await expect(f).toHaveAttribute('aria-pressed', 'true'); expect(await seen(), 'keyboard toggles the filter').toBe(5);
+    await f.focus(); await p.keyboard.press('Enter'); await expect(f).toHaveAttribute('aria-pressed', 'true'); expect(await seen(), 'keyboard toggles the filter').toBe(8);
     await p.keyboard.press('Escape'); await expect(p.locator('.dl-sheet')).toBeHidden();
     // Kitoje skiltyje (gyvūnėliai) - jokios animacijų būsenos
     await p.click('.dl-chest'); await expect(p.locator('.dl-sheet')).toBeVisible();

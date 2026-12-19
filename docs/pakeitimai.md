@@ -4,6 +4,14 @@ Versija rodoma šalia logotipo (tik test svetainėje ir kompiuteryje, oficialioj
 Numeris saugomas faile `public_html/app/VERSION`. Kiekvienas įkėlimas į test = nauja versija.
 Jei svetainėje matai senesnį numerį nei čia viršuje - naujausia versija dar neįkelta.
 
+## v2.33 - 2026-12-19 (Dojo kovotojų judesiai)
+
+- Vėjo drakono atraminė koja spiriant išlieka tokio pat pločio kaip stovėsenoje. Pataisytos ir kelnių klostės pritūpiant.
+- Maldininko rankos vėl turi abu linkius. Puolant išsitiesia priekiniai ašmenys, o ginantis ašmenys nebeuždengia akių.
+- Manta laiko delnus kaip peržiūroje, kumštį sugniaužia smūgiuodama. Pašalintos papildomos žydros linijos prie snukio.
+- Vilko karčiai ir diržas kovojant išlaiko vario atspalvį, ant peties grįžo baltas ženklas. Spiriant tarp kimono ir kelio nebelieka tarpo. Laikyseną dar deriname prie peržiūros.
+- Testinėje svetainėje administratorius savo Dojo veidrodyje gali pasirinkti „Tik baigtos“. Peržiūrėtos 8 iš 35 animacijų, dar 27 tobulinamos.
+
 ## v2.32 - 2026-12-19 (Dojo: dvi naujos vietos, naujas krabas, erdvesnis vaizdas kompiuteryje)
 **Kur pažiūrėti**
 - Viršutinis meniu → 🎨 (prisijungus): liko du pasirinkimai - „Už krioklio“ (šviesi) ir „Mėnulio ketera“ (tamsi).

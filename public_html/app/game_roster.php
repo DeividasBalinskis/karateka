@@ -55,10 +55,10 @@ function game_ink_shown(string $sp): string
     return GAME_INK_RETIRED[$sp] ?? $sp;
 }
 
-// v2.32 (R15c): animacijos, kurias pristatome kaip baigtas - mūsų patikrinta, kad kovos judesiai atitinka inventoriaus piešinį (.ai/anim/Batch35/R15/matched-movie.mp4, real375/).
-// Ne vartotojo patvirtinimas ir ne duomenų bazės būsena. Raktai - GAME_ROSTER (GameArt), ne eilės numeriai: K02 icepanda, K03 swolf-white, K15 turtle, K21 phoenix, K29 octo.
-// Rodoma tik administratoriui testavimo aplinkoje (app/game_ui.php, Dojo → veidrodis), vaikams ir oficialioje svetainėje - niekada. Kiti, ir K25, - „Tobulinama“
-const GAME_ANIM_READY = ['icepanda', 'swolf-white', 'turtle', 'phoenix', 'octo'];
+// v2.33. Peržiūrėta kovos išvaizda, judesiai ir perėjimai telefone bei kompiuteryje.
+// Komandos vertinimas, atskiras nuo vartotojo patvirtinimo. Raktai iš GAME_ROSTER.
+// Rodoma tik administratoriui testavimo aplinkoje (app/game_ui.php, Dojo → veidrodis), vaikams ir oficialioje svetainėje - niekada. Kiti pažymėti „Tobulinama“.
+const GAME_ANIM_READY = ['icepanda', 'swolf-white', 'turtle', 'phoenix', 'octo', 'moth', 'shark', 'manta'];
 // raktas => [plotis, aukštis, pėdų taškas x, y, mastelio vienetas, matoma dalis [x, y, w, h]]
 const GAME_ROSTER_PETS = [
     'foxcub'      => [940, 780, 470, 702, 627, [231, 185, 511, 520]],

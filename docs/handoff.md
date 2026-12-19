@@ -1,4 +1,10 @@
 # Handoff
+
+## 2026-12-19 · 2.33 · codex/dojo-2-23
+
+Test site only. The Dojo mirror lists eight reviewed fighters for the test admin. K06, K25 and K37 join the previous five. K24 retains the inventory coat and shoulder mark but still needs a stance review. The inventory originals are unchanged. Check the kick transitions with `07zzp-dojo-r16` and the admin-only filter with `07zzo-dojo-anim-busena`. No database change. The full 2.32 run timed out at 322 of 343, with earlier failures in legacy motion, inventory, combat and mobile Dojo. Check the 2.33 run before any release decision.
+
+## Earlier handoff
 Updated: 2026-12-16 evening · version v2.22 is ready on branch `gpt-darbas` (25 redrawn fighters, readable fight, calmer Dojo, design review); main and test have v2.21 until it is moved there
 
 ## Pending asks (answer these first)

@@ -375,6 +375,7 @@ async function load(r){
     ]);
     if(active!==r||atlas.naturalWidth!==meta.size[0]||atlas.naturalHeight!==meta.size[1]||!meta.timeline.every(s=>meta.cels[s.id]))return false;
     Object.assign(r,{meta,atlas,sheet});timeline=meta.timeline.map(s=>s.id==='A3'?{...s,id:'A7'}:s.action==='sit'&&s.id==='F6'?{...s,id:'C6'}:s);cels=meta.cels;
+    tailor(atlas,cels);
     return fresh(r);
   }catch{return false}
 }
@@ -384,8 +385,73 @@ function preload(base=''){
   const r=active={base,ready:false,abort:new AbortController()};
   return r.loading=load(r);
 }
+// Vienkartiniai piešti K25 kelnių kontūrai. Koordinatės toje pačioje 848 × 512 scenoje
+// kaip atlasas. Atskirai apvestas kiekvienas atramos ir lenkimosi kampas. Pėdos, delnai,
+// diržas ir ant audinio likę balti potėpiai išlaiko savo vietas. Nėra mastelio kaitos.
+const rearLift=[
+  'M661 252 Q606 277 578 292 C549 306 522 307 526 338 C530 362 539 379 527 397 Q518 421 504 435 L505 438 H565 V330 L666 280Z',
+  'M470 326 Q477 344 492 363 C499 377 481 399 481 421 Q481 433 477 435 L469 438 H442 V322Z'
+];
+const pantCuts={
+  G1:[
+    'M502 313 Q528 351 524 383 C517 401 515 421 501 437 H540 V314Z',
+    'M464 360 Q485 373 480 397 Q477 427 474 436 L465 437 L458 411Z',
+    'M411 349 Q419 365 404 379 Q389 392 370 396 L367 377 L392 351Z',
+    'M381 418 Q448 401 459 366 L467 367 L454 406 L399 426 L383 426Z'
+  ],
+  G2:[
+    'M516 320 C511 338 529 352 519 380 Q517 414 500 437 H538 V317Z',
+    'M462 394 Q478 394 476 410 L474 434 L462 435Z',
+    'M441 368 Q457 351 456 341 L445 332 L426 315 L417 361Z',
+    'M444 392 Q465 397 480 398 L474 405 L443 402Z'
+  ],
+  G3:[
+    'M532 337 Q519 345 521 367 Q520 402 501 435 L534 436 V344Z',
+    'M459 333 C481 356 492 362 480 393 Q474 409 475 434 H453 V331Z'
+  ],
+  E2:[
+    'M571 289 Q524 314 524 330 C526 357 541 367 502 436 H569 V326Z',
+    'M463 312 C479 333 491 352 484 387 Q478 411 479 432 L463 432Z'
+  ],
+  B2:[...rearLift],
+  B3:[...rearLift],
+  C4:[
+    'M321 336 Q304 363 334 400 Q345 420 359 428 L355 449 L289 425 V333Z',
+    'M375 423 Q370 404 364 383 Q361 370 392 356 L423 366 L405 424Z',
+    'M424 357 C445 365 466 369 464 380 Q454 411 455 428 H429Z',
+    'M461 315 C522 355 497 386 481 433 H524 V341 L498 330Z'
+  ],
+  E4:[
+    'M305 349 Q301 396 366 435 V448 L286 449Z',
+    'M387 429 Q381 418 376 394 Q374 384 389 377 L405 378 L393 433Z',
+    'M417 376 Q447 384 453 394 Q442 414 440 425 L419 426Z',
+    'M516 376 Q493 418 460 433 L461 438 L513 441 L534 398Z'
+  ]
+};
+function tailor(atlas,frames){
+  for(const [id,lines] of Object.entries(pantCuts)){
+    const state=frames[id];
+    if(!state)continue;
+    const {x,y,u,v,w,h}=state,layer=document.createElement('canvas');
+    layer.width=w;layer.height=h;
+    const g=layer.getContext('2d');
+    g.drawImage(atlas,u,v,w,h,0,0,w,h);
+    g.translate(-x,-y);
+    g.lineJoin='round';
+    for(const line of lines){
+      const path=new Path2D(line);
+      g.globalCompositeOperation='source-atop';
+      g.strokeStyle='rgba(18,18,24,.36)';g.lineWidth=7;g.stroke(path);
+      g.strokeStyle='rgba(17,15,20,.78)';g.lineWidth=3.1;g.stroke(path);
+      g.globalCompositeOperation='destination-out';g.fill(path);
+    }
+    state.cloth=layer;
+  }
+}
 function body(g,f,d,atlas){
-  const {u,v,x,y,w,h}=f;
+  const {x,y,w,h}=f;
+  const u=f.cloth?0:f.u,v=f.cloth?0:f.v;
+  if(f.cloth)atlas=f.cloth;
   if(!d){g.drawImage(atlas,u,v,w,h,x,y,w,h);return}
   const top=Math.round(f.belt[1]+(f.id==='D7'?18:-3))-y;
   g.drawImage(atlas,u,v,w,top+4,x,y+d,w,top+4);
