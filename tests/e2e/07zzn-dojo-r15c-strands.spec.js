@@ -97,7 +97,14 @@ test('R15c data: weasel ear tips on the ears (home ratios), turtle belt as relev
   // Su originalu (.ai, jei yra): kiti kovotojai nepakeisti, K09 kitos sruogos nepakeistos, K04 karčių formos nesutrumpintos
   if (fs.existsSync(PREV)) {
     const O = J(PREV), same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-    expect(Object.keys(O.actors).filter(k => k !== 'K09' && k !== 'K04' && !same(O.actors[k], M.actors[k])), 'other fighters unchanged').toEqual([]);
+    expect(Object.keys(O.actors).filter(k => k !== 'K09' && k !== 'K04' && k !== 'K15' && !same(O.actors[k], M.actors[k])), 'other fighters unchanged').toEqual([]);
+    // R17B: K15 - nepakeistas arba tik su dviem diržo galais gale (.ai/anim/Batch35/R17/tails15.cjs; jų vieta ir ilgis tikrinami viršuje):
+    // visi kiti duomenys (kadrai, taškai), senos sruogos ir jų tvarka - kaip originale
+    const o15 = O.actors.K15, m15 = M.actors.K15, add15 = m15.parts.slice(o15.parts.length);
+    expect(Object.keys(m15).sort(), 'K15 keeps exactly its data fields').toEqual(Object.keys(o15).sort());
+    expect(Object.keys(o15).filter(q => q !== 'parts' && !same(o15[q], m15[q])), 'K15 frames, anchors and other data unchanged').toEqual([]);
+    expect(same(o15.parts, m15.parts.slice(0, o15.parts.length)), 'K15 old strands unchanged and in place').toBe(true);
+    if (add15.length) expect(add15.map(s => [s.id, s.kind, s.row, s.rows, !!s.front, s.anchor, s.layer]), 'K15: only the two R17 belt ends added').toEqual([['K15-4', 'cloth', 4, 6, true, 'belt', 'cord'], ['K15-5', 'cloth', 5, 6, true, 'belt', 'cord']]);
     expect(O.actors.K09.parts.filter(s => !EARS.some(e => e[0] === s.id) && !same(s, find(A9.parts, s.id))).map(s => s.id), 'K09 ears, flames and belt unchanged').toEqual([]);
     expect(O.actors.K04.parts.filter(s => { const q = find(A4.parts, s.id); return !q || !['pts', 'len', 'w0', 'w1', 'anchor', 'row'].every(k => same(s[k], q[k])); }).map(s => s.id), 'K04 mane shapes, lengths and widths kept').toEqual([]);
     expect(same(O.actors.K04.frames, A4.frames), 'K04 frame points unchanged').toBe(true);

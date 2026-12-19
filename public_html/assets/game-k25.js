@@ -428,6 +428,118 @@ const pantCuts={
     'M516 376 Q493 418 460 433 L461 438 L513 441 L534 398Z'
   ]
 };
+// R17I: D4 (gulantis, galva nuleista) - po tikru žandikauliu atlase matėsi antras, mažesnis baltas snukis (x 473-491, y 307-314). Ištrinamas tik jis.
+// R17I2: viena tolydi apatinio žandikaulio linija - nuo gerklės (454,316) įgaubtu lanku į žandikaulį, jo apačia (~475,307) iki snukio galo (488,300);
+// po ja viskas iki y 324 ir iki x 503 (ir antro snukio nuotrupos dešiniau galo) ištrinama. Be stataus krašto ties gerkle. Plona tušo linija - tik
+// palei šią liniją ant likusių taškų; tikras žandikaulis, akis, kaklas, karčiai ir kūnas nekeičiami
+const muzzleCuts={
+  D4:{cut:'M454 316 Q460 296 468 302 Q475 311 481 305 L488 300 L503 300 L503 324 L465 324Z',
+    jaw:'M454 316 Q460 296 468 302 Q475 311 481 305 L488 300'}
+};
+// R17I: spyrio kadruose (slimStripes) baltos kelnių juostos 2-3 kartus storesnės nei stovėsenoje (A7 - plonos linijos). Juostų forma (R16) lieka -
+// tik ryškumas link kraštų švelniai nuslopinamas į aplinkinio audinio spalvą; ryški lieka siaura vidurinė linija, tušo tekstūra išlieka (tik
+// mažesnis kontrastas kraštuose). Tik eilutės y 300-430 ir tik juostos: 6-18 px storio, iš visų pusių apsuptos tamsaus audinio. Pėdos, kailis,
+// uodega (aplink - fonas ar spalva), per storos dėmės ir ruožai, siekiantys y 300 / 430 ar kadro šoną (švarkas, čiurnos), nekeičiami
+const slimStripes=['G1','G2','G3','E2','B2','B3'];
+// R17I2: pėdos (scenos x0, y0, x1, y1 su ≥ 6 px atsarga) nedažomos: ruožas, bent vienu tašku siekiantis langą, paliekamas visas kaip buvo
+// (G2, G3 - pakelta pėda, G1 - galinė pėda, E2 - sulenktos kojos pėda; atraminės pėdos - žemiau y 430)
+const slimKeep={G1:[[346,392,400,431]],G2:[[409,366,451,432]],G3:[[522,314,572,391]],E2:[[600,279,664,322]]};
+function slim(state,boxes=[]){
+  const c=state.cloth,ctx=c&&c.getContext('2d');if(!ctx)return 0;
+  const y0=Math.max(0,300-state.y),y1=Math.min(c.height-1,430-state.y),W=c.width,H=y1-y0+1;if(H<16||W<16)return 0;
+  const img=ctx.getImageData(0,y0,W,H),d=img.data,n=W*H,A=new Uint8Array(n),L=new Float32Array(n),M=new Uint8Array(n);
+  // ar sluoksnio taškas (stulpelis, eilutė juostoje) - pėdos lange (scenos koordinatės)
+  const foot=(x,row)=>{const X=state.x+x,Y=state.y+y0+row;for(const q of boxes)if(X>=q[0]&&X<=q[2]&&Y>=q[1]&&Y<=q[3])return true;return false};
+  for(let i=0,k=0;i<n;i++,k+=4){
+    const r=d[k],gr=d[k+1],b=d[k+2];
+    A[i]=d[k+3];L[i]=.3*r+.59*gr+.11*b;
+    M[i]=A[i]>=200&&L[i]>=150&&Math.max(r,gr,b)-Math.min(r,gr,b)<=45?1:0;
+  }
+  // smulkios (iki 2 px) tušo dėmelės juostos viduje - juostos dalis, ne kraštas (uždarymas 3 × 3)
+  const E=new Uint8Array(n),S=new Uint8Array(n);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    let v=0;
+    for(let b=Math.max(0,y-1);b<=Math.min(H-1,y+1)&&!v;b++)for(let a=Math.max(0,x-1);a<=Math.min(W-1,x+1);a++)if(M[b*W+a]){v=1;break}
+    E[y*W+x]=v;
+  }
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    const i=y*W+x;let v=E[i]&&A[i]>=200?1:0;
+    for(let b=Math.max(0,y-1);b<=Math.min(H-1,y+1)&&v;b++)for(let a=Math.max(0,x-1);a<=Math.min(W-1,x+1);a++)if(!E[b*W+a]){v=0;break}
+    S[i]=v;
+  }
+  // D - atstumas iki artimiausio ne juostos taško (1 / 1,4); už eilučių 300-430 - ne kraštas
+  const D=new Float32Array(n);
+  for(let i=0;i<n;i++)D[i]=S[i]?1e6:0;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    const i=y*W+x;if(!S[i])continue;let v=D[i];
+    if(x>0)v=Math.min(v,D[i-1]+1);
+    if(y>0){v=Math.min(v,D[i-W]+1);if(x>0)v=Math.min(v,D[i-W-1]+1.4);if(x<W-1)v=Math.min(v,D[i-W+1]+1.4)}
+    D[i]=v;
+  }
+  for(let y=H-1;y>=0;y--)for(let x=W-1;x>=0;x--){
+    const i=y*W+x;if(!S[i])continue;let v=D[i];
+    if(x<W-1)v=Math.min(v,D[i+1]+1);
+    if(y<H-1){v=Math.min(v,D[i+W]+1);if(x<W-1)v=Math.min(v,D[i+W+1]+1.4);if(x>0)v=Math.min(v,D[i+W-1]+1.4)}
+    D[i]=v;
+  }
+  // sujungti ruožai (8 kryptys): storiausia vieta, ar siekia eilučių 300 / 430 ar kadro šono
+  const lab=new Int32Array(n),mx=[0],edge=[0],stack=[];let nl=0;
+  for(let i=0;i<n;i++){
+    if(!S[i]||lab[i])continue;
+    lab[i]=++nl;stack.push(i);let m=0,e=0;
+    while(stack.length){
+      const p=stack.pop(),px=p%W,py=(p-px)/W;
+      if(D[p]>m)m=D[p];
+      if(px===0||py===0||px===W-1||py===H-1||foot(px,py))e=1;
+      for(let b=Math.max(0,py-1);b<=Math.min(H-1,py+1);b++)for(let a=Math.max(0,px-1);a<=Math.min(W-1,px+1);a++){
+        const q=b*W+a;if(S[q]&&!lab[q]){lab[q]=nl;stack.push(q)}
+      }
+    }
+    mx[nl]=m;edge[nl]=e;
+  }
+  if(!nl)return 0;
+  // kas aplink kiekvieną ruožą 1,5-4,5 px atstumu: tamsus audinys (juosta) ar fonas / spalva (pėda, kailis, uodega)
+  const O=new Float32Array(n),F=new Int32Array(n);
+  for(let i=0;i<n;i++){O[i]=S[i]?0:1e6;F[i]=S[i]?lab[i]:0}
+  const near=(i,j,w)=>{if(O[j]+w<O[i]){O[i]=O[j]+w;F[i]=F[j]}};
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    const i=y*W+x;if(S[i])continue;
+    if(x>0)near(i,i-1,1);
+    if(y>0){near(i,i-W,1);if(x>0)near(i,i-W-1,1.4);if(x<W-1)near(i,i-W+1,1.4)}
+  }
+  for(let y=H-1;y>=0;y--)for(let x=W-1;x>=0;x--){
+    const i=y*W+x;if(S[i])continue;
+    if(x<W-1)near(i,i+1,1);
+    if(y<H-1){near(i,i+W,1);if(x<W-1)near(i,i+W+1,1.4);if(x>0)near(i,i+W-1,1.4)}
+  }
+  const ring=new Float32Array(nl+1),clear=new Float32Array(nl+1),dark=new Float32Array(nl+1),tone=new Float32Array(3*(nl+1));
+  for(let i=0;i<n;i++){
+    if(S[i]||O[i]<1.5||O[i]>4.5)continue;
+    const l=F[i];if(!l)continue;
+    ring[l]++;
+    if(A[i]<128)clear[l]++;
+    else if(L[i]<90){dark[l]++;for(let j=0;j<3;j++)tone[3*l+j]+=d[4*i+j]}
+  }
+  const ok=new Uint8Array(nl+1);
+  // juostos galai remiasi į kojos kontūrą (už jo - fonas), todėl trumpai juostai foną gali sudaryti iki ~1/3 aplinkos; pėdai - daugiau nei pusę
+  for(let l=1;l<=nl;l++)ok[l]=!edge[l]&&mx[l]>=3&&mx[l]<=9&&ring[l]>=12&&clear[l]<=.42*ring[l]&&dark[l]>=.5*ring[l]?1:0;
+  // ryškumo nuolydis: išorinis ketvirtis pusės storio - 30 % baltumo, nuo trijų ketvirčių iki vidurio - visas baltumas
+  let changed=0;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    const i=y*W+x,l=lab[i];if(!l||!ok[l]||foot(x,y))continue;
+    let R=0;
+    for(let b=Math.max(0,y-6);b<=Math.min(H-1,y+6);b++)for(let a=Math.max(0,x-6);a<=Math.min(W-1,x+6);a++){
+      const q=b*W+a;if(lab[q]===l&&D[q]>R)R=D[q];
+    }
+    if(R<2.5)continue;
+    const t=Math.min(1,Math.max(0,(D[i]/R-.25)/.5)),f=.3+.7*t*t*(3-2*t);if(f>.995)continue;
+    const k=4*i,cnt=dark[l];
+    for(let j=0;j<3;j++){const cloth=tone[3*l+j]/cnt;d[k+j]=Math.round(cloth+(d[k+j]-cloth)*f)}
+    changed++;
+  }
+  if(changed)ctx.putImageData(img,0,y0);
+  return changed;
+}
 function tailor(atlas,frames){
   for(const [id,lines] of Object.entries(pantCuts)){
     const state=frames[id];
@@ -446,6 +558,25 @@ function tailor(atlas,frames){
       g.globalCompositeOperation='destination-out';g.fill(path);
     }
     state.cloth=layer;
+  }
+  // R17I: po kelnių kontūrų - D4 antras snukis ir spyrio juostų nuolydis. Klaida čia nestabdo K25: kadras lieka toks, koks buvo
+  for(const [id,o] of Object.entries(muzzleCuts)){
+    const state=frames[id];
+    if(!state)continue;
+    try{
+      const {x,y,u,v,w,h}=state,layer=document.createElement('canvas');
+      layer.width=w;layer.height=h;
+      const g=layer.getContext('2d');
+      if(state.cloth)g.drawImage(state.cloth,0,0);else g.drawImage(atlas,u,v,w,h,0,0,w,h);
+      g.translate(-x,-y);
+      g.globalCompositeOperation='destination-out';g.fill(new Path2D(o.cut));
+      g.globalCompositeOperation='source-atop';g.lineCap='round';g.strokeStyle='rgba(20,18,22,.55)';g.lineWidth=2.2;g.stroke(new Path2D(o.jaw));
+      state.cloth=layer;
+    }catch{/* lieka kaip atlase */}
+  }
+  for(const id of slimStripes){
+    const state=frames[id];
+    if(state&&state.cloth){try{slim(state,slimKeep[id])}catch{/* juostos lieka kaip buvo */}}
   }
 }
 function body(g,f,d,atlas){

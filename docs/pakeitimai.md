@@ -4,6 +4,17 @@ Versija rodoma šalia logotipo (tik test svetainėje ir kompiuteryje, oficialioj
 Numeris saugomas faile `public_html/app/VERSION`. Kiekvienas įkėlimas į test = nauja versija.
 Jei svetainėje matai senesnį numerį nei čia viršuje - naujausia versija dar neįkelta.
 
+## v2.34 - 2026-12-19 (Dojo: kovotojai kovoje panašesni į inventoriaus piešinius)
+
+- Kovos judesiuose daugiau kovotojų atrodo kaip jų inventoriaus piešinys: Baltojo vilko ir Ledyno pandos galvos, Elnio ragai, Kalnų drakono baltos rankovės ir kalnai ant kelnių, Varlės pėdos su trimis pirštais. Stumbrui matosi ir tolimasis ragas.
+- Uodegos ir vijos savo vietose: Tušo drakono uodega žemai už nugaros ir per spyrį nebeatsiskiria, Kengūros uodega guli ant grindų, Ledyno drakono balta uodega matosi už šlaunies, Baku straublys - priešais delną, Kvezalio uodegos plunksnos kaip inventoriuje.
+- Maldininko rankos vientisos, be šviesaus „varžto“ sąnaryje, petys glotnesnis, o spiriant kaklas po žandikauliu nebeturi staigios gulsčios ribos. Vėžlio žali diržo galai siekia kulkšnis, o spiriant prie kulkšnių nebelieka tarpų ir kyšančio tamsaus brūkšnio. Varlės rankovėje spiriant nebeprasišviečia fonas. Raudonojo drakono žaibo ženklas - tik ant priekinės rankovės.
+- Vėjo drakonas gulantis nebeturi antro snukio po žandikauliu. Spiriant baltos kelnių juostos kraštuose švelniai nuslopintos, todėl panašesnės į plonas stovėsenos linijas.
+- Testinėje svetainėje administratoriaus sąraše „Baigta“ - 4 iš 35 animacijų (K02, K03, K21, K29). K06, K15, K25 ir K37 grąžinti į „Tobulinama“, kol greiti judesiai bus peržiūrėti dar kartą. Kovotojai, prieiga ir pažanga nepasikeitė.
+- Mantos gulimame miego kadre nebėra antro balto smakro virš delno. Šis kadras dabar Dojo nerodomas - ten Manta miega su kitu piešiniu.
+- Dar nebaigta: Mantos ramiuose kadruose smakras su mažu laipteliu. Greiti judesiai dar peržiūrimi.
+- Duomenų bazė: naujų failų nėra.
+
 ## v2.33 - 2026-12-19 (Dojo kovotojų judesiai)
 
 - Vėjo drakono atraminė koja spiriant išlieka tokio pat pločio kaip stovėsenoje. Pataisytos ir kelnių klostės pritūpiant.

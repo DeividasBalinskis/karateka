@@ -58,7 +58,9 @@ function game_ink_shown(string $sp): string
 // v2.33. Peržiūrėta kovos išvaizda, judesiai ir perėjimai telefone bei kompiuteryje.
 // Komandos vertinimas, atskiras nuo vartotojo patvirtinimo. Raktai iš GAME_ROSTER.
 // Rodoma tik administratoriui testavimo aplinkoje (app/game_ui.php, Dojo → veidrodis), vaikams ir oficialioje svetainėje - niekada. Kiti pažymėti „Tobulinama“.
-const GAME_ANIM_READY = ['icepanda', 'swolf-white', 'turtle', 'phoenix', 'octo', 'moth', 'shark', 'manta'];
+// v2.34: K06 (moth), K15 (turtle), K25 (shark), K37 (manta) grąžinti į „Tobulinama“, kol greito judesio išvaizda bus peržiūrėta dar kartą
+// (tik žymė; prieiga, kovotojai ir pažanga nekeičiami)
+const GAME_ANIM_READY = ['icepanda', 'swolf-white', 'phoenix', 'octo'];
 // raktas => [plotis, aukštis, pėdų taškas x, y, mastelio vienetas, matoma dalis [x, y, w, h]]
 const GAME_ROSTER_PETS = [
     'foxcub'      => [940, 780, 470, 702, 627, [231, 185, 511, 520]],

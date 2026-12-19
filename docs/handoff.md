@@ -1,5 +1,37 @@
 # Handoff
 
+## 2026-12-19 · 2.34 · codex/dojo-2-23
+
+Test site only, not released. The R17 batch (assets/game-cels.js, assets/game-k25.js, cels motion.json) brings fight frames closer to the inventory pictures:
+- inventory heads for K02 and K03, the K04 far horn and K17 antlers;
+- K06 arms and shoulder, K08 feet and sleeve slot, K15 belt ends and both ankles;
+- tails and trunks for K07, K11, K22, K23 (also attached during the kick) and K35;
+- K28 sleeves and trouser mountains, the K32 badge;
+- K25: no second muzzle in the lying frame D4, and kick-frame trouser stripes dimmed toward their edges (y 300–430, G1 G2 G3 E2 B2 B3).
+
+The admin mirror now shows „Baigta“ 4/35 (K02, K03, K21, K29). K06, K15, K25 and K37 are back to „Tobulinama“ until fast movement is reviewed again. Only the label changed. New tests: 07zzq, 07zzr, 07zzrc–07zzri; 07zzo and 07zzrg updated. No database change. The 2.33 GitHub full suite was cancelled after 120 min with other failures.
+
+R17I2 changes:
+- The K25 stripe taper no longer touches the feet: G2 and G3 raised feet, G1 rear foot, E2 foot.
+- The D4 cut is now one smooth underjaw curve with a concave join to the throat (x 454–503, down to y 324).
+
+Status: targeted 07zzrg, 07zzo and 07zzp passed; full local checks are pending.
+
+R17I2 check: 07zzri passed.
+
+R17J (game-cels.js, reviewed on renders: K06 better, a 6 px corner below the occiput is kept; K15 line down to a 1 × 4 px bump):
+- K06 k1–k6: the neck under the jaw no longer ends in a hard horizontal line. In the neck columns (s0 x 366–401) the bottom 10 px of the pasted face fade into the frame's own neck (SEAM). The neck is not erased; antennae and arms are unchanged.
+- K15 b1–b4: the front foot part starts 2 px lower between x 434 and 458 (INSTEP). This removes the protruding 2 px dark line at x 435–455, y 435–436. The toes are unchanged.
+
+R17J2 (game-cels.js, not yet checked):
+- K37 c7: the measured stage path `M536 370 C551 370 567 372 571 359 L577 359 L577 376.7 L536 376.7Z` is erased in MEND.K37. c7 is redrawn on the stage at high quality, cut in stage px (rows from y 377 untouched) and kept as a stage-size picture like the other mended frames. It is skipped if the c7 head point is more than 1 px from 505.35, 366.23. This is the sheet frame only; the current Dojo sleep for K37 uses a different drawing. c0 and c2–c4 are unchanged.
+- K15 b1–b4: ANKLE fills x 444–460, y 429–437 under the front leg and foot with s0 trouser texture taken 8 px right and 10 px up. It shows only in the wedge the leg and foot leave open.
+
+Open:
+- K37: the chin step in c0 and c2–c4 (c7 cut in R17J2).
+- K25 kicking-leg stripes above y 300 (outside this scope);
+- the fast-movement review of the four moved fighters.
+
 ## 2026-12-19 · 2.33 · codex/dojo-2-23
 
 Test site only. The Dojo mirror lists eight reviewed fighters for the test admin. K06, K25 and K37 join the previous five. K24 retains the inventory coat and shoulder mark but still needs a stance review. The inventory originals are unchanged. Check the kick transitions with `07zzp-dojo-r16` and the admin-only filter with `07zzo-dojo-anim-busena`. No database change. The full 2.32 run timed out at 322 of 343, with earlier failures in legacy motion, inventory, combat and mobile Dojo. Check the 2.33 run before any release decision.
