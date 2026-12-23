@@ -3,7 +3,7 @@
 // juodraštis laikomas ir įrenginyje - nutrūkus ryšiui ar uždarius langą jis išsaugomas kitą kartą atidarius. Tik administratoriams (app/themes.php design_notes_script).
 (function () {
   'use strict';
-  var cfg = JSON.parse(document.currentScript.dataset.cfg), store = 'dizaino-pastabos-' + cfg.me, items = {}, subs = [];
+  var cfg = JSON.parse(document.currentScript.dataset.cfg), store = 'dizaino-pastabos-' + (cfg.scope ? cfg.scope + '-' : '') + cfg.me, items = {}, subs = [];
   var T = function (s) { return window.tr ? window.tr(s) : s; };
   var same = function (a, b) { return a.like === b.like && a.note === b.note; };
   function get(k) {
@@ -27,6 +27,7 @@
     if (i.busy && (!last || same(i, i.sent))) return;
     if (same(i, i.saved)) return tell(k, i.state && 'ok');
     sent = i.sent = { like: i.like, note: i.note }; f = new FormData();
+    if (cfg.scope) f.append('scope', cfg.scope);
     f.append('_csrf', cfg.csrf); f.append('action', 'review'); f.append('kind', k.split(':')[0]); f.append('id', k.split(':')[1]); f.append('like', sent.like ? '1' : '0'); f.append('note', sent.note);
     i.busy++; tell(k, 'busy');
     fetch(cfg.api, { method: 'POST', body: f, credentials: 'same-origin', keepalive: true, headers: { 'X-CSRF-Token': cfg.csrf, Accept: 'application/json' } })
@@ -54,7 +55,7 @@
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') flush(true); });
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-again]'); if (b) send(b.dataset.again); });
 
-  window.DesignNotes = {
+  window[cfg.scope ? 'SpiritNotes' : 'DesignNotes'] = {
     max: cfg.max, get: get, send: send,
     /** f(raktas) - kai pasikeičia vertinimas ar jo būsena */
     on: function (f) { subs.push(f); },

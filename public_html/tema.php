@@ -25,13 +25,21 @@ if (post('action') === 'review') {   // v2.22: kovotojo, gyvūnėlio ar temos ve
     $kind = post('kind');
     $id = post('id');
     $note = design_note_clean($_POST['note'] ?? null);
-    if ($note === null || !isset(design_items()[$kind][$id]) || !review_ready()) {
+    $allowed = design_items();
+    $scope = (string) post('scope');
+    if ($scope !== '') {
+        if ($scope !== SPIRIT_REVIEW || !game_spirits() || !club_ideas_environment()) {
+            $deny(403);
+        }
+        $allowed = ['fighter' => SPIRIT_IDS, 'pet' => GT_PETS, 'place' => SPIRIT_ROOMS];
+    }
+    if ($note === null || !isset($allowed[$kind][$id]) || !review_ready()) {
         $deny(400);
     }
     if (mb_strlen($note) > DESIGN_NOTE_MAX) {   // per ilga - pasakoma, o ne tyliai nukerpama
         $deny(422, t('Pastaba per ilga: daugiausia {n} ženklų.', ['n' => DESIGN_NOTE_MAX]));
     }
-    design_review_set($kind, $id, (int) current_account()['id'], $kind !== 'theme' && post('like') === '1', $note);
+    design_review_set($kind, $id, (int) current_account()['id'], $kind !== 'theme' && post('like') === '1', $note, $scope === '' ? DESIGN_REV : SPIRIT_REVIEW);
     exit(json_encode(['ok' => true]));
 }
 $theme = (string) post('theme');

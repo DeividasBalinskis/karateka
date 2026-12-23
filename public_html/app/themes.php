@@ -143,9 +143,9 @@ function design_note_clean($note): ?string
 }
 
 /** Išsaugo vieno administratoriaus vertinimą. Nei „Patinka“, nei pastabos - eilutė ištrinama */
-function design_review_set(string $kind, string $id, int $accountId, bool $like, string $note): void
+function design_review_set(string $kind, string $id, int $accountId, bool $like, string $note, string $rev = DESIGN_REV): void
 {
-    $key = [DESIGN_REV, $kind . ':' . $id, $accountId];
+    $key = [$rev, $kind . ':' . $id, $accountId];
     if (!$like && $note === '') {
         q('DELETE FROM review_marks WHERE rev = ? AND change_id = ? AND account_id = ?', $key);
         return;
@@ -155,7 +155,7 @@ function design_review_set(string $kind, string $id, int $accountId, bool $like,
 }
 
 /** Visi vertinimai: [['kind','id','me' (paskyros id),'who','like','note','at'], ...] */
-function design_reviews(): array
+function design_reviews(string $rev = DESIGN_REV): array
 {
     if (!review_ready()) {
         return [];
@@ -164,18 +164,21 @@ function design_reviews(): array
         [$kind, $id] = explode(':', $r['change_id'], 2) + [1 => ''];
         return ['kind' => $kind, 'id' => $id, 'me' => (int) $r['account_id'], 'who' => (string) $r['first_name'], 'like' => $r['mark'] === 'good', 'note' => (string) $r['comment'], 'at' => (string) $r['updated_at']];
     }, q_all('SELECT m.change_id, m.account_id, m.mark, m.comment, m.updated_at, a.first_name FROM review_marks m JOIN accounts a ON a.id = m.account_id
-              WHERE m.rev = ? ORDER BY m.change_id, a.first_name, m.account_id', [DESIGN_REV]));
+              WHERE m.rev = ? ORDER BY m.change_id, a.first_name, m.account_id', [$rev]));
 }
 
 /** Vertinimų duomenys naršyklei (assets/design-notes.js): mano ir kitų administratorių. null - neleidžiama arba dar be db/060 */
-function design_review_cfg(): ?array
+function design_review_cfg(string $rev = DESIGN_REV): ?array
 {
     if (!can('design') || !review_ready()) {
         return null;
     }
     $me = (int) current_account()['id'];
     $out = ['api' => url('tema.php'), 'csrf' => csrf_token(), 'me' => $me, 'max' => DESIGN_NOTE_MAX, 'mine' => [], 'others' => []];
-    foreach (design_reviews() as $r) {
+    if ($rev !== DESIGN_REV) {
+        $out['scope'] = $rev;
+    }
+    foreach (design_reviews($rev) as $r) {
         $key = $r['kind'] . ':' . $r['id'];
         if ($r['me'] === $me) {
             $out['mine'][$key] = ['like' => $r['like'], 'note' => $r['note']];
@@ -187,9 +190,9 @@ function design_review_cfg(): ?array
 }
 
 /** Vertinimų eilė puslapiui - tik administratoriams (kitiems - nieko). Įterpiama prieš theme-pick.js */
-function design_notes_script(): string
+function design_notes_script(string $rev = DESIGN_REV): string
 {
-    $cfg = design_review_cfg();
+    $cfg = design_review_cfg($rev);
     return $cfg ? '<script src="' . e(asset_url('assets/design-notes.js')) . '" data-cfg="' . e(json_encode($cfg, JSON_UNESCAPED_UNICODE)) . '" defer></script>' : '';
 }
 

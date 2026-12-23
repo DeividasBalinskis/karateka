@@ -1,5 +1,11 @@
 # Handoff
 
+## 2026-12-24 · 2.39 · codex/dojo-2-23
+
+R29 is test-only. Local Dojo opt-in is still dojo.php?spirits=1 with the tusas style. The 31 active designs reuse the R27 layers and 28-step wisp. SPIRIT_RETIRED redirects display without rewriting the saved hero. K08 (toad) and K16 (frog) are the two designs awaiting review. R29/rooms uses a 544 × 272 grid. When replacing room art check all three hit areas, the resting position and both halves of a duel. The same renderer supplies mirror thumbnails, players, pets and opponents.
+
+Admin feedback uses review_marks under the spirits29 revision. Personal likes do not change the curated approved list. No migrations. The focused checks cover the home, catalog, review permissions and persistence, filter navigation, and a match in 07zzr-spirit-dojo. Do not copy review text into release notes.
+
 ## 2026-12-24 · 2.38 · codex/dojo-2-23
 
 Test Dojo uses the R27 floating roster and ten rooms. Local preview via dojo.php?spirits=1, revert locally with ?spirits=0. Existing access controls remain in effect. The room key lives under home.spiritRoom, independently from account theme, bg item and decor. No schema changes. The spirit roster keeps historic keys for powers, outfits and unlocks. Old octo records display as the same health perk starter without rewriting the saved species. Admin checks are for design review only. Pets keep their existing art pending review.

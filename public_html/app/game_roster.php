@@ -53,8 +53,8 @@ const GAME_INK_RETIRED = ['beetle' => 'kitsune'];
 /** Kaip rodomas ir kokias savybes turi kovotojas: išimto - jo pakaitalo (K10 → Kitsunė), kitų - tas pats raktas. Išsaugotas įrašas nekeičiamas */
 function game_ink_shown(string $sp): string
 {
-    if ($sp === 'octo' && game_spirits()) {
-        return 'icepanda'; // Ta pati gyvybių savybė, saugomas pasirinkimas lieka.
+    if (isset(SPIRIT_RETIRED[$sp]) && game_spirits()) {
+        return SPIRIT_RETIRED[$sp];
     }
     return GAME_INK_RETIRED[$sp] ?? $sp;
 }

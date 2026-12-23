@@ -4,6 +4,13 @@ Versija rodoma šalia logotipo (tik test svetainėje ir kompiuteryje, oficialioj
 Numeris saugomas faile `public_html/app/VERSION`. Kiekvienas įkėlimas į test = nauja versija.
 Jei svetainėje matai senesnį numerį nei čia viršuje - naujausia versija dar neįkelta.
 
+## v2.39 - 2026-12-24 (Dojo namai ir mažieji draugai)
+
+- Dešimt naujų namų su atskira poilsio vieta. Kairėje palietus lovą kovotojas ilsisi, skrynia atveria inventorių, veidrodis – kovotojus. Kompiuteryje langas atsidaro dešinėje.
+- Kovotojai ir 18 mažųjų draugų prisitaiko prie aplinkos apšvietimo. Dvikovoje kiekvienas mato savo kovotoją kairėje ir varžovo namus dešinėje.
+- Administratoriai gali atskirai pažymėti patikusius kovotojus, gyvūnėlius ir vietas, palikti pastabas ir grįžti prie jų kitame įrenginyje. Ankstesni įvertinimai saugomi atskirai.
+- Veidrodyje liko 31 kovotojas. Ankstesni atrakinimai išsaugoti.
+
 ## v2.38 - 2026-12-24 (Sklandantys Dojo kovotojai)
 
 - Testiniame Dojo 34 kovotojai sklando. Veidrodyje ir arenoje rodomas tas pats piešinys. Administratorius savo veidrodyje mato, kurie dizainai patvirtinti.

@@ -973,7 +973,7 @@ function game_catalog_json(): array
     // Išimtas kovotojas (GAME_INK_RETIRED) rodomas kaip pradinis: tas pats vardas ir piešinys (game-ink.js inkId), jo plytelės ir skaičiaus nėra
     $retired = $ink ? array_filter(GAME_INK_RETIRED, function ($to) use ($ink) { return isset($ink[$to]); }) : [];
     if ($ink && game_spirits()) {
-        $retired['octo'] = game_ink_shown('octo');
+        $retired += SPIRIT_RETIRED;
     }
     $charOut = array_combine(array_keys($chars), array_map(function ($c, $k) use ($ink) { $sk = GAME_CHAR_SKILL[$k] ?? 'focus'; return ['n' => t($ink[$k] ?? $c[0]), 'f' => $c[1], 's' => t(GAME_SKILLS[$sk][0]), 'sd' => t(GAME_SKILLS[$sk][1])]; }, $chars, array_keys($chars)));
     foreach ($retired as $old => $to) {

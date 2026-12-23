@@ -2,6 +2,106 @@
 (function(A,G){
 'use strict';
 if(!A || !G || !G.spirits) return;
+// Pixel attachments keep a fixed connection under the belt, even at turnarounds.
+// Each arc is drawn on the same small grid. The last bend follows the tip of the curl.
+function monkeyTail(t,time){
+ const out=t.frames||(t.frames=[]), n=Math.floor(time)%28;
+ if(out[n])return out[n];
+ const tile=document.createElement('canvas');tile.width=36;tile.height=26;
+ const b=tile.getContext('2d'),a=n*Math.PI/14;
+ const pts=[[35,13],[29,15],[23,19],[15,21],[9,20],[5,17],[3,12],[3,7],[6,4],[10,3],[14,5],[15,9],[13,12],[10,12],[9,10]].map(([x,y],i)=>{
+    const f=Math.min(1,i/6);return [x+f*Math.cos(a-i*.065),y+f*1.35*Math.sin(a-i*.065)];
+ });
+ // Quadratic spans through the midpoints of successive control edges.
+ const path=[];
+ for(let i=0;i<pts.length;i++){
+    const m=pts[i],l=pts[i-1]||m,r=pts[i+1]||m;
+    for(let j=0;j<=12;j++){
+     const v=j/12;path.push(m.map((z,k)=>Math.round(z+(.5*(1-v)**2)*(l[k]-z)+(.5*v*v)*(r[k]-z))));
+    }
+ }
+ for(const [color,off,w] of [['#391e34',-2,5],['#bd653d',-1,3],['#df8950',-1,2],['#ffb76e',-1,1]]){
+    b.fillStyle=color;
+    for(const [x,y] of path)b.fillRect(x+off,y+off,w,w);
+ }
+ out[n]=tile;return tile;
+}
+function monkeyPaw(right){
+ const tile=document.createElement('canvas');tile.width=11;tile.height=10;
+ const b=tile.getContext('2d'),cols={i:'#36172c',a:'#f6aa60',b:'#ffda96',c:'#cb673c',d:'#fff1be'};
+ const rows=['..ii.ii....','.ibbiabi...','ibddbbabi..','ibbbabaaii.','ibbaaaaiabi','icaaaiibabi','icaaabaaaai','.icaaaaaci.','..iccccci..','...iiiii...'];
+ rows.forEach((s,y)=>[...s].forEach((k,x)=>{if(cols[k]){b.fillStyle=cols[k];b.fillRect(right?10-x:x,y,1,1)}}));
+ return tile;
+}
+function prepareLayers(s){
+ const p=s.parts;
+ if(s.k==='K07'){delete p.rear;return}
+ if(s.k==='K16'){p.left.image=monkeyPaw(false);p.right.image=monkeyPaw(true);return}
+ // Rejoin the feelers under the jelly's bell. The shading spans both pieces
+ // and the outside silhouette is untouched.
+ if(s.k==='K31'){
+    const q=p.body,b=document.createElement('canvas');b.width=q.w;b.height=q.h;
+    const c=b.getContext('2d');c.drawImage(q.image,0,0);
+    c.globalCompositeOperation='source-atop';
+    for(const [x,y,w,col] of [[68,172,40,'#bde6fa'],[67,182,40,'#b8e3fc'],[64,192,29,'#c7d7ff'],[55,202,25,'#d7cfff']]){
+     c.fillStyle=col;c.fillRect(x,y,w,11);c.fillRect(q.w-x-w,y,w,11);
+    }
+    q.image=b;
+ }
+}
+// Eyelids in the painted body's local 200-unit coordinate system. Narrow far
+// eyes have a shorter lid. Never paint across an outer contour or a muzzle.
+const lids={
+ K01:[[70,65,101,88,'ad4b3b'],[139,65,162,87,'ad493e']],
+ K02:[[60,68,95,96,'4e385b'],[137,68,163,96,'473456']],
+ K04:[[94,78,118,97,'423649'],[141,81,153,95,'403649']],
+ K05:[[133,87,153,109,'ffe5b5']],
+ K06:[[81,76,119,102,'dcf78d'],[153,77,172,99,'dcf78d']],
+ K07:[[99,74,132,101,'bf8550'],[166,74,175,89,'c1895e']],
+ K08:[[57,16,92,42,'fcde68'],[168,16,190,39,'f6cf5a']],
+ K09:[[82,65,100,92,'f9eeff'],[125,64,140,92,'f5ddff']],
+ K11:[[110,86,142,106,'d0f0ff']],
+ K12:[[113,64,137,86,'fff6db'],[171,62,185,82,'fff3d4']],
+ K13:[[101,68,126,94,'ff996a'],[153,72,168,94,'ff9d6f']],
+ K16:[[119,87,146,108,'ffd094'],[166,86,178,108,'ffce91']],
+ K17:[[96,90,129,116,'ffb869']],
+ K18:[[78,30,106,46,'413951']],
+ K19:[[79,99,98,118,'eb5058'],[127,99,142,118,'e85455']],
+ K21:[[121,65,146,80,'dc4447']],
+ K22:[[85,76,100,92,'e5cbff'],[122,76,135,92,'e5cbff']],
+ K23:[[126,81,154,108,'f9f8ff']],
+ K24:[[120,66,145,86,'7e83c1']],
+ K25:[[107,81,131,97,'8debd9'],[160,84,172,97,'89e5d7']],
+ K26:[[79,82,109,108,'845bd0'],[153,81,176,105,'9058ca']],
+ K27:[[99,96,124,118,'2078e6']],
+ K28:[[96,74,122,99,'685b74']],
+ K31:[[101,53,119,79,'f3bde5'],[135,53,152,79,'f3bde5']],
+ K32:[[117,81,146,102,'f95844']],
+ K34:[[110,60,125,75,'bdb5ce'],[145,56,159,73,'bcb8d0']],
+ K37:[[105,65,123,93,'90acf7'],[146,66,161,92,'97b9ff']],
+ S02:[[111,48,126,72,'ffe3f1'],[152,47,160,70,'ffdbeb']],
+ S03:[[66,77,89,102,'ffdf64'],[130,77,153,102,'ffdd66']],
+ S04:[[84,79,118,105,'544165'],[145,78,170,102,'584362']],
+ S06:[[96,68,123,94,'3e3554'],[145,69,168,95,'443653']]
+};
+function closedEyes(s){
+ if(s.closed)return s.closed;
+ const p=s.parts.body,b=document.createElement('canvas');
+ b.width=p.w;b.height=p.h;
+ const c=b.getContext('2d');c.drawImage(p.image,0,0,b.width,b.height);
+ c.globalCompositeOperation='source-atop';
+ for(const [x,y,r,d,paint] of lids[s.k]||[]){
+   const left=Math.round(x*b.width/200),top=Math.round(y*b.height/200);
+   const w=Math.round((r-x)*b.width/200),h=Math.round((d-y)*b.height/200);
+   const pen=Math.max(2,Math.round(b.width*.018)),edge=Math.round(w*.22);
+   const colour='#'+paint, level=top+Math.floor(h*.55);
+   c.fillStyle=colour;c.fillRect(left,top,w,h);
+   c.fillStyle=['K02','K04','K18','S04','S06'].includes(s.k)?'#ede3ff':'#341e3b';
+   c.fillRect(left,level,edge,pen);c.fillRect(left+w-edge,level,edge,pen);
+   c.fillRect(left+edge,level+pen-1,w-2*edge,pen);
+ }
+ return s.closed=b;
+}
 function makeSpirits(spec){
  const pi=Math.PI,sin=Math.sin,cos=Math.cos,rad=pi/180;
  const wrap=n=>(n%28+28)%28;
@@ -60,7 +160,7 @@ function makeSpirits(spec){
  function draw(ctx,s,x,y,side,time=0,pose={}){
    const {w,h,parts:p,root,settings:c,k}=s,alt=false;
    const n=wrap(Math.floor(time+1e-6)),a=wrap(time)*pi/14,U=h*.01,bob=c.lift*U*sin(a);
-   const scale=side/Math.max(w,h)*(1-(k==='K21'?.002:0)*Math.max(0,c.wingSize-100))*({K11:.91,K32:.88,K30:.93,K25:.97,K34:.97,S03:.98}[k]||1);
+   const scale=side/Math.max(w,h)*(1-(k==='K21'?.002:0)*Math.max(0,c.wingSize-100))*({K11:.91,K32:.88,K30:.93,K25:.97,K34:.97,S03:.929}[k]||1);
    const left=Math.round(x-w*scale/2),top=Math.round(y+scale*(bob-h/2));
    ctx.save();ctx.imageSmoothingEnabled=false;
    const item=(t,dx,dy,degrees=0,px=.5,py=.5,size=1)=>{
@@ -72,7 +172,8 @@ function makeSpirits(spec){
    };
    const delay=a-.16;
    const rear=c.swing*U;
-   if(p.rear)item(p.rear,({K20:12,K03:11,K17:11,K07:17,K13:17,K12:13,K16:6,K24:8,S06:7}[k]||0),0,(k==='K13'?.48:1)*rear*50/p.rear.w*sin(delay-.53),.97,(s.root-p.rear.y-7)/p.rear.h);
+   if(k==='K16')item({...p.rear,image:monkeyTail(p.rear,n)},7,7);
+   else if(p.rear)item(p.rear,({K20:12,K03:11,K17:11,K07:17,K13:17,K12:13,K16:6,K24:8,S06:7}[k]||0),0,(k==='K13'?.48:1)*rear*50/p.rear.w*sin(delay-.53),.97,(s.root-p.rear.y-7)/p.rear.h);
    if(p.fan)item(p.fan,-14,0,-rear*50/p.fan.w*sin(delay-.53),.03,.39);
    if(p.foam)item(p.foam,0,-U*sin(a-.8));
 
@@ -82,7 +183,10 @@ function makeSpirits(spec){
     const wh=a-c.wingLag*rad;
     let [base,spread,tilt]=({K11:[-14.5,r?17:10,1],K25:[-5,7.5,1],K30:[-6.1,r?11:8,1],K18:[-2.5,2,1],K21:[-3,alt?5:4,1],K32:[-15.3,r?19:16,1],S03:[alt?-10:s.id==='S03-honey'?-9:-6,alt?13.5:s.id==='S03-honey'?11:3.3,1],S04:[-8,8,1]})[k]||[0,0,1];
     let wx=sign*(spread+c.wingGap-(({K11:[3,2],K32:[2,1.1],K25:[5.5,3.8],K21:[3,3],K30:[2,1.3],K18:[3.5,4],S03:[0,1.3],S04:[3.5,3]})[k]?.[r]||0))*U,wy=U*(base-c.raise+c.wings*sin(wh)),ang=c.angle*sign*tilt*sin(wh-.42);
-    if(r && !p.right){wx+=(pose.reach||0)*U;wy+=(pose.y||0)*U}
+    if(r && !p.right){
+      const carry=k==='S03'?.05:k==='K21'?.32:k==='K25'?.46:.8;
+      wx+=(pose.reach||0)*U*carry;wy+=(pose.y||0)*U*(.5+carry*.5);
+    }
     if(k==='K26'){
       const xp=r?(alt?337:339):(alt?133:140),yp=r?178:181;
       item(wing,sign*(c.wingGap+2.3)*U,(-c.raise+c.wings*.45*sin(wh))*U,ang*.83,(xp-wing.x)/wing.w,(yp-wing.y)/wing.h,c.wingSize/100);
@@ -99,7 +203,7 @@ function makeSpirits(spec){
    const p1=x0+Math.round((s.x0-p.body.x)*bw/p.body.w),p2=x0+Math.round((s.x1-p.body.x)*bw/p.body.w);
    brush.clearRect(0,0,136,116);wisp(brush,s,n,68,3,10);
    ctx.drawImage(tile,p1,base-Math.max(1,Math.round(3*(p2-p1)/136)),p2-p1,Math.round(116*(p2-p1)/136));
-   ctx.drawImage(p.body.image,x0,y0,bw,k==='K09'?bh:base-y0);
+   ctx.drawImage(pose.rest?closedEyes(s):p.body.image,x0,y0,bw,k==='K09'?bh:base-y0);
    for(const r of [0,1]){
     let sign=r?1:-1,l=r?'R':'L',hand=p[r?'right':'left'];if(!hand)continue;
     const ha=a-(c.delay+(r?0:c.lead))*rad;
@@ -138,6 +242,7 @@ function prepare(id){
   cached.set(id,Promise.all([poses,load(id)]).then(async ([steps,art])=>{
    const rig=makeSpirits({steps,art:[art]});
    await rig.ready;
+   prepareLayers(rig.list[0]);
    ready.set(id,rig);
   }).catch(()=>{cached.delete(id);ready.set(id,false)}));
  }
@@ -168,7 +273,10 @@ function hero(cv,t,st,want,shift,shield,splash,zzz){
    const w=Math.sin(Math.PI*.5*clamp((elapsed-a.up-a.wait)/Math.max(1,a.go)))*(.5+.5*Math.cos(Math.PI*returning));
    const start=clamp(elapsed/Math.max(1,a.up))*(1-w)*(1-returning);
    if(a.strike){
-    dx=(a.step||0)*w;tilt=.075*w-.045*start;hand=10*w;lift=(a.n==='punch'?-9:9)*w;
+    const [slope,rise,high]=({mawashi:[-.055,-.065,-15],sweep:[.105,.042,12],yoko:[.025,-.012,3]})[a.n]||[.075,0,-8];
+    const arm=s.parts.right?1:.69;
+    dx=(a.step||0)*w;dy=rise*unit*w;
+    tilt=slope*w-.045*start;hand=(10*w-2*start)*arm;lift=high*w*arm;
    }else if(a.n==='win')dy=-unit*.09*w;
    else if(a.n==='hit'||a.n==='lose'||a.n==='dodge')tilt=-.17*w;
    else block=a.n==='block';
@@ -177,12 +285,13 @@ function hero(cv,t,st,want,shift,shield,splash,zzz){
  if(pat>0&&pat<1){const p=Math.sin(pat*Math.PI);tilt=p*.12;lift=p*7;hand=p*6}
  if(calm)dx=dy=tilt=hand=lift=0;
  shift(cv,dx,dx?'3':'',dy);
- const size=n*(inBattle ? (innerWidth<=600 ? .51 : .62) : rest ? .72 : .84);
+ const size=n*(inBattle ? (innerWidth<=600 ? .436 : .62) : rest ? .72 : .84);
  c.save();c.imageSmoothingEnabled=false;
  c.translate(n*.50,n*(inBattle?.535:rest?.60:.49));c.rotate(tilt);
- rig.draw(c,s,0,0,size,calm||rest?0:seated?seconds*.5+(Math.floor(t/2800)%2)*14:seconds,{reach:hand,y:lift});
+ rig.draw(c,s,0,0,size,calm||rest?0:seated?seconds*.5+(Math.floor(t/2800)%2)*14:seconds,{reach:hand,y:lift,rest:rest||seated});
  c.restore();
- if(rest)zzz(c,n,.79,.25,calm?0:t,.85);
+ light(c,n,cv);
+ if(rest)zzz(c,n,.79,.25,calm?0:t,1.3);
  if(block)shield(c,n,n*.72,n*.51,120,400,.8);
  const m=cv._mark;
  if(m&&t-m.t0>=m.ms)cv._mark=null;
@@ -195,70 +304,116 @@ function hero(cv,t,st,want,shift,shield,splash,zzz){
  return true
 }
 function roomOf(key){return Object.hasOwn(rooms,key)?key:'sakura'}
-function plate(key,layer){return 'url("'+base+layer+'/'+rooms[roomOf(key)]+'.png")'}
+// Coordinates are measured on the 544 x 272 room plates. Keep scenery, targets
+// and local light together so a room change also lights its visitors.
+const homes={
+ sakura:    [38,149,44,208,113,219,'#796199','#ffcab0','petal','#ffd6e3'],
+ nature:    [47,123,60,192,125,199,'#3b776d','#ffe296','glow','#fff6a1'],
+ mountains: [37,130,54,198,117,210,'#6967a8','#ffca9d','glow','#ffe7b7'],
+ aurora:    [54,118,49,183,110,195,'#53519b','#a7fff5','snow','#edffff'],
+ autumn:    [38,137,53,198,119,205,'#905477','#ffb76c','petal','#ffad63'],
+ sea:       [49,116,46,192,101,200,'#4567a4','#acffff','bubble','#e1ffff'],
+ dunes:     [40,129,48,195,106,199,'#956674','#ffe099','glow','#ffe9b6'],
+ space:     [49,123,62,195,120,208,'#604fa1','#c4dcff','star','#fefae5'],
+ light:     [56,126,60,196,119,199,'#377986','#e0ffbd','bubble','#f0ffff'],
+ dojo:      [55,123,54,194,120,212,'#805691','#ffd796','petal','#e5c4ff']
+};
+function plate(key){return 'url("'+G.spirits.art+'rooms/'+rooms[roomOf(key)]+'.png")'}
 function ground(){
  if(root.querySelector('.spirit-hall'))return;
  const hall=document.createElement('div');hall.className='spirit-hall';hall.setAttribute('aria-hidden','true');
  hall.append(document.createElement('div'));root.prepend(hall);
 }
+function atmosphere(host,key){
+ if(host.dataset.light===key)return;
+ host.dataset.light=key;
+ const [,,,,,,,,mood,spark]=homes[key];
+ host.style.setProperty('--spark',spark);
+ host.dataset.weather=mood;
+ host.querySelectorAll(':scope > i').forEach(el=>el.remove());
+ for(let i=0;i<18;i++){
+  const mote=document.createElement('i');
+  const top=mood==='petal'||mood==='snow'?3+i%5:mood==='bubble'?42+i*19%32:8+i*23%59;
+  mote.style.cssText='left:'+(28+i*29%70)+'%;top:'+top+'%;--span:'+(7+i*13%9)+'s;animation-delay:-'+(i*5.73)+'s';
+  host.append(mote);
+ }
+}
+// Light is painted over opaque pixels only. The ink remains dark. The card,
+// moving spirit and pet use the same local light, including the visiting side.
+const lamps=new WeakMap();
+function light(c,n,cv){
+ const key=roomOf(cv.closest('.gl-f.op')?root.dataset.rival:root.dataset.room);
+ let lamp=lamps.get(c);
+ if(!lamp||lamp.key!==key||lamp.n!==n||lamp.id!==cv.dataset.spirit){
+   const [,,,,,,shade,sun]=homes[key], wash=c.createLinearGradient(n*.65,n*.10,n*.36,n*.86);
+   // Brighter cool skylight on night maps, deeper violet reflected shade on warm fur.
+   const night=key==='space'||key==='aurora',warm=['K13','K16','K07','K32','K05','K21'].includes(cv.dataset.spirit);
+   wash.addColorStop(0,sun+(night?'46':'32'));wash.addColorStop(.44,sun+(night?'1e':'0d'));
+   wash.addColorStop(.7,shade+(warm?'32':'20'));wash.addColorStop(1,shade+(warm?'55':'3b'));
+   lamp={key,n,wash,id:cv.dataset.spirit};lamps.set(c,lamp);
+ }
+ c.save();c.globalCompositeOperation='source-atop';c.fillStyle=lamp.wash;c.fillRect(0,0,n,n);c.restore();
+}
 function battle(me,foe){
  ground();
  me=roomOf(me);foe=roomOf(({dark:'nature',volcano:'autumn'})[foe]||foe);
- root.style.setProperty('--room',plate(me,'battle'));
- root.style.setProperty('--opponent',plate(foe,'battle'));
+ root.style.setProperty('--room',plate(me));
+ root.style.setProperty('--opponent',plate(foe));
  root.dataset.room=me;root.dataset.rival=foe;
- root.classList.toggle('split-dojo',me!==foe)
+ const hall=root.querySelector('.spirit-hall');
+ atmosphere(hall,me);atmosphere(hall.firstElementChild,foe);
+ root.classList.add('split-dojo');
 }
 const px=v=>Math.round(v)+'px';
 function layout(L){
- const {$}=L, home=$('.dl-home'),stage=L.stage(),h=stage.height;
+ const {$}=L,stage=L.stage(),h=stage.height,w=stage.width;
  const key=roomOf(L.hero().home.spiritRoom);
  ground();
  root.classList.add('spirit-dojo');
  root.dataset.room=key;delete root.dataset.rival;root.classList.remove('split-dojo');
- root.style.setProperty('--room',plate(key,'battle'));
- const on=sel=>{let b=$(sel);if(!b){b=document.createElement('div');b.className=sel.slice(1)+' spirit-decor';b.setAttribute('aria-hidden','true');home.prepend(b)}return b};
+ root.style.setProperty('--room',plate(key));
+ atmosphere($('.spirit-hall'),key);
  const pan=$('.dl-pan').getBoundingClientRect();
  const short=matchMedia('(max-width:1099px) and (max-height:560px) and (orientation:landscape)').matches;
- const w=short?Math.max(stage.width*.47,pan.left-root.getBoundingClientRect().left):stage.width;
- const mobile=!short&&w<770&&h>w*.72, wide=w>=1100||short;
- const floor=Math.max(128,wide?h:pan.top-stage.top-10),height=Math.min(floor,w*.66);
- const scale=mobile?Math.min(w/267,floor/182):Math.min(w/448,height/215);
- const top=floor*.635;
- const box=(el,x,y,bw,bh)=>Object.assign(el.style,{left:px(x),top:px(y),width:px(bw),height:px(bh)});
- function prop(el,x,y,sx,sy,sw,sh){
-  const unit=Math.max(.6,scale);
-  const a=Math.round(448*unit),b=Math.round(224*unit);
-  box(el,x,y,sw*unit,sh*unit);
-  el.style.backgroundImage=plate(key,'decor');
-  el.style.backgroundSize=a+'px '+b+'px';
-  el.style.backgroundPosition=px(-sx*unit)+' '+px(-sy*unit)
+ const wide=w>=1100||short;
+ const floor=Math.max(128,wide?h:pan.top-stage.top-10);
+ const width=Math.max(w,Math.min(w*2.08,floor*1.86));
+ const u=width/544,v=floor/272;
+ const [mx,my,bx,by,tx,ty,shade,sun]=homes[key];
+ const set=(k,val)=>root.style.setProperty(k,px(val));
+ set('--sp-width',width);set('--sp-floor',floor);
+ root.style.setProperty('--sp-ink',shade);root.style.setProperty('--sp-sun',sun);
+ function prop(sel,x,y,sx,sy){
+  const el=$(sel),bw=Math.max(42,sx*u),bh=Math.max(42,sy*v);
+  Object.assign(el.style,{left:px(x*u-bw/2),top:px(y*v-bh/2),width:px(bw),height:px(bh)});
  }
- const bx=mobile?6:w*.022,by=top+scale*2;
- prop(on('.spirit-bed'),bx,by,7,132,70,44);
- prop(on('.spirit-chair'),bx+71*scale,by-4*scale,78,128,34,44);
- prop(on('.spirit-rest'),bx+10*scale,by+46*scale,17,178,48,27);
- prop($('.dl-chest'),bx+62*scale,by+39*scale,69,171,41,33);
- prop($('.dl-mirror'),w-54*scale,by-20*scale,394,112,45,71);
- const fig=$('.dl-fig'),state=fig._ink;
+ prop('.dl-chest',tx,ty,44,37);
+ prop('.dl-mirror',mx,my,42,58);
+ prop('.spirit-bed',bx,by,60,36);
  const dressing=root.classList.contains('dress');
- const sleeping=state==='miegas'&&!dressing;
+ const sleeping=$('.dl-fig')._ink==='miegas'&&!dressing;
  const tiny=dressing&&!wide;
  const available=tiny?Math.max(80,$('.dl-sheet').getBoundingClientRect().top-stage.top):floor;
- const heroSize=sleeping?scale*58:Math.min(tiny?available*.56:floor*.49,mobile?w*.38:Math.max(99,scale*94));
- const cx=sleeping?bx+35*scale:tiny?w*.50:w*(mobile?.433:.364);
- const cy=sleeping?by+5*scale:tiny?available*.59:mobile?floor*.45:top+scale*4;
- const ph=Math.min(heroSize*.58,scale*54);
- const set=(k,v)=>root.style.setProperty(k,px(v));
+ const heroSize=sleeping?Math.min(u*58,v*68):Math.min(available*(tiny?.55:.39),w*.39,Math.max(105,u*92));
+ const cx=sleeping?bx*u:tiny?w*.50:Math.min(w*.734,width*.376);
+ const cy=sleeping?by*v-heroSize*.42:tiny?available*.57:floor*.669;
+ const ph=Math.min(heroSize*.49,u*45);
  set('--kov',heroSize);set('--pw',ph);set('--gy',cy+heroSize*.5);set('--dx',cx-w*.5);
- set('--sp-floor',floor);set('--sp-cx',cx);set('--sp-cy',cy);
- set('--friend-x',sleeping?bx+34*scale:cx+heroSize*.73);
- set('--friend-y',sleeping?by+65*scale:mobile&&!tiny?top+ph*.25:cy+heroSize*.36);
+ set('--sp-cx',cx);set('--sp-cy',cy);
+ const cushion=({sakura:[42,239],nature:[50,192],mountains:[56,229],aurora:[50,211],autumn:[52,229],sea:[45,224],dunes:[23,227],space:[34,228],light:[63,219],dojo:[47,234]})[key];
+ const floats=['owlet','phoenix','bat','jellyfish','clouddragon','dragonling'].includes($('.dl-pet canvas')?.dataset.petPic);
+ // Last safe paw placement at the front of each open ledge, in room pixels.
+ const ledge=({sakura:267,mountains:242,dunes:245,space:257,light:257})[key];
+ const pawLimit=ledge&&!floats&&!tiny?ledge*u:Infinity;
+ set('--friend-x',sleeping?cushion[0]*u:Math.min(w-ph*.58,cx+heroSize*.68,pawLimit));
+ const groundY=Math.min(floor*(wide?.844:.86),ledge?246*v-ph*.4:Infinity);
+ set('--friend-y',sleeping?cushion[1]*v-ph*.25:tiny||floats?cy+heroSize*.32:groundY);
+ set('--sp-ground',groundY+ph*.33-cy-heroSize*.5);
  root.classList.toggle('sp-sleep',sleeping);
  const link=$('.sp-room');
  if(link)link.textContent=G.catalog.places225.find(q=>q[0]===key)[2]
 }
-A.spirits={hero,zones,layout,battle,roomOf};
+A.spirits={hero,zones,layout,battle,roomOf,light};
 A.box=()=>[.12,.09,.88,.90];
 A.zones=()=>zones;
 A.heel=()=>.15;

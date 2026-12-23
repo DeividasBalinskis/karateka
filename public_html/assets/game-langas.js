@@ -140,7 +140,10 @@
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'sp-room'; b.dataset.s = 'places';
       b.setAttribute('aria-label', T('Keisti dojo'));
-      $('.dl-home').append(b);
+      const bed = document.createElement('button');
+      bed.type = 'button'; bed.className = 'dl-prop spirit-bed'; bed.dataset.rest = '1';
+      bed.innerHTML = '<span class="lb">' + T('Miega') + '</span>';
+      $('.dl-home').append(b, bed);
       root.classList.add('spirit-dojo');
     }
     // Užvedus pelę ar palietus save arba gyvūnėlį - kas su tavimi ir ką duoda. Per mokymą ir atidarius langą kortelė netrukdo
@@ -351,7 +354,7 @@
   // bet Inventorius pasiekiamas skiltimi lange). Grąžina [pusė, kurie daiktai neuždengti] - jie lieka matomi ir spaudžiami (data-keep, game-langas.css; tik nuo 1100 px),
   // uždengti lieka paslėpti (visibility) - be nematomų Tab sustojimų
   const sideFor = from => {
-    const W = innerWidth, dw = Math.min(408, Math.max(360, W * .28)) + 24, at = {}, side = from === 'chest' ? 'l' : 'r';
+    const W = innerWidth, dw = Math.min(408, Math.max(360, W * .28)) + 24, at = {}, side = !A.spirits && from === 'chest' ? 'l' : 'r';
     ['chest', 'mirror'].forEach(k => { const e = $('.dl-' + k), r = e && e.getBoundingClientRect(); if (r && r.width) at[k] = (r.left + r.right) / 2; });
     return [side, Object.keys(at).filter(k => !(side === 'l' ? at[k] < dw : at[k] > W - dw)).join(' ')];
   };
@@ -379,7 +382,7 @@
   L.back = function () {
     if (sheet === 'inv' && view.friend) { view.friend = null; view.want = view.give = ''; return L.open('trade'); }
     if (sheet === 'play' && view.game) { view.game = view.q = ''; return L.open('play'); }
-    if (sheet === 'skins' && view.from === 'inv') { const k = view.k; L.open(view.g === 'pet' ? 'pets' : 'chars', { sel: k, deck: view.deck }); const b = show('[data-pick="' + k + '"]', 1); if (b) b.focus({ preventScroll: true }); return; }   // į tą pačią skiltį, prie paskutinio žiūrėto
+    if (sheet === 'skins' && view.from === 'inv') { const k = view.k; L.open(view.g === 'place' ? 'places' : view.g === 'pet' ? 'pets' : 'chars', { sel: k, deck: view.deck, anOnly: view.anOnly, pending: view.pending }); const b = show('[data-pick="' + k + '"]', 1); if (b) b.focus({ preventScroll: true }); return; }   // į tą pačią skiltį, prie paskutinio žiūrėto
     if (sheet === 'skins' && view.from) return L.open(view.from); if (sheet === 'test') return L.open('help'); L.close();
   };
   L.close = function () {
@@ -529,7 +532,7 @@
   }
   /** Administratorius mato visus dizainus spalvotus, o kovotojus ir gyvūnėlius čia pat įvertina. Kas jo, skaičiai, kaladė ir mainai - kaip visiems */
   // v2.25: išbandymas (visi 36/18, ir negauti; du paspaudimai - didelis, be užsidėjimo) - administratoriui kaip anksčiau, atskirai nuo vertinimų (NT išjungtas)
-  const judge = () => G.admin && { chars: 'fighter', pets: 'pet' }[view.tab] || '';
+  const judge = () => G.admin && { chars: 'fighter', pets: 'pet', places: NT() ? 'place' : '' }[view.tab] || '';
   const tile = (k, name) => { const I = cur(), has = I.has(k), t = typeOf(k), g = judge(); return '<button type="button" class="tl" data-pick="' + k + '"' + (t ? ' style="--t:var(--t-' + t + ')"' : '') + '><span class="tl-p">' + (view.tab !== 'cards' || has || G.admin ? I.pic(k) : blank(k)) + '</span>' + (name ? '<b>' + esc(I.name(k)) + '</b>' : '') + (view.tab === 'chars' ? anTag(k) : '') + (I.free ? '<small>' + (has ? esc(I.souv(k)) : '?') + '</small>' : has ? '' : lock) + (view.tab === 'pets' && H.gt.fav === k ? '<span class="hr" title="' + T('mėgstamiausias draugas') + '">' + HEART + '</span>' : '') + (g && NT() ? '<i class="rv-m">' + tileMark(g, k) + '</i>' : '') + '<span class="ck">' + OK + '</span></button>'; };
   const judgeSay = () => judge() ? '<p class="iv-s rv-h">' + T('Paspaudus du kartus, atsidaro didelis.') + ' <b class="rv-c"></b></p>' : '';
   const mystery = n => n > 0 ? ('<span class="tl mys" role="img" aria-label="' + T('dar paslaptis') + '" title="' + T('dar paslaptis') + '"><i>?</i></span>').repeat(n) : '';   // vieta jau paskaičiuota, piešinys dar kuriamas
@@ -563,12 +566,12 @@
         '<h3>' + T('Kas ką įveikia') + '</h3>' + L.ringHtml({ row: 1, on: t0 }) + '<div class="dk-h"><h3>' + L.sign(t0) + esc(C.types[t0].n) + '</h3><small>' + T('Turi {a} iš {b}', { a: all.filter(qty).length, b: all.length }) + '</small></div><div class="gd ks">' + all.map(k => tile(k)).join('') + '</div>';
     },
     // Skilties skaičius - suvenyrai temomis (v2.32: dvi vietos, dvi temos - x / 2; senų temų suvenyrai išsaugoti, bet čia neskaičiuojami)
-    places: () => '<p class="iv-s">' + T('Suvenyrai: {a} iš {b} - po vieną kiekvienai temai.', { a: have('places'), b: C.book.places }) + '</p><div class="gd nm vt">' + INV.places.all().map(k => tile(k, 1)).join('') + '</div>'
+    places: () => judgeSay() + '<p class="iv-s">' + T('Suvenyrai: {a} iš {b} - po vieną kiekvienai temai.', { a: have('places'), b: C.book.places }) + '</p><div class="gd nm vt">' + INV.places.all().map(k => tile(k, 1)).join('') + '</div>'
   };
   // Kiek turi ir kiek visko bus (gt_catalog book): tas pats skaičius ir ant skilties, ir antraštėje. Vietos - suvenyrai skaičiuojami temomis (v2.32: įkeltų vietų temos - 2)
   const have = k => (k === 'places' ? [...new Set(INV[k].all().map(thOf))] : INV[k].all()).filter(x => INV[k].has(x) && !isKit(x)).length, book = () => { const b = Object.keys(C.book); return b.reduce((n, k) => n + have(k), 0) + ' / ' + b.reduce((n, k) => n + C.book[k], 0); };
   SH.inv = function () {
-    const v = view; v.tab = v.tab || (NT() && !tut ? (kind === 'pet' && trial.pet ? 'pets' : 'chars') : H.pets.length ? 'items' : 'pets'); const I = INV[v.tab];
+    const v = view; v.tab = v.tab || (H.pets.length || (G.admin && !tut) ? 'items' : 'pets'); const I = INV[v.tab];
     const tabs = Object.keys(INV).map(k => { const J = INV[k], n = TR && TR.in.length; return '<button type="button" role="tab" data-s="' + k + '" aria-selected="' + (k === v.tab) + '">' + (J.svg || ic(J.ic)) + '<span><b>' + J.n + '</b><small>' + (J.all ? have(k) + ' / ' + C.book[k] : n ? T('laukia: {n}', { n: n }) : T('su draugu')) + '</small></span></button>'; }).join('');
     if (v.tab === 'trade') { if (!v.got) { v.got = 1; L.api({ trade: 1 }).then(d => { if (d.ok) { TR = d.trade; if (sheet === 'inv' && view.tab === 'trade') L.open('trade'); } }); } return [T('Inventorius'), '<div class="tr">' + (TR ? tradeHtml() : '<p class="mut">' + T('Kraunama…') + '</p>') + '</div>', tabs, book()]; }
     if (v.tab === 'pets' && !H.pets.length && (!G.admin || tut || v.choose)) return [T('Inventorius'), firstPet(), tabs, book()];
@@ -590,7 +593,7 @@
   }
   /** Administratoriui kovotojas ar gyvūnėlis: vienas paspaudimas pasirenka, du iš eilės ant to paties (arba Enter ant pasirinkto) - atidaro didelį. Naudoja tik mygtukas */
   let tapped = { k: '', t: 0 }, opened = null;   // laikas - kada paspausta (timeStamp), o ne kada puslapis suspėjo: lėtame telefone du greiti palietimai lieka dvigubas
-  const big = e => { opened = e.detail ? { t: e.timeStamp, x: e.clientX, y: e.clientY } : null; L.open('skins', { g: judge(), k: view.sel, deck: view.deck }); };
+  const big = e => { opened = e.detail ? { t: e.timeStamp, x: e.clientX, y: e.clientY } : null; L.open('skins', { g: judge(), k: view.sel, deck: view.deck, anOnly: view.anOnly, pending: view.pending }); };
   // Trečias, netyčinis paspaudimas toje pačioje vietoje patektų ant to, kas ką tik atsirado po pele (kito kovotojo, „Patinka“) - jis nieko nedaro. Kitur spausti galima iškart.
   // Tik kol atidarytas pats didelis vaizdas: išėjus iš jo (Atgal, bandymas, uždarymas) sargas pamirštamas - naujas paspaudimas toje vietoje (pvz. skrynia telefone) veikia
   root.addEventListener('click', e => { if (!opened) return; if (sheet !== 'skins' || e.timeStamp - opened.t >= 450) { opened = null; return; } if (e.detail && Math.hypot(e.clientX - opened.x, e.clientY - opened.y) < 24) { e.preventDefault(); e.stopPropagation(); } }, true);
@@ -700,29 +703,32 @@
   // Išsaugo assets/design-notes.js (DesignNotes): kitiems jo puslapyje nėra
   const THUMB = line('<path d="M8 11v9H4.500v-9zM8 11l3.500-7c1.800.2 2.700 1.500 2.300 3.200L13.200 10H18a2 2 0 0 1 2 2.300l-1 6a2 2 0 0 1-2 1.700H8"/>'), PEN = line('<path d="M5 19l1-4.500L15.500 5 19 8.500 9.500 18zM13.500 7l3.500 3.500"/>'), NEXT = line('<path d="M10 5l7 7-7 7"/>');
   // v2.25: „Patinka“ ir „Pastaba“ Dojo neberodomi (jis tikrina test svetainėje). Įrašai lieka kur buvę - design-notes.js, Valdymas → Atsiliepimai
-  const NT = () => null, group = g => g === 'pet' ? Object.keys(C.pets) : drawn, nameOf = (g, k) => g === 'pet' ? petName(k) : charName(k), keyOf = (g, k) => g + ':' + k;
+  const NT = () => G.admin && G.spirits && window.SpiritNotes;
+  const visibleDesigns = () => !A.spirits || (!view.anOnly && !view.pending) ? drawn : drawn.filter(k => view.pending ? !anOk(k) : anOk(k));
+  const group = g => g === 'place' ? INV.places.all() : g === 'pet' ? Object.keys(C.pets) : g === 'fighter' && sheet === 'skins' ? visibleDesigns() : drawn;
+  const nameOf = (g, k) => g === 'place' ? INV.places.name(k) : g === 'pet' ? petName(k) : charName(k), keyOf = (g, k) => g + ':' + k;
   const ratedSay = g => T('įvertinta {a} iš {b}', { a: group(g).filter(k => NT().rated(keyOf(g, k))).length, b: group(g).length });
   const tileMark = (g, k) => { const i = NT() && NT().get(keyOf(g, k)); return !i ? '' : i.like ? THUMB : i.note.trim() ? PEN : ''; };
   const skinsBtn = () => '<button type="button" class="dl-wide" data-s="skins"><span>' + (NT() ? T('Kovotojų vertinimas') : T('Visi kovotojai ir judesiai')) + '</span>' + (NT() ? '<small>' + ratedSay('fighter') + '</small>' : '') + '</button>';
   const MOVES = [['', T('Stovi')], ['punch', T('Smūgis ranka')], ['mawashi', 'Mawashi geri'], ['yoko', 'Yoko geri'], ['sweep', T('Pakirtimas')], ['guard', T('Blokas')], ['hurt', T('Gauna smūgį')], ['win', T('Laimi')], ['lose', T('Pralaimi')], ['@eina', T('Eina')], ['@treniruote', T('Treniruojasi')], ['@meditacija', T('Medituoja')], ['@sit', T('Sėdi')], ['@miegas', T('Miega')]];
   const PMOVES = [['', T('Ilsisi')], ['hop', T('Džiaugiasi')], ['strike', T('Puola')], ['guard', T('Saugosi')], ['hurt', T('Gauna smūgį')], ['cast', T('Naudoja galią')], ['cheer', T('Sveikina')], ['@miegas', T('Miega')]];
-  const skinPic = (g, k) => g === 'pet' ? A.pet(k) : L.heroPic({ species: k, belt: H.belt });
+  const skinPic = (g, k) => g === 'place' ? INV.places.pic(k) : g === 'pet' ? A.pet(k) : L.heroPic({ species: k, belt: H.belt });
   /** „Patinka“ ir pastaba: tie patys inventoriuje ir dideliame vaizde, todėl ir juodraštis tas pats */
   const rateHtml = (key, rows) => { const N = NT(), i = N.get(key); return '<label class="rv-l"><input type="checkbox" data-rvl' + (i.like ? ' checked' : '') + '>' + THUMB + '<span>' + T('Patinka') + '</span></label><label class="rv-n"><span>' + T('Pastaba') + '</span><textarea data-rvn rows="' + rows + '" maxlength="' + N.max + '" placeholder="' + T('Kas gerai, ką pakeisti?') + '">' + esc(i.note) + '</textarea></label><p class="rv-s" role="status"></p>'; };
   const skinTop = () => {
-    const g = view.g, k = view.k, pet = g === 'pet', all = group(g), key = keyOf(g, k), N = NT(), fav = !pet && (C.fav || {})[k], go = (n, say, pic) => '<button type="button" class="sk-n" data-skstep="' + n + '" aria-label="' + say + '">' + pic + '</button>';
+    const g = view.g, k = view.k, pet = g === 'pet', all = group(g), key = keyOf(g, k), N = NT(), fav = g === 'fighter' && (C.fav || {})[k], go = (n, say, pic) => '<button type="button" class="sk-n" data-skstep="' + n + '" aria-label="' + say + '">' + pic + '</button>';
     return '<div class="sk-v">' + go(-1, T('Ankstesnis'), BACK) + '<div class="sk-p' + (pet ? ' pet' : '') + '" data-gyvas>' + skinPic(g, k) + '</div>' + go(1, T('Kitas'), NEXT) + '<span>' + (all.indexOf(k) + 1) + ' / ' + all.length + '</span></div>' +
       '<div class="sk-t"><div><h3>' + esc(nameOf(g, k)) + '</h3>' + (fav ? '<p class="pv-f">' + HEART + '<span>' + esc(petName(fav)) + '</span></p>' : '') + '</div>' +
       (N ? rateHtml(key, 3) +
         (N.others(key).length ? '<ul class="rv-o">' + N.others(key).map(o => '<li>' + (o.like ? THUMB : PEN) + '<span><b>' + esc(o.who) + '</b> ' + esc(o.note) + '</span></li>').join('') + '</ul>' : '') : '') + '</div>' +
-      '<div class="sk-m" role="group" aria-label="' + T('Judesiai') + '">' + (pet ? PMOVES : MOVES).map(m => '<button type="button" class="dl-b" data-move="' + m[0] + '">' + m[1] + '</button>').join('') + tryBtn(g, k).replace(' pv-b', '') + '</div>';
+      (g === 'place' ? '' : '<div class="sk-m" role="group" aria-label="' + T('Judesiai') + '">' + (pet ? PMOVES : MOVES).filter(m => !A.spirits || m[0] !== '@eina').map(m => '<button type="button" class="dl-b" data-move="' + m[0] + '">' + m[1] + '</button>').join('') + tryBtn(g, k).replace(' pv-b', '') + '</div>');
   };
   SH.skins = function () {
     if (!G.admin) return [T('Testavimas'), '']; const v = view, N = NT();
     if (!v.k) { v.g = 'fighter'; v.k = (N && drawn.find(k => !N.rated(keyOf('fighter', k)))) || A.inkId(H.species) || drawn[0]; }   // tęsiama nuo pirmo dar neįvertinto
     const list = g => '<div class="gd nm">' + group(g).map(k => '<button type="button" class="tl" data-skin="' + k + '" data-g="' + g + '" aria-pressed="' + (g === v.g && k === v.k) + '"><span class="tl-p">' + skinPic(g, k) + '</span><b>' + esc(nameOf(g, k)) + '</b><i class="rv-m">' + tileMark(g, k) + '</i></button>').join('') + '</div>';
-    return [N ? T('Kovotojų vertinimas') : T('Visi kovotojai ir judesiai'), '<div class="sk ' + v.g + '">' + skinTop() + '</div><div class="dk-h"><h3>' + T('Kovotojai') + ' <small>' + drawn.length + '</small></h3>' + (N ? '<button type="button" class="dl-b" data-rvcopy>' + T('Kopijuoti pastabas') + '</button>' : '') + '</div>' + list('fighter') +
-      '<h3>' + T('Gyvūnėliai') + ' <small>' + group('pet').length + '</small></h3>' + list('pet'), '', N ? ratedSay(v.g) : ''];
+    return [N ? T('Dizainas') : T('Visi kovotojai ir judesiai'), '<div class="sk ' + v.g + '">' + skinTop() + '</div><div class="dk-h"><h3>' + T('Kovotojai') + ' <small>' + group('fighter').length + '</small></h3>' + (N ? '<button type="button" class="dl-b" data-rvcopy>' + T('Kopijuoti pastabas') + '</button>' : '') + '</div>' + list('fighter') +
+      '<h3>' + T('Gyvūnėliai') + ' <small>' + group('pet').length + '</small></h3>' + list('pet') + (N ? '<h3>' + T('Vietos') + ' <small>' + group('place').length + '</small></h3>' + list('place') : ''), '', N ? ratedSay(v.g) : ''];
   };
   /** Vertinimo būsena: tekstas po pastaba, ženklas ant plytelės ir kiek jau įvertinta antraštėje */
   const rateKey = () => sheet === 'skins' ? keyOf(view.g, view.k) : keyOf(judge(), view.sel);
@@ -740,9 +746,9 @@
   const rate = () => NT().set(rateKey(), $('[data-rvl]').checked, $('[data-rvn]').value);
   /** Visos pastabos tekstu - įklijuoti į pokalbį */
   function copyNotes() {
-    const out = []; ['fighter', 'pet'].forEach(g => group(g).forEach(k => {
-      const key = keyOf(g, k), i = NT().get(key), rows = (NT().rated(key) ? [{ like: i.like, note: i.note.trim() }] : []).concat(NT().others(key)).map(o => (o.who ? o.who + ': ' : '') + [o.like ? '👍' : '', o.note].filter(Boolean).join(' '));
-      if (rows.length) out.push(nameOf(g, k) + ' - ' + rows.join(' | '));
+    const out = []; ['fighter', 'pet', 'place'].forEach(g => (g === 'fighter' ? drawn : group(g)).forEach(k => {
+      const key = keyOf(g, k), i = NT().get(key);
+      if (NT().rated(key)) out.push(nameOf(g, k) + ' - ' + [i.like ? '👍' : '', i.note.trim()].filter(Boolean).join(' '));
     }));
     if (!out.length) return L.toast(T('Pastabų dar nėra.'));
     (navigator.clipboard ? navigator.clipboard.writeText(out.join('\n')) : Promise.reject()).then(() => L.toast(T('Nukopijuota')), () => L.toast(T('Nukopijuoti nepavyko.')));
@@ -854,12 +860,19 @@
     if (t.matches('.dl-skip')) return endTut(true);
     if ('close' in d) return L.close();
     if ('goback' in d) return L.back();
-    // v2.32: „Tik baigtos“ - rodo tik baigtų animacijų kovotojus (perpiešti nereikia: paslepia kitus, pasirinkimas nepasikeičia)
+    // Vertinant pasirenkama matoma kortelė, kad pastaba visada atitektų rodomam kovotojui.
     if ('anf' in d || 'pending' in d) {
       view.anOnly = 'anf' in d && !view.anOnly;
       view.pending = 'pending' in d && !view.pending;
       const g = $('.iv-r .gd.nm');
       if (g) { g.classList.toggle('an-only', view.anOnly); g.classList.toggle('an-pending', view.pending); }
+      if (A.spirits) {
+        const choices = visibleDesigns();
+        if (choices.length && !choices.includes(view.sel)) {
+          if (NT()) NT().send(keyOf('fighter', view.sel));
+          view.sel = choices[0]; sync();
+        }
+      }
       $('[data-anf]').setAttribute('aria-pressed', view.anOnly);
       $('[data-pending]')?.setAttribute('aria-pressed', view.pending);
       return;
@@ -868,6 +881,8 @@
     if (d.s === 'mus') { if (window.DojoSound && DojoSound.musicToggle) { DojoSound.musicToggle(); tune(); } return sound(); }
     if (d.game === 'kata') { L.close(); if (window.DojoKata) DojoKata.open({ host: root, T: T, sound: S }); return emit('game'); }   // Kata – atkartok: tik pratimas naršyklėje, į serverį nieko nesiunčia
     if (d.s === 'gift') return gift();
+    if (d.rest) return $('.dl-st [data-state="miegas"]')?.click();
+    if (A.spirits && d.s === 'inv' && sheet === 'inv' && t.matches('.dl-chest')) return L.open('items');
     if (d.s) { tapFrom = t; return L.open(d.s); }
     if (d.me === 'pet') return stroke();
     if (d.me) { if (e.pointerType === 'mouse' || tut) vbusy(A.act($('.dl-hero'), ['mawashi', 'punch', 'yoko'][L._n = ((L._n || 0) + 1) % 3], { hold: 420 })); return emit('hero'); }

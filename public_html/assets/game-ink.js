@@ -169,7 +169,7 @@
     if (strike && o.to && !sit && A.spirits) {
       var target = cvOf(o.to, 'canvas.ink-hero') || o.to, fromBox = cv.getBoundingClientRect(), toBox = target.getBoundingClientRect();
       var distance = toBox.left + toBox.width / 2 - (target._tx || 0) - fromBox.left - fromBox.width / 2 + (cv._tx || 0);
-      var gap = (innerWidth <= 600 ? .215 : .24) + (o.res === 'miss' ? .06 : 0);
+      var gap = (innerWidth <= 600 ? .182 : .24) + (o.res === 'miss' ? .06 : 0);
       step = Math.sign(distance) * Math.max(0, Math.abs(distance) - gap * (toBox.width + fromBox.width));
       at = [.72, (A.spirits.zones[GOAL[name]] || A.spirits.zones.krutine)[1]];
     } else if (strike && o.to && !sit) {   // prieina tiek, kad smūgis pasiektų priešininką: kūną, o užblokuotas - pakeltą dilbį. Nebaigto judesio poslinkis neįskaitomas - matuojama nuo savos vietos
@@ -192,7 +192,7 @@
   var PMS = { hop: [620, 150], cast: [900, 450], strike: [560, 210], hurt: [600, 60], cheer: [980, 200], guard: [760, 200], way: [2000, 400], round: [2800, 1400] };   // gyvūnėlio judesiai: trukmė ir kada „pataiko“; way - savas būdas (WAY), round - apskrenda kovotoją
   A.petAct = function (host, name) {
     var cv = cvOf(host, 'canvas.ink-pet'), m = PMS[name] ? name : 'hop'; if (!cv) return { hit: 0, end: 0 }; if (cv._act && cv._act.n === 'pat') return { hit: 0, end: 0 };
-    if ((m === 'way' || m === 'hop') && rigged(cv.dataset.petPic)) return { hit: 0, end: 0 };   // v2.25: tikri gyvūnėliai juda savo sąnariais - be bendrų šuoliukų ir WAY; kovos judesiai lieka
+    if (!A.spirits && (m === 'way' || m === 'hop') && rigged(cv.dataset.petPic)) return { hit: 0, end: 0 };   // v2.25: tikri gyvūnėliai juda savo sąnariais - be bendrų šuoliukų ir WAY; kovos judesiai lieka
     var w = WAY[cv.dataset.petPic], ms = m === 'way' && w ? w[0] : PMS[m][0]; cv._act = { n: m === 'way' && !w ? 'hop' : m, t0: now(), ms: ms }; cv._walk = null; cv._done = false; return { hit: PMS[m][1], end: ms };
   };
   /** Kovotojas ir jo mėgstamas gyvūnėlis: abu pašoka, tarp jų pakyla dvi trys tušo širdelės */
@@ -1382,7 +1382,9 @@
     if (cv._face) return cv._face; var h = cv.closest('.gl-f, .dl-fig, [data-gyvas]'); h = h && h.querySelector('canvas.ink-hero'); return (cv._face = dirOf(h || cv));
   }
   function drawPet(cv, t) {
-    var size = cv._w; if (!size) return; ZD = dirOf(cv); var sp = cv.dataset.petPic, NP = rpet(sp), f = NP ? null : NP === null ? null : fig('gyvuneliai/' + sp, cv.dataset.col); if (!NP && !f) return;   // nauji piešiniai; kol kraunasi - laukiama, jei jų nėra - senas lapas
+    var size = cv._w; if (!size) return; ZD = dirOf(cv);
+    if (A.spirits && A.spiritPet && A.spiritPet(cv, t, stOf(cv), shift, zzz, hearts, petFace)) return;
+    var sp = cv.dataset.petPic, NP = rpet(sp), f = NP ? null : NP === null ? null : fig('gyvuneliai/' + sp, cv.dataset.col); if (!NP && !f) return;   // nauji piešiniai; kol kraunasi - laukiama, jei jų nėra - senas lapas
     if (cv._home == null) { cv._home = !!cv.closest('[data-gyvas], .dl-pet'); cv._wide = !!cv.closest('[data-gyvas], .dl-pet, .gl-p, [data-oras]'); }
     var st = stOf(cv), big = size >= 84 || !!st || !!cv._act || cv._wide, n = Math.min(640, Math.round(size * Math.min(2, window.devicePixelRatio || 1))), w = f ? f.height : 0;   // tikras Dojo ir kovos draugas juda bet kokio dydžio; mažos kortelės - ramios
     if (!big) { if (cv.width !== n) cv.width = cv.height = n; var c = cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.clearRect(0, 0, n, n); c.imageSmoothingQuality = 'high'; if (NP) rfitCard(c, NP.im, NP.r[5], n, .94, .90); else c.drawImage(f, 0, 0, w, w, 0, 0, n, n); cv._done = true; return; }
