@@ -75,6 +75,10 @@ function game_window_html(array $hero, array $heroes, array $open = []): string
     ] + $open;
     unset($cfg['catalog']['items'], $cfg['catalog']['species'], $cfg['hero']['owned'], $cfg['hero']['stats']);
     $js = '';
+    if (game_spirits()) {
+        spirit_window($cfg);
+        $js .= '<link rel="stylesheet" href="' . e(asset_url('assets/game-spirits.css')) . '">';
+    }
     // game-k25 (K25 judesiai) - po gyvų plaukų ir prieš tušo piešinius; kol jo failų nėra, neįtraukiamas visai
     // game-pet-motion (18 gyvūnėlių sąnariai, v2.25) - prieš tušo piešinius; kol failo nėra - gyvūnėliai juda kaip anksčiau
     // game-cels (vienuolikos kovotojų judesių kadrai) - po gyvų plaukų (naudoja jų variklį); kol lapų nėra, neįtraukiamas
@@ -83,6 +87,9 @@ function game_window_html(array $hero, array $heroes, array $open = []): string
             continue;
         }
         $js .= '<script src="' . e(asset_url('assets/' . $f . '.js')) . '"></script>';
+    }
+    if (game_spirits()) {
+        $js .= '<script src="' . e(asset_url('assets/game-spirits.js')) . '"></script>';
     }
     return '<link rel="stylesheet" href="' . e(asset_url('assets/game-langas.css')) . '"><link rel="stylesheet" href="' . e(asset_url('assets/game-dvikovos.css')) . '"><link rel="stylesheet" href="' . e(asset_url('assets/game-busenos.css')) . '">'
         . (is_file(PUBLIC_DIR . '/assets/game-kata.css') ? '<link rel="stylesheet" href="' . e(asset_url('assets/game-kata.css')) . '">' : '')

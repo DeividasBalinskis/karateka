@@ -136,6 +136,13 @@
       '<div class="dl-game" hidden></div><div class="dl-dim" data-close></div>' +
       '<section class="dl-sheet" role="dialog" aria-modal="false" hidden><header><button type="button" class="dl-back" data-goback>' + BACK + '<span>' + T('Atgal') + '</span></button><h2 tabindex="-1"></h2><button type="button" class="dl-x" data-close aria-label="' + T('Uždaryti') + '">' + X + '</button></header><div class="iv-t" role="tablist" aria-label="' + T('Inventorius') + '"></div><div class="dl-body"></div></section>' +
       '<div class="dl-call"></div><div class="dl-over" hidden></div><div class="dl-tut" hidden><i></i><div><p></p><button type="button" class="dl-ok">' + T('Gerai') + '</button><button type="button" class="dl-skip">' + T('Praleisti mokymą') + '</button></div></div><p class="dl-toast" role="status" hidden></p>';
+    if (A.spirits) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'sp-room'; b.dataset.s = 'places';
+      b.setAttribute('aria-label', T('Keisti dojo'));
+      $('.dl-home').append(b);
+      root.classList.add('spirit-dojo');
+    }
     // Užvedus pelę ar palietus save arba gyvūnėlį - kas su tavimi ir ką duoda. Per mokymą ir atidarius langą kortelė netrukdo
     const away = () => root.classList.contains('in-game') || root.classList.contains('in-mini'); let was = away(); new MutationObserver(() => { if (away() !== was) { was = !was; L.hush(); } }).observe(root, { attributes: true, attributeFilter: ['class'] });
     const me = () => tut || sheet || was ? null : { name: H.name, pet: trial.pet || H.pet, on: H.gt.on, pts: H.gt.pts, pow: H.gt.pow, combo: H.gt.combo };
@@ -192,6 +199,7 @@
   let waits = 0;
   function layout() {
     if (!$('.dl-pan') || root.classList.contains('in-game')) return;   // telefone lango plotis pirmą kartą pasikeičia dar prieš pastatant Dojo
+    if (A.spirits) { A.spirits.layout(L); eqPlace(); return; }
     // v2.25 vieta (2:1): žemė - ties nupieštomis kovotojo pėdomis, kad paveikslėlis būtų kuo mažiau padidintas (plačiame ekrane telpa lova, pagalvėlė ir skrynia)
     const nw = A.place225 && A.place225(), s = L.stage(), W = innerWidth, V = innerHeight, wide = side.matches, tall = W <= V, pl = nw ? { ratio: nw.r, crest: nw.a[1] } : A.vieta ? A.vieta() : { ratio: tall ? 2 / 3 : 1.5, crest: tall ? .67 : .8 }, crest = pl.crest, pic = Math.max(V, W / pl.ratio), set = (k, v) => root.style.setProperty(k, Math.round(v) + 'px');
     // Persirengiant (Inventorius, daiktai) siaurame ekrane langas - apačioje, o kovotojas su aprangos langeliais virš galvos stovi virš jo
@@ -386,10 +394,11 @@
   // v2.32 (R15c): animacijų būsena kovotojų pasirinkime - tik administratoriui testavimo aplinkoje (app/game_ui.php 'anim' = GAME_ANIM_READY, kitiems null).
   // Baigta - mūsų patikrinta, kad judesiai atitinka inventoriaus piešinį; kiti - tobulinama. Atskirai nuo „turi“ (spyna) ir „naudojama“ (varnelė)
   const AN = G.admin && Array.isArray(G.anim) ? G.anim : null, anOk = k => !!AN && AN.indexOf(k) >= 0;
-  const anSay = k => T(anOk(k) ? 'Baigta' : 'Tobulinama');
-  const anTag = (k, lab) => AN ? '<span class="an ' + (anOk(k) ? 'an-ok' : 'an-wip') + '"><i aria-hidden="true"></i>' + (lab ? esc(T('Animacija')) + ': ' : '') + esc(anSay(k)) + '</span>' : '';
-  const anHead = () => AN ? '<p class="iv-s an-h"><b>' + esc(T('Animacijos')) + '</b><span class="an an-ok"><i aria-hidden="true"></i>' + esc(T('Baigta')) + ' ' + drawn.filter(anOk).length + '/' + drawn.length + '</span>'
-    + '<button type="button" class="an-f" data-anf aria-pressed="' + !!view.anOnly + '">' + esc(T('Tik baigtos')) + '</button></p>' : '';
+  const anSay = k => A.spirits ? (anOk(k) ? T('Patvirtinta') : T('Laukia peržiūros')) : T(anOk(k) ? 'Baigta' : 'Tobulinama');
+  const anTag = (k, lab) => AN ? '<span class="an ' + (anOk(k) ? 'an-ok' : 'an-wip') + '"><i aria-hidden="true"></i>' + (lab ? esc(A.spirits ? T('Dizainas') : T('Animacija')) + ': ' : '') + esc(anSay(k)) + '</span>' : '';
+  const anHead = () => AN ? '<p class="iv-s an-h"><b>' + esc(A.spirits ? T('Kovotojų dizainai') : T('Animacijos')) + '</b><span class="an an-ok"><i aria-hidden="true"></i>' + esc(A.spirits ? T('Patvirtinta') : T('Baigta')) + ' ' + drawn.filter(anOk).length + '/' + drawn.length + '</span>'
+    + '<button type="button" class="an-f" data-anf aria-pressed="' + !!view.anOnly + '">' + esc(A.spirits ? T('Tik patvirtinti') : T('Tik baigtos')) + '</button>'
+    + (A.spirits ? '<button type="button" class="an-f" data-pending aria-pressed="' + !!view.pending + '">' + esc(T('Laukia peržiūros')) + ' (' + drawn.filter(k => !anOk(k)).length + ')</button>' : '') + '</p>' : '';
   const inGift = () => T('Rasi dovanoje. Iki jos liko {n} tšk.', { n: Math.max(0, H.xp.need) }), count = k => '<p class="pv-s">' + stars(starOf(qty(k))) + (need(qty(k)) ? '<small>' + need(qty(k)) + '</small>' : '') + '</p>';
   // v2.25 vietos: [numeris, tema, pavadinimas, antroji, paveikslėlis] (GAME.catalog.places225). v2.32: tik dvi (02 - gamta, 16 - kosmosas), kiekvienos temos viena
   const P225 = () => G.catalog.places225 || [], p225 = k => P225().find(p => p[0] === k), thOf = k => p225(k) ? p225(k)[1] : k;
@@ -420,13 +429,16 @@
     // žaidėjo tema (spalvos), o suvenyras - tos vietos temos (gt_souvenir). Sena išsaugota tema rodoma kaip 02 (šviesi) arba 16 (tamsi) - ji ir pažymėta „Tu čia“
     places: {
       n: T('Vietos'), ic: 'aplinka', free: 1, all: () => P225().length ? P225().map(p => p[0]) : Object.keys(C.places), has: k => (H.gt.places || []).indexOf(thOf(k)) >= 0,
-      used: k => document.body.dataset.theme === thOf(k) && (!p225(k) || (A.place225 && (A.place225() || {}).id) === k), name: k => p225(k) ? p225(k)[2] : C.places[k][0], souv: k => C.places[thOf(k)][1],
+      used: k => A.spirits ? A.spirits.roomOf(H.home.spiritRoom) === k : document.body.dataset.theme === thOf(k) && (!p225(k) || (A.place225 && (A.place225() || {}).id) === k), name: k => p225(k) ? p225(k)[2] : C.places[k][0], souv: k => C.places[thOf(k)][1],
       pic: k => p225(k) ? '<img src="' + (p225(k)[6] || p225(k)[4]) + '" width="480" height="240" alt="" loading="lazy">'   // NN-s.webp, 480 x 240
         : '<img src="' + (['autumn', 'nature', 'sea', 'aurora', 'volcano'].includes(k) ? G.catalog.rosterImg + 'Worlds/' + k + '.webp' : G.catalog.scenes + 'vieta-' + k + '-m.webp') + '?v=' + G.catalog.inkV + '" width="480" height="320" alt="" loading="lazy">',
-      say: k => (p225(k) ? '<p class="mut">' + T('Tema: {n}', { n: esc(C.places[thOf(k)][0]) }) + '</p>' : '') + (INV.places.has(k) ? '<p>' + T('Suvenyras: {n}', { n: '<b>' + esc(C.places[thOf(k)][1]) + '</b>' }) + '</p>' : ''),
-      where: () => T('Sužaisk čia vieną žaidimą ir gausi suvenyrą.'), act: [T('Keliauti'), T('Tu čia')], first: () => P225().length ? ((A.place225 && A.place225()) || {}).id || P225()[0][0] : document.body.dataset.theme,
+      say: k => (!A.spirits && p225(k) ? '<p class="mut">' + T('Tema: {n}', { n: esc(C.places[thOf(k)][0]) }) + '</p>' : '') + (INV.places.has(k) ? '<p>' + T('Suvenyras: {n}', { n: '<b>' + esc(C.places[thOf(k)][1]) + '</b>' }) + '</p>' : ''),
+      where: () => T('Sužaisk čia vieną žaidimą ir gausi suvenyrą.'), act: [T('Keliauti'), T('Tu čia')], first: () => A.spirits ? A.spirits.roomOf(H.home.spiritRoom) : P225().length ? ((A.place225 && A.place225()) || {}).id || P225()[0][0] : document.body.dataset.theme,
       // Keliaujant išsaugoma tik žaidėjo tema (theme-pick.js ThemePick.mine: scope „me“, be „all“) - ne viršutinio 🎨 mygtuko paspaudimas, kuris su varnele pakeistų temą visiems
-      use: k => { const th = thOf(k); return { ok: document.body.dataset.theme === th || !!(window.ThemePick && ThemePick.mine(th)) }; }
+      use: k => {
+        if (A.spirits) return L.api({ action: 'save', data: { home: { spiritRoom: k } } });
+        const th = thOf(k); return { ok: document.body.dataset.theme === th || !!(window.ThemePick && ThemePick.mine(th)) };
+      }
     },
     trade: { n: T('Mainai'), svg: SWAP }
   };
@@ -530,7 +542,7 @@
   }
   const GRID = {
     // Vaikui pirma jo kovotojai, administratoriui - visada ta pati tvarka, kaip ir vertinimo lange
-    chars: () => { const own = judge() ? [] : ownChars(); return judgeSay() + anHead() + '<div class="gd nm' + (AN && view.anOnly ? ' an-only' : '') + '">' + own.concat(drawn.filter(k => own.indexOf(k) < 0)).map(k => tile(k, 1)).join('') + mystery(C.book.chars - drawn.length) + '</div>'; },
+    chars: () => { const own = judge() ? [] : ownChars(); return judgeSay() + anHead() + '<div class="gd nm' + (AN && view.anOnly ? ' an-only' : AN && view.pending ? ' an-pending' : '') + '">' + own.concat(drawn.filter(k => own.indexOf(k) < 0)).map(k => tile(k, 1)).join('') + mystery(C.book.chars - drawn.length) + '</div>'; },
     pets: () => {   // stulpelis - ženklas
       const by = TYPES.map(t => Object.keys(C.pets).filter(k => C.pets[k] === t)), rows = Math.max.apply(0, by.map(a => a.length)); let h = ''; for (let r = 0; r < rows; r++) h += by.map(a => a[r] ? tile(a[r]) : '<i></i>').join('');
       return (H.pets.length ? judgeSay() || '<p class="iv-s">' + T('Su savimi imi vieną. Jis padeda karate kovoje ir „Keturi iš eilės“.') + '</p>' : judgeSay() + '<button type="button" class="dl-b" data-firstpet>' + T('Išsirink draugą') + '</button>') + heads() + '<div class="gd">' + h + mystery(C.book.pets - Object.keys(C.pets).length) + '</div>';
@@ -795,7 +807,7 @@
   }
   function place() {
     if (!tut) return; const s = tut.steps[tut.i], el = $('.dl-tut'), ring = el.querySelector('i'), box = el.querySelector('div'); if (!s) return;
-    const over = !$('.dl-over').hidden, st = L.stage(); el.classList.toggle('hid', over || !!s.quiet); if (over || s.quiet) return;
+    const over = !$('.dl-over').hidden || (sheet && tut.key === 'dojo' && s.el !== '.dl-x'), st = L.stage(); el.classList.toggle('hid', !!over || !!s.quiet); if (over || s.quiet) return;
     const t = (s.el || '').split('|').map(q => q && root.querySelector(q)).find(x => x && x.offsetWidth && getComputedStyle(x).visibility !== 'hidden'), r = t && t.getBoundingClientRect();
     if (!r || !r.width) { ring.style.cssText = 'display:none'; box.style.cssText = 'left:50%;top:45%;transform:translate(-50%,-50%)'; return; }
     ring.style.cssText = 'left:' + (r.left - 8) + 'px;top:' + (r.top - 8) + 'px;width:' + (r.width + 16) + 'px;height:' + (r.height + 16) + 'px';
@@ -810,7 +822,7 @@
     L.coach('dojo', [
       { el: '.dl-hero .dl-hit', t: T('Čia tu. Paspausk savo kovotoją!'), on: 'hero' },
       { el: '.dl-tools [data-s="gift"]', t: T('Tau dovana. Atidaryk!'), on: 'gift', skip: () => !(H.boxes || []).length },
-      { el: '.dl-bag', t: T('Čia viskas, ką turi. Atidaryk.'), on: 'sheet:inv' },
+      { el: '.dl-chest', t: T('Čia viskas, ką turi. Atidaryk.'), on: 'sheet:inv' },
       { quiet: 1, on: 'buddy',   // draugo langas pats viską pasako
         skip: () => H.pets.length > 0 },
       { el: '.dl-x', t: T('Apsižvalgyk ir uždaryk.'), on: 'close', skip: () => !sheet },
@@ -843,7 +855,15 @@
     if ('close' in d) return L.close();
     if ('goback' in d) return L.back();
     // v2.32: „Tik baigtos“ - rodo tik baigtų animacijų kovotojus (perpiešti nereikia: paslepia kitus, pasirinkimas nepasikeičia)
-    if ('anf' in d) { view.anOnly = !view.anOnly; t.setAttribute('aria-pressed', view.anOnly); const g = $('.iv-r .gd.nm'); if (g) g.classList.toggle('an-only', view.anOnly); return; }
+    if ('anf' in d || 'pending' in d) {
+      view.anOnly = 'anf' in d && !view.anOnly;
+      view.pending = 'pending' in d && !view.pending;
+      const g = $('.iv-r .gd.nm');
+      if (g) { g.classList.toggle('an-only', view.anOnly); g.classList.toggle('an-pending', view.pending); }
+      $('[data-anf]').setAttribute('aria-pressed', view.anOnly);
+      $('[data-pending]')?.setAttribute('aria-pressed', view.pending);
+      return;
+    }
     if (d.s === 'snd') { if (window.DojoSound) DojoSound.toggle(); return sound(); }
     if (d.s === 'mus') { if (window.DojoSound && DojoSound.musicToggle) { DojoSound.musicToggle(); tune(); } return sound(); }
     if (d.game === 'kata') { L.close(); if (window.DojoKata) DojoKata.open({ host: root, T: T, sound: S }); return emit('game'); }   // Kata – atkartok: tik pratimas naršyklėje, į serverį nieko nesiunčia

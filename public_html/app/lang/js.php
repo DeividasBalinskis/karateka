@@ -1,6 +1,12 @@
 <?php
 // Tekstai, naudojami JavaScript'e (assets/*.js per tr('...') / T('...')): jie perduodami į window.I18N. Vertimai - en.php, ru.php.
 return [
+    'Kovotojų dizainai',
+    'Dizainas',
+    'Patvirtinta',
+    'Laukia peržiūros',
+    'Tik patvirtinti',
+    'Keisti dojo',
     '3 pergalės šią savaitę - dovanų dėžė laukia tavo dojo!',
     'Rinktis šį',
     'Naujas personažas - kas 5 lygius, dovanų dėžėje',

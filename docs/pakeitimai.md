@@ -4,6 +4,12 @@ Versija rodoma šalia logotipo (tik test svetainėje ir kompiuteryje, oficialioj
 Numeris saugomas faile `public_html/app/VERSION`. Kiekvienas įkėlimas į test = nauja versija.
 Jei svetainėje matai senesnį numerį nei čia viršuje - naujausia versija dar neįkelta.
 
+## v2.38 - 2026-12-24 (Sklandantys Dojo kovotojai)
+
+- Testiniame Dojo 34 kovotojai sklando. Veidrodyje ir arenoje rodomas tas pats piešinys. Administratorius savo veidrodyje mato, kurie dizainai patvirtinti.
+- Paspaudus vietos pavadinimą galima rinktis iš dešimties dojo. Pasirinkta vieta išsaugoma atskirai kiekvienam kovotojui. Svetainės tema lieka ta pati.
+- Kovoje kairėje lieka tavo dojo, dešinėje matoma varžovo vieta. Skrynia atidaro inventorių, veidrodis – kovotojus.
+
 ## v2.37 - 2026-12-23 (Šeimos paskyra ir klubo meniu)
 
 - Šeimos pasirinktas narys išlieka grįžus iš mokymų. „Tėvams“ atveria vaiko nustatymus. Dojo parenka to paties nario kovotoją, jeigu jis yra.

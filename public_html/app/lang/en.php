@@ -2,6 +2,23 @@
 // Vertimai: anglų k.. Raktas - lietuviškas tekstas (kaip kode t('...')); trūkstamus rodo lietuviškai.
 // Naujus tekstus pridėkite čia (tests/checks.sh praneša, kurių trūksta).
 return [
+    'Pavasario potvynis' => 'Spring Tide',
+    'Jonvabalių giraitė' => 'Firefly Grove',
+    'Virš debesų' => 'Above the Sky',
+    'Pašvaistės observatorija' => 'Aurora Observatory',
+    'Klevų pirtis' => 'Maple Bathhouse',
+    'Perlų rūmai' => 'Pearl Palace',
+    'Gintarinė plynaukštė' => 'Amber Mesa',
+    'Mėnulio dojo' => 'Moon Dojo',
+    'Nefrito kriokliai' => 'Jade Falls',
+    'Visterijų stogai' => 'Wisteria Rooftops',
+    'Bitė' => 'Honeybee',
+    'Meškėnas' => 'Raccoon',
+    'Šikšnosparnis' => 'Bat',
+    'Kovotojų dizainai' => 'Fighter designs',
+    'Dizainas' => 'Design',
+    'Tik patvirtinti' => 'Approved only',
+    'Keisti dojo' => 'Change dojo',
     '% teisingų atsakymų. Atsakymus pamatysi pabaigoje.' => '% correct answers. You will see the answers at the end.',
     '%, reikia' => '%, required',
     '%. Pasikartokite ir bandykite dar kartą.' => '%. Revise and try again.',

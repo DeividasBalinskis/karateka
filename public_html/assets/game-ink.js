@@ -166,7 +166,13 @@
     var st = stOf(cv), sit = seated(st) || st === 'miegas', strike = !!HITY[name], hold = o.hold == null ? (sit ? 420 : 700) : o.hold, step = 0, at = null;
     // R12: o.quick - paspartinta kova: trumpesnė įtampa, judesys visas
     var up = sit ? (name === 'hit' ? 40 : 200) : strike ? T_UP : name === 'win' ? 160 : name === 'lose' ? 260 : 0, wait = strike && !sit ? (o.quick ? 40 : T_WAIT) : 0, go = sit ? 140 : strike ? T_GO : name === 'hit' ? 40 : name === 'dodge' ? 110 : 90;
-    if (strike && o.to && !sit) {   // prieina tiek, kad smūgis pasiektų priešininką: kūną, o užblokuotas - pakeltą dilbį. Nebaigto judesio poslinkis neįskaitomas - matuojama nuo savos vietos
+    if (strike && o.to && !sit && A.spirits) {
+      var target = cvOf(o.to, 'canvas.ink-hero') || o.to, fromBox = cv.getBoundingClientRect(), toBox = target.getBoundingClientRect();
+      var distance = toBox.left + toBox.width / 2 - (target._tx || 0) - fromBox.left - fromBox.width / 2 + (cv._tx || 0);
+      var gap = (innerWidth <= 600 ? .215 : .24) + (o.res === 'miss' ? .06 : 0);
+      step = Math.sign(distance) * Math.max(0, Math.abs(distance) - gap * (toBox.width + fromBox.width));
+      at = [.72, (A.spirits.zones[GOAL[name]] || A.spirits.zones.krutine)[1]];
+    } else if (strike && o.to && !sit) {   // prieina tiek, kad smūgis pasiektų priešininką: kūną, o užblokuotas - pakeltą dilbį. Nebaigto judesio poslinkis neįskaitomas - matuojama nuo savos vietos
       var tc = cvOf(o.to, 'canvas.ink-hero') || o.to, home = function (q) { var r = q.getBoundingClientRect(), m = (q._tx || 0) * (q._w ? r.width / q._w : 1); return { left: r.left - m, right: r.right - m, width: r.width }; }, a = home(cv), b = home(tc), right = b.left + b.width / 2 > a.left + a.width / 2;
       var tR = isR(tc), rb = tR && rbox(tc), far = isR(cv) ? rspot(cv, name) : spot(cv, name), body = tR ? null : sheet(tc, ''), z = (tR ? rzones(tc) || ZONE[1] : body ? zones(body, 1) : ZONE[1])[GOAL[name]], low = name === 'sweep', kb = o.res === 'block';
       var goal = rb ? rb[2] + (kb ? .015 : o.res === 'miss' ? -.07 : -.035) : kb ? (low ? .70 : .585) : z[0] + (low ? .16 : z[2] * (o.res === 'miss' ? .95 : .55)), tip = right ? a.left + far[0] * a.width : a.right - far[0] * a.width, aim = right ? b.right - goal * b.width : b.left + goal * b.width;   // nauji piešiniai nesilieja: smūgis pasiekia priešininko priekį
@@ -744,6 +750,12 @@
   // Kur miegančio gyvūnėlio galvos viršus trečiame langelyje - nuo čia kyla „z Z Z“ (šikšniukas kabo žemyn galva)
   var ZHEAD = { dragonling: [.80, .46], foxcub: [.78, .44], clouddragon: [.80, .44], bat: [.64, .70], owlet: [.74, .30], phoenix: [.80, .44], kitten: [.78, .46], puppy: [.74, .46], bunny: [.76, .47], axolotl: [.80, .48], turtle: [.84, .56], crab: [.66, .42], hedgehog: [.78, .46], squirrel: [.80, .46], pandacub: [.76, .38], tanuki: [.80, .48], octopus: [.78, .44], jellyfish: [.72, .34] };
   A.pat = function (heroHost, petHost) {
+    if (A.spirits) {
+      var sp = cvOf(heroHost, 'canvas.ink-hero');
+      if (sp) { sp._spiritPat = now(); sp._done = false; }
+      A.petAct(petHost, 'cheer');
+      return { hit: 350, end: 1050 };
+    }
     var h = cvOf(heroHost, 'canvas.ink-hero'), p = cvOf(petHost, 'canvas.ink-pet'), none = { hit: 0, end: 0 }; if (!h || !p || !h._w || !p._w) return none; if (h._pat || h._rpat) return { hit: 0, end: 0, busy: 1 };
     var NR = rhero(h); if (NR !== false) {   // nauji piešiniai: kovotojas neina - atsisuka į gyvūnėlį ir pasilenkia, šis glaudžiasi prie rankos
       var t1 = now(), s1 = stOf(h), sp1 = p.dataset.petPic, nh = rpetHead(sp1), oq = s1 === 'miegas' ? ZHEAD[sp1] || [.78, .46] : HEAD[sp1] || [.74, .30], ok = petK(p), ha = h.getBoundingClientRect(), pa = p.getBoundingClientRect();
@@ -1259,6 +1271,7 @@
     var cls = cv.closest('.lunge, .hero-jump');   // senesni žaidimo puslapiai judesį paleidžia klase
     if (cls) { if (!cv._cls) { cv._cls = 1; A.act(cv, cls.classList.contains('kick') ? 'yoko' : cls.classList.contains('lunge') ? 'punch' : (cv._n = ((cv._n || 0) + 1) % 3) === 1 ? 'mawashi' : cv._n === 2 ? 'yoko' : 'punch', { hold: 420 }); } } else cv._cls = 0;
     if (cv._home == null) cv._home = !!cv.closest('[data-gyvas]');
+    if (A.spirits && A.spirits.hero(cv, t, st, want, shift, shield, splash, zzz)) return;
     var NR = rhero(cv); if (NR === null) return; if (NR) return rHero(cv, NR, t, size, want, st);   // nauji piešiniai; kol kraunasi - laukiama, jei jų nėra - senas lapas
     if (cv._liveCv) unlive(cv);
     if (small) {

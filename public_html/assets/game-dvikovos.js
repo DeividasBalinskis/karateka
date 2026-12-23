@@ -120,7 +120,9 @@
       const sp = c.dataset.petPic, e = A.petBox ? A.petBox(sp) : [.7, .65]; const back = v.heel && A.heel ? A.heel(host(x)) : .09, heel = v.heel ? v['--x'] + v['--k'] * (back || .09) - 4 : 0; if (!back) setTimeout(() => { if (M) place(); }, 300);   /* kovotojo piešinys dar kraunasi */ let p = v['--p'] * (A.petSize(sp) || 1); if (heel) p = Math.min(p, Math.max(60, heel - 6) / e[0]); if (v.high) p = Math.min(p, v.high / e[1]); p = Math.round(p);   // visi atrodo vienodai dideli ir telpa: e - matoma piešinio dalis
       g.style.setProperty('--p', p + 'px'); g.style.setProperty('--pd', (v.ground ? Math.round(Math.min(v.ground, p * .95 + 2)) : 0) + 'px'); if (heel) g.style.setProperty('--px', Math.round(heel - p * (.5 + e[0] / 2)) + 'px'); else g.style.removeProperty('--px'); });   // --pd - kiek arčiau mūsų už kovotoją; heel - kovotojo užpakalinė pėda, gyvūnėlis baigiasi prieš ją
     const size = v['--k'] + '/' + v['--p']; if (size !== drawn) { drawn = size; b.querySelectorAll('.gl-f canvas').forEach(c => { c._done = false; }); }   // kitas dydis - perpiešti, kad nebūtų neryšku
-    const foe = foePlace(), key = [v['--gy'], v.low, r.top, r.width, r.height].map(x => Math.round(x || 0)).concat(foe).join(); if (key !== placed && A.scena) { placed = key; A.scena({ y: r.top + v['--gy'], bottom: v.low ? r.top + v.low : undefined, foe }); }
+    const foe = foePlace(), key = [v['--gy'], v.low, r.top, r.width, r.height].map(x => Math.round(x || 0)).concat(foe).join();
+    if (A.spirits) A.spirits.battle((M.vieta || {})[side], foe);
+    else if (key !== placed && A.scena) { placed = key; A.scena({ y: r.top + v['--gy'], bottom: v.low ? r.top + v.low : undefined, foe }); }
     if (R[M.game].placed) R[M.game].placed();
   }
   new MutationObserver(() => { placed = ''; place(); }).observe(document.body, { attributes: true, attributeFilter: ['data-theme'] });   // temą pakeitus žaidžiant: vietos persiskiria arba susilieja

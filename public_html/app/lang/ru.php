@@ -2,6 +2,23 @@
 // Vertimai: rusų k.. Raktas - lietuviškas tekstas (kaip kode t('...')); trūkstamus rodo lietuviškai.
 // Naujus tekstus pridėkite čia (tests/checks.sh praneša, kurių trūksta).
 return [
+    'Pavasario potvynis' => 'Весенний прилив',
+    'Jonvabalių giraitė' => 'Роща светлячков',
+    'Virš debesų' => 'Над облаками',
+    'Pašvaistės observatorija' => 'Обсерватория северного сияния',
+    'Klevų pirtis' => 'Купальня у клёнов',
+    'Perlų rūmai' => 'Жемчужный дворец',
+    'Gintarinė plynaukštė' => 'Янтарное плато',
+    'Mėnulio dojo' => 'Лунное додзё',
+    'Nefrito kriokliai' => 'Нефритовые водопады',
+    'Visterijų stogai' => 'Крыши в глициниях',
+    'Bitė' => 'Пчела',
+    'Meškėnas' => 'Енот',
+    'Šikšnosparnis' => 'Летучая мышь',
+    'Kovotojų dizainai' => 'Образы бойцов',
+    'Dizainas' => 'Образ',
+    'Tik patvirtinti' => 'Только одобренные',
+    'Keisti dojo' => 'Сменить додзё',
     '% teisingų atsakymų. Atsakymus pamatysi pabaigoje.' => '% правильных ответов. Ответы увидишь в конце.',
     '%, reikia' => '%, нужно',
     '%. Pasikartokite ir bandykite dar kartą.' => '%. Повтори и попробуй ещё раз.',

@@ -77,6 +77,11 @@ const GAME_INK_START_V2 = ['kitsune', 'swolf', 'scat', 'stone', 'turtle', 'frog'
 /** Dabartiniai kovotojai - be išimtų (35) */
 function game_ink_live(): array
 {
+    if (game_spirits()) {
+        return array_replace(array_intersect_key(GAME_INK, SPIRIT_IDS), [
+            'ghost' => 'Šikšnosparnis', 'turtle' => 'Bitė', 'quetzal' => 'Aksolotlis', 'narwhal' => 'Meškėnas',
+        ]);
+    }
     return array_diff_key(GAME_INK, GAME_INK_RETIRED);
 }
 
@@ -967,6 +972,9 @@ function game_catalog_json(): array
     $celsV = $cels ? max($celsV, (int) @filemtime($pic . 'ink-shadow/actions/cels/motion.json')) : 0;
     // Išimtas kovotojas (GAME_INK_RETIRED) rodomas kaip pradinis: tas pats vardas ir piešinys (game-ink.js inkId), jo plytelės ir skaičiaus nėra
     $retired = $ink ? array_filter(GAME_INK_RETIRED, function ($to) use ($ink) { return isset($ink[$to]); }) : [];
+    if ($ink && game_spirits()) {
+        $retired['octo'] = game_ink_shown('octo');
+    }
     $charOut = array_combine(array_keys($chars), array_map(function ($c, $k) use ($ink) { $sk = GAME_CHAR_SKILL[$k] ?? 'focus'; return ['n' => t($ink[$k] ?? $c[0]), 'f' => $c[1], 's' => t(GAME_SKILLS[$sk][0]), 'sd' => t(GAME_SKILLS[$sk][1])]; }, $chars, array_keys($chars)));
     foreach ($retired as $old => $to) {
         $charOut[$old] = $charOut[$to];
@@ -1034,6 +1042,10 @@ function game_save_hero(array $hero, array $in): array
     }
     if (isset($in['home']) && is_array($in['home'])) {
         $home = $hero['home'];
+        $room = $in['home']['spiritRoom'] ?? null;
+        if (game_spirits() && is_string($room) && isset(SPIRIT_ROOMS[$room])) {
+            $home['spiritRoom'] = $room;
+        }
         foreach (['bg', 'house'] as $f) {
             $k = $in['home'][$f] ?? null;
             if ($k && isset($cat[$k]) && $cat[$k]['slot'] === $f && !empty($owned[$k])) {

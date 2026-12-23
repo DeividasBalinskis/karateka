@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/game_spirits.php';
 // Dojo kovotojai ir gyvūnėliai „Ink Shadow“ stiliumi (2026-12-17): 36 kovotojai po du piešinius (stovi, medituoja) ir 18 gyvūnėlių.
 // Piešiniai: img/zaidimas/ink-shadow/fighters/<raktas>-idle.webp ir -meditate.webp, pets/<raktas>.webp. Matai - iš meno vadovo sąrašo (manifest.json):
 // abu kovotojo piešiniai vienodo dydžio, pėdos ir mastelis sutampa, skiriasi tik matoma dalis.
@@ -52,6 +53,9 @@ const GAME_INK_RETIRED = ['beetle' => 'kitsune'];
 /** Kaip rodomas ir kokias savybes turi kovotojas: išimto - jo pakaitalo (K10 → Kitsunė), kitų - tas pats raktas. Išsaugotas įrašas nekeičiamas */
 function game_ink_shown(string $sp): string
 {
+    if ($sp === 'octo' && game_spirits()) {
+        return 'icepanda'; // Ta pati gyvybių savybė, saugomas pasirinkimas lieka.
+    }
     return GAME_INK_RETIRED[$sp] ?? $sp;
 }
 

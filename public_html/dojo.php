@@ -10,6 +10,9 @@ if (!is_active_account($a) || !game_allowed($a)) {
     redirect('paskyra.php');
 }
 account_self_name_sync($a);   // #158: paskyros vardas - ir nariui, ir personažui
+if (config('env') === 'local' && isset($_GET['spirits'])) {
+    $_SESSION['preview_spirits'] = $_GET['spirits'] === '1';
+}
 $mine = game_my_heroes($a);
 $hero = $mine[0];
 // „m“ Dojo žymi kovą. Šeimos narį siejame tik su šios paskyros herojumi.

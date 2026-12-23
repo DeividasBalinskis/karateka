@@ -1100,6 +1100,9 @@ function gt_save(array $hero, array $in): array
 /** Kurioje vietoje kovotojas stovi: jo paskyros tema, vaiko - šeimos paskyros; kai nepasirinkta - svetainės tema */
 function gt_place(?array $hero): string
 {
+    if (game_spirits()) {
+        return spirit_room($hero);
+    }
     $t = '';
     if ($hero && !empty($hero['account_id'])) {
         $t = (string) q_value('SELECT theme FROM accounts WHERE id = ?', [(int) $hero['account_id']]);

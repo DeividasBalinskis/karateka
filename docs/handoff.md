@@ -1,5 +1,9 @@
 # Handoff
 
+## 2026-12-24 · 2.38 · codex/dojo-2-23
+
+Test Dojo uses the R27 floating roster and ten rooms. Local preview via dojo.php?spirits=1, revert locally with ?spirits=0. Existing access controls remain in effect. The room key lives under home.spiritRoom, independently from account theme, bg item and decor. No schema changes. The spirit roster keeps historic keys for powers, outfits and unlocks. Old octo records display as the same health perk starter without rewriting the saved species. Admin checks are for design review only. Pets keep their existing art pending review.
+
 ## 2026-12-23 · 2.37 · codex/dojo-2-23
 
 Family context uses a session key per account. Resolve only against account members or the current account's hero list. In Dojo, m is a match ID. Keep menu permissions, hidden entries and user ordering when changing the default groups. Test membership, staff, role separation and the two-admin flow with 07zzp, 07zi, 06x, 07n-b8 and 07zzq. No schema changes since 2.36. The separate pixel art study is local.
