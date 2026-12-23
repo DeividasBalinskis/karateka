@@ -70,6 +70,12 @@ page_start(t('Naujienos ir renginiai'), ['description' => t('VšĮ Karate Ateiti
 <div class="page-head">
   <div class="eyebrow"><?= te('Klubo gyvenimas') ?></div>
   <h1 class="styled"><?= te('Naujienos ir renginiai') ?></h1>
+  <div class="club-actions">
+    <a class="btn btn-ghost btn-sm" href="<?= url('renginiai.php') ?>"><?= icon('calendar') ?> <?= te('Visi renginiai') ?></a>
+    <?php if (($viewer = current_account()) && is_active_account($viewer) && ($pending = account_pending_invites((int)$viewer['id']))): ?>
+      <a class="btn btn-primary btn-sm" href="<?= url('renginiai.php#kvietimai') ?>"><?= te('Atsakyti į kvietimus') ?> (<?= $pending ?>)</a>
+    <?php endif; ?>
+  </div>
 </div>
 <?= staff_bar([[t('+ Nauja naujiena'), 'admin/naujienos.php?edit=new', true], [t('+ Naujas renginys'), 'admin/renginiai.php?edit=new&back=renginiai']]) ?>
 <?php if ($drafts): ?>

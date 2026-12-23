@@ -9,12 +9,7 @@ $members = array_values(array_filter(account_members($aid), function ($m) { retu
 if (!$members) {
     redirect('paskyra.php');
 }
-$selected = $members[0];
-foreach ($members as $m) {
-    if ((int) $m['id'] === (int) get('m')) {
-        $selected = $m;
-    }
-}
+$selected = learning_member($a, $members, (int) get('m'));
 $mid = (int) $selected['id'];
 $filter = in_array(get('f'), ['neatliktos', 'pamokos', 'pastabos', 'pranesimai'], true) ? get('f') : 'visos';
 
@@ -43,6 +38,7 @@ if ($filter === 'visos' || $filter === 'pranesimai') {
 $back = 'uzduotys.php?m=' . $mid . ($filter !== 'visos' ? '&f=' . $filter : '');
 
 page_start(t('Užduotys'), ['noindex' => true, 'account' => 'uzduotys']);
+learning_links($a,'uzduotys',$mid);
 ?>
 <div class="page-head">
   <h1 class="styled"><?= te('📋 Užduotys') ?></h1>

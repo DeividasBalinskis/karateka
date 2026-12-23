@@ -65,6 +65,10 @@ $todoCount = count($notifs) + count($todo);
   </div>
   <!-- Greiti veiksmai - vienintelė vieta, kur kartojasi kitų skilčių mygtukai (patogumui) -->
   <div class="dash-actions">
+    <?php if (can('invoices')): ?>
+      <a class="btn btn-ghost btn-sm" href="<?= url('admin/parengtis.php') ?>"><?= icon('list') ?> <?= te('Klubo paruošimas') ?></a>
+      <a class="btn btn-ghost btn-sm" href="<?= url('admin/saskaitos.php') ?>"><?= icon('receipt') ?> <?= te('Sąskaitos') ?></a>
+    <?php endif; ?>
     <a class="btn btn-ghost btn-sm" href="<?= url('admin/naujienos.php?edit=new') ?>"><?= te('+ Naujiena') ?></a>
     <a class="btn btn-ghost btn-sm" href="<?= url('admin/renginiai.php?edit=new') ?>"><?= te('+ Renginys') ?></a>
     <a class="btn btn-ghost btn-sm" href="<?= url('admin/nariai.php?new=1') ?>"><?= te('+ Narys') ?></a>

@@ -224,7 +224,8 @@ function render_notifications(array $list, string $back): string
 function celebration_html(): string
 {
     $a = current_account();
-    if (!$a || can('valdymas', $a) || basename($_SERVER['SCRIPT_NAME'] ?? '') === 'pranesimas.php') {
+    // Nepertraukime atsiskaitymo ar mokymų pasirinkimo. Sveikinimas liks neskaitytas iki kito puslapio.
+    if (!$a || can('valdymas', $a) || in_array(basename($_SERVER['SCRIPT_NAME'] ?? ''), ['pranesimas.php','mokymasis.php','mokejimai.php'], true)) {
         return '';
     }
     try {

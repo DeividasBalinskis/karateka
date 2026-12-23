@@ -62,6 +62,7 @@ $ownMembers = (int) q_value('SELECT COUNT(*) FROM account_members am JOIN member
 // pamokų tvarkymas - Pamokose; pagrindinio puslapio redagavimas - pagrindiniame puslapyje.
 $settings = [
     'Klubas' => [
+        [t('Klubo paruošimas'), 'admin/parengtis.php', t('Ką įrašyti, ką įkelti ir kas jau patikrinta.'), can('settings')],
         [t('Grupės ir jų spalvos'), 'admin/grupes.php', t('Pavadinimai, vietos, spalvos, kas kurioje grupėje.'), true],
         [t('Tvarkaraštis ir kainos'), 'admin/tvarkarastis.php', t('Visų grupių laikai ir kainos - rodoma ir pagrindiniame puslapyje.'), true],
         [t('Atšauktos treniruotės ir atostogos'), 'admin/atsaukimai.php', t('Dienos be treniruočių, pranešimas nariams.'), true],

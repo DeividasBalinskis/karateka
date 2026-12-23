@@ -1,5 +1,13 @@
 # Handoff
 
+## 2026-12-23 · 2.35 · codex/dojo-2-23
+
+Test only. The first administrator with backup access should verify the backup and 068_mokejimai.sql under admin/kopijos.php. Start with admin/parengtis.php. Keep production, real payment details, member files and outgoing mail out of rehearsals.
+
+- New invoices have an explicit family link. Review older invoices and paid, delivered or cancelled shop orders before exposing balances. Record transfers manually or with the sample CSV. No bank feed or online payment gateway. Verify the actual bank export format and agree on fees, missed sessions and discounts before launch.
+- Use a blank A4 certificate design with an opaque flattened preview (8-bit RGB PSD with raw or PackBits composite, or PNG/JPG). The club needs to verify one printed proof. The result transfer leaves belt changes for manual review.
+- Focused browser coverage in 07zzp-klubas includes a synthetic PSD, role checks, family selection, payment matching and duplicate imports. Verify the actual test host after the deployment workflow runs.
+
 ## 2026-12-19 · 2.34 · codex/dojo-2-23
 
 Test site only, not released. The R17 batch (assets/game-cels.js, assets/game-k25.js, cels motion.json) brings fight frames closer to the inventory pictures:

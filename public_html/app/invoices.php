@@ -54,7 +54,7 @@ function invoice_seller(): array
 function invoice_seller_missing(array $s): array
 {
     $miss = [];
-    foreach (['name' => t('pavadinimas'), 'code' => t('įmonės kodas'), 'address' => t('adresas'), 'iban' => t('banko sąskaita')] as $k => $l) {
+    foreach (['name' => t('pavadinimas'), 'code' => t('įmonės kodas'), 'address' => t('adresas'), 'iban' => t('banko sąskaita'), 'series' => t('Serija')] as $k => $l) {
         if (trim((string) $s[$k]) === '') {
             $miss[] = $l;
         }
@@ -83,8 +83,14 @@ function invoice_lines_clean(array $text, array $qty, array $unit, array $price)
         if ($t === '' && $p === '') {
             continue;
         }
-        $out[] = ['text' => $t, 'qty' => is_numeric($q) && (float) $q > 0 ? round((float) $q, 3) : 1,
-                  'unit' => mb_substr(trim((string) ($unit[$i] ?? '')), 0, 12) ?: t('vnt.'), 'price' => is_numeric($p) ? round((float) $p, 2) : 0.0];
+        if ($t === '' || !preg_match('/^\d{1,8}(?:\.\d{1,3})?$/D', $q) || (float)$q <= 0 ||
+            !preg_match('/^-?\d{1,8}(?:\.\d{1,2})?$/D', $p) || abs($q * $p) >= 100000000) {
+            throw new DomainException(t('Patikrinkite pavadinimą, kiekį ir kainą. Kiekis turi būti didesnis už nulį.'));
+        }
+        $out[] = ['text' => $t, 'qty' => (float)$q, 'unit' => mb_substr(trim((string) ($unit[$i] ?? '')),0,12) ?: t('vnt.'), 'price' => (float)$p];
+    }
+    if (abs(invoice_total($out)) >= 100000000) {
+        throw new DomainException(t('Per didelė suma.'));
     }
     return $out;
 }
@@ -133,26 +139,42 @@ function invoice_issue(int $id, array $me): ?string
         return t('Įrašykite pirkėją ir bent vieną eilutę su kaina.');
     }
     $series = mb_substr(trim((string) $s['series']), 0, 10);
-    q_value('SELECT GET_LOCK(?, 10)', ['karateka_invoice_no']);
-    try {
-        $num = max((int) q_value('SELECT COALESCE(MAX(number), 0) FROM invoices WHERE series = ?', [$series]), (int) $s['start'] - 1) + 1;
-        $issue = $inv['issue_date'] ?: date('Y-m-d');
-        $due = $inv['due_date'] ?: date('Y-m-d', strtotime($issue . ' +' . max(0, (int) $s['due_days']) . ' days'));
-        $seller = $s;
-        if (trim((string) $seller['issuer']) === '') {
-            $seller['issuer'] = trim($me['first_name'] . ' ' . $me['last_name']);
-        }
-        q("UPDATE invoices SET status = 'issued', series = ?, number = ?, issue_date = ?, due_date = ?, seller = ?, total = ?, issued_by = ?, issued_at = NOW(), updated_at = NOW()
-           WHERE id = ? AND status = 'draft'", [$series, $num, $issue, $due, json_encode($seller, JSON_UNESCAPED_UNICODE), invoice_total($inv['lines']), (int) $me['id'], $id]);
-    } finally {
-        q_value('SELECT RELEASE_LOCK(?)', ['karateka_invoice_no']);
+    $num = max((int) q_value('SELECT COALESCE(MAX(number), 0) FROM invoices WHERE series = ?', [$series]), (int) $s['start'] - 1) + 1;
+    $issue = $inv['issue_date'] ?: date('Y-m-d');
+    $due = $inv['due_date'] ?: date('Y-m-d', strtotime($issue . ' +' . max(0, (int) $s['due_days']) . ' days'));
+    $seller = $s;
+    if (trim((string) $seller['issuer']) === '') {
+        $seller['issuer'] = trim($me['first_name'] . ' ' . $me['last_name']);
     }
+    $changed = q("UPDATE invoices SET status = 'issued', series = ?, number = ?, issue_date = ?, due_date = ?, seller = ?, total = ?, issued_by = ?, issued_at = NOW(), updated_at = NOW()
+       WHERE id = ? AND status = 'draft'", [$series, $num, $issue, $due, json_encode($seller, JSON_UNESCAPED_UNICODE), invoice_total($inv['lines']), (int) $me['id'], $id]);
+    if (!$changed->rowCount()) { return t('Sąskaita jau patvirtinta.'); }
+    if (billing_ready() && !invoice_check_order($inv, true)) { q('UPDATE invoices SET ledger_by=? WHERE id=?',[(int)$me['id'],$id]); }
     return null;
+}
+
+// Užsakymo žyma nėra įmoka. Jau apmokėto, atiduoto arba atšaukto užsakymo
+// neskelbiame šeimai kaip skolos, kol administratorius nepatikrino įrašo.
+function invoice_check_order(array $inv, bool $lock = false): bool
+{
+    if (empty($inv['order_id'])) { return false; }
+    $status = q_value('SELECT status FROM shop_orders WHERE id=?' . ($lock ? ' FOR UPDATE' : ''), [(int)$inv['order_id']]);
+    return !in_array($status, ['new','confirmed'], true);
 }
 
 /** Siųsti PDF pirkėjui el. paštu (pirkėjo kalba nežinoma - ta, kuria dabar naršoma) */
 function invoice_send(array $inv, string $to): bool
 {
+    if (!empty($inv['order_id']) && billing_ready() && empty($inv['ledger_by'])) {
+        throw new DomainException(t('Pirma sutikrinkite užsakymo apmokėjimą.'));
+    }
+    if (!empty($inv['payer_account_id'])) {
+        $a = q_one('SELECT id,email,status FROM accounts WHERE id=?', [(int)$inv['payer_account_id']]);
+        if (!$a || mb_strtolower($to) !== mb_strtolower((string)$inv['buyer_email'])
+            || mb_strtolower($to) !== mb_strtolower((string)$a['email']) || !billing_family($a,(int)$inv['id'])) {
+            throw new DomainException(t('Patikrinkite mokėtoją.'));
+        }
+    }
     $note = trim((string) $inv['note']);
     [$subject, $body] = mail_tpl('invoice', ['no' => invoice_no($inv), 'total' => money_fmt((float) $inv['total']), 'due' => (string) $inv['due_date'], 'note' => $note]);
     $ok = send_mail($to, $subject, $body, [['name' => invoice_filename($inv), 'type' => 'application/pdf', 'data' => invoice_pdf($inv)]]);

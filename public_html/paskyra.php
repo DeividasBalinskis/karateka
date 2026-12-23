@@ -334,7 +334,7 @@ page_start($tab === 'nustatymai' ? t('Nustatymai') : t('Mano paskyra'), ['noinde
     </div>
     <div class="kid-two">
       <a class="kid-mini" href="#tvarkarastis">
-        <span class="kid-ic" aria-hidden="true">🥋</span>
+        <span class="kid-ic" aria-hidden="true"><?= icon('gi') ?></span>
         <?php if ($kNext): ?>
           <b><?= e(day_word($kNext['date'])) ?><?= $kNext['start'] !== '' ? ' ' . e($kNext['start']) : '' ?></b>
           <span><?= e($kNext['date'] !== date('Y-m-d') && $kNext['date'] !== date('Y-m-d', strtotime('+1 day')) ? fmt_date($kNext['date']) . ' · ' : '') ?><?= e(preg_replace('~\s*\(.*\)$~u', '', $kNext['location'])) ?></span>
@@ -343,7 +343,7 @@ page_start($tab === 'nustatymai' ? t('Nustatymai') : t('Mano paskyra'), ['noinde
         <?php endif; ?>
       </a>
       <div class="kid-mini">
-        <span class="kid-ic" aria-hidden="true"><?= $kTask ? '📋' : '🎉' ?></span>
+        <span class="kid-ic" aria-hidden="true"><?= icon($kTask ? 'list' : 'check') ?></span>
         <?php if ($kTask): ?>
           <b class="kid-task"><?= e(mb_strimwidth(trim(preg_replace('~\s+~u', ' ', $kTask['body'])), 0, 70, '…')) ?></b>
           <span><?= te('Užduotis nuo trenerio') ?></span>
@@ -471,10 +471,17 @@ page_start($tab === 'nustatymai' ? t('Nustatymai') : t('Mano paskyra'), ['noinde
 <?php if ($dojoHero): $dh = game_hero_row((int) $dojoHero['id']); ?>
   <!-- Personažas gyvena atskirame puslapyje „🏯 Dojo“ (viršutinėje juostoje) -->
   <a class="panel card game-teaser" href="<?= url('dojo.php?h=' . (int) $dh['id']) ?>">
-    <span class="gt-ic" aria-hidden="true"><?= e(GAME_SPECIES[$dh['species']][1] ?? '🥋') ?></span>
-    <span><b><?= te('🏯 Dojo') ?></b><br><span class="muted"><?= te('Tavo personažas, gyvūnėliai, namas ir kovos') ?> · ⭐ <?= te('Lygis') ?> <?= game_level($dh) ?></span></span>
+    <span class="gt-ic" aria-hidden="true"><?= icon('dojo') ?></span>
+    <span><b><?= te('Dojo') ?></b><br><span class="muted"><?= te('Tavo personažas, gyvūnėliai, namas ir kovos') ?> · <?= te('Lygis') ?> <?= game_level($dh) ?></span></span>
     <span class="btn btn-primary"><?= te('Žaisti') ?> →</span>
   </a>
+  <?php if (game_nav_ready() && game_style() === 'tusas'): ?>
+    <nav class="club-games" aria-label="<?= te('Dojo') ?>">
+      <?php foreach (['play'=>['dojo',t('Žaidimai')],'xp'=>['star',t('Lygis') . ' · XP'],'top'=>['cup',t('Lyderiai')]] as $page=>[$ic,$name]): ?>
+        <a href="<?= e(url('dojo.php?h=' . (int)$dh['id'] . '&skiltis=' . $page)) ?>"><?= icon($ic) ?> <?= e($name) ?></a>
+      <?php endforeach; ?>
+    </nav>
+  <?php endif; ?>
 <?php endif; ?>
 
 <?php if ($isStaff): ?>
@@ -536,8 +543,11 @@ page_start($tab === 'nustatymai' ? t('Nustatymai') : t('Mano paskyra'), ['noinde
           <?php // Mokestis pagal lankomumą (jei grupei nustatyta kaina už treniruotę): šio mėnesio suma
           $fg = !empty($selected['group_id']) ? q_one('SELECT * FROM training_groups WHERE id = ?', [(int) $selected['group_id']]) : null;
           $selfKid = account_relation((int) $a['id'], (int) $selected['id']) === 'self' && !empty($selected['birth_date']) && age_on((string) $selected['birth_date']) < 18;   // vaikas kainų nemato - tik tėvai
-          if (!$selfKid && $fg && group_visit_price($fg)): $ym = date('Y-m'); $ff = group_month_fees($fg, $ym)[(int) $selected['id']] ?? null; $vp = group_visit_price($fg); ?>
-            <p class="fee-line" style="font-size:15px;">💶 <b><?= e(group_fee_text($fg, $ff, $ym)) ?></b><?= $vp['cap'] !== null ? ' <span class="muted small">· ' . te('ne daugiau kaip {s} per mėn.', ['s' => money_fmt($vp['cap'])]) . '</span>' : '' ?></p>
+          if (!$selfKid && $fg && group_visit_price($fg) && (!billing_ready() || billing_eligible($a))): $ym = date('Y-m'); $ff = group_month_fees($fg, $ym)[(int) $selected['id']] ?? null; $vp = group_visit_price($fg); ?>
+            <p class="fee-line" style="font-size:15px;"><?= icon('receipt') ?> <?= te('Preliminari suma') ?> · <b><?= e(group_fee_text($fg, $ff, $ym)) ?></b><?= $vp['cap'] !== null ? ' <span class="muted small">· ' . te('ne daugiau kaip {s} per mėn.', ['s' => money_fmt($vp['cap'])]) . '</span>' : '' ?></p>
+          <?php endif; ?>
+          <?php if (billing_eligible($a)): ?>
+            <a class="btn btn-ghost btn-sm" href="<?= url('mokejimai.php') ?>"><?= icon('bank') ?> <?= te('Mokėjimai') ?></a>
           <?php endif; ?>
         <?php else: ?>
           <h2><?= e($selected['first_name'] . ' ' . $selected['last_name']) ?></h2>

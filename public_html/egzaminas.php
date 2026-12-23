@@ -10,12 +10,7 @@ $members = array_values(array_filter(account_members((int) $a['id']), function (
 if (!$members) {
     redirect('paskyra.php');
 }
-$selected = $members[0];
-foreach ($members as $m) {
-    if ((int) $m['id'] === (int) (get('m') ?: post('member_id'))) {
-        $selected = $m;
-    }
-}
+$selected = learning_member($a, $members, (int) (get('m') ?: post('member_id')));
 $mid = (int) $selected['id'];
 
 // „Moku“ - pažymi pats narys arba tėvai, treneris patvirtina pranešime (tada skiriami punkto XP)
@@ -55,7 +50,8 @@ $quizzes = quizzes_for_member($selected, $tags);
 $examTest = exam_test_status($selected);
 $exam = member_upcoming_exam($selected);
 
-page_start(t('Egzaminas'), ['noindex' => true, 'account' => 'egzaminas']);
+page_start(t('Egzaminas'), ['noindex' => true, 'section' => 'pamokos']);
+learning_links($a,'egzaminas',$mid);
 ?>
 <div class="account-top">
   <div>
@@ -195,7 +191,7 @@ page_start(t('Egzaminas'), ['noindex' => true, 'account' => 'egzaminas']);
   </div>
 
   <!-- Testai -->
-  <div class="panel card">
+  <div class="panel card" id="testai">
     <div class="kicker"><?= te('Testai') ?></div>
     <?php if (!$quizzes): ?>
       <p class="muted"><?= te('Testų tavo diržui dar nėra.') ?></p>

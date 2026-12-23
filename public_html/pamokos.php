@@ -369,6 +369,7 @@ if ($id) {
     $sentNotes = $memberIds ? q_all('SELECT cn.*, m.first_name FROM coach_notes cn JOIN members m ON m.id = cn.member_id
                                       WHERE cn.lesson_id = ? AND cn.member_id IN (' . implode(',', $memberIds) . ') AND (cn.read_at IS NULL OR (cn.is_task = 1 AND cn.done_at IS NULL))', [$id]) : [];
     page_start($lesson['title'], $navOpt);
+    if (!can('valdymas',$a)) { learning_links($a,'pamokos',(int)get('m')); }
     ?>
     <?= $v['preview'] ? $topBar(null) : '' ?>
     <?= $crumbs($fid) ?>
@@ -427,6 +428,7 @@ $folder = $cur ? $folders[$cur] : null;
 $back = 'pamokos.php' . ($cur ? '?aplankas=' . $cur . '&tvarkyti=1' : '?tvarkyti=1');
 
 page_start($folder ? $folder['title'] : t('Pamokos'), $navOpt);
+if (!can('valdymas',$a)) { learning_links($a,'pamokos',(int)get('m')); }
 ?>
 <?= $topBar($cur) ?>
 <?php if ($folder): ?>

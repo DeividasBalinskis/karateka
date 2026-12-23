@@ -5,7 +5,7 @@
 require __DIR__ . '/app/bootstrap.php';
 $me = current_account();
 $staff = can('shop', $me);
-if (!shop_ready() || (!shop_open() && !$staff)) {
+if (is_kid_login($me) || !shop_ready() || (!shop_open() && !$staff)) {
     not_found();
 }
 

@@ -339,8 +339,12 @@
   }
   // Užuomina po prisijungimo: pirmuose 3 puslapiuose, kol nepaspausta × ar neatidarytas pokalbis
   var views = 0;
-  try { views = +(sessionStorage.getItem('chatHint') || 0); sessionStorage.setItem('chatHint', String(views + 1)); } catch (e) {}
-  if (cfg.hint && views < 3) {
+  // Pasirenkant testą ar kopijuojant banko rekvizitus neturi būti uždengti veiksmai.
+  var showHint = cfg.hint && !document.querySelector('.learn-home, .bill-family');
+  if (showHint) {
+    try { views = +(sessionStorage.getItem('chatHint') || 0); sessionStorage.setItem('chatHint', String(views + 1)); } catch (e) {}
+  }
+  if (showHint && views < 3) {
     setTimeout(function () { if (!isOpen()) hint.hidden = false; }, 1500);
     setTimeout(function () { hint.hidden = true; }, 15000);
   }

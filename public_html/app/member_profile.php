@@ -19,7 +19,10 @@ function member_profile_html(int $memberId): string
     // Kito diržo programa: kiek punktų patvirtinta
     $next = next_belt($belt);
     $reqTotal = $next ? (int) q_value('SELECT COUNT(*) FROM belt_requirements WHERE belt_level = ?', [$next]) : 0;
-    $done = requirement_done_ids($memberId);
+    $progress = requirement_done_ids($memberId);
+    $done = array_filter($progress, fn($state) => $state === 'approved');
+    $pending = array_keys($progress, 'pending', true);
+    $waiting = $next && $pending ? (int) q_value('SELECT COUNT(*) FROM belt_requirements WHERE belt_level = ? AND id IN (' . implode(',',array_map('intval',$pending)) . ')',[$next]) : 0;
     $reqDone = $next && $done ? (int) q_value('SELECT COUNT(*) FROM belt_requirements WHERE belt_level = ? AND id IN (' . implode(',', array_map('intval', array_keys($done))) . ')', [$next]) : 0;
 
     $accounts = q_all('SELECT a.first_name, a.last_name, a.email, a.phone, a.status, am.relation FROM account_members am JOIN accounts a ON a.id = am.account_id
@@ -50,7 +53,7 @@ function member_profile_html(int $memberId): string
         . '<div><strong>' . $lvl['level'] . ('</strong><span>' . t('lygis ·') . ' ') . $lvl['xp'] . ' XP</span></div>'
         . '<div><strong>' . $season . ('</strong><span>' . t('tšk. šį sezoną') . '</span></div>')
         . '<div><strong>' . $month['buvo'] . ($month['buvo'] + $month['nebuvo'] ? '/' . ($month['buvo'] + $month['nebuvo']) : '') . ('</strong><span>' . t('treniruotės per 30 d.') . '</span></div>')
-        . ($next ? '<div><strong>' . $reqDone . '/' . $reqTotal . '</strong><span>' . e(BELTS[$next][0]) . ' programa</span></div>' : '')
+        . ($next ? '<div><strong>' . $reqDone . '/' . $reqTotal . '</strong><span>' . e(BELTS[$next][0]) . ' programa' . ($waiting ? ' · ' . e(t('Laukia patvirtinimo')) . ' ' . $waiting : '') . '</span></div>' : '')
         . '</div>';
     if ($last) {
         $html .= ('<p class="mp-line">' . t('Paskutinį kartą treniruotėje:') . ' <strong>') . e(fmt_date($last)) . '</strong></p>';

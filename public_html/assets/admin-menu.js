@@ -26,7 +26,11 @@
     var r = el('div', 'am-ei');
     r.draggable = true; r.dataset.k = it.k; r.dataset.def = it.def;
     r.appendChild(el('span', 'am-handle', '⠿')).setAttribute('aria-hidden', 'true');
-    r.appendChild(el('span', 'am-ic', it.ic)).setAttribute('aria-hidden', 'true');
+    var mark = r.appendChild(el('span', 'am-ic'));
+    var svg = document.querySelector('.adm-side [data-k="' + it.k + '"] .am-ic svg');
+    if (svg) mark.appendChild(svg.cloneNode(true));
+    else mark.textContent = it.ic;
+    mark.setAttribute('aria-hidden', 'true');
     var inp = el('input', 'am-in');
     inp.type = 'text'; inp.maxLength = 30; inp.value = it.name || it.def; inp.placeholder = it.def;
     inp.setAttribute('aria-label', T.iname || 'Name');

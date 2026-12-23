@@ -421,9 +421,12 @@ page_start(t('Egzamino protokolas') . ': ' . $event['title'], ['admin' => true, 
         <button class="btn btn-primary btn-sm" type="submit"><?= !empty($p['fed_sent_at']) ? te('📨 Atnaujinti Federacijoje') : te('📨 Siųsti protokolą Federacijai') ?></button></form>
       <?php if (can('exams', $me)): ?>
         <form method="post"><?= csrf_field() ?><input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="action" value="to_results">
-          <button class="btn btn-ghost btn-sm" type="submit" title="<?= te('Diržą pakelti galima „Rezultatai ir taškai“ puslapyje.') ?>"><?= te('🏅 „Išlaikė“ → renginio rezultatai ir taškai') ?></button></form>
+          <button class="btn btn-ghost btn-sm" type="submit" title="<?= te('Perkėlus rezultatus diržas nesikeičia. Patikrinkite jį nario kortelėje.') ?>"><?= te('🏅 „Išlaikė“ → renginio rezultatai ir taškai') ?></button>
+          <div class="small muted"><?= te('Perkėlus rezultatus diržas nesikeičia. Patikrinkite jį nario kortelėje.') ?></div></form>
       <?php endif; ?>
-      <button class="btn btn-ghost btn-sm" type="button" disabled title="<?= te('Reikia sertifikato šablono') ?>"><?= te('📜 Sertifikatai išlaikiusiems') ?></button><span class="need-info"><?= te('reikia info') ?></span>
+      <?php if (can('exams',$me)): ?>
+        <a class="btn btn-ghost btn-sm" href="<?= url('admin/sertifikatai.php?id=' . $id) ?>"><?= icon('badge') ?> <?= te('Sertifikatai išlaikiusiems') ?></a>
+      <?php endif; ?>
     </div>
     <p class="small muted no-print"><?= !empty($p['fed_sent_at']) ? te('Federacijai išsiųsta') . ' ' . e(fmt_date(substr((string) $p['fed_sent_at'], 0, 10))) . '. ' : '' ?><?= te('Visi laikę įrašomi į Federacijos registrą; kiekvienas gauna nuolatinį numerį (pvz. 26.11.15-1). Federacija gauna ir viso protokolo kopiją.') ?> <a href="<?= url('admin/federacija.php') ?>"><?= te('📒 Federacijos registras') ?></a><?php if (!empty($p['fed_sent_at']) && fed_protocol_get($id)): ?> · <a href="<?= url('admin/federacija.php?protokolas=' . $id) ?>"><?= te('📄 Išsiųstas protokolas') ?></a><?php endif; ?></p>
   <?php endif; ?>

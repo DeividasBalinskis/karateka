@@ -285,7 +285,8 @@ if ($delEv): ?>
       </form>
       <ul class="need-list small">
         <li><span class="need-info"><?= te('reikia info') ?></span> <b><?= te('Mokėjimai internetu') ?></b> - <?= te('kurią sistemą naudosime (Paysera, Montonio, banko nuoroda) ir jos sutarties duomenys. Iki tol - rekvizitai aukščiau ir „€“ protokole.') ?></li>
-        <li><span class="need-info"><?= te('reikia info') ?></span> <b><?= te('Sertifikatai') ?></b> - <?= te('sertifikato šablonas (PDF ar paveikslėlis), kas pasirašo, ar siųsti el. paštu, ar spausdinti. Mygtukas protokole jau paruoštas.') ?></li>
+        <li><a class="btn btn-ghost btn-sm" href="<?= url('admin/sertifikatai.php') ?>"><?= icon('upload') ?> <?= te('Sertifikato šablonas') ?></a>
+          <?= te('Paruoškite foną iš PSD, patikrinkite vardą, diržą, datą ir parašą.') ?></li>
         <li><span class="need-info"><?= te('reikia info') ?></span> <b><?= te('Kainos') ?></b> - <?= te('ar kaina priklauso tik nuo diržo, ar ir nuo klubo (savo / kiti klubai).') ?></li>
       </ul>
     </details>

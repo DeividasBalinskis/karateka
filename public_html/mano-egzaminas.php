@@ -18,25 +18,26 @@ if (event_last_day($event) < date('Y-m-d', strtotime('-30 days'))) {
     http_response_code(410);
     page_start(t('Mano egzaminas'), ['noindex' => true, 'bare' => !current_account()]);
     echo '<div class="panel card" style="max-width:560px; margin:40px auto;"><h1 class="styled">' . te('Nuoroda nebegalioja') . '</h1><p>'
-        . te('Asmeninė egzamino nuoroda galioja 30 dienų po egzamino. Rezultatą ir sertifikatą rasite paskyroje arba paklauskite trenerio.') . '</p></div>';
+        . te('Asmeninė egzamino nuoroda galioja 30 dienų po egzamino. Dėl rezultato kreipkitės į trenerį.') . '</p></div>';
     page_end();
     exit;
 }
 
 // Kokį diržą laikys - pasirenka pats (kol egzaminas neįvyko ir treneris nepažymėjo rezultato)
+$grades = exam_grades();
 if (is_post() && post('action') === 'belt' && !$past && !$row['result']) {
     csrf_check();
     $lvl = (int) post('belt');
-    if (isset(BELTS[$lvl]) && $lvl > 1) {
-        q('UPDATE exam_protocol_rows SET kyu = ? WHERE id = ?', [BELTS[$lvl][0], (int) $row['id']]);
+    if (ctype_digit(post('belt')) && isset($grades[$lvl])) {
+        q('UPDATE exam_protocol_rows SET kyu = ? WHERE id = ?', [$grades[$lvl][0], (int) $row['id']]);
         q('UPDATE exam_protocols SET updated_at = NOW() WHERE event_id = ?', [(int) $event['id']]);
     }
     redirect($self . '#programa');
 }
 
 $lvl = exam_kyu_level($row['kyu']);
-$showLvl = isset(BELTS[(int) get('dirzas')]) ? (int) get('dirzas') : $lvl;
-$reqs = $showLvl ? belt_requirements($showLvl) : [];
+$showLvl = ctype_digit(get('dirzas')) && isset($grades[(int) get('dirzas')]) ? (int) get('dirzas') : $lvl;
+$reqs = $showLvl !== null ? belt_requirements($showLvl) : [];
 $quiz = $lvl ? q_one("SELECT * FROM quizzes WHERE is_published = 1 AND audience = 'karateka' AND (belt_level = ? OR belt_level IS NULL) ORDER BY belt_level IS NULL LIMIT 1", [$lvl]) : null;
 $price = exam_price_for($row['kyu']);
 $payInfo = exam_pay_info();
@@ -63,7 +64,9 @@ page_start(t('Mano egzaminas') . ': ' . tr_text($event['title']), ['noindex' => 
   <?php if ($row['result']): ?>
     <section class="panel card my-exam-res <?= $row['result'] === 'passed' ? 'ok' : 'no' ?>">
       <h2><?= $row['result'] === 'passed' ? te('🎉 Egzaminas išlaikytas!') : te('Egzaminas šįkart neišlaikytas') ?></h2>
-      <p class="small muted"><?= te('Sertifikatas atsiras čia, kai bus paruoštas.') ?> <span class="need-info"><?= te('ruošiama') ?></span></p>
+      <?php if ($row['result'] === 'passed'): ?>
+        <p class="small muted"><?= te('Dėl sertifikato atsiėmimo kreipkis į trenerį.') ?></p>
+      <?php endif; ?>
     </section>
   <?php endif; ?>
 
@@ -72,14 +75,14 @@ page_start(t('Mano egzaminas') . ': ' . tr_text($event['title']), ['noindex' => 
       <strong><?= te('Registracija') ?></strong>
       <span class="small muted"><?= e((string) $row['name']) ?><?= $row['birth_date'] ? ' · ' . e(substr((string) $row['birth_date'], 0, 4)) . ' ' . te('m.') : '' ?></span>
     </li>
-    <li id="programa" class="<?= $lvl ? 'ok' : '' ?>">
+    <li id="programa" class="<?= $lvl !== null ? 'ok' : '' ?>">
       <strong><?= te('Kokį diržą laikysi?') ?></strong>
       <?php if (!$past && !$row['result']): ?>
         <form method="post" class="row" style="gap:6px; flex-wrap:wrap;">
           <?= csrf_field() ?><input type="hidden" name="k" value="<?= e($tok) ?>"><input type="hidden" name="action" value="belt">
           <select name="belt" onchange="this.form.submit()" aria-label="<?= te('Laikomas diržas') ?>">
             <option value=""><?= te('— pasirink —') ?></option>
-            <?php foreach (BELTS as $l => [$kyu, $name]): if ($l < 2 || $l > 10) { continue; } ?>
+            <?php foreach ($grades as $l => [$kyu, $name]): ?>
               <option value="<?= $l ?>"<?= $l === $lvl ? ' selected' : '' ?>><?= e($kyu . ' (' . t($name) . ')') ?></option>
             <?php endforeach; ?>
           </select>
@@ -92,7 +95,7 @@ page_start(t('Mano egzaminas') . ': ' . tr_text($event['title']), ['noindex' => 
     </li>
     <li class="<?= $reqs ? '' : 'off' ?>">
       <strong><?= te('Peržiūrėk programą') ?></strong>
-      <span class="small muted"><?= $reqs ? te('Žemiau - ką reikia mokėti šiam diržui.') : ($showLvl ? te('Šio diržo programos treneris dar neįkėlė.') : te('Pirma pasirink diržą.')) ?></span>
+      <span class="small muted"><?= $reqs ? te('Žemiau - ką reikia mokėti šiam diržui.') : ($showLvl !== null ? te('Šio diržo programos treneris dar neįkėlė.') : te('Pirma pasirink diržą.')) ?></span>
     </li>
     <li class="<?= $row['test'] && mb_strpos((string) $row['test'], '✓') !== false ? 'ok' : '' ?>">
       <strong><?= te('Teorijos testas') ?></strong>
@@ -100,7 +103,7 @@ page_start(t('Mano egzaminas') . ': ' . tr_text($event['title']), ['noindex' => 
         <span class="small muted"><?= te('Reikia surinkti bent') ?> <?= (int) $quiz['pass_percent'] ?> %<?= $row['test'] ? ' · ' . te('tavo rezultatas') . ': <b>' . e((string) $row['test']) . '</b>' : '' ?></span>
         <?php if (!$past): ?><a class="btn btn-primary btn-sm" href="<?= e(url('testas-svecias.php?k=' . quiz_share_token($quiz) . '&e=' . $tok)) ?>"><?= $row['test'] ? te('Spręsti dar kartą') : te('Laikyti testą') ?></a><?php endif; ?>
       <?php else: ?>
-        <span class="small muted"><?= $lvl ? te('Šiam diržui testo nėra.') : te('Pirma pasirink diržą.') ?></span>
+        <span class="small muted"><?= $lvl !== null ? te('Šiam diržui testo nėra.') : te('Pirma pasirink diržą.') ?></span>
       <?php endif; ?>
     </li>
     <li class="<?= !empty($row['paid_at']) ? 'ok' : '' ?>">
@@ -119,13 +122,13 @@ page_start(t('Mano egzaminas') . ': ' . tr_text($event['title']), ['noindex' => 
     </li>
   </ol>
 
-  <?php if ($showLvl): ?>
+  <?php if ($showLvl !== null): ?>
     <section class="panel card program-card">
       <div class="row between" style="gap:10px; flex-wrap:wrap;">
-        <div><div class="kicker"><?= te('Egzamino programa') ?></div><h2 style="margin:2px 0 0;"><?= belt_chip($showLvl) ?></h2></div>
+        <div><div class="kicker"><?= te('Egzamino programa') ?></div><h2 style="margin:2px 0 0;"><?= $showLvl ? belt_chip($showLvl) : e($grades[0][0]) ?></h2></div>
         <form method="get" class="row" style="gap:6px;"><input type="hidden" name="k" value="<?= e($tok) ?>">
           <select name="dirzas" onchange="this.form.submit()" aria-label="<?= te('Kito diržo programa') ?>" class="small-select">
-            <?php foreach (BELTS as $l => [$kyu, $name]): if ($l < 2 || $l > 10) { continue; } ?><option value="<?= $l ?>"<?= $l === $showLvl ? ' selected' : '' ?>><?= e($kyu) ?></option><?php endforeach; ?>
+            <?php foreach ($grades as $l => [$kyu, $name]): ?><option value="<?= $l ?>"<?= $l === $showLvl ? ' selected' : '' ?>><?= e($kyu) ?></option><?php endforeach; ?>
           </select></form>
       </div>
       <?php if (!$reqs): ?><p class="muted" style="margin-top:14px;"><?= te('Šio diržo programos treneris dar neįkėlė.') ?></p><?php endif; ?>
@@ -134,7 +137,7 @@ page_start(t('Mano egzaminas') . ': ' . tr_text($event['title']), ['noindex' => 
         <ul class="req-list">
           <?php foreach ($items as $r): ?>
             <li class="req"><div class="req-body"><div class="req-title"><strong><?= e($r['title']) ?></strong></div>
-              <?php if ($r['description']): ?><div class="small muted"><?= nl2br(e($r['description'])) ?></div><?php endif; ?></div></li>
+              <?php if ($r['body']): ?><div class="small muted"><?= nl2br(e($r['body'])) ?></div><?php endif; ?></div></li>
           <?php endforeach; ?>
         </ul>
       <?php endforeach; ?>

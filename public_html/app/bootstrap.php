@@ -65,6 +65,7 @@ require APP_DIR . '/exam_signup.php';
 require APP_DIR . '/justifications.php';
 require APP_DIR . '/shop.php';
 require APP_DIR . '/invoices.php';
+require APP_DIR . '/billing.php';
 require APP_DIR . '/xlsx.php';
 require APP_DIR . '/themes.php';
 require APP_DIR . '/tl.php';

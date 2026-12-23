@@ -18,7 +18,7 @@ if (!empty($in['reset'])) {
 }
 
 // Leidžiami tik žinomi skyriai (ir tie, kurių šiuo metu nesimato - pvz. LTKF be nuorodos)
-$known = array_flip(['siandien', 'treniruote', 'egzaminai', 'renginiai', 'nariai', 'patvirtinimai', 'atsiliepimai', 'perziura', 'pateisinimai', 'pranesimai', 'parduotuve', 'saskaitos', 'xp', 'testai', 'federacija', 'ltkf', 'nuorodos', 'nustatymai']);
+$known = array_flip(array_merge(...array_column(admin_menu_default(), 'items')));
 $clean = function ($v): string {
     return mb_substr(trim((string) preg_replace('/\s+/u', ' ', strip_tags((string) $v))), 0, 30);
 };

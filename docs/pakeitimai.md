@@ -4,6 +4,14 @@ Versija rodoma šalia logotipo (tik test svetainėje ir kompiuteryje, oficialioj
 Numeris saugomas faile `public_html/app/VERSION`. Kiekvienas įkėlimas į test = nauja versija.
 Jei svetainėje matai senesnį numerį nei čia viršuje - naujausia versija dar neįkelta.
 
+## v2.35 - 2026-12-23 (Klubo paruošimas, šeimos sąskaitos ir mokymai)
+
+- Valdyme atsirado „Klubo paruošimas“. Matysite, kas ką turi patikrinti, ko trūksta ir kur įrašyti duomenis.
+- Sąskaitų juodraščius galima parengti grupei pagal lankomumą arba fiksuotą mokestį. Pasirinkta šeima matys patvirtintą sąskaitą, PDF, likutį ir pavedimo duomenis.
+- Įmokas galima suvesti po vieną arba peržiūrėti prieš įkeliant iš CSV. Ankstesnes sąskaitas ir apmokėtus užsakymus pirmiausia reikia sutikrinti.
+- „Mokymuose“ kartu rasite pamokas, užduotis, egzamino programą ir testus. Renginių kalendorius pasiekiamas iš naujienų, žaidimai ir lygiai liko „Dojo“.
+- Sertifikato fone iš PSD, PNG arba JPG galima išdėstyti tekstą ir spausdinti sertifikatus išlaikiusiems egzaminą.
+
 ## v2.34 - 2026-12-19 (Dojo: kovotojai kovoje panašesni į inventoriaus piešinius)
 
 - Kovos judesiuose daugiau kovotojų atrodo kaip jų inventoriaus piešinys: Baltojo vilko ir Ledyno pandos galvos, Elnio ragai, Kalnų drakono baltos rankovės ir kalnai ant kelnių, Varlės pėdos su trimis pirštais. Stumbrui matosi ir tolimasis ragas.

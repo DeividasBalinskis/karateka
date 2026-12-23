@@ -32,6 +32,7 @@ function group_from_post(array &$errors): array
 /** Kaina už apsilankymą ir mėnesio riba (db/038; be jo - praleidžiama) */
 function group_save_visit_price(int $id): void
 {
+    if (!can('schedule') || !isset($_POST['price_visit'], $_POST['price_cap'])) { return; }
     $num = function (string $k): ?float { $v = str_replace(',', '.', trim((string) post($k))); return is_numeric($v) && (float) $v > 0 ? round((float) $v, 2) : null; };
     try {
         q('UPDATE training_groups SET price_visit = ?, price_cap = ? WHERE id = ?', [$num('price_visit'), $num('price_cap'), $id]);
@@ -116,14 +117,14 @@ function group_form(array $g, string $action): void
     </div>
     <label><?= te('Šios grupės kaina') ?> <span class="hint"><?= te('nebūtina - jei kitokia nei kategorijos (pvz. mokykloje), rodoma prie vietos tvarkaraščio') ?></span>
       <input type="text" name="price_note" value="<?= e($g['price_note'] ?? '') ?>" maxlength="120" placeholder="<?= te('pvz. 45 €/mėn. (1 kartą per savaitę)') ?>"></label>
-    <fieldset class="fee-set">
+    <?php if (can('schedule')): ?><fieldset class="fee-set">
       <legend><?= te('Mokestis pagal lankomumą') ?> <span class="hint"><?= te('nebūtina - pvz. darželiui: 6 € už kiekvieną lankytą treniruotę, per mėnesį ne daugiau kaip 35 €') ?></span></legend>
       <div class="form-row">
         <label><?= te('Kaina už treniruotę (€)') ?><input type="text" inputmode="decimal" name="price_visit" value="<?= e(isset($g['price_visit']) && $g['price_visit'] !== null ? rtrim(rtrim((string) $g['price_visit'], '0'), '.') : '') ?>" placeholder="6"></label>
         <label><?= te('Daugiausia per mėnesį (€)') ?><input type="text" inputmode="decimal" name="price_cap" value="<?= e(isset($g['price_cap']) && $g['price_cap'] !== null ? rtrim(rtrim((string) $g['price_cap'], '0'), '.') : '') ?>" placeholder="35"></label>
       </div>
       <p class="hint"><?= te('Suma kaupiasi pagal pažymėtą lankomumą („✓ Buvo“) ir matoma „Treniruotė“ puslapyje prie kiekvieno nario.') ?></p>
-    </fieldset>
+    </fieldset><?php endif; ?>
     <div class="color-field">
       <label><?= te('Spalva') ?> <span class="hint"><?= te('grupės kvadratas „Treniruotė“ puslapyje') ?></span>
         <input type="color" name="color" value="<?= e(isset($g['id']) ? group_color($g) : '#2F6B5A') ?>"></label>

@@ -31,6 +31,8 @@ if (game_style() === 'tusas') {   // tušo stilius: žaidimai tame pačiame pusl
         }
     } elseif (in_array(get('z'), ['kova', 'keturi', 'kortos'], true)) {
         $open = ['open' => 'play', 'game' => get('z')];
+    } elseif (in_array(get('skiltis'), ['play','xp','top'], true)) {
+        $open = ['open' => get('skiltis')];
     }
     page_start(t('Dojo'), ['noindex' => true, 'app' => true, 'native' => true, 'section' => 'zaidimas', 'body' => 'dl-page']);
     echo game_window_html($hero, $mine, $open);

@@ -10,7 +10,16 @@ $_SERVER['REQUEST_METHOD'] = 'GET';
 $_SERVER['HTTP_HOST'] = '127.0.0.1';
 $_SERVER['REQUEST_URI'] = '/';
 $_SERVER['REMOTE_ADDR'] = '127.0.0.1';
-require dirname(__DIR__, 2) . '/public_html/app/bootstrap.php';
+// Docker can mount the same checkout twice. Only the web mount has the local test configuration.
+// Never switch to a different copy of the app, even if a web root exists on the host.
+$entry = dirname(__DIR__, 2) . '/public_html/app/bootstrap.php';
+$webEntry = '/var/www/html/app/bootstrap.php';
+if (is_file('/.dockerenv') && is_file($webEntry) && is_file($entry)
+    && fileinode($entry) && fileinode($entry) === fileinode($webEntry)
+    && stat($entry)['dev'] === stat($webEntry)['dev']) {
+    $entry = $webEntry;
+}
+require $entry;
 if (config('env') !== 'local') {
     fwrite(STDERR, "Tik testų svetainei (config env = local).\n");
     exit(1);
