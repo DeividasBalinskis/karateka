@@ -492,7 +492,7 @@ function admin_menu_key(): string
             'programa' => 'egzaminai', 'pranesimai' => 'pranesimai', 'sms' => 'pranesimai', 'siuntimas' => 'pranesimai', 'nariai' => 'nariai', 'taskai' => 'xp', 'testai' => 'testai',
             'patvirtinimai' => 'patvirtinimai', 'atsiliepimai' => 'atsiliepimai', 'pateisinimai' => 'pateisinimai', 'perziura' => 'perziura',
             'renginiai' => 'renginiai', 'renginio-dalyviai' => 'renginiai', 'renginio-rezultatai' => 'renginiai',
-            'parengtis'=>'parengtis', 'sertifikatai'=>'egzaminai', 'nuorodos' => 'nuorodos', 'parduotuve' => 'parduotuve', 'saskaitos' => 'saskaitos'];
+            'idejos'=>'parengtis', 'parengtis'=>'parengtis', 'sertifikatai'=>'egzaminai', 'nuorodos' => 'nuorodos', 'parduotuve' => 'parduotuve', 'saskaitos' => 'saskaitos'];
     if (isset($map[$file])) {
         return $map[$file];
     }

@@ -67,6 +67,7 @@ $todoCount = count($notifs) + count($todo);
   <div class="dash-actions">
     <?php if (can('invoices')): ?>
       <a class="btn btn-ghost btn-sm" href="<?= url('admin/parengtis.php') ?>"><?= icon('list') ?> <?= te('Klubo paruošimas') ?></a>
+      <?php if (club_ideas_access()): ?><a class="btn btn-ghost btn-sm" href="<?= url('admin/idejos.php') ?>"><?= icon('book') ?> <?= te('36 idėjos ir gidas') ?></a><?php endif; ?>
       <a class="btn btn-ghost btn-sm" href="<?= url('admin/saskaitos.php') ?>"><?= icon('receipt') ?> <?= te('Sąskaitos') ?></a>
     <?php endif; ?>
     <a class="btn btn-ghost btn-sm" href="<?= url('admin/naujienos.php?edit=new') ?>"><?= te('+ Naujiena') ?></a>

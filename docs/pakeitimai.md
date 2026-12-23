@@ -4,6 +4,11 @@ Versija rodoma šalia logotipo (tik test svetainėje ir kompiuteryje, oficialioj
 Numeris saugomas faile `public_html/app/VERSION`. Kiekvienas įkėlimas į test = nauja versija.
 Jei svetainėje matai senesnį numerį nei čia viršuje - naujausia versija dar neįkelta.
 
+## v2.36 - 2026-12-23 (Klubo planavimas testinėje svetainėje)
+
+- Administratorių meniu atsirado idėjų sąrašas ir gidas su pavyzdžiais. Kiekvienas administratorius gali pažymėti, kas patinka, ir įrašyti savo komentarą.
+- Pasirinkimus galima palyginti, filtruoti ir atsisiųsti. Prisijungę ta pačia paskyra telefone ir kompiuteryje matysite tas pačias žymas.
+
 ## v2.35 - 2026-12-23 (Klubo paruošimas, šeimos sąskaitos ir mokymai)
 
 - Valdyme atsirado „Klubo paruošimas“. Matysite, kas ką turi patikrinti, ko trūksta ir kur įrašyti duomenis.

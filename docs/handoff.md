@@ -1,5 +1,9 @@
 # Handoff
 
+## 2026-12-23 · 2.36 · codex/dojo-2-23
+
+Test only. Check 069_idejos.sql at first admin login. The planning page, illustrations and writes use the testing permission. No new public file links or private member data. Keep item IDs stable. Each account owns its choices and one editable note per item. The offline checklist is independent. Use 07zzq-idejos for the two-admin workflow and guest, member, coach and tester access checks.
+
 ## 2026-12-23 · 2.35 · codex/dojo-2-23
 
 Test only. The first administrator with backup access should verify the backup and 068_mokejimai.sql under admin/kopijos.php. Start with admin/parengtis.php. Keep production, real payment details, member files and outgoing mail out of rehearsals.

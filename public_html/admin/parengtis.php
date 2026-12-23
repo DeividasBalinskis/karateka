@@ -78,7 +78,9 @@ $done = array_diff_key(array_intersect_assoc($revisions,$history),$blockedItems)
 page_start(t('Klubo paruošimas'), ['admin'=>true]);
 ?>
 <div class="setup-home">
- <div class="page-head"><h1 class="styled"><?= te('Klubo paruošimas') ?></h1></div>
+ <div class="page-head"><h1 class="styled"><?= te('Klubo paruošimas') ?></h1>
+   <?php if (club_ideas_access()): ?><a class="btn btn-ghost btn-sm" href="<?= url('admin/idejos.php') ?>"><?= icon('book') ?> <?= te('36 idėjos ir gidas') ?></a><?php endif; ?>
+ </div>
  <div class="learn-next setup-meter">
    <div><h2><?= te('Patikrinta') ?> · <?= count($done) ?> / <?= count($items) ?></h2>
    <span><?= te('Žymos bendros administratoriams. Jos nepakeičia nustatymų.') ?></span></div>

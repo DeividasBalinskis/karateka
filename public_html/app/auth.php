@@ -679,6 +679,19 @@ function advance_account_status(int $accountId): void
     }
 }
 
+/** Vidinės idėjos pasiekiamos tik tikriems testinės svetainės administratoriams. */
+function club_ideas_environment(): bool
+{
+    $host = strtolower(explode(':', (string)($_SERVER['HTTP_HOST'] ?? ''))[0]);
+    return (config('env') === 'test' && $host === 'test.karateka.lt')
+        || (config('env') === 'local' && in_array($host,['127.0.0.1','localhost'],true));
+}
+
+function club_ideas_access(): bool
+{
+    return club_ideas_environment() && can('testing');
+}
+
 // ---------- Laiškai ----------
 
 function send_verification_email(array $account): bool
