@@ -354,6 +354,19 @@ function admin_menu_items(): array
         'nariai'     => ['👥', t('Nariai'), 'admin/nariai.php', 0, t('Visi nariai, diržai, kontaktai')],
         'patvirtinimai' => ['✅', t('Patvirtinimai'), 'admin/patvirtinimai.php', pending_approvals_count(), t('Nauji nariai ir „Moku“ punktai')],
     ];
+    if (can('messages')) {
+        $it['zinutes'] = ['💬', t('Žinutės'), 'admin/zinutes.php', 0, t('Pokalbiai su nariais')];
+    }
+    if (can('events')) {
+        $it['naujienos'] = ['📝', t('Tvarkyti naujienas'), 'admin/naujienos.php', 0, t('Klubo naujienos')];
+    }
+    if (can('training')) {
+        $it['pamokos'] = ['📘', t('Pamokos'), 'admin/pamokos.php', 0, t('Pamokos ir aplankai')];
+        $it['programa'] = ['🥋', t('Diržų programa'), 'admin/programa.php', 0, t('Pasiruošimas egzaminui')];
+    }
+    if (can('budo')) {
+        $it['budo'] = ['🏆', t('Budo varžybos'), 'admin/varzybos.php', 0, t('Varžybų sistema')];
+    }
     if (can('feedback')) {
         $it['atsiliepimai'] = ['💡', t('Atsiliepimai'), 'admin/atsiliepimai.php', feedback_new_count(), t('Pastabos apie svetainę')];
     }
@@ -377,7 +390,7 @@ function admin_menu_items(): array
     }
     $it['xp'] = ['⭐', t('Aktyvumo taškai'), 'admin/taskai.php', 0, t('Taškai, lygiai, reitingas')];
     $it['testai'] = ['❓', t('Testai'), 'admin/testai.php', 0, t('Teorijos testai egzaminams')];
-    if (can('ltkf')) {   // #160: federacijos registrai - nariai, klubai, teisėjai
+    if (can('federation')) {   // #160: federacijos registrai - nariai, klubai, teisėjai
         $it['federacija'] = ['📒', t('Federacijos registrai'), 'admin/federacija.php', 0, t('Nariai, klubai, teisėjai')];
     }
     if (can('ltkf') && function_exists('ltkf_url') && ltkf_url() !== '') {   // B9: LTKF svetainė - ir iš Valdymo
@@ -395,15 +408,19 @@ function admin_menu_default(): array
 {
     return [
         ['id' => 'kasdien', 'name' => '', 'items' => ['siandien', 'treniruote', 'egzaminai', 'renginiai', 'nariai']],
-        ['id' => 'darbai', 'name' => '', 'items' => ['saskaitos', 'parduotuve', 'parengtis', 'pranesimai', 'patvirtinimai', 'pateisinimai', 'atsiliepimai', 'perziura']],
-        ['id' => 'nustatymai', 'name' => '', 'items' => ['xp', 'testai', 'federacija', 'ltkf', 'nuorodos', 'nustatymai']],
+        ['id' => 'darbai', 'name' => '', 'items' => ['patvirtinimai', 'zinutes', 'naujienos', 'pranesimai', 'pateisinimai', 'atsiliepimai']],
+        ['id' => 'mokymai', 'name' => '', 'items' => ['programa', 'pamokos', 'testai', 'xp']],
+        ['id' => 'finansai', 'name' => '', 'items' => ['saskaitos', 'parduotuve']],
+        ['id' => 'sportas', 'name' => '', 'items' => ['budo', 'federacija', 'ltkf']],
+        ['id' => 'nustatymai', 'name' => '', 'items' => ['parengtis', 'nuorodos', 'perziura', 'nustatymai']],
     ];
 }
 
 /** Numatytų grupių pavadinimai (verčiami); savo pavadinimai - tokie, kokius įrašė administratorius */
 function admin_menu_group_default_name(string $id): string
 {
-    $n = ['kasdien' => t('Kasdien'), 'darbai' => t('Darbai'), 'nustatymai' => t('Nustatymai')];
+    $n = ['kasdien' => t('Kasdien'), 'darbai' => t('Ryšiai ir prašymai'), 'mokymai' => t('Mokymai'),
+        'finansai' => t('Finansai'), 'sportas' => t('Varžybos ir federacija'), 'nustatymai' => t('Nustatymai')];
     return $n[$id] ?? '';
 }
 
@@ -448,11 +465,23 @@ function admin_menu_groups(): array
         }
         $out[$g['id']] = [$g['name'] !== '' ? $g['name'] : (admin_menu_group_default_name($g['id']) ?: t('Grupė')), $list];
     }
-    // Naujas skyrius, kurio dar nėra išsaugotame išdėstyme - į paskutinę grupę (niekas nedingsta)
+    // Naujas punktas seka jau sutvarkytą giminingą punktą, jeigu savininkas pakeitė grupes.
     $last = array_key_last($out);
+    $homes = [];
+    foreach (admin_menu_default() as $group) {
+        $target = $group['id'];
+        if (!isset($out[$target])) {
+            $target = $last;
+            foreach ($out as $id => [, $list]) {
+                if (array_intersect($group['items'], array_keys($list))) { $target = $id; break; }
+            }
+        }
+        foreach ($group['items'] as $name) { $homes[$name] = $target; }
+    }
     foreach ($items as $k => $it) {
         if (!isset($placed[$k])) {
-            $out[$last][1][$k] = $it;
+            $it[1] = $lay['names'][$k] ?? $it[1];
+            $out[$homes[$k] ?? $last][1][$k] = $it;
         }
     }
     return $memo = $out;
@@ -477,7 +506,7 @@ function admin_menu_editor_data(): array
     }
     return ['groups' => $groups, 'custom' => $lay['custom'], 't' => [
         'title' => t('Meniu tvarkymas'), 'hint' => t('Tempkite už ⠿ į kitą vietą ar grupę (arba ↑ ↓). Pavadinimus galima keisti.'),
-        'add' => t('+ Nauja grupė'), 'newg' => t('Nauja grupė'), 'del' => t('Ištrinti grupę'), 'save' => t('Išsaugoti'), 'cancel' => t('Atšaukti'),
+        'limit' => t('Galima turėti iki 12 grupių.'), 'add' => t('+ Nauja grupė'), 'newg' => t('Nauja grupė'), 'del' => t('Ištrinti grupę'), 'save' => t('Išsaugoti'), 'cancel' => t('Atšaukti'),
         'reset' => t('Numatytas meniu'), 'resetq' => t('Grąžinti numatytą meniu? Jūsų grupės ir pavadinimai bus pamiršti.'),
         'delq' => t('Ištrinti grupę? Jos skyriai pereis į pirmą grupę.'), 'empty' => t('Tempkite skyrių čia'), 'err' => t('Nepavyko išsaugoti. Atnaujinkite puslapį ir bandykite dar kartą.'),
         'up' => t('Aukštyn'), 'down' => t('Žemyn'), 'gname' => t('Grupės pavadinimas'), 'iname' => t('Skyriaus pavadinimas'),
@@ -487,9 +516,13 @@ function admin_menu_editor_data(): array
 /** Kuris valdymo skyrius atidarytas (raktas iš admin_menu_groups) */
 function admin_menu_key(): string
 {
-    $file = basename($_SERVER['SCRIPT_NAME'] ?? '', '.php');
-    $map = ['index' => 'siandien', 'pirmas-adminas' => 'siandien', 'treniruote' => 'treniruote', 'egzaminai' => 'egzaminai', 'egzamino-protokolas' => 'egzaminai', 'federacija' => 'federacija',
-            'programa' => 'egzaminai', 'pranesimai' => 'pranesimai', 'sms' => 'pranesimai', 'siuntimas' => 'pranesimai', 'nariai' => 'nariai', 'taskai' => 'xp', 'testai' => 'testai',
+    $script = $_SERVER['SCRIPT_NAME'] ?? '';
+    if (basename(dirname($script)) !== 'admin') { return ''; }
+    $file = basename($script, '.php');
+    $map = ['testo-perziura'=>'testai', 'kitas-irenginys'=>'nustatymai', 'zinutes'=>'zinutes',
+            'naujienos'=>'naujienos', 'pamokos'=>'pamokos', 'varzybos'=>'budo', 'varzybu-sistema'=>'budo',
+            'varzybu-dalyviai'=>'budo', 'varzybu-rezultatai'=>'budo', 'varzybu-transliacija'=>'budo', 'index' => 'siandien', 'pirmas-adminas' => 'siandien', 'treniruote' => 'treniruote', 'egzaminai' => 'egzaminai', 'egzamino-protokolas' => 'egzaminai', 'federacija' => 'federacija',
+            'programa' => 'programa', 'pranesimai' => 'pranesimai', 'sms' => 'pranesimai', 'siuntimas' => 'zinutes', 'nariai' => 'nariai', 'taskai' => 'xp', 'testai' => 'testai',
             'patvirtinimai' => 'patvirtinimai', 'atsiliepimai' => 'atsiliepimai', 'pateisinimai' => 'pateisinimai', 'perziura' => 'perziura',
             'renginiai' => 'renginiai', 'renginio-dalyviai' => 'renginiai', 'renginio-rezultatai' => 'renginiai',
             'idejos'=>'parengtis', 'parengtis'=>'parengtis', 'sertifikatai'=>'egzaminai', 'nuorodos' => 'nuorodos', 'parduotuve' => 'parduotuve', 'saskaitos' => 'saskaitos'];
@@ -507,6 +540,11 @@ function admin_menu_flat(): array
         $out += $items;
     }
     return $out;
+}
+
+function staff_tab_keys(): array
+{
+    return ['siandien', 'treniruote', 'egzaminai', 'nariai'];
 }
 
 function admin_menu_link(string $key, array $it, string $cur, string $cls = ''): string
@@ -541,20 +579,25 @@ function admin_menu_more(array $keys, string $cur): string
 }
 
 /** Telefono meniu: svetainės skiltys (sąrašui ar plytelėms) */
-function phone_site_links(string $h, array $onpage, ?array $a): string
+function phone_site_links(string $h, array $onpage, ?array $a, bool $memberTabs = false): string
 {
     $html = '';
     foreach ($onpage as [$label, $anchor]) {
         $html .= '<a class="am-row" href="' . $h . e($anchor) . '"><span class="am-ic" aria-hidden="true">' . sign_icon('🏠') . '</span><span class="am-t">' . e(t($label)) . '</span></a>';
     }
-    $html .= '<a class="am-row" href="' . e(url('naujienos.php')) . '"><span class="am-ic" aria-hidden="true">' . icon('broadcast') . '</span><span class="am-t">' . e(t('Naujienos ir renginiai')) . '</span></a>';
+    if (!$memberTabs) {
+        $html .= '<a class="am-row" href="' . e(url('naujienos.php')) . '"><span class="am-ic" aria-hidden="true">' . icon('broadcast') . '</span><span class="am-t">' . e(t('Naujienos ir renginiai')) . '</span></a>';
+    }
     if ($a && can_see_lessons($a)) {
         $html .= '<a class="am-row" href="' . e(url('pamokos.php')) . '"><span class="am-ic" aria-hidden="true">' . icon('book') . '</span><span class="am-t">' . e(t('Pamokos')) . '</span></a>';
     }
     if (shop_nav_visible($a)) {
         $html .= '<a class="am-row" href="' . e(url('parduotuve.php')) . '"><span class="am-ic" aria-hidden="true">' . icon('cart') . '</span><span class="am-t">' . e(t('Parduotuvė')) . '</span></a>';
     }
-    if ($a && is_active_account($a) && game_nav_ready()) {
+    if ($a) {
+        $html .= '<a class="am-row" href="' . e(url('klausimai.php')) . '"><span class="am-ic" aria-hidden="true">' . icon('book') . '</span><span class="am-t">' . e(t('Klausimai ir atsakymai')) . '</span></a>';
+    }
+    if (!$memberTabs && $a && is_active_account($a) && game_nav_ready()) {
         $html .= '<a class="am-row" href="' . e(url('dojo.php')) . '"><span class="am-ic" aria-hidden="true">' . icon('dojo') . '</span><span class="am-t">' . e(t('Dojo')) . '</span></a>';
     }
     return $html;
@@ -616,6 +659,14 @@ function learning_links(array $a, string $page, int $requested): void
 }
 
 /** Nario paskyros skirtukai */
+function family_settings_path(array $a): string
+{
+    $children = array_filter(account_members((int)$a['id']), fn($m) => $m['relation'] === 'parent');
+    $active = (int)($_SESSION['learn_member'][(int)$a['id']] ?? 0);
+    $child = array_column($children, null, 'id')[$active] ?? reset($children);
+    return 'paskyra.php?skiltis=nustatymai' . ($child ? '&m=' . (int)$child['id'] . '#seima' : '#vaikai');
+}
+
 function account_nav_items(array $a): array
 {
     // Sprendimas (27): 7-10 m. vaikui, kuris jungiasi pats - „Mano diena“ vietoj „Apžvalga“
@@ -637,7 +688,7 @@ function account_nav_items(array $a): array
     if (can('valdymas', $a)) {
         $items['valdymas'] = [t('Valdymas'), 'admin/', staff_attention_count((int) $a['id'])];
     } elseif (array_filter(account_members((int) $a['id']), function ($m) { return $m['relation'] === 'parent'; })) {
-        $items['vaikai'] = [t('Tėvams'), 'paskyra.php?skiltis=nustatymai#vaikai'];
+        $items['vaikai'] = [t('Tėvams'), family_settings_path($a)];
     }
     return $items;
 }
@@ -709,7 +760,7 @@ function site_header(bool $home = false, ?string $area = null, ?string $tab = nu
     if ($a && $area === 'admin' && can('valdymas', $a)) {
         // B+C (#106): kompiuteryje - šoninis meniu, telefone ir planšetėje - viena eilutė su „⚙ Daugiau ▾“
         if ($mv === 'eilute' || $mv === 'abu') {
-            $keys = ['siandien', 'treniruote', 'egzaminai', 'nariai'];
+            $keys = staff_tab_keys();
             $flat = admin_menu_flat();
             $subNav = '<div class="sub-nav am-line' . ($mv === 'abu' ? ' am-narrow' : '') . '" role="navigation" aria-label="' . e(t('Valdymas')) . '"><div class="sub-inner">';
             foreach ($keys as $k) {
@@ -817,7 +868,7 @@ $mt = !$pm && $a && !can('valdymas', $a) && is_active_account($a) && $a['status'
     <button class="burger" id="burgerBtn" type="button" aria-label="<?= te('Meniu') ?>"><span></span><span></span><span></span><?php if ($a && (can('valdymas', $a) ? staff_attention_count((int) $a['id']) : account_attention_count((int) $a['id']))): ?><i class="burger-dot"></i><?php endif; ?></button>
   </nav>
   <?= $subNav ?>
-<?php if ($pm === 'apacia'): $tflat = admin_menu_flat(); $tkeys = ['siandien', 'treniruote', 'egzaminai', 'nariai']; ?>
+<?php if ($pm === 'apacia'): $tflat = admin_menu_flat(); $tkeys = staff_tab_keys(); ?>
   <!-- Telefone: juosta antraštės apačioje (v1.86 - viršuje); ⋯ Daugiau - visa kita (valdymas ir svetainė) -->
   <nav class="m-tabbar" aria-label="<?= te('Valdymas') ?>">
     <?php foreach ($tkeys as $k): if (isset($tflat[$k])): $it = $tflat[$k]; ?>
@@ -848,9 +899,9 @@ $mt = !$pm && $a && !can('valdymas', $a) && is_active_account($a) && $a['status'
         <?php endif; ?>
         <a class="am-row" href="<?= url('paskyra.php?skiltis=nustatymai') ?>"><span class="am-ic" aria-hidden="true"><?= sign_icon('⚙️') ?></span><span class="am-t"><?= te('Nustatymai') ?></span></a>
         <?php if (array_filter(account_members((int) $a['id']), function ($m) { return $m['relation'] === 'parent'; })): ?>
-          <a class="am-row" href="<?= url('paskyra.php?skiltis=nustatymai#vaikai') ?>"><span class="am-ic" aria-hidden="true"><?= sign_icon('👪') ?></span><span class="am-t"><?= te('Tėvams') ?></span></a>
+          <a class="am-row" href="<?= e(url(family_settings_path($a))) ?>"><span class="am-ic" aria-hidden="true"><?= sign_icon('👪') ?></span><span class="am-t"><?= te('Tėvams') ?></span></a>
         <?php endif; ?>
-        <div class="pm-h"><?= icon('globe') ?> <?= te('Svetainė') ?></div><?= phone_site_links($h, $onpage, $a) ?>
+        <div class="pm-h"><?= icon('globe') ?> <?= te('Svetainė') ?></div><?= phone_site_links($h, $onpage, $a, true) ?>
         <form method="post" action="<?= url('atsijungti.php') ?>" class="inline-form"><?= csrf_field() ?><button type="submit" class="am-row am-logout"><span class="am-ic"><?= sign_icon('🚪') ?></span><span class="am-t"><?= te('Atsijungti') ?></span></button></form>
       </div></details>
   </nav>

@@ -9,6 +9,17 @@ test('club: parent navigation, learning, calendar and games', async ({ browser }
   const family = p.locator('.member-tabs a');
   if (await family.count()) await family.last().click();
   const next = await p.locator('.learn-grid a[href*="egzaminas"][href$="#testai"]').getAttribute('href');
+  const member = new URL(next,p.url()).searchParams.get('m');
+  await p.goto('paskyra.php');
+  await expect(p.locator('.member-tabs a.active')).toHaveAttribute('href',new RegExp('m='+member+'$'));
+  await p.click('.mt-member .m-more summary');
+  const more=p.locator('.mt-member .m-sheet');
+  await expect(more.locator('a[href$="klausimai.php"]')).toBeVisible();
+  await expect(more.locator('a[href$="dojo.php"], a[href$="naujienos.php"]')).toHaveCount(0);
+  await more.locator('a[href$="#seima"]').click();
+  await expect(p.locator('#seima .member-tabs a.active')).toHaveAttribute('href',new RegExp('m='+member+'$'));
+  await p.click('.family-tabs a[href="#prisijungimas-vaikui"]');
+  await expect(p.locator('#prisijungimas-vaikui')).toBeInViewport();
   await p.click('.mt-member a[href*="uzduotys"]');
   await expect(p.locator('.learn-links a[href$="#testai"]')).toHaveAttribute('href',next);
   await p.goto('egzaminas.php');
@@ -19,6 +30,7 @@ test('club: parent navigation, learning, calendar and games', async ({ browser }
   await p.click('.learn-links a[href$="#testai"]');
   await expect(p.locator('#testai')).toBeVisible();
   await p.click('.mt-member a[href*="naujienos"]');
+  await expect(p.locator('a[href$="renginiai.php?vaizdas=kalendorius"]').first()).toBeVisible();
   await expect(p.locator('.club-actions a[href$="renginiai.php"]')).toBeVisible();
   await p.click('.mt-member .m-more summary');
   await p.click('.m-sheet a[href*="mokejimai"]');

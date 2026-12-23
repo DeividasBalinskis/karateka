@@ -7,7 +7,7 @@ test('menu (B9): one layout - side menu on computer, bottom bar on phone; varian
   const a = await login(browser, 'info@karateka.lt', 1400, 900);
   await a.goto('admin/taskai.php');
   check('computer: side menu visible, phone row hidden', await a.locator('.adm-side').isVisible() && !(await a.locator('.am-line').isVisible()));
-  check('side menu: groups, current section', await a.locator('.adm-side .am-group').count() === 3 && await a.locator('.adm-side a.active', { hasText: 'Aktyvumo taškai' }).count() === 1);
+  check('side menu: groups, current section', await a.locator('.adm-side .am-group').count() === 6 && await a.locator('.adm-side a.active', { hasText: 'Aktyvumo taškai' }).count() === 1);
   check('no second row anywhere', await a.locator('.sub-nav-2').count() === 0);
   await a.goto('admin/nariai.php?meniu=eilute');
   check('old preview links do nothing: still the side menu', await a.locator('.adm-side').isVisible() && !(await a.locator('.am-line').isVisible()));

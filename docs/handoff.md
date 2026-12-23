@@ -1,5 +1,9 @@
 # Handoff
 
+## 2026-12-23 · 2.37 · codex/dojo-2-23
+
+Family context uses a session key per account. Resolve only against account members or the current account's hero list. In Dojo, m is a match ID. Keep menu permissions, hidden entries and user ordering when changing the default groups. Test membership, staff, role separation and the two-admin flow with 07zzp, 07zi, 06x, 07n-b8 and 07zzq. No schema changes since 2.36. The separate pixel art study is local.
+
 ## 2026-12-23 · 2.36 · codex/dojo-2-23
 
 Test only. Check 069_idejos.sql at first admin login. The planning page, illustrations and writes use the testing permission. No new public file links or private member data. Keep item IDs stable. Each account owns its choices and one editable note per item. The offline checklist is independent. Use 07zzq-idejos for the two-admin workflow and guest, member, coach and tester access checks.

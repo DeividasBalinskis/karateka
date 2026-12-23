@@ -25,7 +25,11 @@ $clean = function ($v): string {
 $groups = [];
 $seen = [];
 $ids = [];
-foreach (array_slice((array) ($in['groups'] ?? []), 0, 12) as $g) {
+if (!is_array($in['groups'] ?? null) || count($in['groups']) > 12) {
+    http_response_code(400);
+    exit(json_encode(['ok' => false, 'error' => t('Galima turėti iki 12 grupių.')], JSON_UNESCAPED_UNICODE));
+}
+foreach ($in['groups'] as $g) {
     if (!is_array($g)) {
         continue;
     }
@@ -60,6 +64,19 @@ foreach ((array) ($in['names'] ?? []) as $k => $v) {
     $v = $clean($v);
     if (isset($known[(string) $k]) && $v !== '') {
         $names[(string) $k] = $v;
+    }
+}
+// Neperrašome šiuo metu nerodomų (išjungtų) punktų, kurių redaktorius negavo.
+$previous = admin_menu_layout();
+$visible = admin_menu_items();
+$positions = array_flip(array_column($groups, 'id'));
+foreach ($previous['groups'] as $old) {
+    $pos = $positions[$old['id']] ?? 0;
+    foreach ($old['items'] as $index => $key) {
+        if (!isset($known[$key]) || isset($visible[$key]) || isset($seen[$key])) { continue; }
+        array_splice($groups[$pos]['items'], $index, 0, [$key]);
+        $seen[$key] = true;
+        if (isset($previous['names'][$key])) { $names[$key] = $previous['names'][$key]; }
     }
 }
 set_site_setting('admin_menu', json_encode(['groups' => $groups, 'names' => (object) $names], JSON_UNESCAPED_UNICODE));

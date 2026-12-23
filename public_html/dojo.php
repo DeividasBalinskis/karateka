@@ -12,9 +12,17 @@ if (!is_active_account($a) || !game_allowed($a)) {
 account_self_name_sync($a);   // #158: paskyros vardas - ir nariui, ir personažui
 $mine = game_my_heroes($a);
 $hero = $mine[0];
+// „m“ Dojo žymi kovą. Šeimos narį siejame tik su šios paskyros herojumi.
+$remembered = (int)($_SESSION['learn_member'][(int)$a['id']] ?? 0);
+$requestedHero = (int)get('h');
 foreach ($mine as $h) {
-    if ((int) $h['id'] === (int) get('h')) {
+    if ($requestedHero ? (int)$h['id'] === $requestedHero
+        : ($remembered && (int)$h['member_id'] === $remembered)) {
         $hero = $h;
+        if ($requestedHero && !empty($hero['member_id'])) {
+            $_SESSION['learn_member'][(int)$a['id']] = (int)$hero['member_id'];
+        }
+        break;
     }
 }
 

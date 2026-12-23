@@ -25,9 +25,9 @@ test('Peržiūra: queue fixes, gold marks with ✓/✗ and comments, submit, ele
   const fid = +sql('SELECT MAX(id) FROM feedback');
   const a = await login(browser, 'info@karateka.lt', 1440, 900);
 
-  // Valdymas → Darbai → 🔎 Peržiūra: atsiliepimas sąraše, pažymimas su komentaru → darbas eilėje
+  // Valdymas → Nustatymai → 🔎 Peržiūra: atsiliepimas sąraše, pažymimas su komentaru → darbas eilėje
   await a.goto('admin/');
-  check('Peržiūra in the Darbai group', await a.locator('.am-group[data-g="darbai"] .am-row[data-k="perziura"]').count() === 1);
+  check('Peržiūra in the Nustatymai group', await a.locator('.am-group[data-g="nustatymai"] .am-row[data-k="perziura"]').count() === 1);
   await a.goto('admin/perziura.php');
   check('three parts: queue, test changes, what to fix', await a.locator('#eile').count() === 1 && await a.locator('#test').count() === 1 && await a.locator('#taisyti').count() === 1);
   await a.check(`input[name="ids[]"][value="${fid}"]`);

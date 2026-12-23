@@ -30,16 +30,24 @@ function trainings_on(int $weekday, string $date): array
 }
 
 $trainings = trainings_on($weekday, $today);
-// Jei šiandien treniruočių nėra - artimiausia diena su treniruotėmis
+// Pirma nepažymėta neatšaukta treniruotė. Jei šiandien visos pažymėtos, paliekame šiandieną.
 $nextDay = null;
-if (!$trainings) {
-    for ($i = 1; $i <= 7 && !$nextDay; $i++) {
-        $d = date('Y-m-d', strtotime("+$i day"));
-        if (trainings_on((int) date('N', strtotime($d)), $d)) {
-            $nextDay = $d;
-        }
+$trainingUrl = 'admin/treniruote.php';
+$targetTraining = null;
+for ($i = 0; $i <= 7 && !$targetTraining; $i++) {
+    $day = $i ? date('Y-m-d', strtotime("+$i day")) : $today;
+    $rows = $i ? trainings_on((int)date('N', strtotime($day)), $day) : $trainings;
+    foreach ($rows as $slot) {
+        if (training_cancelled((int)$slot['group_id'], $day)) { continue; }
+        $targetTraining = $targetTraining ?? $slot;
+        if (!(int)$slot['marked']) { $targetTraining = $slot; break; }
+    }
+    if ($targetTraining) {
+        $nextDay = $day;
+        $trainingUrl .= '?g=' . (int)$targetTraining['group_id'] . '&d=' . $day;
     }
 }
+$weekQuiz = can('quizzes') ? q_one('SELECT COUNT(*) c, COALESCE(SUM(passed), 0) p FROM quiz_attempts WHERE finished_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)') : null;
 
 // Reikia padaryti (tas pats skaičius - ant „Valdymas“ mygtuko)
 $todo = admin_todo_items();
@@ -65,17 +73,19 @@ $todoCount = count($notifs) + count($todo);
   </div>
   <!-- Greiti veiksmai - vienintelė vieta, kur kartojasi kitų skilčių mygtukai (patogumui) -->
   <div class="dash-actions">
-    <?php if (can('invoices')): ?>
-      <a class="btn btn-ghost btn-sm" href="<?= url('admin/parengtis.php') ?>"><?= icon('list') ?> <?= te('Klubo paruošimas') ?></a>
-      <?php if (club_ideas_access()): ?><a class="btn btn-ghost btn-sm" href="<?= url('admin/idejos.php') ?>"><?= icon('book') ?> <?= te('36 idėjos ir gidas') ?></a><?php endif; ?>
-      <a class="btn btn-ghost btn-sm" href="<?= url('admin/saskaitos.php') ?>"><?= icon('receipt') ?> <?= te('Sąskaitos') ?></a>
-    <?php endif; ?>
     <a class="btn btn-ghost btn-sm" href="<?= url('admin/naujienos.php?edit=new') ?>"><?= te('+ Naujiena') ?></a>
     <a class="btn btn-ghost btn-sm" href="<?= url('admin/renginiai.php?edit=new') ?>"><?= te('+ Renginys') ?></a>
     <a class="btn btn-ghost btn-sm" href="<?= url('admin/nariai.php?new=1') ?>"><?= te('+ Narys') ?></a>
   </div>
 </div>
 
+<?php if (can('settings') && billing_ready() || club_ideas_access() || can('invoices') && invoices_ready()): ?>
+<nav class="club-shortcuts" aria-label="<?= te('Klubo valdymas') ?>">
+  <?php if (can('settings') && billing_ready()): ?><a href="<?= url('admin/parengtis.php') ?>"><?= icon('list') ?><span><?= te('Klubo paruošimas') ?></span></a><?php endif; ?>
+  <?php if (club_ideas_access()): ?><a href="<?= url('admin/idejos.php') ?>"><?= icon('book') ?><span><?= te('36 idėjos ir gidas') ?></span></a><?php endif; ?>
+  <?php if (can('invoices') && invoices_ready()): ?><a href="<?= url('admin/saskaitos.php') ?>"><?= icon('receipt') ?><span><?= te('Sąskaitos') ?></span></a><?php endif; ?>
+</nav>
+<?php endif; ?>
 <div class="dash">
   <!-- Kairėje - tai, ką reikia padaryti; dešinėje - šiandienos treniruotės ir artimiausi renginiai -->
   <div class="dash-main">
@@ -124,20 +134,24 @@ $todoCount = count($notifs) + count($todo);
     <!-- Treniruotės - vienoje vietoje (skirtukas „Treniruotė“); čia tik trumpai, kiek jų šiandien -->
     <?php $tMarked = count(array_filter($trainings, function ($t) { return (int) $t['marked'] > 0; }));
       $tOff = count(array_filter($trainings, function ($t) use ($today) { return (bool) training_cancelled((int) $t['group_id'], $today); })); ?>
-    <a class="panel card today-trainings" href="<?= url('admin/treniruote.php') ?>">
+    <a class="panel card today-trainings" href="<?= e(url($trainingUrl)) ?>">
       <span class="kicker" style="margin:0;"><?= te('Treniruotės') ?></span>
       <?php if ($trainings): ?>
         <span class="tt-line"><b><?= te('Šiandien: {n}', ['n' => count($trainings)]) ?></b><?= $tMarked ? ' · ' . te('pažymėta {n}', ['n' => $tMarked]) : '' ?><?= $tOff ? ' · ' . te('atšaukta {n}', ['n' => $tOff]) : '' ?></span>
       <?php else: ?>
-        <span class="tt-line muted"><?= te('Šiandien treniruočių nėra.') ?><?php if ($nextDay): ?> <?= te('Artimiausios -') ?> <?= e(mb_strtolower(weekday_names()[(int) date('N', strtotime($nextDay))])) ?>, <?= e(fmt_date($nextDay)) ?><?php endif; ?></span>
+        <span class="tt-line muted"><?= te('Šiandien treniruočių nėra.') ?></span>
       <?php endif; ?>
+      <?php if ($targetTraining): ?><span class="tt-target"><?= $nextDay !== $today ? e(fmt_date($nextDay)) . ' · ' : '' ?><?= e(substr($targetTraining['start_time'], 0, 5)) ?> · <?= e($targetTraining['group_name']) ?></span><?php endif; ?>
       <span class="btn btn-primary btn-sm"><?= te('🥋 Lankomumas →') ?></span>
     </a>
 
+    <?php if ($weekQuiz && (int)$weekQuiz['c']): ?>
+      <a class="quiz-week" href="<?= url('admin/testai.php') ?>"><?= icon('check') ?> <span><?= te('Nauji testų rezultatai per savaitę:') ?> <b><?= (int)$weekQuiz['c'] ?></b> <?= te('(išlaikė') ?> <?= (int)$weekQuiz['p'] ?>)</span></a>
+    <?php endif; ?>
     <div class="panel card">
       <div class="row between" style="margin-bottom:6px;">
         <div class="kicker" style="margin:0;"><?= te('Artimiausi renginiai (3 savaitės)') ?></div>
-        <a class="small" href="<?= url('renginiai.php') ?>"><?= te('Visi renginiai →') ?></a>
+        <a class="small" href="<?= url('admin/renginiai.php') ?>"><?= te('Visi renginiai →') ?></a>
       </div>
       <?php if (!$upcoming): ?>
         <p class="muted"><?= te('Per artimiausias 3 savaites renginių nėra.') ?></p>

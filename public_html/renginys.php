@@ -63,7 +63,7 @@ page_start(tr_text($ev['title']), ['section' => 'renginiai', 'description' => $e
               <span class="row" style="gap:6px; flex-wrap:wrap;">
                 <?php if ($st && !$st['passed']): ?><a class="btn btn-primary btn-sm" href="<?= url('testas.php?q=' . (int) $st['quiz']['id'] . '&m=' . (int) $m['id']) ?>"><?= te('Laikyti testą') ?></a><?php endif; ?>
                 <a class="btn btn-ghost btn-sm" href="<?= url('egzaminas.php?m=' . (int) $m['id']) ?>"><?= te('Egzamino programa') ?></a>
-                <?php if ($next): ?><a class="btn btn-ghost btn-sm" href="<?= url('pamokos.php?dirzas=' . $next) ?>"><?= te('Pamokos egzaminui') ?></a><?php endif; ?>
+                <?php if ($next && can_see_lessons($acc)): ?><a class="btn btn-ghost btn-sm" href="<?= e(url('pamokos.php?dirzas=' . (int)$next . '&m=' . (int)$m['id'])) ?>"><?= te('Pamokos egzaminui') ?></a><?php endif; ?>
               </span>
             </div>
           <?php endforeach; ?>

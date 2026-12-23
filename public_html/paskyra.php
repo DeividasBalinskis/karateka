@@ -208,8 +208,9 @@ if ($isStaff) {
     }
 }
 $selected = null;
+$wanted = (int)get('m') ?: (int)($_SESSION['learn_member'][$aid] ?? 0);
 foreach ($members as $m) {
-    if ((int) $m['id'] === (int) get('m')) {
+    if ((int) $m['id'] === $wanted && (get('m') || $m['status'] === 'active')) {
         $selected = $m;
     }
 }
@@ -244,6 +245,7 @@ $canAddSelf = !$isStaff && !is_kid_login($a) && !$selfRow;
 
 $active = $selected && $selected['status'] === 'active' && $a['status'] === 'active';
 if ($active) {
+    $_SESSION['learn_member'][$aid] = (int)$selected['id'];
     [$from, $to, $seasonLabel] = season_bounds();
     $seasonPoints = member_points_total((int) $selected['id'], $from, $to);
     $history = member_history((int) $selected['id']);
@@ -294,7 +296,7 @@ if ($active) {
 $little = $selected && !empty($selected['birth_date']) && account_relation((int) $a['id'], (int) $selected['id']) === 'self' && age_on((string) $selected['birth_date']) <= 10;
 page_start($tab === 'nustatymai' ? t('Nustatymai') : t('Mano paskyra'), ['noindex' => true, 'account' => $tab]);
 ?>
-<div class="account-top">
+<div class="account-top"<?= $tab === 'nustatymai' ? ' id="seima"' : '' ?>>
   <div>
     <div class="eyebrow"><?= $tab === 'nustatymai' ? t('Nustatymai') : ($little ? t('Mano diena') : t('Apžvalga')) ?></div>
     <?php if (!($kidHome = $little && $active && $tab === 'apzvalga')): // B8: mažam vaikui pasisveikinimas ir diržas - kortelėje žemiau ?>
@@ -643,7 +645,13 @@ page_start($tab === 'nustatymai' ? t('Nustatymai') : t('Mano paskyra'), ['noinde
 
 <?php if ($selected && $tab === 'nustatymai'): ?>
   <div class="panel card" style="margin-top:4px;">
-    <div class="kicker"><?= te('Nario duomenys') ?></div>
+    <?php if ($selected['relation'] === 'parent'): ?>
+      <div class="kicker"><?= te('Tėvams') ?></div>
+      <div class="row family-tabs">
+        <a class="btn btn-ghost btn-sm" href="#prisijungimas-vaikui"><?= te('Vaiko prisijungimas') ?></a>
+        <?php if ($canAddKid): ?><a href="#vaikai" class="btn btn-sm btn-ghost" onclick="document.getElementById('vaikai').open=true"><?= te('+ Pridėti vaiką') ?></a><?php endif; ?>
+      </div>
+    <?php else: ?><div class="kicker"><?= te('Nario duomenys') ?></div><?php endif; ?>
     <div class="row between">
       <div>
         <strong><?= e($selected['first_name'] . ' ' . $selected['last_name']) ?></strong>
@@ -689,7 +697,7 @@ page_start($tab === 'nustatymai' ? t('Nustatymai') : t('Mano paskyra'), ['noinde
     <?php if ($selected['relation'] === 'parent'):
         $kidAge = !empty($selected['birth_date']) ? age_on((string) $selected['birth_date']) : 0;
         $kidPin = $selected['own_login_email'] && str_ends_with((string) $selected['own_login_email'], '@' . KID_LOGIN_DOMAIN); ?>
-      <hr class="divider">
+      <hr class="divider" id="prisijungimas-vaikui">
       <?php if ($kidPin): $kidOff = $selected['own_login_status'] !== 'active'; ?>
         <div class="kid-login" id="vaiko-prisijungimas">
           <p><b><?= e($selected['first_name']) ?> <?= te('jungiasi pats (-i)') ?></b> · <?= te('vardas') ?> <code class="kl-user"><?= e(login_name((string) $selected['own_login_email'])) ?></code>

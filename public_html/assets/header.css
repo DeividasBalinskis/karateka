@@ -380,3 +380,34 @@ header.site-header.is-bare .nav-prefs{margin-left:auto; margin-right:0;}   /* ka
   .site-header nav{gap:6px;}
   .site-header .nav-cta{padding:0 10px;}
 }
+
+/* Veiksmus laikome prie darbo, navigaciją atskirai. */
+.club-shortcuts{display:flex;align-items:stretch;gap:4px;padding:4px;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);margin:0 0 18px}
+.club-shortcuts a,.quiz-week{display:flex;align-items:center;gap:8px;min-height:44px;text-decoration:none;color:var(--ink);font-weight:600;font-size:14px;padding:10px 12px;border-radius:var(--radius-md)}
+.club-shortcuts a{flex:1;justify-content:center;text-align:center;line-height:1.25}
+.club-shortcuts svg,.quiz-week svg{flex:none;color:var(--accent-dark)}
+.club-shortcuts a:is(:hover,:focus-visible),.quiz-week:is(:hover,:focus-visible){background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.quiz-week{margin:-10px 0 12px;color:var(--muted);font-size:13px;font-weight:500}
+.tt-target{font-weight:600;overflow-wrap:anywhere}
+.family-tabs{flex-wrap:wrap;gap:6px;margin-bottom:16px}
+.am-row .am-t,.am-gh{overflow-wrap:anywhere;min-width:0}
+.am-gh{line-height:1.25}
+@media(min-width:1101px){
+ .adm-side{max-height:calc(100dvh - 118px);overflow-y:auto;scrollbar-width:thin;gap:9px}
+ .adm-side .am-row{padding-block:7px}
+}
+@media(max-width:650px){
+ .club-shortcuts{gap:0;margin-bottom:12px}
+ .club-shortcuts a{flex-direction:column;gap:5px;font-size:12px;padding:8px 3px;min-width:0;overflow-wrap:anywhere}
+ .club-shortcuts a+a{border-left:1px solid var(--border);border-radius:0}
+ .m-tabbar>a,.m-more>summary{min-width:0}
+ .m-tabbar>a>span:not(.mt-ic){max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .m-sheet .am-row{min-height:44px}
+ .page-head:has(.dash-actions){align-items:flex-start!important;margin-bottom:12px}
+ .dash-actions{width:100%;gap:5px}
+ .dash-actions .btn{flex:1;padding-inline:5px;min-height:42px}
+ .family-tabs .btn{min-height:44px}
+}
+
+#seima,#prisijungimas-vaikui,#vaikai{scroll-margin-top:155px}
+@media(min-width:981px){.club-actions .nr-cal-mobile{display:none}}

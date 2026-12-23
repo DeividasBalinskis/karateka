@@ -43,6 +43,10 @@ if (is_post()) {
 }
 
 $v = lesson_viewer($a);
+if (!$v['staff'] && !$v['preview'] && (int)get('m')) {
+    // Meniu „Tėvams“ turi rodyti jau pasirinktą vaiką pirmą kartą atvėrus pamokas.
+    learning_member($a, $v['members'], (int)get('m'));
+}
 $staffTools = $isStaff && admin_mode() && !$v['preview'];
 $folders = lesson_folders();
 $all = viewer_lessons($v);
@@ -50,6 +54,15 @@ $navOpt = ['noindex' => true, 'section' => 'pamokos', 'body' => 'fono-slinktis']
 
 // Diržas - atidaryto aplanko (kyu aplankai pakeitė atskirą diržo pasirinkimą)
 $cur = (int) get('aplankas') ?: null;
+// Renginys nurodo diržą. Tik jau matomas šakninis aplankas, be jokių įrašų keitimo.
+if (!$cur && ($level = (int)get('dirzas')) && !$v['preview']) {
+    foreach (folder_children($folders, null) as $folder) {
+        if ((int)$folder['belt_level'] === $level && viewer_folder_ok($v, $folders, (int)$folder['id'], $level)) {
+            $cur = (int)$folder['id'];
+            break;
+        }
+    }
+}
 $belt = $cur !== null && isset($folders[$cur]) ? folder_belt($folders, $cur) : null;
 $editMode = $staffTools && get('tvarkyti') === '1';
 if ($editMode) {

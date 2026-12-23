@@ -700,6 +700,9 @@ function admin_todo_items(): array
         $past = q_all($sql . ' ORDER BY e.starts_on DESC');   // dar neimportuotas db/026
     }
     foreach ($past as $ev) {
+        if (in_array($ev['type'], ['exam', 'competition'], true) && !can('event_lists')) {
+            continue;
+        }
         // #157: varžybos per Budo - rezultatai ir taškai persikelia patys (kitą dieną po varžybų); vesti nieko nereikia
         if ($ev['type'] === 'competition' && budo_results_auto_transfer($ev)) {
             continue;
@@ -742,11 +745,6 @@ function admin_todo_items(): array
         if (backup_error() || ($last && $last < time() - 2 * 86400) || (!$last && $tried && $tried < time() - 3600)) {
             $todo[] = [backup_error() ? t('Atsarginė duomenų bazės kopija nepavyko') : (t('Atsarginė duomenų bazės kopija nedaryta') . ' ') . ($last ? 'nuo ' . fmt_date(date('Y-m-d', $last)) : t('nė karto')), 'admin/kopijos.php', t('Peržiūrėti')];
         }
-    }
-    // Nauji testų rezultatai per savaitę
-    $r = q_one('SELECT COUNT(*) c, COALESCE(SUM(passed), 0) p FROM quiz_attempts WHERE finished_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)');
-    if ($r && (int) $r['c']) {
-        $todo[] = [(t('Nauji testų rezultatai per savaitę:') . ' ') . (int) $r['c'] . (' ' . t('(išlaikė') . ' ') . (int) $r['p'] . ')', 'admin/testai.php', t('Peržiūrėti')];
     }
     return $todo;
 }

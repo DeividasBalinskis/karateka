@@ -72,6 +72,7 @@ page_start(t('Naujienos ir renginiai'), ['description' => t('VšĮ Karate Ateiti
   <h1 class="styled"><?= te('Naujienos ir renginiai') ?></h1>
   <div class="club-actions">
     <a class="btn btn-ghost btn-sm" href="<?= url('renginiai.php') ?>"><?= icon('calendar') ?> <?= te('Visi renginiai') ?></a>
+    <a class="btn btn-ghost btn-sm nr-cal-mobile" href="<?= url('renginiai.php?vaizdas=kalendorius') ?>"><?= te('Kalendorius') ?></a>
     <?php if (($viewer = current_account()) && is_active_account($viewer) && ($pending = account_pending_invites((int)$viewer['id']))): ?>
       <a class="btn btn-primary btn-sm" href="<?= url('renginiai.php#kvietimai') ?>"><?= te('Atsakyti į kvietimus') ?> (<?= $pending ?>)</a>
     <?php endif; ?>
@@ -93,7 +94,7 @@ page_start(t('Naujienos ir renginiai'), ['description' => t('VšĮ Karate Ateiti
 
 <div class="nr-wrap">
 <aside class="nr-events" aria-label="<?= te('Artimiausi renginiai') ?>">
-  <div class="nr-h"><b><?= te('📅 Renginiai') ?></b><a href="<?= url('renginiai.php') ?>"><?= te('Visi ir kalendorius →') ?></a></div>
+  <div class="nr-h"><b><?= te('📅 Renginiai') ?></b><a href="<?= url('renginiai.php?vaizdas=kalendorius') ?>"><?= te('Kalendorius →') ?></a></div>
   <?php if (!$events): ?><p class="panel card muted small nr-none"><?= te('Artimiausių renginių nėra.') ?></p><?php endif; ?>
   <?php foreach (['up' => $events, 'past' => $pastEvents] as $kind => $list): ?>
     <?php if ($kind === 'past' && $list): ?><div class="nr-h nr-past-h"><b><?= te('Neseniai vyko') ?></b></div><?php endif; ?>

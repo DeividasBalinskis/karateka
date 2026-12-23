@@ -271,14 +271,14 @@ test('admin: notifications, chat, comments at the post, broadcast, events, atten
   // Valdymo meniu (#106): kompiuteryje - kairėje, grupėmis; visi skyriai vienoje vietoje, be trečio lygio
   const tabs = await a.locator('.adm-side a').allTextContents();
   check('admin side menu has all sections', tabs.some(t => /Nustatymai/.test(t)) && tabs.some(t => /Nariai/.test(t)) && !tabs.some(t => /^\s*Grupės\s*$/.test(t)), tabs.join(','));
-  check('side menu groups', await a.locator('.adm-side .am-group').count() === 3 && await a.locator('.adm-side a.active', { hasText: 'Šiandien' }).count() === 1);
+  check('side menu groups', await a.locator('.adm-side .am-group').count() === 6 && await a.locator('.adm-side a.active', { hasText: 'Šiandien' }).count() === 1);
   await nav(a, () => a.click('.adm-side a:has-text("Nustatymai")'));
   check('settings page', a.url().includes('admin/nustatymai.php') && await a.locator('.adm-side a.active', { hasText: 'Nustatymai' }).count() === 1);
   check('settings links and account', await a.locator('.settings-link[href*="grupes.php"]').count() === 1 && await a.locator('.settings-link[href*="kopijos.php"]').count() === 1
     && await a.locator('#paskyra').count() === 1);
   await a.goto('admin/programa.php');
-  check('program page under Egzaminai', await a.locator('.adm-side a.active', { hasText: 'Egzaminai' }).count() === 1);
-  check('no messages tab (chat window instead)', !tabs.some(t => /Žinutės/.test(t)), tabs.join(','));
+  check('program page marks the belt syllabus', await a.locator('.adm-side a.active', { hasText: 'Diržų programa' }).count() === 1);
+  check('messages open directly as well as through chat', await a.locator('.adm-side a[href$="admin/zinutes.php"]', { hasText:'Žinutės' }).count() === 1, tabs.join(','));
   // Pokalbis: „Visi nariai“ pagal grupes, profilis paspaudus vardą
   await a.click('#chatFab'); await a.waitForTimeout(1000);
   await a.click('#chatPanel .chat-side-tabs button[data-side=all]'); await a.waitForTimeout(1200);

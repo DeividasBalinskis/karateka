@@ -55,7 +55,7 @@ test('phone menu for staff (B9, v1.86 top bar): bar only, More has the rest; not
   await p.goto('admin/treniruote.php');
   check('bottom bar, no burger, no admin row', await p.locator('.m-tabbar').isVisible() && !(await p.locator('#burgerBtn').isVisible()) && !(await p.locator('.am-line').isVisible()));
   await p.click('.m-more > summary');
-  check('More: rest of admin (Renginiai too) and the website', await p.locator('.m-sheet a[href*="testai.php"]').isVisible() && await p.locator('.m-sheet a[href$="admin/renginiai.php"]').isVisible() && await p.locator('.m-sheet a[href*="naujienos.php"]').isVisible());
+  check('More: rest of admin (Renginiai too) and the website', await p.locator('.m-sheet a[href*="testai.php"]').isVisible() && await p.locator('.m-sheet a[href$="admin/renginiai.php"]').isVisible() && await p.locator('.m-sheet a[href$="naujienos.php"]:not([href*="admin/"])').isVisible() && await p.locator('.m-sheet a[href$="admin/naujienos.php"]').isVisible());
   const c = await login(browser, 'info@karateka.lt', 1366, 900);
   await c.goto('admin/');
   check('computer: no phone bar', !(await c.locator('.m-tabbar').isVisible()) && await c.locator('.adm-side').isVisible());

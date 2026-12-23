@@ -4,6 +4,13 @@ Versija rodoma šalia logotipo (tik test svetainėje ir kompiuteryje, oficialioj
 Numeris saugomas faile `public_html/app/VERSION`. Kiekvienas įkėlimas į test = nauja versija.
 Jei svetainėje matai senesnį numerį nei čia viršuje - naujausia versija dar neįkelta.
 
+## v2.37 - 2026-12-23 (Šeimos paskyra ir klubo meniu)
+
+- Šeimos pasirinktas narys išlieka grįžus iš mokymų. „Tėvams“ atveria vaiko nustatymus. Dojo parenka to paties nario kovotoją, jeigu jis yra.
+- Iš renginio galima atsidaryti egzaminui skirtas matomas pamokas, iš naujienų pasiekiamas ir kalendorius. Telefono meniu pridėti klausimai ir atsakymai.
+- Valdymo meniu suskirstytas pagal darbą. Treniruotės kortelė atveria grupės lankomumą. Testų suvestinė atskirta nuo užduočių, rezultatų įvedimas rodomas pagal teises.
+- Keičiant meniu išsaugoma ir laikinai paslėptų skilčių tvarka bei pavadinimai. Administratorių idėjos ir gidas lieka tik testavimo aplinkoje.
+
 ## v2.36 - 2026-12-23 (Klubo planavimas testinėje svetainėje)
 
 - Administratorių meniu atsirado idėjų sąrašas ir gidas su pavyzdžiais. Kiekvienas administratorius gali pažymėti, kas patinka, ir įrašyti savo komentarą.

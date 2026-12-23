@@ -162,6 +162,10 @@
     var add = el('button', 'am-add', T.add || '+');
     add.type = 'button';
     add.addEventListener('click', function () {
+      if (wrap.querySelectorAll('.am-eg').length >= 12) {
+        window.alert(T.limit);
+        return;
+      }
       var b = groupBox({ id: 'g' + Math.random().toString(36).slice(2, 8), name: '', def: '', items: [] });
       wrap.appendChild(b); marks();
       var i = b.querySelector('.am-gin'); i.value = T.newg || ''; i.focus(); i.select();
