@@ -1,5 +1,11 @@
 # Handoff
 
+## 2026-12-24 · 2.40 · codex/dojo-2-23
+
+R30 is test-only. Opt in locally with dojo.php?spirits=1 and the tusas style. The 10 room IDs are personal themes on account pages. Existing hero preferences are left in place for older matches. Invites and bot matches snapshot each participant's chosen landscape for the duel and souvenir. No schema change. Design review remains in the admin Dojo, under the same review scope as 2.39.
+
+The original room plates, ultrawide landscapes and phone paintings share a reflected view. Edit anchors in game-spirits.js alongside scene framing in spirit-themes.css. The home reflects only scenery. Game controls, text and local fighter stay upright. The 07zzr-spirit-dojo test exercises layout, personal themes, review and battle entry. Production stays on the older path.
+
 ## 2026-12-24 · 2.39 · codex/dojo-2-23
 
 R29 is test-only. Local Dojo opt-in is still dojo.php?spirits=1 with the tusas style. The 31 active designs reuse the R27 layers and 28-step wisp. SPIRIT_RETIRED redirects display without rewriting the saved hero. K08 (toad) and K16 (frog) are the two designs awaiting review. R29/rooms uses a 544 × 272 grid. When replacing room art check all three hit areas, the resting position and both halves of a duel. The same renderer supplies mirror thumbnails, players, pets and opponents.

@@ -1,5 +1,5 @@
 <?php
-// Atskira Dojo išvaizda testavimui. Nenaudoja svetainės temos ir nekeičia inventoriaus raktų.
+// Žaidėjo Dojo ir svetainės vietos. Inventoriaus raktai išlieka tie patys.
 const SPIRIT_ROOMS = [
     'sakura' => ['01-Spring-Tide', 'Pavasario potvynis'],
     'nature' => ['02-Firefly-Grove', 'Jonvabalių giraitė'],
@@ -33,20 +33,22 @@ function game_spirits(): bool
     }
     $env = config('env');
     $preview = $env === 'test' || ($env === 'local' && !empty($_SESSION['preview_spirits']));
-    return $preview && function_exists('game_style') && game_style() === 'tusas';
+    return $preview && site_setting('game_style', 'tusas') !== 'pikseliai';
 }
 
-function spirit_room(?array $hero): string
+function spirit_theme(string $key): string
 {
-    $k = $hero['home']['spiritRoom'] ?? '';
-    return is_string($k) && isset(SPIRIT_ROOMS[$k]) ? $k : 'sakura';
+    if (isset(SPIRIT_ROOMS[$key])) {
+        return $key;
+    }
+    return ['dark' => 'space', 'volcano' => 'autumn', 'winter' => 'mountains'][$key] ?? 'sakura';
 }
 
 function spirit_window(array &$cfg): void
 {
     $base = url('img/zaidimas/spirits/r27/');
     $art = url('img/zaidimas/spirits/r29/');
-    $cfg['spirits'] = ['base' => $base, 'art' => $art, 'ids' => SPIRIT_IDS, 'rooms' => []];
+    $cfg['spirits'] = ['base' => $base, 'art' => $art, 'panorama' => url('img/zaidimas/spirits/r30/'), 'ids' => SPIRIT_IDS, 'rooms' => []];
     $cfg['catalog']['places225'] = [];
     foreach (SPIRIT_ROOMS as $k => [$file, $name]) {
         $cfg['spirits']['rooms'][$k] = $file;

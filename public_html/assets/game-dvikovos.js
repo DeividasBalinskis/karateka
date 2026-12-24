@@ -33,28 +33,42 @@
   // ---------- Pradėti, tęsti, baigti ----------
   const addr = id => G.urls.dojo + (id ? (G.urls.dojo.indexOf('?') < 0 ? '?' : '&') + 'm=' + id : '');
   L.start = (game, level) => { if (busy) return; busy = true; L.api({ action: 'bot', game: game, level: level }).then(d => { busy = false; if (d.ok) L.play(d.id); }); };
+  let visit = 0;
   L.play = function (id) {
+    visit++;
+    if (A.spirits) A.spirits.depart();
     cardOff(); clearTimeout(poll); M = null; shown = ''; seen = 0; pick = {}; sel = null; note = ''; clock.turn = ''; root.classList.add('in-game'); L.tutEnd(); L.close(); root.querySelector('.dl-over').hidden = true;
     history[/[?&]m=\d/.test(location.search) ? 'replaceState' : 'pushState'](null, '', addr(id)); box().hidden = false; box().className = 'dl-game'; box().innerHTML = '<p class="gl-wait">' + T('Kraunama…') + '</p>'; load(id);
   };
   function leave() {
+    visit++;
+    if (A.spirits) A.spirits.settle();
     cardOff(); clearTimeout(poll); M = null; anim = false; L.tutEnd(); if (L.infoHide) L.infoHide(); root.classList.remove('in-game'); box().hidden = true; box().innerHTML = ''; history.replaceState(null, '', addr());
     L.api({ hero: 1 }).then(L.home); L.home();
   }
   // Naršyklės „Atgal“ žaidime - ne iš svetainės, o klausimas, ar baigti
   addEventListener('popstate', () => { if (!root.classList.contains('in-game')) return; if (M && M.status === 'active') { history.pushState(null, '', addr(M.id)); ask(); } else leave(); });
   const later = ms => { clearTimeout(poll); poll = setTimeout(load, ms); };
-  function load(id) { clearTimeout(poll); L.api({ match: id || M.id }).then(d => { if (M && (busy || anim)) return later(1500); if (d.ok) apply(d.match); else if (!M) leave(); else later(3000); }); }
+  function load(id) { const here = visit; clearTimeout(poll); L.api({ match: id || M.id }).then(d => { if (here !== visit) return; if (M && (busy || anim)) return later(1500); if (d.ok) apply(d.match); else if (!M) leave(); else later(3000); }); }
   /** Kol siunčiama ar rodomas ėjimas, pasirinkimai užrakinti (draw() atrakina ir grąžina klaviatūros vietą) */
   let foc = null;
   const lock = () => { const e = document.activeElement; if (e && box().contains(e) && e.matches('.kv *, .kv-c *, .kd-hand *, [data-put], .kt-c, .kt-pet')) foc = ['att', 'def', 'ki', 'go', 'play', 'put', 'pet', 'col'].filter(k => k in e.dataset).map(k => '[data-' + k + '="' + e.dataset[k] + '"]')[0]; box().querySelectorAll('.kv button, .kv-c button, .kd-hand button, [data-put], .kt-pet').forEach(b => { b.disabled = true; }); box().querySelectorAll('.kt-c').forEach(c => { c.removeAttribute('role'); c.removeAttribute('tabindex'); }); };
   const send = data => { if (busy || !M) return Promise.resolve(); busy = true; clearTimeout(poll); lock(); return L.api(Object.assign({ match: M.id }, data)).then(d => { busy = false; if (!M) return; if (d.ok) return apply(d.match); sel = null; pick = {}; draw(); if (R[M.game].waits()) later(1500); }); };
   function apply(m) {
     const first = !$('.gl-top'); M = m; side = m.side || 'a'; opp = other(side);
-    if (m.status === 'invited') { box().innerHTML = '<div class="gl-wait"><p>' + T('Laukiame, kol draugas priims kvietimą…') + '</p><button type="button" class="dl-b" data-g="cancel">' + T('Atšaukti') + '</button></div>'; later(2500); return; }
+    if (m.status === 'invited') { if (!box().querySelector('[data-g="cancel"]')) box().innerHTML = '<div class="gl-wait"><p>' + T('Laukiame, kol draugas priims kvietimą…') + '</p><button type="button" class="dl-b" data-g="cancel">' + T('Atšaukti') + '</button></div>'; later(2500); return; }
     if (m.status === 'declined' || m.status === 'cancelled') { L.toast(m.state && m.game === 'kortos' && m.state.v !== 2 ? T('Kortų dvikova dabar kitokia. Pradėk naują!') : T('Kvietimas nebegalioja.')); return leave(); }
     const g = R[m.game], s = m.state, au = (s.auto || {})[side] || 0;
-    if (first) { autos = au; frame(); if (m.status === 'active') coach(); }
+    if (first) {
+      autos = au; frame();
+      let entrance = 0;
+      // The camera is optional. Match state and the turn clock must always start.
+      if (A.spirits) {
+        try { entrance = A.spirits.arrive(m); }
+        catch { A.spirits.settle(); }
+      }
+      if (m.status === 'active') coach(Math.max(600, entrance));
+    }
     if (au > autos) { autos = au; note = T('Laikas! Parinkau už tave.'); }
     sync(m);
     (s.reactions || []).forEach(r => { if (r.t > seen) { if (seen && r.s !== side) tag(r.s, esc(r.e), 'em', 1700); seen = r.t; } });
@@ -68,7 +82,7 @@
       if (g.waits()) later(g.mine() ? 3000 : 1500);
     });
   }
-  const coach = () => { const k = R[M.game].key || M.game; if (!L.seen(k)) setTimeout(() => M && L.coach(k, R[M.game].tut), 600); };
+  const coach = (delay = 600) => { const here = visit, k = R[M.game].key || M.game; if (!L.seen(k)) setTimeout(() => here === visit && M && M.status === 'active' && L.coach(k, R[M.game].tut), delay); };
   const draw = () => { R[M.game].draw(); place(); };
 
   // ---------- Juosta viršuje, kovotojai, langelis „ar baigti“ ----------

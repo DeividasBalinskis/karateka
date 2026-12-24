@@ -887,6 +887,10 @@ function game_hero_view(array $hero, bool $own = true): array
             'stats' => $st, 'pet' => $active, 'pet2' => $active2, 'skill' => game_skill($hero), 'pets' => $pets, 'ratingPower' => (int) $hero['rating_power'], 'ratingFair' => (int) $hero['rating_fair'],
             'wins' => (int) $hero['wins'], 'losses' => (int) $hero['losses'], 'invites' => (bool) $hero['invites']];
     if ($own) {
+        if (game_spirits()) {
+            // Vienas paskyros pasirinkimas visoje svetainėje. Senas namų įrašas lieka nepaliestas.
+            $out['home']['spiritRoom'] = current_theme();
+        }
         // #110: XP = aktyvumo taškai - už ką gauta (paskutiniai) ir už ką galima gauti
         if ($hero['member_id']) {
             $out['xpLog'] = array_map(function ($r) {
@@ -1042,10 +1046,6 @@ function game_save_hero(array $hero, array $in): array
     }
     if (isset($in['home']) && is_array($in['home'])) {
         $home = $hero['home'];
-        $room = $in['home']['spiritRoom'] ?? null;
-        if (game_spirits() && is_string($room) && isset(SPIRIT_ROOMS[$room])) {
-            $home['spiritRoom'] = $room;
-        }
         foreach (['bg', 'house'] as $f) {
             $k = $in['home'][$f] ?? null;
             if ($k && isset($cat[$k]) && $cat[$k]['slot'] === $f && !empty($owned[$k])) {

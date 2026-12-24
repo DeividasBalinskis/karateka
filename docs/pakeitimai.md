@@ -4,6 +4,13 @@ Versija rodoma šalia logotipo (tik test svetainėje ir kompiuteryje, oficialioj
 Numeris saugomas faile `public_html/app/VERSION`. Kiekvienas įkėlimas į test = nauja versija.
 Jei svetainėje matai senesnį numerį nei čia viršuje - naujausia versija dar neįkelta.
 
+## v2.40 - 2026-12-24 (Dojo ir svetainės temos)
+
+- Pasirinkta vieta matoma Dojo, po svetainės meniu ir kituose puslapiuose. Dešimt vietų turi atskirus piešinius telefonams ir itin platiems monitoriams.
+- Dešinėje įrengtas poilsio kampelis su lova, skrynia ir veidrodžiu. Kompiuteryje iš ten atidaromi langai pasirodo kairėje. Veiksmų lentoje paspaudus lygį matomi kovotojo gebėjimai, taškai ir dovanos.
+- Pradedant karatė dvikovą kovotojas nuskrenda į kairę, dešinėje pasirodo varžovo kraštovaizdis. Su įjungtu judesio mažinimu kova iškart paruošta žaisti.
+- Kovotojų ir augintinių kontūrai švelnesni. Spalvos priklauso nuo aplinkos apšvietimo.
+
 ## v2.39 - 2026-12-24 (Dojo namai ir mažieji draugai)
 
 - Dešimt naujų namų su atskira poilsio vieta. Kairėje palietus lovą kovotojas ilsisi, skrynia atveria inventorių, veidrodis – kovotojus. Kompiuteryje langas atsidaro dešinėje.

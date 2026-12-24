@@ -232,7 +232,13 @@ switch ($action) {
         }
         q('INSERT INTO game_matches (game, mode, a_hero, b_hero, status, deadline, updated_at) VALUES (?, ?, ?, ?, "invited", DATE_ADD(NOW(), INTERVAL 3 MINUTE), NOW())',
             [$game, $mode, $hid, (int) $to['id']]);
-        $out(['ok' => true, 'id' => (int) db()->lastInsertId()]);
+        $inviteId = (int) db()->lastInsertId();
+        if (game_spirits()) {
+            // Įsimename tik kviečiančio žaidėjo pasirinktą vaizdą. Vieną
+            // vaiko kovotoją gali valdyti kelios skirtingos paskyros.
+            q('UPDATE game_matches SET state = ? WHERE id = ?', [json_encode(['rooms' => ['a' => current_theme()]]), $inviteId]);
+        }
+        $out(['ok' => true, 'id' => $inviteId]);
     case 'bot':
         $game = ($in['game'] ?? '') === 'keturi' ? 'keturi' : 'kova';
         $lvl = (string) ($in['level'] ?? 'normal');

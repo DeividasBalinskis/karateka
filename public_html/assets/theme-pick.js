@@ -3,9 +3,9 @@
   // Neišsaugota (nėra ryšio, baigėsi prisijungimas) - langelis lieka atviras su paaiškinimu, o ne tyliai grįžta sena tema
   function save(box, f) {
     var note = box.querySelector('.tp-err'); note.hidden = true;
-    fetch(box.dataset.api, { method: 'POST', body: f, credentials: 'same-origin', headers: { 'X-CSRF-Token': box.dataset.csrf } })
-      .then(function (r) { if (!r.ok || r.redirected) throw 0; })
-      .catch(function () { note.hidden = false; box.querySelector('.tp-panel').hidden = false; box.querySelector('.tp-btn').setAttribute('aria-expanded', 'true'); });
+    return fetch(box.dataset.api, { method: 'POST', body: f, credentials: 'same-origin', headers: { 'X-CSRF-Token': box.dataset.csrf } })
+      .then(function (r) { if (!r.ok || r.redirected) throw 0; return true; })
+      .catch(function () { note.hidden = false; box.querySelector('.tp-panel').hidden = false; box.querySelector('.tp-btn').setAttribute('aria-expanded', 'true'); return false; });
   }
   document.addEventListener('click', function (e) {
     var box = e.target.closest && e.target.closest('.theme-pick');
@@ -45,14 +45,23 @@
   }
   // v2.25: Dojo „Keliauti“ (game-langas.js) - tema tik šiam žaidėjui: visada scope „me“ ir niekada „all“, net jei varnelė „Ir numatytoji visiems“ pažymėta.
   // Varnelė lieka kaip buvo - ji skirta tik paspaudimams čia, viršuje. Grąžina false, jei tokios temos mygtuko nėra
-  window.ThemePick = { mine: function (id) {
+  window.ThemePick = { mine: function (id, wait) {
     var box = document.querySelector('.theme-pick[data-scope="me"]'), sw = box && box.querySelector('.tp-sw[data-theme-id="' + id + '"]');
     if (!sw) return false;
-    document.body.dataset.theme = id;
-    document.body.classList.toggle('theme-dark', sw.dataset.dark === '1');
-    box.querySelectorAll('.tp-sw').forEach(function (x) { x.classList.toggle('on', x === sw); x.setAttribute('aria-pressed', x === sw); });
+    var before = document.body.dataset.theme;
+    function select() {
+      document.body.dataset.theme = id;
+      document.body.classList.toggle('theme-dark', sw.dataset.dark === '1');
+      box.querySelectorAll('.tp-sw').forEach(function (x) { x.classList.toggle('on', x === sw); x.setAttribute('aria-pressed', x === sw); });
+      note();
+    }
     var f = new FormData(); f.append('_csrf', box.dataset.csrf); f.append('scope', 'me'); f.append('theme', id);
-    save(box, f); note(); return true;
+    var saving = save(box, f);
+    if (!wait) { select(); return true; }
+    return saving.then(function (ok) {
+      if (ok && document.body.dataset.theme === before) select();
+      return ok;
+    });
   } };
   // „Ir numatytoji visiems“ pažymėjus jau PO pasirinkimo - dabartinė tema iš karto tampa numatytąja (anksčiau reikėjo spausti temą dar kartą)
   document.addEventListener('change', function (e) {

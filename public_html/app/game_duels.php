@@ -685,7 +685,7 @@ function gt_finish(array $m): void
         if ($h = game_hero_row($hid)) {
             gt_week_box($h);
             if (($m['state']['end']['forfeit'] ?? '') !== $x) {   // pasidavęs žaidimo nebaigė
-                gt_souvenir($hid);
+                gt_souvenir($hid, $m['state']['rooms'][$x] ?? null);
             }
             if ($m['game'] === 'kova' && (int) $m['winner'] === ((int) $m['a_hero'] === $hid ? 1 : 2)) {
                 game_char_win($hid);
@@ -707,6 +707,9 @@ function gt_start_bot(array $hero, string $game, string $lvl): int
         $st = gt_fight_state(gt_fight_side($hero, false), gt_fight_bot($lvl));
     }
     $st['bot'] = $lvl;
+    if (game_spirits()) {
+        $st['rooms'] = ['a' => current_theme()];
+    }
     q('INSERT INTO game_matches (game, mode, a_hero, b_hero, status, state, updated_at) VALUES (?, ?, ?, NULL, "active", ?, NOW())',
         [$game, $game === 'kova' ? 'power' : 'fair', (int) $hero['id'], json_encode($st, JSON_UNESCAPED_UNICODE)]);
     return (int) db()->lastInsertId();
@@ -717,8 +720,12 @@ function gt_begin(array $m): array
 {
     $ha = game_hero_row((int) $m['a_hero']);
     $hb = game_hero_row((int) $m['b_hero']);
+    $host = $m['state']['rooms']['a'] ?? null;
     $m['state'] = $m['game'] === 'keturi' ? gt_board_state(gt_board_side($ha), gt_board_side($hb))
         : ($m['game'] === 'kortos' ? gt_duel_state(gt_duel_side($ha), gt_duel_side($hb)) : gt_fight_state(gt_fight_side($ha, true), gt_fight_side($hb, true)));
+    if (game_spirits()) {
+        $m['state']['rooms'] = ['a' => $host ?? gt_place($ha), 'b' => current_theme()];
+    }
     $m['status'] = 'active';
     fight_store($m);
     return $m;

@@ -1101,7 +1101,9 @@ function gt_save(array $hero, array $in): array
 function gt_place(?array $hero): string
 {
     if (game_spirits()) {
-        return spirit_room($hero);
+        // Jau vykusios kovos be išsaugoto abiejų pusių vaizdo.
+        $room = $hero['home']['spiritRoom'] ?? '';
+        return is_string($room) && isset(SPIRIT_ROOMS[$room]) ? $room : 'sakura';
     }
     $t = '';
     if ($hero && !empty($hero['account_id'])) {
@@ -1115,10 +1117,10 @@ function gt_place(?array $hero): string
 }
 
 /** Baigtas žaidimas: iš vietos, kurioje stovėta, lieka prisiminimas (vieną kartą) */
-function gt_souvenir(int $hid): void
+function gt_souvenir(int $hid, ?string $room = null): void
 {
     $h = game_hero_row($hid);
-    $p = $h ? gt_place($h) : '';
+    $p = $room ?? ($h ? gt_place($h) : '');
     $got = (array) ($h['home']['vietos'] ?? []);
     if ($h && isset(GT_PLACES[$p]) && !in_array($p, $got, true)) {
         q('UPDATE game_heroes SET home = ? WHERE id = ?', [json_encode(['vietos' => array_merge($got, [$p])] + (array) $h['home'], JSON_UNESCAPED_UNICODE), $hid]);

@@ -33,8 +33,25 @@ function monkeyPaw(right){
  rows.forEach((s,y)=>[...s].forEach((k,x)=>{if(cols[k]){b.fillStyle=cols[k];b.fillRect(right?10-x:x,y,1,1)}}));
  return tile;
 }
+// Re-ink only the dark pixels touching air, once at native resolution. Leave
+// the eyes and kimono lines alone, and preserve the pixel grid and alpha.
+function skyRim(part){
+ const src=part.image,b=document.createElement('canvas');
+ b.width=src.width;b.height=src.height;
+ const c=b.getContext('2d');c.drawImage(src,0,0);
+ const img=c.getImageData(0,0,b.width,b.height),d=img.data,row=b.width*4;
+ for(let i=0;i<d.length;i+=4){
+   if(!d[i+3]||d[i]>81||d[i+1]>67||d[i+2]>102)continue;
+   const sky=i<row||d[i-row+3]<120, outer=sky||i%row===0||(i+4)%row===0||d[i-1]<120||d[i+7]<120||i+row>=d.length||d[i+row+3]<120;
+   if(!outer)continue;
+   const t=sky?.34:.17;
+   d[i]+=(153-d[i])*t;d[i+1]+=(119-d[i+1])*t;d[i+2]+=(154-d[i+2])*t;
+ }
+ c.putImageData(img,0,0);part.image=b;
+}
 function prepareLayers(s){
  const p=s.parts;
+ for(const part of Object.values(p))skyRim(part);
  if(s.k==='K07'){delete p.rear;return}
  if(s.k==='K16'){p.left.image=monkeyPaw(false);p.right.image=monkeyPaw(true);return}
  // Rejoin the feelers under the jelly's bell. The shading spans both pieces
@@ -114,7 +131,7 @@ function makeSpirits(spec){
     const c=ramp[j].map((v,b)=>v+(ramp[Math.min(j+1,4)][b]-v)*(t-j));
     return [13,0,-12].map(shift=>css(c.map(v=>Math.max(0,Math.min(255,Math.round(v+shift))))))
   });
-  return {ink:css(ink),fill};
+  return {ink:css(ink.map((v,i)=>Math.round(v*.8+[153,119,154][i]*.2))),fill};
  }
  const list=spec.art.map(d=>{
    const parts={};
@@ -183,7 +200,7 @@ function makeSpirits(spec){
     const wh=a-c.wingLag*rad;
     let [base,spread,tilt]=({K11:[-14.5,r?17:10,1],K25:[-5,7.5,1],K30:[-6.1,r?11:8,1],K18:[-2.5,2,1],K21:[-3,alt?5:4,1],K32:[-15.3,r?19:16,1],S03:[alt?-10:s.id==='S03-honey'?-9:-6,alt?13.5:s.id==='S03-honey'?11:3.3,1],S04:[-8,8,1]})[k]||[0,0,1];
     let wx=sign*(spread+c.wingGap-(({K11:[3,2],K32:[2,1.1],K25:[5.5,3.8],K21:[3,3],K30:[2,1.3],K18:[3.5,4],S03:[0,1.3],S04:[3.5,3]})[k]?.[r]||0))*U,wy=U*(base-c.raise+c.wings*sin(wh)),ang=c.angle*sign*tilt*sin(wh-.42);
-    if(r && !p.right){
+    if((pose.pat?!r:r) && !(pose.pat?p.left:p.right)){
       const carry=k==='S03'?.05:k==='K21'?.32:k==='K25'?.46:.8;
       wx+=(pose.reach||0)*U*carry;wy+=(pose.y||0)*U*(.5+carry*.5);
     }
@@ -219,7 +236,7 @@ function makeSpirits(spec){
     const amp=(r?c.right:c.left)*U*amount;
     let dx=sign*((gap+c.gap-closer)*U+amp*.16*cos(ha)),dy=(rise-c.arms)*U+amp*(1.22*sin(ha)-.38*sin(a));
     if(k==='K09')dx-=r?3:2;
-    if(r){dx+=(pose.reach||0)*U;dy+=(pose.y||0)*U}
+    if(pose.pat?!r:r){dx+=(pose.reach||0)*U;dy+=(pose.y||0)*U}
     const ang=0;
     item(hand,dx,dy,ang,.5,.5,size);
     if(p['mark'+l])item(p['mark'+l],dx,dy-amp*.12*sin(ha-.7),ang);
@@ -282,13 +299,14 @@ function hero(cv,t,st,want,shift,shield,splash,zzz){
    else block=a.n==='block';
  }
  const pat=cv._spiritPat && clamp((t-cv._spiritPat)/1050);
- if(pat>0&&pat<1){const p=Math.sin(pat*Math.PI);tilt=p*.12;lift=p*7;hand=p*6}
+ const stroking=!inBattle&&!calm&&pat>0&&pat<1;
+ if(stroking){const p=Math.sin(pat*Math.PI);tilt=-p*.12;lift=p*7;hand=-p*6}
  if(calm)dx=dy=tilt=hand=lift=0;
  shift(cv,dx,dx?'3':'',dy);
  const size=n*(inBattle ? (innerWidth<=600 ? .436 : .62) : rest ? .72 : .84);
  c.save();c.imageSmoothingEnabled=false;
  c.translate(n*.50,n*(inBattle?.535:rest?.60:.49));c.rotate(tilt);
- rig.draw(c,s,0,0,size,calm||rest?0:seated?seconds*.5+(Math.floor(t/2800)%2)*14:seconds,{reach:hand,y:lift,rest:rest||seated});
+ rig.draw(c,s,0,0,size,calm||rest?0:seated?seconds*.5+(Math.floor(t/2800)%2)*14:seconds,{reach:hand,y:lift,pat:stroking,rest:rest||seated});
  c.restore();
  light(c,n,cv);
  if(rest)zzz(c,n,.79,.25,calm?0:t,1.3);
@@ -318,7 +336,10 @@ const homes={
  light:     [56,126,60,196,119,199,'#377986','#e0ffbd','bubble','#f0ffff'],
  dojo:      [55,123,54,194,120,212,'#805691','#ffd796','petal','#e5c4ff']
 };
-function plate(key){return 'url("'+G.spirits.art+'rooms/'+rooms[roomOf(key)]+'.png")'}
+function plate(key,phone=false,wide=matchMedia('(min-aspect-ratio:21/10)').matches){
+ const folder=phone?G.spirits.panorama+'phone/':wide?G.spirits.panorama:G.spirits.art+'rooms/';
+ return 'url("'+folder+rooms[roomOf(key)]+'.png")';
+}
 function ground(){
  if(root.querySelector('.spirit-hall'))return;
  const hall=document.createElement('div');hall.className='spirit-hall';hall.setAttribute('aria-hidden','true');
@@ -354,6 +375,77 @@ function light(c,n,cv){
  }
  c.save();c.globalCompositeOperation='source-atop';c.fillStyle=lamp.wash;c.fillRect(0,0,n,n);c.restore();
 }
+// Only a fresh match from home gets the flight. Resizes, server updates, resuming
+// an existing duel and late joins always use the settled scene immediately.
+let approach=null;
+function settle(){
+ root.classList.remove('sp-joining','sp-flight');
+ if(!approach)return;
+ clearTimeout(approach.timer);
+ approach.oldView?.remove();
+ for(const a of approach.effects)a.cancel();
+ approach=null;
+}
+function depart(){
+ settle();
+ const home=root.querySelector('.dl-hero canvas[data-spirit]');
+ if(!home||still.matches||document.hidden||root.classList.contains('in-game')||root.classList.contains('in-mini'))return;
+ const hall=root.querySelector('.spirit-hall'), rect=hall.getBoundingClientRect();
+ const box=home.getBoundingClientRect();
+ if(!box.width||!rect.height)return;
+ approach={art:home.dataset.spirit,scale:root.classList.contains('sp-sleep')?.72:.84,
+   image:getComputedStyle(hall).backgroundImage,pos:getComputedStyle(hall).backgroundPosition,
+   width:getComputedStyle(hall).backgroundSize,height:rect.height,effects:[]};
+ root.classList.add('sp-joining');
+}
+function arrive(match){
+ const f=approach, own=root.querySelector('.gl-f.my .gl-h'), foe=root.querySelector('.gl-f.op .gl-h');
+ const from=root.querySelector('.dl-hero canvas'), to=own?.querySelector('canvas');
+ if(!f||!from||!to||!foe||match.game!=='kova'||match.status!=='active'||match.state.last||
+    (!match.state.bot&&match.left!=null&&match.left<12)||document.hidden||still.matches||
+    f.art!==ids[to.dataset.ink]||!own.animate){
+   settle();return 0;
+ }
+ const hall=root.querySelector('.spirit-hall'), visitor=hall.firstElementChild;
+ if(!visitor){settle();return 0}
+ const a=from.getBoundingClientRect(), b=to.getBoundingClientRect();
+ if(!a.width||!b.width){settle();return 0}
+ root.classList.remove('sp-joining');
+ root.classList.add('sp-flight');
+ const startScale=a.width*f.scale/(b.width*(innerWidth<=600?.436:.62));
+ const dx=a.left+a.width*.5-b.left-b.width*.5;
+ const dy=a.top+a.height*.49-b.top-b.height*.535;
+ const rise=Math.min(78,Math.max(28,Math.abs(dx)*.24),b.top+b.height*.14);
+ const animate=(node,frames,duration,delay=0,easing='cubic-bezier(.36,0,.2,1)')=>{
+   f.effects.push(node.animate(frames,{duration,delay,easing,fill:'backwards'}));
+ };
+ // Follow the painted centre, since the battle canvas includes room for a strike.
+ const arc=(x,y,k,h)=>Array.from({length:25},(_,i)=>{
+   const t=i/24, scale=1+(k-1)*(1-t);
+   return {transformOrigin:'50% 53.5%',transform:'translate('+x*(1-t)+'px,'+(y*(1-t)-Math.sin(Math.PI*t)*h)+'px) scale('+scale+')'};
+ });
+ animate(own,arc(dx,dy,startScale,rise),565,40);
+ // The entire home is reflected. Negative x on its nested layer moves
+ // the other player's scenic half in from the viewer's right.
+ // Peel the room away over the destination. A portrait and a panorama must
+ // never be interpolated as if they were the same painting.
+ f.oldView=document.createElement('span');
+ Object.assign(f.oldView.style,{position:'absolute',inset:'0',backgroundImage:f.image,
+   backgroundPosition:f.pos,backgroundSize:f.width,backgroundRepeat:'no-repeat'});
+ hall.append(f.oldView);
+ animate(f.oldView,[{opacity:1,transform:'translateX(0)'},{opacity:0,transform:'translateX(-12%)'}],565,20);
+ f.oldView.style.opacity=0;
+ animate(visitor,[{transform:'translateX(-50%) scaleX(-1)'},{transform:'translateX(0) scaleX(-1)'}],460,555);
+ animate(foe,arc(root.getBoundingClientRect().right-foe.getBoundingClientRect().left+6,10,1,rise*.55),460,555);
+ f.timer=setTimeout(settle,1200);
+ return 1200;
+}
+addEventListener('resize',()=>{if(approach)settle()});
+still.addEventListener('change',settle);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)settle()});
+for(const event of ['pointerdown','keydown','focusin'])root.addEventListener(event,()=>{
+ if(root.classList.contains('sp-flight'))settle();
+},true);
 function battle(me,foe){
  ground();
  me=roomOf(me);foe=roomOf(({dark:'nature',volcano:'autumn'})[foe]||foe);
@@ -365,55 +457,77 @@ function battle(me,foe){
  root.classList.add('split-dojo');
 }
 const px=v=>Math.round(v)+'px';
+// Coordinates refer to the unreflected pixels of each drawing. The four pairs
+// are the mirror, bed, chest and pet cushion. Each crop is a separate painting.
+const panorama={
+ sakura:[40,145,49,202,119,209,46,229],nature:[53,121,63,181,137,188,128,216],
+ mountains:[45,130,68,198,134,208,74,228],aurora:[58,127,54,184,114,195,55,210],
+ autumn:[39,131,62,193,131,199,57,223],sea:[68,118,63,187,130,189,64,211],
+ dunes:[48,134,58,194,127,196,32,222],space:[53,116,54,184,125,194,36,212],
+ light:[65,120,67,185,136,188,62,213],dojo:[60,125,73,195,141,203,65,228]
+};
+const portrait={
+ sakura:[32,290,38,331,88,338,34,350],nature:[32,275,44,315,88,320,26,334],
+ mountains:[32,274,49,328,98,332,39,346],aurora:[36,271,39,313,89,317,35,327],
+ autumn:[28,282,41,326,82,329,37,344],sea:[36,272,44,318,94,320,24,338],
+ dunes:[40,295,44,341,93,343,23,361],space:[36,278,44,323,90,331,27,345],
+ light:[35,276,40,316,81,318,32,330],dojo:[42,285,45,330,96,339,39,353]
+};
+const pads={sakura:[42,239],nature:[50,192],mountains:[56,229],aurora:[50,211],autumn:[52,229],sea:[45,224],dunes:[23,227],space:[34,228],light:[63,219],dojo:[47,234]};
 function layout(L){
  const {$}=L,stage=L.stage(),h=stage.height,w=stage.width;
- const key=roomOf(L.hero().home.spiritRoom);
+ const key=roomOf(document.body.dataset.theme);
+ L.hero().home.spiritRoom=key;
  ground();
  root.classList.add('spirit-dojo');
  root.dataset.room=key;delete root.dataset.rival;root.classList.remove('split-dojo');
- root.style.setProperty('--room',plate(key));
+ const phone=matchMedia('(max-aspect-ratio:9/10)').matches;
+ const short=matchMedia('(max-width:1099px) and (max-height:560px) and (orientation:landscape)').matches;
+ const ultra=short||matchMedia('(min-aspect-ratio:21/10)').matches;
+ root.style.setProperty('--room',plate(key,phone,ultra));
  atmosphere($('.spirit-hall'),key);
  const pan=$('.dl-pan').getBoundingClientRect();
- const short=matchMedia('(max-width:1099px) and (max-height:560px) and (orientation:landscape)').matches;
  const wide=w>=1100||short;
- const floor=Math.max(128,wide?h:pan.top-stage.top-10);
- const width=Math.max(w,Math.min(w*2.08,floor*1.86));
- const u=width/544,v=floor/272;
- const [mx,my,bx,by,tx,ty,shade,sun]=homes[key];
+ const W=phone?240:ultra?816:544,H=phone?480:272,view=stage.bottom;
+ const scale=Math.max(w/W,(short?h*1.14:view)/H), width=W*scale, height=H*scale;
+ const origin=short?(h-height)*.46:(view-height)*(phone?(view<700?1:.70):.75)-stage.top;
+ const [mx,my,bx,by,tx,ty,bedX,bedY]=phone?portrait[key]:ultra?panorama[key]:[...homes[key].slice(0,6),...pads[key]];
+ const [,,,,,,shade,sun]=homes[key];
  const set=(k,val)=>root.style.setProperty(k,px(val));
- set('--sp-width',width);set('--sp-floor',floor);
+ set('--sp-width',width);set('--sp-height',height);set('--sp-offset',origin);
  root.style.setProperty('--sp-ink',shade);root.style.setProperty('--sp-sun',sun);
  function prop(sel,x,y,sx,sy){
-  const el=$(sel),bw=Math.max(42,sx*u),bh=Math.max(42,sy*v);
-  Object.assign(el.style,{left:px(x*u-bw/2),top:px(y*v-bh/2),width:px(bw),height:px(bh)});
+  const el=$(sel),bw=Math.max(44,sx*scale),bh=Math.max(44,sy*scale);
+  Object.assign(el.style,{left:px(w-x*scale-bw/2),top:px(origin+y*scale-bh/2),width:px(bw),height:px(bh)});
  }
- prop('.dl-chest',tx,ty,44,37);
- prop('.dl-mirror',mx,my,42,58);
- prop('.spirit-bed',bx,by,60,36);
+ prop('.dl-chest',tx,ty,phone?36:44,phone?29:37);
+ prop('.dl-mirror',mx,my,phone?34:42,phone?44:58);
+ prop('.spirit-bed',bx,by,phone?44:60,phone?27:36);
  const dressing=root.classList.contains('dress');
  const sleeping=$('.dl-fig')._ink==='miegas'&&!dressing;
  const tiny=dressing&&!wide;
- const available=tiny?Math.max(80,$('.dl-sheet').getBoundingClientRect().top-stage.top):floor;
- const heroSize=sleeping?Math.min(u*58,v*68):Math.min(available*(tiny?.55:.39),w*.39,Math.max(105,u*92));
- const cx=sleeping?bx*u:tiny?w*.50:Math.min(w*.734,width*.376);
- const cy=sleeping?by*v-heroSize*.42:tiny?available*.57:floor*.669;
- const ph=Math.min(heroSize*.49,u*45);
+ const available=tiny?Math.max(80,$('.dl-sheet').getBoundingClientRect().top-stage.top):short?h:pan.top-stage.top-10;
+ const heroSize=sleeping?(phone?46:58)*scale:Math.min(available*(tiny?.55:phone?.35:.40),w*.36,scale*(phone?78:90));
+ // The opening is on the left of the cabin. Only the scenery is reflected.
+ const panelEdge=dressing&&wide?$('.dl-sheet').getBoundingClientRect().right+heroSize*.5+14:0;
+ const cx=sleeping?w-bx*scale:tiny?w*.50:phone?w*.306:short?w*.625:Math.max(panelEdge,w*.36,w-(ultra?235:192)*scale);
+ const cy=sleeping?origin+by*scale-heroSize*.42:tiny?available*.57:Math.min(available-heroSize*.60,origin+(phone?267:166)*scale);
+ const ph=Math.min(heroSize*.49,scale*45);
  set('--kov',heroSize);set('--pw',ph);set('--gy',cy+heroSize*.5);set('--dx',cx-w*.5);
  set('--sp-cx',cx);set('--sp-cy',cy);
- const cushion=({sakura:[42,239],nature:[50,192],mountains:[56,229],aurora:[50,211],autumn:[52,229],sea:[45,224],dunes:[23,227],space:[34,228],light:[63,219],dojo:[47,234]})[key];
  const floats=['owlet','phoenix','bat','jellyfish','clouddragon','dragonling'].includes($('.dl-pet canvas')?.dataset.petPic);
- // Last safe paw placement at the front of each open ledge, in room pixels.
- const ledge=({sakura:267,mountains:242,dunes:245,space:257,light:257})[key];
- const pawLimit=ledge&&!floats&&!tiny?ledge*u:Infinity;
- set('--friend-x',sleeping?cushion[0]*u:Math.min(w-ph*.58,cx+heroSize*.68,pawLimit));
- const groundY=Math.min(floor*(wide?.844:.86),ledge?246*v-ph*.4:Infinity);
- set('--friend-y',sleeping?cushion[1]*v-ph*.25:tiny||floats?cy+heroSize*.32:groundY);
+ const limit=phone?(key==='space'?180:191):ultra?274:({sakura:267,mountains:242,dunes:245,space:257,light:257})[key];
+ const pawLimit=limit&&!floats&&!tiny?limit*scale:Infinity;
+ const friendX=Math.max(panelEdge?panelEdge-heroSize*.5+ph*.55:0,ph*.62,cx-heroSize*.68,w-pawLimit);
+ const groundY=Math.min(available-ph*.5-5,origin+(phone?351:ultra?207:231)*scale);
+ set('--friend-x',sleeping?w-bedX*scale:friendX);
+ set('--friend-y',sleeping?origin+bedY*scale-ph*.25:tiny||floats?cy+heroSize*.32:groundY);
  set('--sp-ground',groundY+ph*.33-cy-heroSize*.5);
  root.classList.toggle('sp-sleep',sleeping);
  const link=$('.sp-room');
  if(link)link.textContent=G.catalog.places225.find(q=>q[0]===key)[2]
 }
-A.spirits={hero,zones,layout,battle,roomOf,light};
+A.spirits={hero,zones,layout,battle,roomOf,light,depart,arrive,settle};
 A.box=()=>[.12,.09,.88,.90];
 A.zones=()=>zones;
 A.heel=()=>.15;

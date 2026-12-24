@@ -1,0 +1,23 @@
+/* One full-bleed scene. Text pages have paper over the same view as the Dojo. */
+@media screen{
+ html body[data-theme]{--scene-art:var(--room-img);--scene-focus:75%;--scene-paper:color-mix(in srgb,var(--paper) 60%,transparent)}
+ @media(min-aspect-ratio:21/10){html body[data-theme]{--scene-art:var(--room-wide)}}
+ @media(max-aspect-ratio:9/10){html body[data-theme]{--scene-art:var(--room-phone);--scene-focus:70%}}
+ @media(max-aspect-ratio:9/10) and (max-height:699px){html body[data-theme]{--scene-focus:100%}}
+ @media(max-width:1099px) and (max-height:560px) and (orientation:landscape){html body[data-theme]{--scene-art:var(--room-wide)}}
+ html body[data-theme]::before{
+   content:"";position:fixed;inset:0!important;width:100%;height:100%;transform:scaleX(-1)!important;
+   background:linear-gradient(var(--scene-paper),var(--scene-paper)),var(--scene-art) left var(--scene-focus)/cover no-repeat;
+   image-rendering:pixelated;pointer-events:none;z-index:-1
+ }
+ html body.dl-page[data-theme]{--scene-paper:transparent}
+ html body.is-admin[data-theme]{--scene-paper:color-mix(in srgb,var(--paper) 85%,transparent)}
+ html body.fono-slinktis:not(.scena)[data-theme]::before{
+   box-sizing:border-box;padding:0;height:100%;background-position:left var(--scene-focus);will-change:auto
+ }
+ html body[data-theme] .theme-pick[data-scope="me"] .tp-prev{transform:scaleX(-1)}
+ html body.dl-page[data-theme]::after{display:none}
+ html body[data-theme] .site-header{background:color-mix(in srgb,var(--paper) 78%,transparent);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+ html body.dl-page[data-theme] .site-header{background:color-mix(in srgb,var(--paper) 70%,transparent)}
+ html body.dl-page[data-theme] .site-header .sub-nav{background:transparent}
+}

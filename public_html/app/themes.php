@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/game_spirits.php';
 // Temos (vienas sąrašas karateka.lt, Budo ir Dojo): vietos piešinys (img/temos/vieta-*.webp, „-m“ - mažas, pasirinkimui) ir spalvos (assets/temos.css). Tamsiosioms - klasė theme-dark.
 // karateka.lt tema - site_settings „site_theme“ (keičia adminas viršuje, 🎨), Taikos - „taika_ui“ (keičia treneriai Taikoje, 🎨 ir pradžioje, ir varžybose).
 
@@ -239,6 +240,9 @@ function current_theme(): string
 {
     $a = current_account();
     $t = (string) ($a['theme'] ?? '');
+    if (game_spirits()) {
+        return spirit_theme(isset(THEMES[$t]) ? $t : site_theme());
+    }
     if (!$a) {
         return site_theme();
     }
@@ -319,8 +323,26 @@ function places_v225(): array
  * ir su sena išsaugota tema iš karto rodomas naujas piešinys, be ankstesnio. Gulsčias ekranas - platus NN.webp, stačias (plotis <= aukštis, kaip game-ink.js) - NN-m.webp.
  * --vieta - kuri vieta rodoma (assets/vietos.js: ta pati kamera Dojo, Naujienose ir Pamokose). Gilių piešinių ir slinkimo nebėra (--gylis: 1), html[data-vieta] nenaudojamas.
  */
+function spirit_themes_head(): string
+{
+    if (!game_spirits()) {
+        return '';
+    }
+    $style = '';
+    foreach (SPIRIT_ROOMS as $id => [$file]) {
+        $room = url('img/zaidimas/spirits/r29/rooms/' . $file . '.png');
+        $wide = url('img/zaidimas/spirits/r30/' . $file . '.png');
+        $phone = url('img/zaidimas/spirits/r30/phone/' . $file . '.png');
+        $style .= 'body[data-theme="' . $id . '"]{--room-img:url("' . e($room) . '");--room-wide:url("' . e($wide) . '");--room-phone:url("' . e($phone) . '")}';
+    }
+    return '<link rel="stylesheet" href="' . e(asset_url('assets/spirit-themes.css')) . '"><style>' . $style . '</style>';
+}
+
 function places_v225_head(): string
 {
+    if (game_spirits()) {
+        return spirit_themes_head();
+    }
     $wide = '';
     $tall = '';
     foreach (places_v225() as [$id, $th, , , $src, $srcM]) {
@@ -373,13 +395,20 @@ function theme_picker_html(string $scope, string $current, string $btnClass = ''
     $html = '<div class="theme-pick" data-scope="' . e($scope) . '" data-api="' . e(url('tema.php')) . '" data-csrf="' . e(csrf_token()) . '">'
         . '<button type="button" class="tp-btn ' . e($btnClass) . '" aria-expanded="false" title="' . e(t('Tema')) . '">' . icon('palette') . ($scope === 'budo' || $scope === 'device' ? '<span class="tp-lbl">' . e(t('Tema')) . '</span>' : '') . '</button>'
         . '<div class="tp-panel" hidden role="group" aria-label="' . e(t('Tema')) . '"><div class="tp-title">' . e($scope === 'me' || $scope === 'budo' ? t('Mano tema (išsaugoma paskyrai)') : ($scope === 'site' ? t('Svetainės tema (visiems)') : ($scope === 'device' ? t('Tema šiame įrenginyje') : t('Budo tema (visoms varžyboms)')))) . '</div><div class="tp-grid">';
-    $likes = $scope === 'me' && can('design');   // v1.95: „👍 Patinka“ - administratoriams
+    // Pikselių kambarių pastabos lieka Dojo, atskirai nuo senųjų temų.
+    $likes = $scope === 'me' && !game_spirits() && can('design');
     $named = $likes ? design_likes_named() : [];
     $me = (int) (current_account()['id'] ?? 0);
     // v2.32: žaidėjo tema („me“) - tik dvi vietos (PLACES_PLAY), vietos pavadinimu ir naujo piešinio plytele. Budo, įrenginio ir svetainės - visos 13, kaip buvo
     $list = THEMES;
     $tiles = [];
-    if ($scope === 'me') {
+    if ($scope === 'me' && game_spirits()) {
+        $list = [];
+        foreach (SPIRIT_ROOMS as $id => [$file, $name]) {
+            $list[$id] = [THEMES[$id][0], $name, THEMES[$id][2], ''];
+            $tiles[$id] = url('img/zaidimas/spirits/r29/rooms/' . $file . '.png');
+        }
+    } elseif ($scope === 'me') {
         $list = [];
         foreach (PLACES_PLAY as [$th, $pname]) {
             $list[$th] = [THEMES[$th][0], $pname, THEMES[$th][2], THEMES[$th][3]];

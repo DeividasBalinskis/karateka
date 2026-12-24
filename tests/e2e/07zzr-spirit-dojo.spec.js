@@ -14,7 +14,7 @@ test('Floating Dojo · one model per fighter, saved rooms and split battles', as
   const snap = async name => {
     if (!fs.existsSync(dir)) return;
     await p.waitForTimeout(380);
-    await p.screenshot({path: path.join(dir,'spirit29-'+name+'.png')});
+    await p.screenshot({path: path.join(dir,'spirit30-'+name+'.png')});
   };
   const failed = [];
   p.on('response', r => {if (r.url().includes('/spirits/') && r.status() >= 400) failed.push(r.status())});
@@ -23,6 +23,8 @@ test('Floating Dojo · one model per fighter, saved rooms and split battles', as
   await p.waitForFunction(()=>window.DL && DL.hero());
   const saved = await p.evaluate(()=>({id:DL.hero().id,theme:document.body.dataset.theme,species:DL.hero().species}));
   const home = sql('SELECT HEX(home) FROM game_heroes WHERE id='+Number(saved.id));
+  const account = Number(sql("SELECT id FROM accounts WHERE role='admin' AND status='active' ORDER BY id LIMIT 1"));
+  const choice = sql("SELECT IFNULL(HEX(theme),'NULL') FROM accounts WHERE id="+account);
   const close = async () => {await p.locator('.dl-sheet .dl-x').click();await expect(p.locator('.dl-sheet')).toBeHidden()};
   try {
     if (await p.evaluate(()=>!GameArt.inkId(DL.hero().species))) {
@@ -46,8 +48,18 @@ test('Floating Dojo · one model per fighter, saved rooms and split battles', as
       await p.setViewportSize({width,height:width===375?812:900});
       await p.waitForTimeout(380);
       await snap('home-'+width);
+      const board=await p.locator('.dl-pan').boundingBox();
+      expect(Math.abs(board.x+board.width/2-width/2)).toBeLessThan(3);
+      await p.locator('.dl-lv').click();
+      await expect(p.locator('.dl-sheet')).toHaveAttribute('data-s','xp');
+      await expect(p.locator('.sp-level progress')).toBeVisible();
+      await snap('level-'+width);
+      await close();
+      const midpoint=selector=>p.locator(selector).evaluate(el=>{const r=el.getBoundingClientRect();return r.left+r.width/2});
+      for (const prop of ['.dl-mirror','.dl-chest','.spirit-bed']) expect(await midpoint(prop)).toBeGreaterThan(width/2);
       await p.locator('.dl-mirror').click();
       await expect(p.locator('.dl-sheet')).toHaveAttribute('data-tab','chars');
+      if(width===1440)expect(await midpoint('.dl-sheet')).toBeLessThan(width/2);
       await expect(p.locator('.iv-r [data-pick]')).toHaveCount(31);
       expect(await p.locator('.iv-l .pv-d h3').evaluate(h=>h.getBoundingClientRect().height>12 && h.getBoundingClientRect().top>=h.closest('.iv-l').getBoundingClientRect().top)).toBe(true);
       await snap('mirror-'+width);
@@ -73,22 +85,30 @@ test('Floating Dojo · one model per fighter, saved rooms and split battles', as
       await close();
       await p.locator('.dl-chest').click();
       await expect(p.locator('.dl-sheet')).toHaveAttribute('data-s','inv');
-      await expect(p.locator('.dl-sheet')).toHaveAttribute('data-side','r');
+      await expect(p.locator('.dl-sheet')).toHaveAttribute('data-side','l');
       await snap('chest-'+width);
       await close();
       await p.locator('.sp-room').click();
       await expect(p.locator('.dl-sheet')).toHaveAttribute('data-tab','places');
       await expect(p.locator('.iv-r [data-pick]')).toHaveCount(10);
       await snap('places-'+width);
-      const room=width===1440?'space':'sea';
+      const room=width===1440?(saved.theme==='space'?'aurora':'space'):'sea';
       await p.locator('.iv-r [data-pick="'+room+'"]').click();
+      const savedTheme=p.waitForResponse(r=>r.url().includes('tema.php') && r.request().method()==='POST' && r.request().postData()?.includes(room));
       await p.locator('button[data-use="'+room+'"]').click();
+      expect((await savedTheme).ok()).toBe(true);
       await expect(p.locator('#dl')).toHaveAttribute('data-room',room);
       await close();
-      await p.reload();await ready();
+      expect(sql('SELECT theme FROM accounts WHERE id='+account)).toBe(room);
+      await p.goto('pamokos.php');
+      await expect(p.locator('body')).toHaveAttribute('data-theme',room);
+      await expect(p.locator('.theme-pick[data-scope=me] .tp-sw')).toHaveCount(10);
+      expect(await p.evaluate(()=>getComputedStyle(document.body,'::before').backgroundImage)).toContain('/spirits/');
+      await snap('lessons-'+width);
+      await p.goto('dojo.php');await ready();
       if (!await p.evaluate(()=>DL.seen('dojo'))) await p.locator('.dl-skip').click();
       await expect(p.locator('#dl')).toHaveAttribute('data-room',room);
-      expect(await p.evaluate(()=>document.body.dataset.theme)).toBe(saved.theme);
+      expect(await p.evaluate(()=>document.body.dataset.theme)).toBe(room);
       const invalid = await api({action:'save',data:{home:{spiritRoom:'unknown'}}});
       expect(invalid.hero.home.spiritRoom).toBe(room);
       await snap('changed-'+width);
@@ -123,32 +143,42 @@ test('Floating Dojo · one model per fighter, saved rooms and split battles', as
       await p.locator('.sk [data-rvl]').uncheck();await clearing;await close();
     }
     // Room art remains clickable all the way through the entire catalog.
-    for(const width of [1440,375]){
-      await p.setViewportSize({width,height:width===375?812:900});
+    for(const [width,height] of [[3440,1440],[2560,1080],[1440,900],[1024,768],[768,1024],[375,812],[375,667],[320,568]]){
+      await p.setViewportSize({width,height});
+      await p.evaluate(()=>{DL.hero().pet={species:'crab'};DL.home()});
+      await p.waitForSelector('.dl-pet canvas');
+      await snap('size-'+width+'-'+height);
       const blocked=await p.evaluate(async()=>{
-        const prev=DL.hero().home.spiritRoom,blocked=[];
+        const prev=document.body.dataset.theme,blocked=[];
         for(const key of Object.keys(GAME.spirits.rooms)){
-          DL.hero().home.spiritRoom=key;
+          document.body.dataset.theme=key;
           GameArt.spirits.layout(DL);
           const room=getComputedStyle(document.querySelector('#dl'));
-          const x=parseFloat(room.getPropertyValue('--friend-x'))*544/parseFloat(room.getPropertyValue('--sp-width'));
-          if(key==='mountains'&&!(x>0&&x<=244))blocked.push('pet off the mountain terrace');
+          const pet=document.querySelector('.dl-pet').getBoundingClientRect();
+          const board=document.querySelector('.dl-pan').getBoundingClientRect();
+          if(pet.bottom>board.top+2 && pet.left<board.right && pet.right>board.left)blocked.push(key+' pet');
+          const ratio=matchMedia('(max-aspect-ratio:9/10)').matches?.5:matchMedia('(min-aspect-ratio:21/10)').matches?3:2;
+          const w=parseFloat(room.getPropertyValue('--sp-width')),h=parseFloat(room.getPropertyValue('--sp-height'));
+          if(Math.abs(w/h-ratio)>.01)blocked.push('stretched');
+          const x=(document.querySelector('#dl').clientWidth-parseFloat(room.getPropertyValue('--friend-x')))*544/w;
+          if(ratio===2&&key==='mountains'&&!(x>0&&x<=244))blocked.push('pet off the mountain terrace');
           for(const el of document.querySelectorAll('.dl-prop')){
             const r=el.getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
             if(!hit||!el.contains(hit))blocked.push(key+' '+el.className);
           }
         }
-        DL.hero().home.spiritRoom=prev;GameArt.spirits.layout(DL);
+        document.body.dataset.theme=prev;GameArt.spirits.layout(DL);
         return blocked;
       });
-      expect(blocked).toEqual([]);
+      expect.soft(blocked.length,width+'x'+height+' '+blocked.join(', ')).toBe(0);
     }
+    await p.evaluate(()=>{DL.hero().pet=null;DL.home()});
     await p.setViewportSize({width:812,height:375});
     await p.waitForTimeout(600);
     await snap('landscape');
     expect(await p.evaluate(()=>{
       const a=document.querySelector('.dl-tools').getBoundingClientRect(),b=document.querySelector('.sp-room').getBoundingClientRect();
-      return a.right<=b.left || a.bottom<=b.top;
+      return b.right<=a.left || a.bottom<=b.top;
     })).toBe(true);
     await p.locator('.dl-mirror').click();
     await expect(p.locator('.dl-sheet')).toHaveAttribute('data-tab','chars');
@@ -170,12 +200,38 @@ test('Floating Dojo · one model per fighter, saved rooms and split battles', as
       div.remove();return result
     });
     expect(new Set(ids).size).toBe(31);
-    await p.evaluate(()=>DL.start('kova','normal'));
+    await p.emulateMedia({reducedMotion:'no-preference'});
+    await p.locator('.dl-play').click();
+    await p.locator('[data-game="kova"]').click();
+    await p.evaluate(()=>{
+      const sample=()=>{
+        const me=document.querySelector('.gl-f.my .gl-h'),op=document.querySelector('.gl-f.op .gl-h');
+        if(!me||!op)return;
+        const x=el=>{const r=el.getBoundingClientRect();return Math.round(r.left+r.width/2)};
+        const visible=getComputedStyle(document.querySelector('.kv')).visibility==='visible';
+        window.flight.push([x(me),x(op),visible]);
+      };
+      window.flight=[];
+      window.timeline=setInterval(sample,35);
+    });
+    await p.locator('[data-bot="normal"]').click();
+    await p.waitForSelector('.gl-f.my .gl-h');
+    await p.waitForTimeout(335);
+    if(fs.existsSync(dir))await p.screenshot({path:path.join(dir,'spirit30-flight.png')});
+    await p.waitForTimeout(280);
+    if(fs.existsSync(dir))await p.screenshot({path:path.join(dir,'spirit30-arrival.png')});
     await p.waitForSelector('.kv [data-att]');
     await expect(p.locator('#dl')).toHaveAttribute('data-rival','dojo');
     await expect(p.locator('#dl')).toHaveAttribute('data-room','sea');
     expect(await p.locator('.spirit-hall>div').evaluate(el=>new DOMMatrix(getComputedStyle(el).transform).a)).toBe(-1);
-    await p.waitForTimeout(1000);
+    await expect(p.locator('#dl')).not.toHaveClass(/sp-flight/);
+    const flight=await p.evaluate(()=>{clearInterval(window.timeline);return window.flight});
+    const moving=flight.filter(f=>!f[2]);
+    expect(moving.length).toBeGreaterThan(2);
+    expect(moving[0][0]-moving.at(-1)[0]).toBeGreaterThan(15);
+    expect(moving[0][1]-moving.at(-1)[1]).toBeGreaterThan(50);
+    expect(await p.locator('.spirit-hall').evaluate(el=>new DOMMatrix(getComputedStyle(el).transform).a)).toBe(-1);
+    await p.waitForTimeout(380);
     if (await p.locator('.dl-skip').isVisible()) await p.locator('.dl-skip').click();
     for(const width of [375,1440]){
       await p.setViewportSize({width,height:width===375?812:900});
@@ -203,6 +259,7 @@ test('Floating Dojo · one model per fighter, saved rooms and split battles', as
   } finally {
     const match=Number(new URL(p.url()).searchParams.get('m'));
     if (match) await api({action:'forfeit',match});
+    if(choice==='NULL'||/^[a-f0-9]*$/i.test(choice))sql('UPDATE accounts SET theme='+(choice==='NULL'?'NULL':"UNHEX('"+choice+"')")+' WHERE id='+account);
     if (/^[a-f0-9]+$/i.test(home) && /^[a-z0-9-]+$/.test(saved.species)) {
       sql("UPDATE game_heroes SET home=UNHEX('"+home+"'),species='"+saved.species+"' WHERE id="+Number(saved.id));
     }
@@ -237,6 +294,54 @@ test('Floating Dojo · a member sees the rooms and no design review controls', a
     await p.context().close();
   } finally {
     if (/^[a-z_]+$/.test(prev)) sql("UPDATE site_settings SET value='"+prev+"' WHERE name='game_access'");
+    else sql("DELETE FROM site_settings WHERE name='game_access'");
+  }
+});
+
+test('Floating Dojo · two screens keep the landscapes each player brought into battle', async ({browser})=>{
+  test.setTimeout(80000);
+  gameStyle('tusas');
+  const admin=sql("SELECT email FROM accounts WHERE role='admin' AND status='active' ORDER BY id LIMIT 1");
+  const players=[admin,'jaunuolis@karateka.test'];
+  const before=players.map(mail=>sql("SELECT IFNULL(HEX(theme),'NULL') FROM accounts WHERE email='"+mail.replace(/'/g,"''")+"'"));
+  const access=sql("SELECT value FROM site_settings WHERE name='game_access'");
+  const windows=[];
+  let match;
+  const api=(p,d)=>p.evaluate(d=>DL.api(d),d);
+  try{
+    sql("INSERT INTO site_settings (name,value) VALUES ('game_access','all') ON DUPLICATE KEY UPDATE value='all'");
+    for(const [i,mail] of players.entries()){
+      const p=await login(browser,mail,i?375:1440,i?812:900);
+      windows.push(p);
+      await p.goto('dojo.php?spirits=1');
+      await p.waitForFunction(()=>window.DL && DL.hero());
+      const theme=i?'aurora':'autumn';
+      expect(await p.evaluate(t=>ThemePick.mine(t,true),theme)).toBe(true);
+      await expect(p.locator('#dl')).toHaveAttribute('data-room',theme);
+    }
+    const [a,b]=windows;
+    const inv=await api(a,{action:'invite',to:await b.evaluate(()=>DL.hero().id),game:'kova'});
+    expect(inv.ok).toBe(true);match=Number(inv.id);
+    expect(await a.evaluate(()=>ThemePick.mine('dunes',true))).toBe(true);
+    expect((await api(b,{action:'accept',id:match})).ok).toBe(true);
+    for(const [i,p] of windows.entries()){
+      const view=(await api(p,{match})).match;
+      expect(view.side).toBe(i?'b':'a');
+      expect(view.vieta).toEqual({a:'autumn',b:'aurora'});
+      expect(view.state.rooms).toBeUndefined();
+      await p.emulateMedia({reducedMotion:'reduce'});
+      await p.goto('dojo.php?m='+match);
+      await expect(p.locator('#dl')).toHaveAttribute('data-room',i?'aurora':'autumn');
+      await expect(p.locator('#dl')).toHaveAttribute('data-rival',i?'autumn':'aurora');
+      await expect(p.locator('.gl-f.my canvas')).toBeVisible();
+      await expect(p.locator('#dl')).not.toHaveClass(/sp-flight/);
+      noJsErrors(p);
+    }
+  }finally{
+    if(match)sql("UPDATE game_matches SET status='cancelled' WHERE id="+match+" AND status IN ('invited','active')");
+    for(const p of windows)await p.context().close();
+    for(const [i,value] of before.entries())if(value==='NULL'||/^[a-f0-9]*$/i.test(value))sql('UPDATE accounts SET theme='+(value==='NULL'?'NULL':"UNHEX('"+value+"')")+" WHERE email='"+players[i].replace(/'/g,"''")+"'");
+    if(/^[a-z_]+$/.test(access))sql("UPDATE site_settings SET value='"+access+"' WHERE name='game_access'");
     else sql("DELETE FROM site_settings WHERE name='game_access'");
   }
 });

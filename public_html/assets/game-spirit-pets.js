@@ -187,14 +187,14 @@ const designs={
 ..#..........#..
 .#d#........#d#.
 #da#........#ad#
-#aaa#..###.#aaa#
-#aa###dddd###aa#
-.#b#daaaaaaa#b#.
-..##aOaaaaOab#..
-..#aaoaaaaoaa#..
-.##adbaaaabdba#.
-#a#baaa##aaab#a#
-.#.##eeeeee##.#.
+#da#.#dcdd#.#ad#
+#aa##daaaad##aa#
+.#b#adaaaaad#b#.
+..#aaOaaaaOaa#..
+..#aaoaddaoad#..
+.##abaabbaaab##.
+#a#badaddeaab#a#
+.#.##beeeeb##.#.
 ..#a#cccccc#a#..
 ...#.######.#...`],
  clouddragon: ['a69c7e2 b548cce cfff8df d97f1dd e9b78c8 fffd781', `
@@ -250,24 +250,29 @@ const designs={
 .......##e##....
 ....#####e##....
 ...#baaaaaaa##..
-..#baaafaaaaab#.
-.#baaOaaaaaOab#.
-.#baaoacccaoab#.
-.#bafcc###ccfb#.
-..##bcccbccc##..
-...#abccccc#....
-....#acccc#.....
-....#c####c#....
-.....#....#.....`],
+..#bbaafcaaaabb#
+..#bbaOacaOaabb#
+..#bbaocccoaabb#
+..#bbfcc##ccfbb#
+...##acccccc##..
+.....#beffeb#...
+.....#acccca#...
+.....#c#bb#c#...
+......#....#....`],
 };
 const tiles=new Map(),quiet=matchMedia('(prefers-reduced-motion: reduce)');
 const flying=new Set(['owlet','phoenix','bat','jellyfish','clouddragon','dragonling']);
 function sprite(id,blink,beat){
  const key=id+Number(blink)+':'+beat;
  if(tiles.has(key))return tiles.get(key);
- const [colors,glyph]=designs[id],ink='#382540';
- const pal={'#':ink,O:ink,o:ink};
+ const [colors,glyph]=designs[id];
+ const pal={O:'#281b36',o:'#382341'};
  colors.split(' ').forEach(s=>pal[s[0]]='#'+s.slice(1));
+ // A coloured one-pixel contour with a lighter rim toward the sky. Eyes
+ // and small interior details retain their own dark, unbroken silhouette.
+ const pigment=pal.a.slice(1).match(/../g).map(s=>parseInt(s,16));
+ const ink=t=>'rgb('+pigment.map((v,i)=>Math.round(v*t+[48,29,60][i]*(1-t))).join(',')+')';
+ const rim=ink(.4),shade=ink(.19);
  const rows=glyph.trim().split('\n'),w=Math.max(...rows.map(r=>r.length));
  const tile=document.createElement('canvas');tile.width=tile.height=20;
  const c=tile.getContext('2d'),left=Math.floor((20-w)/2),top=Math.ceil((20-rows.length)/2);
@@ -286,7 +291,10 @@ function sprite(id,blink,beat){
    if(id==='kitten'&&x<4&&y<=7||id==='foxcub'&&x<4&&y<=7||id==='squirrel'&&x<5&&y<7||id==='tanuki'&&x<3&&y>=6)dy=beat;
    if(id==='puppy'&&y<=2||id==='hedgehog'&&y<2||id==='bunny'&&y<=2)dx=beat;
    if(id==='clouddragon'&&x<4&&y>9)dx=beat;
-   c.fillStyle=pal[ch];c.fillRect(left+x+dx,top+y+dy,1,1);
+   const above=rows[y-1]?.[x]||'.';
+   c.fillStyle=ch==='#'?(above==='.'&&y<rows.length*.68?rim:shade):pal[ch];
+   if(dx&&((id==='jellyfish'&&y===11)||(id==='octopus'&&y===10)))c.fillRect(left+x,top+y,1,1);
+   c.fillRect(left+x+dx,top+y+dy,1,1);
    if(blink&&ch==='o')c.fillRect(left+x-1,top+y,2,1);
  }));
  tiles.set(key,tile);return tile;

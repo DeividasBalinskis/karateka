@@ -184,6 +184,13 @@
   L.home = function () {
     const g = H.gt, x = H.xp, pet = petNow(), nb =(H.boxes || []).length, chips = typeChips(g.pts), left = T('Iki dovanos: {n} tšk.', { n: Math.max(0, x.need) });
     $('.dl-lv').innerHTML = '<b style="--pr:' + Math.min(100, x.pct || 0) + '">' + x.level + '</b><span><strong>' + esc(H.name) + '</strong><small>' + left + '</small></span>';   // žiedas aplink lygį - kiek nueita iki dovanos
+    if (A.spirits) {
+      const lv = $('.dl-lv');
+      lv.setAttribute('aria-haspopup', 'dialog');
+      lv.querySelector('span strong').textContent = T('Lygis') + ' · ' + H.name;
+      lv.title = T('{n} lygis', { n: x.level }) + ' · ' + T('Aktyvumo taškus gauni klube. Kiekvienas lygis duoda dovaną.');
+      lv.querySelector('b').title = T('{n} lygis', { n: x.level });
+    }
     $('.dl-lv').setAttribute('aria-label', H.name + ', ' + T('{n} lygis', { n: x.level }) + '. ' + left);
     $('.dl-ty').innerHTML = chips ? '<span class="tps">' + chips + (g.combo ? '<em>' + esc(C.combos[g.combo][0]) + '</em>' : '') + '</span>' : '';
     const state = (g.state || {}).now || '', had = guest, was = heroKey + petKey, fav = !!pet && favNow() === pet; figure();
@@ -354,7 +361,7 @@
   // bet Inventorius pasiekiamas skiltimi lange). Grąžina [pusė, kurie daiktai neuždengti] - jie lieka matomi ir spaudžiami (data-keep, game-langas.css; tik nuo 1100 px),
   // uždengti lieka paslėpti (visibility) - be nematomų Tab sustojimų
   const sideFor = from => {
-    const W = innerWidth, dw = Math.min(408, Math.max(360, W * .28)) + 24, at = {}, side = !A.spirits && from === 'chest' ? 'l' : 'r';
+    const W = innerWidth, dw = Math.min(408, Math.max(360, W * .28)) + 24, at = {}, side = A.spirits || from === 'chest' ? 'l' : 'r';
     ['chest', 'mirror'].forEach(k => { const e = $('.dl-' + k), r = e && e.getBoundingClientRect(); if (r && r.width) at[k] = (r.left + r.right) / 2; });
     return [side, Object.keys(at).filter(k => !(side === 'l' ? at[k] < dw : at[k] > W - dw)).join(' ')];
   };
@@ -432,14 +439,14 @@
     // žaidėjo tema (spalvos), o suvenyras - tos vietos temos (gt_souvenir). Sena išsaugota tema rodoma kaip 02 (šviesi) arba 16 (tamsi) - ji ir pažymėta „Tu čia“
     places: {
       n: T('Vietos'), ic: 'aplinka', free: 1, all: () => P225().length ? P225().map(p => p[0]) : Object.keys(C.places), has: k => (H.gt.places || []).indexOf(thOf(k)) >= 0,
-      used: k => A.spirits ? A.spirits.roomOf(H.home.spiritRoom) === k : document.body.dataset.theme === thOf(k) && (!p225(k) || (A.place225 && (A.place225() || {}).id) === k), name: k => p225(k) ? p225(k)[2] : C.places[k][0], souv: k => C.places[thOf(k)][1],
+      used: k => A.spirits ? A.spirits.roomOf(document.body.dataset.theme) === k : document.body.dataset.theme === thOf(k) && (!p225(k) || (A.place225 && (A.place225() || {}).id) === k), name: k => p225(k) ? p225(k)[2] : C.places[k][0], souv: k => C.places[thOf(k)][1],
       pic: k => p225(k) ? '<img src="' + (p225(k)[6] || p225(k)[4]) + '" width="480" height="240" alt="" loading="lazy">'   // NN-s.webp, 480 x 240
         : '<img src="' + (['autumn', 'nature', 'sea', 'aurora', 'volcano'].includes(k) ? G.catalog.rosterImg + 'Worlds/' + k + '.webp' : G.catalog.scenes + 'vieta-' + k + '-m.webp') + '?v=' + G.catalog.inkV + '" width="480" height="320" alt="" loading="lazy">',
       say: k => (!A.spirits && p225(k) ? '<p class="mut">' + T('Tema: {n}', { n: esc(C.places[thOf(k)][0]) }) + '</p>' : '') + (INV.places.has(k) ? '<p>' + T('Suvenyras: {n}', { n: '<b>' + esc(C.places[thOf(k)][1]) + '</b>' }) + '</p>' : ''),
-      where: () => T('Sužaisk čia vieną žaidimą ir gausi suvenyrą.'), act: [T('Keliauti'), T('Tu čia')], first: () => A.spirits ? A.spirits.roomOf(H.home.spiritRoom) : P225().length ? ((A.place225 && A.place225()) || {}).id || P225()[0][0] : document.body.dataset.theme,
+      where: () => T('Sužaisk čia vieną žaidimą ir gausi suvenyrą.'), act: [T('Keliauti'), T('Tu čia')], first: () => A.spirits ? A.spirits.roomOf(document.body.dataset.theme) : P225().length ? ((A.place225 && A.place225()) || {}).id || P225()[0][0] : document.body.dataset.theme,
       // Keliaujant išsaugoma tik žaidėjo tema (theme-pick.js ThemePick.mine: scope „me“, be „all“) - ne viršutinio 🎨 mygtuko paspaudimas, kuris su varnele pakeistų temą visiems
-      use: k => {
-        if (A.spirits) return L.api({ action: 'save', data: { home: { spiritRoom: k } } });
+      use: async k => {
+        if (A.spirits) return { ok: document.body.dataset.theme === k || !!(window.ThemePick && await ThemePick.mine(k, true)) };
         const th = thOf(k); return { ok: document.body.dataset.theme === th || !!(window.ThemePick && ThemePick.mine(th)) };
       }
     },
@@ -664,7 +671,10 @@
   // ---------- Lygis, lyderiai, žaidimai, pagalba ----------
   SH.xp = function () {
     const next = H.gt.nextGifts || [], ways = H.xpWays || [], log = H.xpLog || [], row = (a, b) => '<li><b>' + a + '</b><span>' + b + '</span></li>';
-    return [T('{n} lygis', { n: H.xp.level }), '<p>' + T('Aktyvumo taškus gauni klube. Kiekvienas lygis duoda dovaną.') + '</p><h3>' + T('Artimiausios dovanos') + '</h3><ul class="ls">' + next.map(n => row(T('{n} lygis', { n: n[0] }), esc(n[1]))).join('') + row(T('Ši savaitė'), T('Baigti žaidimai: {a} iš {b}', { a: H.gt.week[0], b: H.gt.week[1] })) + '</ul>' +
+    const id = A.spirits && A.inkId(H.species);
+    const detail = id ? '<section class="sp-level"><strong>' + esc(H.name) + ' · ' + esc(charName(id)) + '</strong><b>' + H.xp.xp + ' XP</b>' +
+      '<progress max="100" value="' + (H.xp.pct || 0) + '"></progress><small>' + T('Iki dovanos: {n} tšk.', { n: Math.max(0, H.xp.need) }) + '</small></section>' + perkLine(id) + favLine(id) : '';
+    return [T('{n} lygis', { n: H.xp.level }), detail + '<p>' + T('Aktyvumo taškus gauni klube. Kiekvienas lygis duoda dovaną.') + '</p><h3>' + T('Artimiausios dovanos') + '</h3><ul class="ls">' + next.map(n => row(T('{n} lygis', { n: n[0] }), esc(n[1]))).join('') + row(T('Ši savaitė'), T('Baigti žaidimai: {a} iš {b}', { a: H.gt.week[0], b: H.gt.week[1] })) + '</ul>' +
       (log.length ? '<h3>' + T('Paskutiniai taškai') + '</h3><ul class="ls">' + log.map(l => row('+' + l.p, esc(l.n) + (l.e ? ' · ' + esc(l.e) : '') + '<small>' + esc(l.d) + '</small>')).join('') + '</ul>' : '') + '<h3>' + T('Už ką gauni taškų') + '</h3><ul class="ls">' + ways.map(w => row('+' + w.p, esc(w.n))).join('') + '</ul>'];
   };
   SH.top = function () {
