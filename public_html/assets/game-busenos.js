@@ -233,10 +233,11 @@
     const b = root.querySelector('[data-mini="' + m.k + '"]') || root.querySelector('[data-state="' + m.k + '"]'); if (b) b.focus({ preventScroll: true });
   }
   document.addEventListener('keydown', e => {
-    if (!M) return; if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); return quit(); }
+    if (!M || root.inert || e.target.closest?.('#sp-contact')) return;
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); return quit(); }
     if (M.run && M.game && !(e.target.closest && e.target.closest('.mn-top')) && M.game.key && M.game.key(e)) { e.preventDefault(); e.stopPropagation(); }
   }, true);
-  document.addEventListener('keyup', e => { if (M && M.run && M.game && M.k === 'meditacija' && !(e.target.closest && e.target.closest('.mn-top')) && M.game.key(e, true)) e.preventDefault(); }, true);
+  document.addEventListener('keyup', e => { if (!root.inert && !e.target.closest?.('#sp-contact') && M && M.run && M.game && M.k === 'meditacija' && !(e.target.closest && e.target.closest('.mn-top')) && M.game.key(e, true)) e.preventDefault(); }, true);
   addEventListener('resize', () => { if (M && M.game) M.game.lay(); });
 
   window.DojoStates = { bar, start, close: quit };

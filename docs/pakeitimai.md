@@ -4,6 +4,14 @@ Versija rodoma šalia logotipo (tik test svetainėje ir kompiuteryje, oficialioj
 Numeris saugomas faile `public_html/app/VERSION`. Kiekvienas įkėlimas į test = nauja versija.
 Jei svetainėje matai senesnį numerį nei čia viršuje - naujausia versija dar neįkelta.
 
+## v2.41 - 2026-12-25 (Dojo spalvos ir dešimt vietovių)
+
+- Visų 31 kovotojo kontūrai įgavo jų pačių spalvų. Veidrodyje, namuose ir kovose matosi tie patys šviesos potėpiai. Uodega tolygiai pereina į kūną.
+- Dešimt naujų svetainės temų turi atskirus vaizdus telefonui. Į kovą kiekvienas atsineša savo vietovės peizažą.
+- Dojo viršuje esantis vokas atveria pokalbius ir, turintiems prieigą, atsiliepimus. Uždarius pokalbį galima tęsti žaidimą. Kovos laikas nesustoja. Šeimoms pokalbis parenkamas pagal vaiką, kiekvienas juodraštis laikomas atskirai.
+- Gyvūnėlis įsitaiso kovotojui iš dešinės. Glostomas jis užsimerkia, o ilsėtis grįžta ant pagalvėlės.
+- Sutvarkytas administravimo meniu, pamokų valdikliai telefone ir diržų kortelės šeimoms.
+
 ## v2.40 - 2026-12-24 (Dojo ir svetainės temos)
 
 - Pasirinkta vieta matoma Dojo, po svetainės meniu ir kituose puslapiuose. Dešimt vietų turi atskirus piešinius telefonams ir itin platiems monitoriams.

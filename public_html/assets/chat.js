@@ -8,6 +8,7 @@
   var cfg = JSON.parse(root.getAttribute('data-chat'));
   var fab = document.getElementById('chatFab'), panel = document.getElementById('chatPanel'), hint = document.getElementById('chatHint');
   var thread = panel.querySelector('.chat-thread'), form = panel.querySelector('.chat-form'), badge = fab.querySelector('.count-badge');
+  var T = window.tr || function (s,v) {return v ? s.replace('{n}',v.n) : s;};
   var FAST = 2500, SLOW = 20000, timer = null, lastKey = '';
 
   function post(url, data) {
@@ -31,23 +32,67 @@
   function atBottom() { return thread.scrollHeight - thread.scrollTop - thread.clientHeight < 60; }
 
   // ---------- Žinutės ----------
-  var replyCtx = 'general';
+  var replyCtx = 'general', replyLabel = '', requestNumber = 0, lastApplied = 0;
+  // Ignore responses for an old recipient or filter. A slow reply for the same
+  // thread stays useful until a newer response has actually arrived.
+  function invalidateThread() { lastApplied = ++requestNumber; }
+  function acceptReply(request, data) {
+    if (!data.ok || request <= lastApplied) return false;
+    lastApplied = request;
+    return true;
+  }
+  // Drafts live only in this page, and only in their original conversation.
+  var drafts = new Map(), pending = new Set();
+  function switchDraft(from, to) {
+    var editor = form.querySelector('textarea'), mail = form.querySelector('input[name=email]');
+    var note = panel.querySelector('.chat-anon textarea');
+    if (from) drafts.set(+from, {text: editor.value, mail: !!mail && mail.checked, ctx: replyCtx, label: replyLabel, note: note && note.value});
+    var draft = drafts.get(+to) || {};
+    editor.value = draft.text || '';
+    editor.style.height = '';
+    if (note) note.value = draft.note || '';
+    if (mail) mail.checked = !!draft.mail;
+    if (cfg.staff) setReplyCtx(draft.ctx, draft.label);
+    thread.replaceChildren();
+    lastKey = null;
+    invalidateThread();
+  }
+  function sent(id, value, note) {
+    var field = note ? 'note' : 'text', draft = drafts.get(+id);
+    if (+id !== +(cfg.staff ? current : member)) {
+      if (draft && draft[field] === value) {
+        draft[field] = '';
+        if (!note) { draft.mail = false; draft.ctx = 'general'; draft.label = ''; }
+      }
+      return;
+    }
+    var ta = (note ? anon : form).querySelector('textarea');
+    if (ta.value === value) {
+      ta.value = ''; ta.style.height = '';
+      if (cfg.staff) {
+        var mail = form.querySelector('input[name=email]');
+        if (mail) mail.checked = false;
+        setReplyCtx('general');
+      }
+    }
+    lastKey = null; refresh();
+  }
   function renderThread(list, staffView) {
-    var key = list.map(function (m) { return m.id + (m.pub ? 'p' : '') + (m.name ? 'n' : ''); }).join(',');
+    var key = 'thread-' + list.map(function (m) { return m.id + (m.pub ? 'p' : '') + (m.name ? 'n' : ''); }).join(',');
     if (key === lastKey) return;
     var stick = !lastKey || atBottom();
     lastKey = key;
     thread.innerHTML = '';
     if (!list.length) {
-      thread.appendChild(el('p', 'chat-empty', staffView ? 'Žinučių dar nėra - parašykite pirmą.' : 'Parašykite - atsakymas atsiras čia.'));
+      thread.appendChild(el('p', 'chat-empty', staffView ? T('Žinučių dar nėra - parašykite pirmą.') : T('Parašykite - atsakymas atsiras čia.')));
       return;
     }
     list.forEach(function (m) {
       var mine = staffView ? m.staff : !m.staff;   // savo žinutės - dešinėje
       var box = el('div', 'chat-msg ' + (mine ? 'mine' : 'theirs') + (m.new ? ' is-new' : ''));
       var meta = el('div', 'chat-meta', m.who + ' · ' + m.when);
-      if (m.anon) meta.appendChild(el('span', 'chat-tag anon', 'anoniminis'));
-      if (m.pub) meta.appendChild(el('span', 'chat-tag pub', 'viešas'));
+      if (m.anon) meta.appendChild(el('span', 'chat-tag anon', T('anoniminis')));
+      if (m.pub) meta.appendChild(el('span', 'chat-tag pub', T('viešas')));
       box.appendChild(meta);
       if (m.ctx) {
         var c = m.url ? el('a', 'chat-ctx', m.ctx) : el('span', 'chat-ctx', m.ctx);
@@ -58,26 +103,26 @@
       var tools = el('div', 'chat-tools');
       if (staffView && !m.staff) {
         if (m.key !== 'general') {
-          var r = el('button', 'linklike', '↩ Atsakyti čia');
+          var r = el('button', 'linklike', T('↩ Atsakyti čia'));
           r.type = 'button';
           r.addEventListener('click', function () { setReplyCtx(m.key, m.ctx); });
           tools.appendChild(r);
         }
         if (m.key !== 'general' || m.anon) {
-          var pub = el('button', 'linklike', m.pub ? '🔒 Slėpti nuo kitų' : '👁 Rodyti visiems');
+          var pub = el('button', 'linklike', m.pub ? T('🔒 Slėpti nuo kitų') : T('👁 Rodyti visiems'));
           pub.type = 'button';
           pub.addEventListener('click', function () { publish(m.id, 'is_public'); });
           tools.appendChild(pub);
         }
       }
       if (m.own) {
-        var del = el('button', 'linklike chat-del', 'Ištrinti');
+        var del = el('button', 'linklike chat-del', T('Ištrinti'));
         del.type = 'button';
         del.addEventListener('click', function () {
-          if (!confirm('Ištrinti šią žinutę?')) return;
+          if (!confirm(T('Ištrinti šią žinutę?'))) return;
           post(cfg.api, { action: 'delete', message_id: m.id })
-            .then(function (d) { if (d.ok) { lastKey = ''; refresh(); } else { alert(d.error || 'Nepavyko.'); } })
-            .catch(function () { alert('Nepavyko - patikrinkite ryšį.'); });
+            .then(function (d) { if (d.ok) { lastKey = ''; refresh(); } else { alert(d.error || T('Nepavyko.')); } })
+            .catch(function () { alert(T('Nepavyko - patikrinkite ryšį.')); });
         });
         tools.appendChild(del);
       }
@@ -110,6 +155,7 @@
     timer = setInterval(refresh, FAST);
   }
   function close() {
+    invalidateThread();
     panel.hidden = true;
     fab.setAttribute('aria-expanded', 'false');
     root.classList.remove('open');
@@ -135,15 +181,16 @@
   });
 
   // ---------- Nario profilis (treneriams) ----------
-  var modal = null;
+  var modal = null, profileRequest = 0;
   function profileOpen() { return modal && !modal.hidden; }
-  function closeProfile() { if (modal) modal.hidden = true; }
+  function closeProfile() { profileRequest++; if (modal) modal.hidden = true; }
   function openProfile(id) {
     if (!cfg.staff) return;
     if (!modal) {
       modal = el('div', 'mp-modal');
       modal.hidden = true;
       modal.innerHTML = '<div class="mp-box" role="dialog" aria-modal="true" aria-labelledby="mpTitle"><button type="button" class="mp-close" aria-label="Uždaryti">×</button><div class="mp-body"></div></div>';
+      modal.querySelector('.mp-close').setAttribute('aria-label', T('Uždaryti'));
       document.body.appendChild(modal);
       modal.addEventListener('click', function (ev) {
         if (ev.target === modal || ev.target.closest('.mp-close') || ev.target.closest('[data-open-chat]')) closeProfile();
@@ -151,10 +198,17 @@
       document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && profileOpen()) closeProfile(); });
     }
     var body = modal.querySelector('.mp-body');
-    body.innerHTML = '<p class="chat-empty">Kraunama…</p>';
+    body.replaceChildren(el('p','chat-empty',T('Kraunama…')));
     modal.hidden = false;
-    get({ profile: id }).then(function (d) { body.innerHTML = d.ok ? d.html : '<p class="chat-empty">' + (d.error || 'Nepavyko') + '</p>'; modal.querySelector('.mp-close').focus(); })
-      .catch(function () { body.innerHTML = '<p class="chat-empty">Nepavyko įkelti - patikrinkite ryšį.</p>'; });
+    var request = ++profileRequest;
+    modal.querySelector('.mp-close').focus();
+    get({ profile: id }).then(function (d) {
+      if (request !== profileRequest) return;
+      if (d.ok) body.innerHTML = d.html;
+      else body.replaceChildren(el('p', 'chat-empty', d.error || T('Nepavyko')));
+    }).catch(function () {
+      if (request === profileRequest) body.replaceChildren(el('p', 'chat-empty', T('Nepavyko įkelti - patikrinkite ryšį.')));
+    });
   }
   document.addEventListener('click', function (ev) {
     var b = ev.target.closest('[data-member-profile]');
@@ -167,7 +221,8 @@
   var member = cfg.member, memberSel = panel.querySelector('.chat-member select');
   function memberRefresh() {
     if (document.hidden) return;
-    get({ m: member }).then(function (d) { if (d.ok) { renderThread(d.messages, false); setBadge(0); } }).catch(function () {});
+    var request = ++requestNumber;
+    get({ m: member }).then(function (d) { if (acceptReply(request, d)) { renderThread(d.messages, false); setBadge(0); } }).catch(function () {});
   }
 
   // ---------- Treneris ----------
@@ -200,28 +255,28 @@
       var group = null;
       (d.all || []).forEach(function (c) {
         if (c.group !== group) { group = c.group; list.appendChild(el('div', 'chat-list-label', group)); }
-        list.appendChild(row(c, (c.belt ? c.belt + ' · ' : '') + (c.chat ? 'yra pokalbis' : 'pradėti pokalbį'), !c.chat));
+        list.appendChild(row(c, (c.belt ? c.belt + ' · ' : '') + (c.chat ? T('yra pokalbis') : T('pradėti pokalbį')), !c.chat));
       });
-      if (!list.childNodes.length) list.appendChild(el('p', 'chat-empty', q ? 'Nieko nerasta.' : 'Aktyvių narių nėra.'));
+      if (!list.childNodes.length) list.appendChild(el('p', 'chat-empty', q ? T('Nieko nerasta.') : T('Aktyvių narių nėra.')));
     } else {
       var total = 0;
       (d.list || []).forEach(function (c) { total += c.unread; list.appendChild(row(c, c.last, false)); });
       if ((d.start || []).length) {
-        list.appendChild(el('div', 'chat-list-label', 'Pradėti pokalbį'));
-        d.start.forEach(function (c) { list.appendChild(row(c, (c.group ? c.group + ' · ' : '') + 'pradėti pokalbį', true)); });
+        list.appendChild(el('div', 'chat-list-label', T('Pradėti pokalbį')));
+        d.start.forEach(function (c) { list.appendChild(row(c, (c.group ? c.group + ' · ' : '') + T('pradėti pokalbį'), true)); });
       }
-      if (!list.childNodes.length) list.appendChild(el('p', 'chat-empty', q ? 'Nieko nerasta.' : 'Pokalbių dar nėra. Suraskite narį paieškoje arba skiltyje „Visi nariai“.'));
+      if (!list.childNodes.length) list.appendChild(el('p', 'chat-empty', q ? T('Nieko nerasta.') : T('Pokalbių dar nėra. Suraskite narį paieškoje arba skiltyje „Visi nariai“.')));
       if (!q) setBadge(total);
     }
     list.scrollTop = keep;
   }
   function staffRefresh() {
     if (document.hidden) return;
-    var params = { q: q };
+    var params = { q: q }, request = ++requestNumber;
     params[side === 'all' ? 'all' : 'list'] = 1;
     if (current) params.m = current;
     get(params).then(function (d) {
-      if (!d.ok) return;
+      if (!acceptReply(request, d)) return;
       renderList(d);
       if (current && d.member) {
         var main = panel.querySelector('.chat-main');
@@ -237,22 +292,33 @@
   function selectMember(id) {
     id = +id;
     if (cfg.staff) {
-      if (id !== current) { lastKey = ''; setReplyCtx('general'); }
+      if (!Number.isInteger(id) || id <= 0) return;
+      if (id !== current) {
+        switchDraft(current, id);
+        panel.querySelector('.chat-title').textContent = '…';
+        panel.querySelector('.chat-sub').textContent = '';
+        panel.querySelector('.chat-main .chat-avatar').textContent = '';
+        panel.querySelector('.chat-who').disabled = true;
+        panel.querySelector('.chat-card').hidden = true;
+      }
       current = id;
       panel.classList.add('has-thread');
-      form.querySelector('textarea').disabled = false;
+      form.querySelector('textarea').disabled = pending.has(id);
       staffRefresh();
       setTimeout(function () { form.querySelector('textarea').focus(); }, 50);
     } else if (memberSel) {
-      memberSel.value = id; member = id; lastKey = ''; memberRefresh();
+      if (!Array.from(memberSel.options).some(function (o) { return +o.value === id; })) return;
+      if (+member !== id) switchDraft(member, id);
+      if (+member !== id && anon) panel.querySelector('.chat-ok').hidden = true;
+      memberSel.value = id; member = id; updateSendButtons(); memberRefresh();
     }
   }
   var ctxBox = panel.querySelector('.chat-reply-ctx');
   function setReplyCtx(key, label) {
-    replyCtx = key || 'general';
+    replyCtx = key || 'general'; replyLabel = label || '';
     if (!ctxBox) return;
     ctxBox.hidden = replyCtx === 'general';
-    ctxBox.querySelector('span').textContent = replyCtx === 'general' ? '' : 'Atsakote: ' + label;
+    ctxBox.querySelector('span').textContent = replyCtx === 'general' ? '' : T('Atsakote: {n}',{n:label});
   }
   function publish(id, field) {
     post(cfg.api, { action: 'publish', member_id: current, message_id: id, field: field }).then(function () { lastKey = ''; staffRefresh(); });
@@ -262,11 +328,12 @@
   if (cfg.staff) {
     form.querySelector('textarea').disabled = true;
     var t = null;
-    search.addEventListener('input', function () { clearTimeout(t); t = setTimeout(function () { q = search.value.trim(); staffRefresh(); }, 250); });
+    search.addEventListener('input', function () { clearTimeout(t); t = setTimeout(function () { q = search.value.trim(); invalidateThread(); staffRefresh(); }, 250); });
     // Skirtukai: „Pokalbiai“ (su kuo rašyta) ir „Visi nariai“ (pagal grupes - galima pradėti naują pokalbį)
     panel.querySelectorAll('.chat-side-tabs button').forEach(function (b) {
       b.addEventListener('click', function () {
         side = b.dataset.side;
+        invalidateThread();
         panel.querySelectorAll('.chat-side-tabs button').forEach(function (x) { x.classList.toggle('active', x === b); x.setAttribute('aria-selected', x === b ? 'true' : 'false'); });
         list.scrollTop = 0;
         staffRefresh();
@@ -281,21 +348,28 @@
     form.addEventListener('submit', function (ev) {
       ev.preventDefault();
       var ta = form.querySelector('textarea'), text = ta.value.trim();
-      if (!text || !current) return;
+      if (!text || !current || pending.has(current)) return;
+      var receiver = current, value = ta.value;
+      pending.add(receiver);
       ta.disabled = true;
       var mail = form.querySelector('input[name=email]');
       post(cfg.api, { action: 'reply', member_id: current, body: text, ctx: replyCtx, email: mail && mail.checked ? '1' : '' })
         .then(function (d) {
-          if (d.ok) { ta.value = ''; ta.style.height = ''; if (mail) mail.checked = false; setReplyCtx('general'); lastKey = ''; staffRefresh(); } else { alert(d.error || 'Nepavyko išsiųsti.'); }
+          if (d.ok) { sent(receiver, value, false); } else { alert(d.error || T('Nepavyko išsiųsti.')); }
         })
-        .catch(function () { alert('Nepavyko išsiųsti - patikrinkite ryšį.'); })
-        .then(function () { ta.disabled = false; ta.focus(); });
+        .catch(function () { alert(T('Nepavyko išsiųsti - patikrinkite ryšį.')); })
+        .then(function () { pending.delete(receiver); if (receiver === current) { ta.disabled = false; if (isOpen()) ta.focus(); } });
     });
     return;
   }
 
   // ---------- Narys: siuntimas, anoniminis komentaras, užuomina ----------
-  if (memberSel) memberSel.addEventListener('change', function () { member = this.value; lastKey = ''; memberRefresh(); });
+  var pendingNotes = new Set();
+  function updateSendButtons() {
+    form.querySelector('button').disabled = pending.has(+member);
+    if (anon) anon.querySelector('button').disabled = pendingNotes.has(+member);
+  }
+  if (memberSel) memberSel.addEventListener('change', function () { selectMember(this.value); });
   panel.querySelectorAll('.chat-tabs button').forEach(function (b) {
     b.addEventListener('click', function () {
       panel.querySelectorAll('.chat-tabs button').forEach(function (x) {
@@ -307,28 +381,30 @@
   });
   form.addEventListener('submit', function (ev) {
     ev.preventDefault();
-    var ta = form.querySelector('textarea'), btn = form.querySelector('button'), text = ta.value.trim();
-    if (!text) return;
-    btn.disabled = true;
+    var ta = form.querySelector('textarea'), text = ta.value.trim();
+    if (!text || pending.has(+member)) return;
+    var receiver = +member, value = ta.value;
+    pending.add(receiver); updateSendButtons();
     post(cfg.send, { member_id: member, body: text, page: location.pathname + location.search })
       .then(function (d) {
-        if (d.ok) { ta.value = ''; ta.style.height = ''; lastKey = ''; memberRefresh(); } else { alert(d.error || 'Nepavyko išsiųsti.'); }
+        if (d.ok) { sent(receiver, value, false); } else { alert(d.error || T('Nepavyko išsiųsti.')); }
       })
-      .catch(function () { alert('Nepavyko išsiųsti - patikrinkite ryšį.'); })
-      .then(function () { btn.disabled = false; });
+      .catch(function () { alert(T('Nepavyko išsiųsti - patikrinkite ryšį.')); })
+      .then(function () { pending.delete(receiver); updateSendButtons(); });
   });
   var anon = panel.querySelector('.chat-anon');
   if (anon) anon.addEventListener('submit', function (ev) {
     ev.preventDefault();
-    var ta = anon.querySelector('textarea'), btn = anon.querySelector('button'), ok = panel.querySelector('.chat-ok');
-    if (!ta.value.trim()) return;
-    btn.disabled = true;
+    var ta = anon.querySelector('textarea'), ok = panel.querySelector('.chat-ok');
+    if (!ta.value.trim() || pendingNotes.has(+member)) return;
+    var receiver = +member, value = ta.value;
+    pendingNotes.add(receiver); updateSendButtons();
     post(cfg.api, { action: 'anon', member_id: member, body: ta.value, page: location.pathname + location.search })
       .then(function (d) {
-        if (d.ok) { ta.value = ''; ok.hidden = false; lastKey = ''; setTimeout(function () { ok.hidden = true; }, 5000); } else { alert(d.error || 'Nepavyko išsiųsti.'); }
+        if (d.ok) { sent(receiver, value, true); ok.hidden = +receiver !== +member; setTimeout(function () { ok.hidden = true; }, 5000); } else { alert(d.error || T('Nepavyko išsiųsti.')); }
       })
-      .catch(function () { alert('Nepavyko išsiųsti - patikrinkite ryšį.'); })
-      .then(function () { btn.disabled = false; });
+      .catch(function () { alert(T('Nepavyko išsiųsti - patikrinkite ryšį.')); })
+      .then(function () { pendingNotes.delete(receiver); updateSendButtons(); });
   });
 
   function hintSeen() {

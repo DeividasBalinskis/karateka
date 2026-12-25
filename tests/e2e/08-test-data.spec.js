@@ -2,6 +2,9 @@
 // peržiūra „👁 Tėvai / Vaikas“ su diržo keitimu, testinių ištrynimas, nario ištrynimas. Paleidžiamas paskutinis - išvalo pavyzdžius.
 const { test } = require('@playwright/test');
 const { sql, login, nav, check, noJsErrors, flashes } = require('./helpers');
+// Keep the destructive fixture check in the same worker group as the Dojo
+// scenarios that still use these families. Never record the purge in traces.
+test.use({ trace: 'off', screenshot: 'off', video: 'off' });
 
 test('legacy demo purge keeps real people; test people, view switch, delete', async ({ browser }) => {
   // Tikra paskyra su vaiku, Denio pridėtas narys be paskyros, tikras ir demo tėvas su bendru vaiku, tikra naujiena

@@ -752,8 +752,10 @@
   A.pat = function (heroHost, petHost) {
     if (A.spirits) {
       var sp = cvOf(heroHost, 'canvas.ink-hero');
-      if (sp) { sp._spiritPat = now(); sp._done = false; }
-      A.petAct(petHost, 'cheer');
+      var companion = cvOf(petHost, 'canvas.ink-pet'), origin = now();
+      if (!sp || !companion || stOf(sp) === 'miegas' || (sp._spiritPat && origin - sp._spiritPat < 1050)) return { hit: 0, end: 0 };
+      sp._spiritPat = origin; sp._done = false;
+      companion._act = { n: 'pat', t0: origin, ms: 1050 }; companion._done = false;
       return { hit: 350, end: 1050 };
     }
     var h = cvOf(heroHost, 'canvas.ink-hero'), p = cvOf(petHost, 'canvas.ink-pet'), none = { hit: 0, end: 0 }; if (!h || !p || !h._w || !p._w) return none; if (h._pat || h._rpat) return { hit: 0, end: 0, busy: 1 };

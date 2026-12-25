@@ -322,12 +322,12 @@ function render_lesson_tree(?int $parent, array $folders, array $byFolder, array
             . '<span class="lt-drag" title="' . e(t('Tempkite')) . '">⠿</span><button type="button" class="lt-toggle" aria-label="' . e(t('Išskleisti / suskleisti')) . '">▾</button>'
             . '<span class="lt-icon">' . folder_icon($f) . '</span>'
             . '<a class="lt-title" href="?folder=' . $fid . '">' . e($f['title']) . '</a>'
-            . '<span class="lt-meta">' . ($counts[$fid] ?? 0) . ' pam.</span>'
+            . '<span class="lt-meta">' . ($counts[$fid] ?? 0) . ' ' . te('pam.') . '</span>'
             . ($f['belt_level'] !== null ? belt_chip((int) $f['belt_level']) : '')
             . ($f['audience'] !== 'karateka' ? '<span class="badge badge-tag">' . e(t(QUIZ_AUDIENCE[$f['audience']])) . '</span>' : '')
-            . (!$f['is_published'] ? '<span class="badge badge-warn">nepaskelbtas</span>' : '')
-            . '<span class="lt-actions"><a class="btn btn-ghost btn-sm" href="' . e(url('pamokos.php?nauja=1&aplankas=' . $fid)) . '">+ Pamoka</a>'
-            . '<a class="btn btn-ghost btn-sm" href="?folder=new&amp;parent=' . $fid . '">+ Aplankas</a>'
+            . (!$f['is_published'] ? '<span class="badge badge-warn">' . te('Nepaskelbta') . '</span>' : '')
+            . '<span class="lt-actions"><a class="btn btn-ghost btn-sm" href="' . e(url('pamokos.php?nauja=1&aplankas=' . $fid)) . '">' . te('+ Pamoka') . '</a>'
+            . '<a class="btn btn-ghost btn-sm" href="?folder=new&amp;parent=' . $fid . '">' . te('+ Aplankas') . '</a>'
             . '<button type="button" class="lt-up" title="' . e(t('Aukštyn')) . '">↑</button><button type="button" class="lt-down" title="' . e(t('Žemyn')) . '">↓</button></span></div>'
             . render_lesson_tree($fid, $folders, $byFolder, $info, $counts) . '</li>';
     }
@@ -335,17 +335,17 @@ function render_lesson_tree(?int $parent, array $folders, array $byFolder, array
         $i = $info[(int) $l['id']];
         $groups = $l['group_names'] ? explode(', ', $l['group_names']) : [];
         $meta = array_filter([$i['videos'] ? '▶ ' . $i['videos'] : '', $i['images'] ? '🖼 ' . $i['images'] : '',
-            $groups ? 'tik: ' . (count($groups) > 2 ? count($groups) . (' ' . t('grupėms')) : implode(', ', $groups)) : '']);
+            $groups ? t('Tik grupėms') . ' · ' . (count($groups) > 2 ? count($groups) : implode(', ', $groups)) : '']);
         $html .= '<li class="lt-lesson" data-type="lesson" data-id="' . (int) $l['id'] . '" id="l' . (int) $l['id'] . '"><div class="lt-row">'
             . '<span class="lt-drag" title="' . e(t('Tempkite')) . '">⠿</span><span class="lt-icon">' . ($i['video'] ? '▶' : '📄') . '</span>'
             . '<a class="lt-title" href="' . e(url('pamokos.php?id=' . (int) $l['id'] . '&keisti=1')) . '">' . e($l['title']) . '</a>'
             . ($l['belt_level'] !== null ? belt_chip((int) $l['belt_level']) : '')
             . ($l['audience'] !== 'karateka' ? '<span class="badge badge-tag">' . e(t(QUIZ_AUDIENCE[$l['audience']])) . '</span>' : '')
-            . (!$l['is_published'] ? '<span class="badge badge-warn">nepaskelbta</span>' : '')
+            . (!$l['is_published'] ? '<span class="badge badge-warn">' . te('Nepaskelbta') . '</span>' : '')
             . ($meta ? '<span class="lt-meta">' . e(implode(' · ', $meta)) . '</span>' : '')
             . '<span class="lt-actions"><a class="btn btn-ghost btn-sm" href="?siusti=' . (int) $l['id'] . '" title="' . e(t('Siųsti nariams su komentaru')) . '">📨</a>'
             . '<a class="btn btn-ghost btn-sm" href="' . e(url('pamokos.php?id=' . (int) $l['id'])) . '" target="_blank" title="' . e(t('Peržiūrėti kaip narys')) . '">👁</a>'
-            . '<a class="btn btn-ghost btn-sm" href="' . e(url('pamokos.php?id=' . (int) $l['id'] . '&keisti=1')) . '">✎ Keisti</a>'
+            . '<a class="btn btn-ghost btn-sm" href="' . e(url('pamokos.php?id=' . (int) $l['id'] . '&keisti=1')) . '">' . te('✎ Keisti') . '</a>'
             . '<button type="button" class="lt-up" title="' . e(t('Aukštyn')) . '">↑</button><button type="button" class="lt-down" title="' . e(t('Žemyn')) . '">↓</button></span></div></li>';
     }
     return $html . '</ul>';

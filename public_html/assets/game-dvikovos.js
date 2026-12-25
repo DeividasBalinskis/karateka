@@ -47,7 +47,10 @@
     L.api({ hero: 1 }).then(L.home); L.home();
   }
   // Naršyklės „Atgal“ žaidime - ne iš svetainės, o klausimas, ar baigti
-  addEventListener('popstate', () => { if (!root.classList.contains('in-game')) return; if (M && M.status === 'active') { history.pushState(null, '', addr(M.id)); ask(); } else leave(); });
+  addEventListener('popstate', e => {
+    if (e.state?.spiritPanel || root.inert || root.hasAttribute('data-contact-back') || !root.classList.contains('in-game')) return;
+    if (M && M.status === 'active') { history.pushState(null, '', addr(M.id)); ask(); } else leave();
+  });
   const later = ms => { clearTimeout(poll); poll = setTimeout(load, ms); };
   function load(id) { const here = visit; clearTimeout(poll); L.api({ match: id || M.id }).then(d => { if (here !== visit) return; if (M && (busy || anim)) return later(1500); if (d.ok) apply(d.match); else if (!M) leave(); else later(3000); }); }
   /** Kol siunčiama ar rodomas ėjimas, pasirinkimai užrakinti (draw() atrakina ir grąžina klaviatūros vietą) */

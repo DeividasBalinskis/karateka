@@ -194,7 +194,7 @@ function chat_unread_count(array $a): int
  * Pokalbio langelis apačioje dešinėje. Nariams - pokalbis su Deniu,
  * treneriams - visi pokalbiai (Messenger stiliumi). Logika - assets/chat.js.
  */
-function chat_widget_html(): string
+function chat_widget_html(int $preferredMember = 0): string
 {
     $a = current_account();
     $script = basename($_SERVER['SCRIPT_NAME'] ?? '');
@@ -236,15 +236,22 @@ function chat_widget_html(): string
     if (!$members) {
         return '';
     }
+    $selected = (int) $members[0]['id'];
+    foreach ($members as $candidate) {
+        if ((int) $candidate['id'] === $preferredMember) {
+            $selected = $preferredMember;
+            break;
+        }
+    }
     $select = '';
     if (count($members) > 1) {
         $select = ('<label class="chat-member">' . t('Dėl') . ' <select>');
         foreach ($members as $m) {
-            $select .= '<option value="' . (int) $m['id'] . '">' . e($m['first_name']) . ($m['relation'] === 'self' ? (' ' . t('(aš)')) : '') . '</option>';
+            $select .= '<option value="' . (int) $m['id'] . '"' . ((int) $m['id'] === $selected ? ' selected' : '') . '>' . e($m['first_name']) . ($m['relation'] === 'self' ? (' ' . t('(aš)')) : '') . '</option>';
         }
         $select .= '</select></label>';
     }
-    $cfg = ['api' => url('pokalbis.php'), 'send' => url('zinute.php'), 'csrf' => csrf_token(), 'member' => (int) $members[0]['id'], 'hint' => empty($a['chat_hint_at'])];
+    $cfg = ['api' => url('pokalbis.php'), 'send' => url('zinute.php'), 'csrf' => csrf_token(), 'member' => $selected, 'hint' => empty($a['chat_hint_at'])];
     return '<div class="chat" id="chat" data-chat="' . e(json_encode($cfg)) . '">'
         . '<button type="button" class="chat-fab" id="chatFab" aria-expanded="false" aria-controls="chatPanel" title="' . e(t('Parašyti Deniui')) . '">' . $icon
         . ('<span class="chat-fab-label">' . t('Rašyti Deniui') . '</span>') . $badge . '</button>'

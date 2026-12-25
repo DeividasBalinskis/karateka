@@ -1,16 +1,17 @@
 <?php
 // Žaidėjo Dojo ir svetainės vietos. Inventoriaus raktai išlieka tie patys.
+const SPIRIT_SCENES = 'img/zaidimas/spirits/r42/';
 const SPIRIT_ROOMS = [
-    'sakura' => ['01-Spring-Tide', 'Pavasario potvynis'],
-    'nature' => ['02-Firefly-Grove', 'Jonvabalių giraitė'],
-    'mountains' => ['03-Above-the-Sky', 'Virš debesų'],
-    'aurora' => ['04-Aurora-Observatory', 'Pašvaistės observatorija'],
-    'autumn' => ['05-Maple-Bathhouse', 'Klevų pirtis'],
-    'sea' => ['06-Pearl-Palace', 'Perlų rūmai'],
-    'dunes' => ['07-Amber-Mesa', 'Gintarinė plynaukštė'],
-    'space' => ['08-Moon-Dojo', 'Mėnulio dojo'],
-    'light' => ['09-Jade-Falls', 'Nefrito kriokliai'],
-    'dojo' => ['10-Wisteria-Rooftops', 'Visterijų stogai'],
+    'sakura' => ['01-Cherry-Basin', 'Vyšnių slėnis'],
+    'nature' => ['02-Orchid-Trail', 'Orchidėjų takas'],
+    'mountains' => ['03-High-Pass', 'Kalnų perėja'],
+    'aurora' => ['04-Polar-Glass', 'Ledo gelmės'],
+    'autumn' => ['05-Golden-Bell', 'Aukso varpas'],
+    'sea' => ['06-Pearl-Stairs', 'Perlų laiptai'],
+    'dunes' => ['07-Sunken-Kingdom', 'Nugrimzdusi karalystė'],
+    'space' => ['08-Ring-Shadow', 'Žiedų šešėlis'],
+    'light' => ['09-Jade-Carvers', 'Nefrito meistrai'],
+    'dojo' => ['10-Indigo-Keep', 'Indigo tvirtovė'],
 ];
 const SPIRIT_IDS = [
     'stone'=>'K01', 'icepanda'=>'K02', 'bison'=>'K04', 'hedgehog'=>'K05',
@@ -47,8 +48,8 @@ function spirit_theme(string $key): string
 function spirit_window(array &$cfg): void
 {
     $base = url('img/zaidimas/spirits/r27/');
-    $art = url('img/zaidimas/spirits/r29/');
-    $cfg['spirits'] = ['base' => $base, 'art' => $art, 'panorama' => url('img/zaidimas/spirits/r30/'), 'ids' => SPIRIT_IDS, 'rooms' => []];
+    $art = url(SPIRIT_SCENES);
+    $cfg['spirits'] = ['base' => $base, 'art' => $art, 'ids' => SPIRIT_IDS, 'rooms' => []];
     $cfg['catalog']['places225'] = [];
     foreach (SPIRIT_ROOMS as $k => [$file, $name]) {
         $cfg['spirits']['rooms'][$k] = $file;

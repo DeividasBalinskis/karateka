@@ -380,6 +380,24 @@ header.site-header.is-bare .nav-prefs{margin-left:auto; margin-right:0;}   /* ka
   .site-header nav{gap:6px;}
   .site-header .nav-cta{padding:0 10px;}
 }
+@media(max-width:380px){
+  .site-header:not(.is-bare)>nav:first-child{padding-inline:6px;gap:3px}
+  .site-header:not(.is-bare) .nav-prefs{margin-left:0;gap:2px}
+  .site-header:not(.is-bare) .logo:has(.ver-tag) img{height:clamp(26px,calc(10vw - 6px),30px)}
+  .site-header:not(.is-bare) .ver-tag{font-size:clamp(7px,calc(4vw - 6px),9px)}
+  .site-header:not(.is-bare) .site-switch{margin-right:0}
+  .site-header:not(.is-bare)>nav:has(>.site-switch){gap:1px}
+  .site-header:not(.is-bare) .nav-prefs .theme-li{gap:2px}
+  .site-header:not(.is-bare) .ntf-bell .count-badge{right:0}
+  .site-header .ss-panel{left:-48px;box-sizing:border-box;max-width:calc(100vw - 64px)}
+}
+/* Preserve a full tap target for the menu beside longer translated trial links. */
+@media(max-width:520px){
+  .site-header>nav:has(>.nav-cta.mobile-only){padding-inline:8px;gap:6px}
+  .site-header>nav:has(>.nav-cta.mobile-only) .nav-prefs{margin-left:0}
+  .site-header>nav>.nav-cta.mobile-only{min-width:0;min-height:44px;white-space:normal;text-align:center;padding:4px 9px;overflow-wrap:anywhere;box-sizing:border-box}
+  .site-header>nav:has(>.nav-cta.mobile-only) .burger{flex:none}
+}
 
 /* Veiksmus laikome prie darbo, navigaciją atskirai. */
 .club-shortcuts{display:flex;align-items:stretch;gap:4px;padding:4px;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);margin:0 0 18px}

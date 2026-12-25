@@ -330,10 +330,9 @@ function spirit_themes_head(): string
     }
     $style = '';
     foreach (SPIRIT_ROOMS as $id => [$file]) {
-        $room = url('img/zaidimas/spirits/r29/rooms/' . $file . '.png');
-        $wide = url('img/zaidimas/spirits/r30/' . $file . '.png');
-        $phone = url('img/zaidimas/spirits/r30/phone/' . $file . '.png');
-        $style .= 'body[data-theme="' . $id . '"]{--room-img:url("' . e($room) . '");--room-wide:url("' . e($wide) . '");--room-phone:url("' . e($phone) . '")}';
+        $room = url(SPIRIT_SCENES . 'rooms/' . $file . '.png');
+        $phone = url(SPIRIT_SCENES . 'phone/' . $file . '.png');
+        $style .= 'body[data-theme="' . $id . '"]{--room-img:url("' . e($room) . '");--room-phone:url("' . e($phone) . '")}';
     }
     return '<link rel="stylesheet" href="' . e(asset_url('assets/spirit-themes.css')) . '"><style>' . $style . '</style>';
 }
@@ -406,7 +405,7 @@ function theme_picker_html(string $scope, string $current, string $btnClass = ''
         $list = [];
         foreach (SPIRIT_ROOMS as $id => [$file, $name]) {
             $list[$id] = [THEMES[$id][0], $name, THEMES[$id][2], ''];
-            $tiles[$id] = url('img/zaidimas/spirits/r29/rooms/' . $file . '.png');
+            $tiles[$id] = url(SPIRIT_SCENES . 'rooms/' . $file . '.png');
         }
     } elseif ($scope === 'me') {
         $list = [];

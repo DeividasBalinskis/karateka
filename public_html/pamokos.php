@@ -189,7 +189,7 @@ $renderBody = function (int $fid, string $back) use ($folders, $shown, $folderSh
             . '<a class="ls-sub-title" href="' . e(url('pamokos.php?aplankas=' . $sid)) . '"><span class="ls-icon">' . folder_icon($s) . '</span>' . e($s['title']) . '</a>'
             . '<span class="small muted">' . lt_count($counts[$sid] ?? 0, 'pamoka', 'pamokos', t('pamokų')) . '</span> ' . folder_badges($s)
             . ($editMode ? '<span class="ls-tools"><button type="button" class="btn btn-ghost btn-sm" data-open="ff' . $sid . '">✎ Keisti</button>'
-                . '<a class="btn btn-ghost btn-sm" href="' . e(url('pamokos.php?nauja=1&aplankas=' . $sid)) . '">+ Pamoka</a></span>' : '')
+                . '<a class="btn btn-ghost btn-sm" href="' . e(url('pamokos.php?nauja=1&aplankas=' . $sid)) . '">' . te('+ Pamoka') . '</a></span>' : '')
             . '</div>' . ($editMode ? folder_inline_form($folders, $s, $back) : '')
             . ($s['description'] ? '<div class="small muted ls-desc">' . lesson_text_html($s['description']) . '</div>' : '');
         $inner = $lessonsIn($sid);
@@ -224,10 +224,10 @@ function folder_tiles(array $list, array $counts, array $v): string
             . ($b ? ' style="--belt:' . BELTS[$b][2] . ';"' : '') . '>'
             . '<span class="kyu-ico">' . folder_icon($f) . '</span>'
             . '<span class="kyu-text"><strong>' . e($f['title']) . '</strong>'
-            . '<span class="kyu-sub">' . ($b && is_belt_folder($f) ? e(t(BELTS[$b][1])) . (' ' . t('diržas ·') . ' ') : '') . lt_count($counts[$fid] ?? 0, 'pamoka', 'pamokos', t('pamokų')) . '</span></span>'
+            . '<span class="kyu-sub">' . ($b && is_belt_folder($f) ? e(t(BELTS[$b][1])) . (' ' . t('diržas ·') . ' ') : '') . lt_count($counts[$fid] ?? 0, 'pamoka', 'pamokos', t('pamokų')) . '</span>'
             . ($own ? '<span class="kyu-own" title="' . e(t('Šio diržo pamokos - jūsų vaikui')) . '">' . e(count($v['members']) > 1 ? '👤 ' . implode(', ', $v['own'][$b]) : t('Tavo diržas')) . '</span>' : '')
-            . (!$f['is_published'] ? '<span class="badge badge-warn">nepaskelbtas</span>' : '')
-            . '</a>';
+            . (!$f['is_published'] ? '<span class="badge badge-warn">' . te('Nepaskelbta') . '</span>' : '')
+            . '</span></a>';
     }
     return $html . '</div>';
 }

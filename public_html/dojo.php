@@ -47,7 +47,7 @@ if (game_style() === 'tusas') {   // tušo stilius: žaidimai tame pačiame pusl
     }
     page_start(t('Dojo'), ['noindex' => true, 'app' => true, 'native' => true, 'section' => 'zaidimas', 'body' => 'dl-page']);
     echo game_window_html($hero, $mine, $open);
-    page_end();
+    page_end((int) ($hero['member_id'] ?? 0));
     exit;
 }
 

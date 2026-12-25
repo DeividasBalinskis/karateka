@@ -205,7 +205,7 @@ learning_links($a,'egzaminas',$mid);
               <strong><?= e($qz['title']) ?></strong>
               <div class="muted small"><?= min(quiz_limit($qz), (int) $qz['questions_total']) ?> <?= te('klausimų · reikia ≥') ?> <?= (int) $qz['pass_percent'] ?> %<?= !empty($qz['time_limit']) ? ' · ' . (int) $qz['time_limit'] . ' min.' : '' ?></div>
             </span>
-            <?php if ($ok): ?><span class="badge badge-ok"><?= te('✓ Išlaikytas') ?></span><?php elseif ($best): ?><span class="badge">geriausias <?= attempt_percent($best) ?> %</span><?php endif; ?>
+            <?php if ($ok): ?><span class="badge badge-ok"><?= te('✓ Išlaikytas') ?></span><?php elseif ($best): ?><span class="badge"><?= te('Geriausias rezultatas') ?> <?= attempt_percent($best) ?> %</span><?php endif; ?>
           </div>
           <?php if ($qz['description']): ?><p class="small muted" style="margin:6px 0 0;"><?= e($qz['description']) ?></p><?php endif; ?>
           <div class="row" style="gap:8px; margin-top:10px;">

@@ -31,13 +31,13 @@ function home_block_defaults(string $type): array
     switch ($type) {
         case 'groups':
             return ['title' => t('Kam ieškote treniruočių?'), 'cta' => t('Išbandyti'), 'cats' => [
-                'vaikai' => ['tab' => t('Vaikams'), 'eyebrow' => 'VAIKAMS', 'title' => t('Žaismingas įvadas į discipliną ir pagarbą'),
+                'vaikai' => ['tab' => t('Vaikams'), 'eyebrow' => mb_strtoupper(t('Vaikams'), 'UTF-8'), 'title' => t('Žaismingas įvadas į discipliną ir pagarbą'),
                     'text' => t('Vaikų ir priešmokyklinukų grupė, kur mokomasi per žaidimą — pagrindinės technikos, koordinacija ir pirmieji žingsniai karate kelyje.'),
                     'image' => 'img/vaikai.jpg', 'pos' => '50% 25%'],
-                'jaunimas' => ['tab' => t('Jaunimui'), 'eyebrow' => 'JAUNIMUI', 'title' => t('Tempas, technika ir pasiruošimas varžyboms'),
+                'jaunimas' => ['tab' => t('Jaunimui'), 'eyebrow' => mb_strtoupper(t('Jaunimui'), 'UTF-8'), 'title' => t('Tempas, technika ir pasiruošimas varžyboms'),
                     'text' => t('Paaugliams skirtos treniruotės, kuriose derinama technika, fizinis pasirengimas ir noras siekti rezultatų — nuo pirmų kata iki varžybų.'),
                     'image' => 'img/jaunimas.jpg', 'pos' => '62% 20%'],
-                'suauge' => ['tab' => t('Suaugusiems'), 'eyebrow' => 'SUAUGUSIEMS', 'title' => t('Jėga, forma ir aiški galva po darbo dienos'),
+                'suauge' => ['tab' => t('Suaugusiems'), 'eyebrow' => mb_strtoupper(t('Suaugusiems'), 'UTF-8'), 'title' => t('Jėga, forma ir aiški galva po darbo dienos'),
                     'text' => t('Treniruotės suaugusiems, pritaikytos tiek pradedantiesiems, tiek turintiems patirties. Realus fizinis krūvis kartu su savigynos pagrindais.'),
                     'image' => 'img/suaugusieji.jpg', 'pos' => '24% 30%'],
             ]];

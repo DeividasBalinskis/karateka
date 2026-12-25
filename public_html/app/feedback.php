@@ -500,7 +500,8 @@ function feedback_widget_html(?string $site = null): string
     $site = $site ?? feedback_site_now();
     $icon = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 0 0-4 12.74V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.26A7 7 0 0 0 12 2Zm-3 18a1 1 0 0 0 1 1h4a1 1 0 0 0 0-2h-4a1 1 0 0 0-1 1Z"/></svg>';
     $cfg = ['api' => url('atsiliepimas.php'), 'csrf' => csrf_token(), 'site' => $site, 'page' => $remote ? '' : feedback_current_page(), 'guest' => !$a,
-            'admin' => can('feedback', $a) ? url('admin/atsiliepimai.php') : '', 'images' => feedback_images_ready(), 'questions' => feedback_questions_count($a)];
+            'admin' => can('feedback', $a) ? url('admin/atsiliepimai.php') : '', 'images' => feedback_images_ready(), 'questions' => feedback_questions_count($a),
+            'draftScope' => substr(hash('sha256', 'feedback:' . ($a['id'] ?? 'guest') . ':' . csrf_token()), 0, 20)];
     $staff = $a && can('feedback_box', $a);
     return $rv . '<div class="fb" id="fb" data-cfg="' . e(json_encode($cfg, JSON_UNESCAPED_UNICODE)) . '">'
         . '<button type="button" class="fb-fab" id="fbFab" aria-expanded="false" aria-controls="fbPanel" title="' . e(t('Palikite komentarą ar ekrano nuotrauką - pataisysime')) . '">' . $icon

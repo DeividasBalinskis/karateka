@@ -310,7 +310,11 @@ A.spiritPet=function(cv,t,state,shift,zzz,hearts,face){
  const a=cv._act,play=a&&a.ms>0?(t-a.t0)/a.ms:1;
  if(a&&play>=1)cv._act=null;
  const action=play>=0&&play<1?a.n:'',f=action&&!calm?Math.sin(play*Math.PI):0;
- const blink=rest||action==='pat'||!!cv._hearts||(!calm&&t%3900<130);
+ const happy=action==='pat'&&!rest&&play>.28;
+ // Keep the heart above the painted pixel grid, including at the smallest size.
+ const home=cv.closest('.dl-pet');
+ if(home&&home.classList.contains('sp-happy')!==happy)home.classList.toggle('sp-happy',happy);
+ const blink=rest||happy||!!cv._hearts||(!calm&&t%3900<130);
  const beat=calm||rest?0:Math.round(Math.sin(p*(id==='bat'?3:1.0))*.78);
  const sway=calm||rest?0:(fly?.046:.009)*Math.sin(p);
  const jump=['cheer','hop','way'].includes(action)?.08*f:action==='cast'?.12*f:0;

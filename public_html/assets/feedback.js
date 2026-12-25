@@ -5,11 +5,12 @@
 // paieška ir būsena; langas, filtrai ir nebaigtas tekstas išlieka pereinant į kitą puslapį (šioje naršyklės kortelėje).
 (function () {
   var T = window.tr || function (s, v) { if (v) for (var k in v) s = s.split('{' + k + '}').join(v[k]); return s; };
-  var SKEY = 'fb-state-v1', KEEP = 3 * 3600 * 1000;
+  var KEEP = 3 * 3600 * 1000;
 
   function init(box) {
     var cfg = {};
     try { cfg = JSON.parse(box.getAttribute('data-cfg') || '{}'); } catch (e) {}
+    var SKEY = 'fb-state-v2:' + cfg.draftScope;
     var $ = function (id) { return document.getElementById(id); };
     var fab = $('fbFab'), panel = $('fbPanel'), text = $('fbText'), imgs = $('fbImgs'), state = $('fbState');
     var list = $('fbList'), mine = $('fbMine'), editing = $('fbEditing'), fileIn = $('fbFile'), nameIn = $('fbName');
