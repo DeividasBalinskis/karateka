@@ -4,6 +4,13 @@ Versija rodoma šalia logotipo (tik test svetainėje ir kompiuteryje, oficialioj
 Numeris saugomas faile `public_html/app/VERSION`. Kiekvienas įkėlimas į test = nauja versija.
 Jei svetainėje matai senesnį numerį nei čia viršuje - naujausia versija dar neįkelta.
 
+## v2.43 - 2026-12-25 (Kovotojai ir aikštelės Dojo)
+
+- Kovotojų rankos laisviau juda šalia kūno. Švelnesni kontūrai ir aplinkos šviesa padeda įžiūrėti smulkias detales.
+- Visose penkiose vietovėse kovotojas ir gyvūnėlis laikosi virš aikštelės prie namelio. Atnaujinti takai, augalai ir tolimi vaizdai.
+- Kol kitos penkios vietovės atnaujinamos, vietoje jų rodoma artima tema. Išsaugotas pasirinkimas lieka paskyroje, kol pasirenkama kita tema.
+- Pataisytos veiklos žymės ir skrynios užrašo padėtis mažuose ekranuose.
+
 ## v2.42 - 2026-12-25 (Platesnis vaizdas Dojo)
 
 - Dabar matosi daugiau kraštovaizdžio ir mažiau stambių pikselių. Visos dešimt vietovių pritaikytos platiems ekranams. Telefonuose ir kovose fonai taip pat ryškesni.

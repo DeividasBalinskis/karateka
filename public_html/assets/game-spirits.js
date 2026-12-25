@@ -33,25 +33,8 @@ function monkeyPaw(right){
  rows.forEach((s,y)=>[...s].forEach((k,x)=>{if(cols[k]){b.fillStyle=cols[k];b.fillRect(right?10-x:x,y,1,1)}}));
  return tile;
 }
-// Re-ink only the dark pixels touching air, once at native resolution. Leave
-// the eyes and kimono lines alone, and preserve the pixel grid and alpha.
-function skyRim(part){
- const src=part.image,b=document.createElement('canvas');
- b.width=src.width;b.height=src.height;
- const c=b.getContext('2d');c.drawImage(src,0,0);
- const img=c.getImageData(0,0,b.width,b.height),d=img.data,row=b.width*4;
- for(let i=0;i<d.length;i+=4){
-   if(!d[i+3]||d[i]>81||d[i+1]>67||d[i+2]>102)continue;
-   const sky=i<row||d[i-row+3]<120, outer=sky||i%row===0||(i+4)%row===0||d[i-1]<120||d[i+7]<120||i+row>=d.length||d[i+row+3]<120;
-   if(!outer)continue;
-   const t=sky?.34:.17;
-   d[i]+=(153-d[i])*t;d[i+1]+=(119-d[i+1])*t;d[i+2]+=(154-d[i+2])*t;
- }
- c.putImageData(img,0,0);part.image=b;
-}
 function prepareLayers(s){
  const p=s.parts;
- for(const part of Object.values(p))skyRim(part);
  if(s.k==='K07'){delete p.rear;return}
  if(s.k==='K16'){p.left.image=monkeyPaw(false);p.right.image=monkeyPaw(true);return}
  // Rejoin the feelers under the jelly's bell. The shading spans both pieces
@@ -130,7 +113,9 @@ function colorInk(s,shades) {
  const tint=rgb(({
    K01:'963e46',K02:'494580',K04:'484376',K05:'934d43',K06:'517133',K07:'834843',K08:'386c52',K09:'844b93',K11:'33659a',K12:'974945',K13:'a34751',K16:'9a4a38',K17:'955140',K18:'555581',K19:'863456',K21:'b74441',K22:'804990',K23:'4b406a',K24:'493d86',K25:'216361',K26:'553a93',K27:'2b538c',K28:'584475',K31:'805ca4',K32:'9f3645',K34:'58466b',K37:'354f97',S02:'ae4868',S03:'94562d',S04:'4b406c',S06:'434264'
  })[s.k]||'584875');
- const glow=mix(tint,ramp[2],.36);
+ // One species-tinted line. The atmosphere lights the fill, never a second bright outline.
+ const ink=mix(tint,[56,46,74],.45);
+ const glow=mix(ink,ramp[2],.10);
  const tipInk=mix(ramp[5],[67,50,106],.46);
  const first=s.k==='K37'?[226,245,255]:mix(ramp[1],[232,251,255],.06);
 
@@ -226,8 +211,11 @@ function colorInk(s,shades) {
     }
     if(lum<103&&border[j]<=Math.round(u*.83)){
       const sunshine=open(x+Math.round(.27*u),y-v);
-      a=mix(a,sunshine?glow:tint,.89);
+      a=mix(a,sunshine?glow:ink,.87);
     }
+    // The light catches the bison's upper hoof, leaving its dark outline intact.
+    if(s.k==='K04'&&(name==='left'||name==='right')&&border[j]>limit&&y<h*.54&&lum>45&&lum<165)
+      a=mix(a,[151,165,204],y<h*.33?.33:.17);
     if(body&&lum>118){
       const U=(s.x1-s.x0)/13.6,px=q.x+(x+.5)*q.w/w,py=q.y+(y+.5)*q.h/h;
       const up=(s.y0-py)/U,across=(px-s.x0)/U;
@@ -416,14 +404,22 @@ function makeSpirits(spec){
     const [rise,gap,amount,size]=({
       K11:[-13.7,0,1,1],K32:[-14.2,0,1,1],K09:[.6,0,.58,.88],
       K23:[-.2,.6,.87,1],K06:[1,1,1,1],K02:[r?11:0,3,.83,1],
-      K34:[1.2,9,.78,.96],K24:[-.2,1,.62,.94],S06:[1,0,.8,.93],
+      K34:[1.2,6,.78,.96],K24:[-.2,1,.62,.94],S06:[1,0,.8,.93],
       K03:[0,1.2,.73,1],K16:[-.8,0,.68,.94],K20:[r?-3.6:-2.6,r?6:3,.51,.91],
       K13:[0,0,.7,.92],K12:[0,.2,.77,1],K07:[0,0,.9,.95],K31:[1,0,.55,.92],
       K08:[1,1,.8,1],K27:[3.2,1,.75,.97],K28:[2,1.3,.7,.98],K19:[1,0,.72,1],K22:[.4,0,.6,1],K05:[r?0:1.75,r?1:.8,.56,.91],K01:[1,1,.83,1],K17:[r?0:-.5,.5,.5,.92],K26:[.6,0,.9,1]
     })[k]||[0,.65,1,1];
-    const closer=({K11:[7.6,6.6],K32:[6.5,7.4],K09:[.6,.6],K34:[4,4],K06:[6.5,6.8],K20:[1.7,.45],K22:[3,3],K27:[2,1.6],K19:[3,3],K28:[1.7,1.7],K02:[1.5,1.5],K03:[3,3],K13:[1.6,2.7],K12:[2,1],K17:[2,2],K07:[3.2,2.2],K26:[2.3,1.7],K05:[2,1],K23:[3.5,4.2],K31:[1.5,1.5],S06:[1,2.8],K01:[2.9,2.2],K08:[4.1,4.1]})[k]?.[r]??3;
+    // Each silhouette needs clear air between a resting hand and the gi.
+    // These are fractions of body height, applied before contact and sleep targets.
+    const spacing=({
+      K01:[2,3],K02:[1,1],K04:[3,4],K05:[3.5,2],K06:[-2,-3],K07:[2,3],
+      K08:[1,1],K09:[3,3],K11:[-2,-1],K12:[3,4],K13:[3,2],K16:[0,2],
+      K17:[2,2],K19:[1,2],K22:[3,3],K23:[1,1],K24:[1,3],K26:[3,3],
+      K27:[3,3],K28:[3,3],K31:[2,2],K32:[-2,-2],K34:[-3,-3],K37:[2,2],
+      S02:[1,1],S06:[4,3]
+    })[k]?.[r]??2;
     const amp=(r?c.right:c.left)*U*amount;
-    let dx=sign*((gap+c.gap-closer)*U+amp*.16*cos(ha)),dy=(rise-c.arms)*U+amp*(1.22*sin(ha)-.38*sin(a));
+    let dx=sign*((gap+c.gap+spacing)*U+amp*.31*cos(ha)),dy=(rise-c.arms)*U+amp*(1.30*sin(ha)-.38*sin(a));
     if(k==='K09')dx-=r?3:2;
     const [apart,height,turn]=palms[k];
     const center=hand.x+hand.w*.5, level=hand.y+hand.h*.5;
@@ -586,7 +582,7 @@ function hero(cv,t,st,want,shift,shield,splash,zzz){
  return true
 }
 function roomOf(key){
- return Object.hasOwn(rooms,key)?key:({dark:'space',winter:'mountains',volcano:'autumn'})[key]||'sakura';
+ return Object.hasOwn(rooms,key)?key:({dark:'dojo',space:'dojo',winter:'mountains',aurora:'mountains',volcano:'autumn',dunes:'sea'})[key]||'sakura';
 }
 // Local shade, sunlight and atmosphere follow each player's own sky.
 const homes={
@@ -637,7 +633,7 @@ function light(c,n,cv){
    const pale=['K31','K11','K18','K09','jellyfish','owlet'].includes(id);
    const foliage=(key==='nature'||key==='light')&&['K06','K08','K25'].includes(id);
    // Strongest on the crown and underside. The eyes and belt keep their ink.
-   wash.addColorStop(0,sun+(night?'46':'3a'));
+   wash.addColorStop(0,sun+(night?'2b':'22'));
    wash.addColorStop(.38,sun+'09');
    wash.addColorStop(.58,shade+(night?'25':'0d'));
    wash.addColorStop(1,shade+(night||warm?'59':'3e'));
@@ -647,11 +643,11 @@ function light(c,n,cv){
    mask.width=mask.height=n;
    const edge=mask.getContext('2d');
    const deep=ice||pale?'#473c80':foliage?'#29354c':night?'#242049':'#36264d';
-   const pen=Math.max(1,Math.round(n*(cv.dataset.petPic ? .025 : .014)));
+   const pen=Math.max(1,Math.round(n*(cv.dataset.petPic ? .013 : .007)));
    const rim=edge.createLinearGradient(0,.1*n,0,.92*n);
-   rim.addColorStop(0,sun+(night?'88':'64'));
-   rim.addColorStop(.48,sun+(night?'50':'2a'));
-   rim.addColorStop(1,shade+'37');
+   rim.addColorStop(0,sun+(id==='bat'&&night?'65':night?'26':'19'));
+   rim.addColorStop(.48,sun+(id==='bat'&&night?'34':night?'12':'0a'));
+   rim.addColorStop(1,shade+'25');
    lamp={key,n,id,wash,edge,pen,rim,shadow:deep+(foliage||pale?'87':night?'64':'59')};
    lamps.set(c,lamp);
  }
@@ -750,30 +746,21 @@ function battle(me,foe){
 const px=v=>Math.round(v)+'px';
 const homeReach={x:0,y:0};
 // Desktop panoramas use 600 × 200 map units. Each point refers to the
-// painted object centre. Last pair = walkable height and first safe ledge X.
+// Centre of mirror, bed, chest and pet cushion, then the playable floor.
+// The scene scrolls to put that floor at the same height under both actors.
 const terrace={
- sakura:[549,105,557,133,503,132,520,146,157,425],
- nature:[539,99,562,116,513,119,539,128,136,428],
- mountains:[538,108,546,135,502,139,558,147,159,403],
- aurora:[580,117,543,139,580,143,525,154,163,447],
- autumn:[537,116,573,143,528,137,539,147,159,434],
- sea:[563,95,518,123,562,127,542,136,148,420],
- dunes:[527,101,572,119,522,129,582,138,150,393],
- space:[561,103,549,127,518,136,565,146,150,472],
- light:[545,101,523,123,551,129,495,140,147,417],
- dojo:[547,112,503,133,573,135,540,141,151,404]
+ sakura:[557,105,564,133,514,133,529,145,156],
+ mountains:[538,108,546,135,502,139,558,147,159],
+ autumn:[546,116,578,141,539,137,548,147,154],
+ sea:[573,96,526,124,572,127,550,136,149],
+ dojo:[555,112,511,132,580,131,544,139,151]
 };
 const portrait={
- sakura:[158,193,165,211,129,210,139,218,226],
- nature:[142,193,166,208,126,212,143,219,226],
- mountains:[148,198,154,215,120,220,161,227,236],
- aurora:[177,190,147,207,176,213,134,219,225],
- autumn:[142,191,174,210,137,206,144,215,221],
- sea:[158,190,127,209,161,216,143,222,230],
- dunes:[133,194,166,208,130,215,174,220,229],
- space:[161,196,160,214,124,222,164,229,235],
- light:[151,194,128,213,156,217,116,221,230],
- dojo:[159,195,131,206,175,207,150,212,220]
+ sakura:[158,193,165,211,127,211,138,218,226],
+ mountains:[148,198,154,215,121,220,161,227,240],
+ autumn:[142,191,171,210,138,207,144,215,225],
+ sea:[158,190,127,209,161,216,143,222,231],
+ dojo:[159,196,131,207,175,208,151,213,222]
 };
 function layout(L){
  const {$}=L,stage=L.stage(),h=stage.height,w=stage.width;
@@ -791,11 +778,16 @@ function layout(L){
  // The navigation bar isn't part of the landscape. Measure the actual
  // stage for a full-height panorama, keeping a single uniform pixel scale.
  const W=phone?192:600,H=phone?384:200;
- const scale=Math.max(w/W,h/H), width=W*scale, height=H*scale;
- // Reserve the full activity panel on short phones even in idle, so the
- // camera never jumps when the player starts a breathing exercise.
- const origin=phone?Math.max(h-height,Math.min((h-height)*.5,h-225*scale-226)):(h-height)*.43;
- const [mx,my,bx,by,tx,ty,bedX,bedY,floor,ledge]=phone?portrait[key]:terrace[key];
+ const [mx,my,bx,by,tx,ty,bedX,bedY,floor]=phone?portrait[key]:terrace[key];
+ // Keep the horizon still between activities. On panoramic displays allow
+ // more sky above the mountain and cabin roofs. Avoid the controls below.
+ const unit=Math.max(w/W,h/H);
+ const surface=phone?Math.max(h-149*unit,Math.min(h*.59,h-218)):
+    Math.min(h*.86,h*.78+Math.max(0,w-h*3)*.085);
+ // Lock scale and origin relative to the terrain, including on an ultrawide.
+ // Fit the extremes of the five plates, so changing rooms cannot move a spirit.
+ const scale=phone ? Math.max(unit,surface/222,(h-surface)/144) : Math.max(unit,surface/149,(h-surface)/41);
+ const width=W*scale,height=H*scale,origin=surface-floor*scale;
  const [shade,sun]=homes[key];
  const set=(k,val)=>root.style.setProperty(k,px(val));
  // Leave the far edge of the cabin in frame, even in the ice room.
@@ -828,29 +820,26 @@ function layout(L){
  const heroSize=sleeping?(phone?32:36)*scale:Math.min(available*(tiny?.55:phone?.35:.344),w*(phone?.32:.235),scale*(phone?63:68));
  const ph=Math.min(heroSize*.40,scale*30);
  const edge=wide&&root.classList.contains('has-sheet')?$('.dl-sheet').offsetWidth+28:short?pan.right+6:0;
- // Centre in the free playing area, keeping the pet behind the shoulder and
- // enough room to click the nearest chest even when the language changes.
- const margin=phone?crop:Math.min(crop,4*scale);
- const safeRight=at(phone?120:502)-crop+margin-Math.max(22,(phone?11:16)*scale)-ph*.5-5;
- const gapX=heroSize*(phone?.55:.61);
- const lane=phone ? .5 : Math.min(.57,Math.max(.26,1-192*scale/w));
- const homeX=Math.max(edge+heroSize*.48,Math.min(w*lane,safeRight-gapX)-(phone&&!tiny?Math.min(28,w*.045):0));
+ // Register the projection of the hover on the usable shelf. Both hands
+ // clear the pet. The pet stays in front of the first furniture hit area.
+ const gapX=heroSize*(phone?.585:.63);
+ const lane=phone ? at(59) : Math.max(at(415),Math.min(w*.61,at(434)));
+ const safeRight=at(phone?119:500)-Math.max(22,(phone?11:16)*scale)-ph*.5-5;
+ const homeX=Math.max(edge+heroSize*.48,Math.min(lane,safeRight-gapX));
  const cx=sleeping?at(bx):tiny?w*.50:homeX;
- const cy=sleeping?origin+by*scale-heroSize*.42:tiny?available*.57:Math.min(available-heroSize*.59,Math.max(available*.55,Math.min(origin+(phone?191:112)*scale,available*.65)));
+ const cy=sleeping?origin+by*scale-heroSize*.42:tiny?available*.57:Math.min(available-heroSize*.51,surface-heroSize*.495);
  set('--kov',heroSize);set('--pw',ph);set('--gy',cy+heroSize*.5);set('--dx',cx-w*.5);
  set('--sp-cx',cx);set('--sp-cy',cy);
  const floats=['owlet','phoenix','bat','jellyfish','clouddragon','dragonling'].includes($('.dl-pet canvas')?.dataset.petPic);
- // Terrestrial companions stand on a real piece of platform. A swimmer
- // or flier can stay by the fighter even over water.
- const edgeX=phone||floats||tiny?0:at(ledge);
- const friendX=Math.min(w-ph*.6,Math.max(cx+gapX,edgeX));
+ const friendX=Math.min(w-ph*.6,cx+gapX);
  const aboveBoard=friendX-ph*.5<pan.right&&friendX+ph*.5>pan.left;
- const groundY=Math.min((aboveBoard?pan.top-stage.top:h)-ph*.53-2,origin+floor*scale-ph*.33);
- const friendY=tiny||floats?cy+heroSize*(phone?.15:key==='nature'?.21:.25):groundY;
+ const groundY=Math.min((aboveBoard?pan.top-stage.top:h)-ph*.53-2,surface-ph*.33);
+ const friendY=tiny||floats?cy+heroSize*(phone?.15:.19):groundY;
+ root.classList.toggle('sp-air-pet',floats);
  homeReach.x=friendX-cx;homeReach.y=friendY-cy;
  set('--friend-x',sleeping?at(bedX):friendX);
  set('--friend-y',sleeping?origin+bedY*scale-ph*.25:friendY);
- set('--sp-ground',groundY+ph*.33-cy-heroSize*.5);
+ set('--sp-ground',surface-cy-heroSize*.47);
  if(root.classList.toggle('sp-sleep',sleeping)!==!!layout.rest && !still.matches){
    root.classList.add('sp-rest-motion');
    clearTimeout(layout.timer);layout.timer=setTimeout(()=>root.classList.remove('sp-rest-motion'),490);

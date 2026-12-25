@@ -538,6 +538,9 @@ function fight_view(array $m, ?string $side): array
             'a' => $st['rooms']['a'] ?? gt_place(game_hero_row((int) $m['a_hero'])),
             'b' => !empty($st['bot']) ? (GT_BOT_PLACE[$st['bot']] ?? 'dojo') : ($st['rooms']['b'] ?? gt_place(game_hero_row((int) $m['b_hero']))),
         ];
+        if (game_spirits()) {
+            $out['vieta'] = array_map('spirit_theme', $out['vieta']);
+        }
         unset($st['rooms']);
     }
     $out['left'] = isset($st['deadline']) ? max(0, (int) $st['deadline'] - time()) : null;   // likęs laikas sekundėmis - naršyklės laikrodžiu netikima

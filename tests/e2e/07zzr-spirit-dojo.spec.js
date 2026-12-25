@@ -41,6 +41,19 @@ test('Floating Dojo · one model per fighter, saved rooms and split battles', as
   const choice = sql("SELECT IFNULL(HEX(theme),'NULL') FROM accounts WHERE id="+account);
   const close = async () => {await p.locator('.dl-sheet .dl-x').click();await expect(p.locator('.dl-sheet')).toBeHidden()};
   try {
+    // Temporarily hidden art should have a working preview, without replacing
+    // the member's saved theme. Check both the website and the game.
+    sql("UPDATE accounts SET theme='space' WHERE id="+account);
+    await p.goto('dojo.php?spirits=1');
+    await p.waitForFunction(()=>window.DL && DL.hero());
+    await expect(p.locator('body')).toHaveAttribute('data-theme','dojo');
+    expect(await p.evaluate(()=>GameArt.spirits.roomOf('dark'))).toBe('dojo');
+    expect(sql("SELECT theme FROM accounts WHERE id="+account)).toBe('space');
+    expect(await p.evaluate(async()=>{
+      const body=new URLSearchParams({_csrf:GAME.csrf,scope:'me',theme:'aurora'});
+      return (await fetch('tema.php',{method:'POST',body})).status;
+    })).toBe(400);
+    expect(sql("SELECT theme FROM accounts WHERE id="+account)).toBe('space');
     if (await p.evaluate(()=>!GameArt.inkId(DL.hero().species))) {
       await p.locator('[data-start="kitsune"]').click();
       await p.locator('[data-startok]').click();
@@ -137,9 +150,9 @@ test('Floating Dojo · one model per fighter, saved rooms and split battles', as
       await close();
       await p.locator('.sp-room').click();
       await expect(p.locator('.dl-sheet')).toHaveAttribute('data-tab','places');
-      await expect(p.locator('.iv-r [data-pick]')).toHaveCount(10);
+      await expect(p.locator('.iv-r [data-pick]')).toHaveCount(5);
       await snap('places-'+width);
-      const room=width===1440?(saved.theme==='space'?'aurora':'space'):'sea';
+      const room=width===1440?'mountains':'sea';
       await p.locator('.iv-r [data-pick="'+room+'"]').click();
       const savedTheme=p.waitForResponse(r=>r.url().includes('tema.php') && r.request().method()==='POST' && r.request().postData()?.includes(room));
       await p.locator('button[data-use="'+room+'"]').click();
@@ -149,7 +162,7 @@ test('Floating Dojo · one model per fighter, saved rooms and split battles', as
       expect(sql('SELECT theme FROM accounts WHERE id='+account)).toBe(room);
       await p.goto('pamokos.php');
       await expect(p.locator('body')).toHaveAttribute('data-theme',room);
-      await expect(p.locator('.theme-pick[data-scope=me] .tp-sw')).toHaveCount(10);
+      await expect(p.locator('.theme-pick[data-scope=me] .tp-sw')).toHaveCount(5);
       expect(await p.evaluate(()=>getComputedStyle(document.body,'::before').backgroundImage)).toContain('/spirits/');
       await snap('lessons-'+width);
       await p.goto('dojo.php');await ready();
@@ -240,7 +253,8 @@ test('Floating Dojo · one model per fighter, saved rooms and split battles', as
         return [image.naturalWidth,image.naturalHeight];
       })));
     });
-    expect(decoded).toEqual(Array(10).fill([[1200,400],[320,640],[448,448],[300,100]]).flat());
+    expect(await p.evaluate(()=>Object.keys(GAME.spirits.rooms))).toEqual(['sakura','mountains','autumn','sea','dojo']);
+    expect(decoded).toEqual(Array(5).fill([[1200,400],[320,640],[448,448],[300,100]]).flat());
     // Room art remains clickable all the way through the entire catalog.
     for(const [width,height] of [[3840,1080],[3440,1440],[2560,1080],[1440,900],[1024,768],[1024,600],[667,375],[768,1024],[375,812],[375,667],[320,568]]){
       await p.setViewportSize({width,height});
@@ -279,7 +293,10 @@ test('Floating Dojo · one model per fighter, saved rooms and split battles', as
           const w=parseFloat(room.getPropertyValue('--sp-width')),h=parseFloat(room.getPropertyValue('--sp-height'));
           if(Math.abs(w/h-ratio)>.01)blocked.push('stretched');
           const x=600-(document.querySelector('#dl').clientWidth+parseFloat(room.getPropertyValue('--sp-crop'))-parseFloat(room.getPropertyValue('--friend-x')))*600/w;
-          if(ratio===3&&key==='mountains'&&!(x>=396&&x<480))blocked.push('pet off the mountain terrace');
+          const unit=w/(ratio===3?600:192);
+          const heroX=(hero.left+hero.width/2-pet.left-pet.width/2)/unit+(ratio===3?x:x*192/600);
+          if(ratio===3 && (heroX<398||heroX>442||x<416||x>481))blocked.push(key+' pair off the terrace');
+          if(ratio!==3 && (heroX<38||heroX>77))blocked.push(key+' outside the phone landing');
           for(const el of document.querySelectorAll('.dl-prop')){
             const r=el.getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
             if(!hit||!el.contains(hit))blocked.push(key+' '+el.className);
@@ -410,7 +427,7 @@ test('Floating Dojo · a member sees the rooms and no design review controls', a
     const p = await login(browser, 'narys@karateka.test', 375, 812);
     await p.goto('dojo.php?spirits=1');
     await p.waitForFunction(()=>window.DL && DL.hero());
-    expect(await p.evaluate(()=>[GAME.admin,GAME.anim,Object.keys(GAME.spirits.rooms).length])).toEqual([false,null,10]);
+    expect(await p.evaluate(()=>[GAME.admin,GAME.anim,Object.keys(GAME.spirits.rooms).length])).toEqual([false,null,5]);
     if (await p.evaluate(()=>!GameArt.inkId(DL.hero().species))) {
       await p.locator('[data-start="kitsune"]').click();
       await p.locator('[data-startok]').click();
@@ -560,24 +577,24 @@ test('Floating Dojo · two screens keep the landscapes each player brought into 
       windows.push(p);
       await p.goto('dojo.php?spirits=1');
       await p.waitForFunction(()=>window.DL && DL.hero());
-      const theme=i?'aurora':'autumn';
+      const theme=i?'mountains':'autumn';
       expect(await p.evaluate(t=>ThemePick.mine(t,true),theme)).toBe(true);
       await expect(p.locator('#dl')).toHaveAttribute('data-room',theme);
     }
     const [a,b]=windows;
     const inv=await api(a,{action:'invite',to:await b.evaluate(()=>DL.hero().id),game:'kova'});
     expect(inv.ok).toBe(true);match=Number(inv.id);
-    expect(await a.evaluate(()=>ThemePick.mine('dunes',true))).toBe(true);
+    expect(await a.evaluate(()=>ThemePick.mine('sakura',true))).toBe(true);
     expect((await api(b,{action:'accept',id:match})).ok).toBe(true);
     for(const [i,p] of windows.entries()){
       const view=(await api(p,{match})).match;
       expect(view.side).toBe(i?'b':'a');
-      expect(view.vieta).toEqual({a:'autumn',b:'aurora'});
+      expect(view.vieta).toEqual({a:'autumn',b:'mountains'});
       expect(view.state.rooms).toBeUndefined();
       await p.emulateMedia({reducedMotion:'reduce'});
       await p.goto('dojo.php?m='+match);
-      await expect(p.locator('#dl')).toHaveAttribute('data-room',i?'aurora':'autumn');
-      await expect(p.locator('#dl')).toHaveAttribute('data-rival',i?'autumn':'aurora');
+      await expect(p.locator('#dl')).toHaveAttribute('data-room',i?'mountains':'autumn');
+      await expect(p.locator('#dl')).toHaveAttribute('data-rival',i?'autumn':'mountains');
       await expect(p.locator('.gl-f.my canvas.ink-hero[data-spirit]')).toBeVisible();
       await expect(p.locator('#dl')).not.toHaveClass(/sp-flight/);
       noJsErrors(p);

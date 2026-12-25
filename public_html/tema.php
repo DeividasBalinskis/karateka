@@ -43,7 +43,7 @@ if (post('action') === 'review') {   // v2.22: kovotojo, gyvūnėlio ar temos ve
     exit(json_encode(['ok' => true]));
 }
 $theme = (string) post('theme');
-if (!isset(THEMES[$theme])) {
+if (!isset(THEMES[$theme]) || (post('scope') === 'me' && game_spirits() && !isset(SPIRIT_ROOMS[$theme]))) {
     http_response_code(400);
     exit(json_encode(['ok' => false, 'error' => 'Tokios temos nėra.']));
 }

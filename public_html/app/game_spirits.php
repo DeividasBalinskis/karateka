@@ -1,16 +1,11 @@
 <?php
 // Žaidėjo Dojo ir svetainės vietos. Inventoriaus raktai išlieka tie patys.
-const SPIRIT_SCENES = 'img/zaidimas/spirits/r43/';
+const SPIRIT_SCENES = 'img/zaidimas/spirits/r44/';
 const SPIRIT_ROOMS = [
     'sakura' => ['01-Cherry-Basin', 'Vyšnių slėnis'],
-    'nature' => ['02-Orchid-Trail', 'Orchidėjų takas'],
     'mountains' => ['03-High-Pass', 'Kalnų perėja'],
-    'aurora' => ['04-Polar-Glass', 'Ledo gelmės'],
     'autumn' => ['05-Golden-Bell', 'Aukso varpas'],
     'sea' => ['06-Pearl-Stairs', 'Perlų laiptai'],
-    'dunes' => ['07-Sunken-Kingdom', 'Nugrimzdusi karalystė'],
-    'space' => ['08-Ring-Shadow', 'Žiedų šešėlis'],
-    'light' => ['09-Jade-Carvers', 'Nefrito meistrai'],
     'dojo' => ['10-Indigo-Keep', 'Indigo tvirtovė'],
 ];
 const SPIRIT_IDS = [
@@ -42,7 +37,9 @@ function spirit_theme(string $key): string
     if (isset(SPIRIT_ROOMS[$key])) {
         return $key;
     }
-    return ['dark' => 'space', 'volcano' => 'autumn', 'winter' => 'mountains'][$key] ?? 'sakura';
+    // Older choices and match snapshots keep their original keys in storage.
+    return ['dark' => 'dojo', 'space' => 'dojo', 'aurora' => 'mountains', 'dunes' => 'sea',
+        'volcano' => 'autumn', 'winter' => 'mountains'][$key] ?? 'sakura';
 }
 
 function spirit_window(array &$cfg): void

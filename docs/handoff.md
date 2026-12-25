@@ -1,5 +1,9 @@
 # Handoff
 
+## 2026-12-25 · 2.43 · codex/dojo-2-23
+
+Test only. Five selectable spirit themes use the r44 terrain plates. Resolve archived preferences and duel snapshots with spirit_theme at display time. Keep stored keys for reactivation. Hero, companion and ground positions share a registered surface on desktop and phone. Reselecting a different theme is voluntary. No migration.
+
 ## 2026-12-24 · 2.40 · codex/dojo-2-23
 
 R30 is test-only. Opt in locally with dojo.php?spirits=1 and the tusas style. The 10 room IDs are personal themes on account pages. Existing hero preferences are left in place for older matches. Invites and bot matches snapshot each participant's chosen landscape for the duel and souvenir. No schema change. Design review remains in the admin Dojo, under the same review scope as 2.39.
