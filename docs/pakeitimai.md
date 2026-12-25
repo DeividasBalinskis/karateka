@@ -4,6 +4,13 @@ Versija rodoma šalia logotipo (tik test svetainėje ir kompiuteryje, oficialioj
 Numeris saugomas faile `public_html/app/VERSION`. Kiekvienas įkėlimas į test = nauja versija.
 Jei svetainėje matai senesnį numerį nei čia viršuje - naujausia versija dar neįkelta.
 
+## v2.42 - 2026-12-25 (Platesnis vaizdas Dojo)
+
+- Dabar matosi daugiau kraštovaizdžio ir mažiau stambių pikselių. Visos dešimt vietovių pritaikytos platiems ekranams. Telefonuose ir kovose fonai taip pat ryškesni.
+- Kovotojai ir gyvūnėliai apšviesti pagal vietovę. Pataisytos poilsio vietos, veidrodžio ir skrynios mygtukų padėtys.
+- Visi 31 kovotojas medituoja ir miega skirtingomis pozomis. Smūgiuodami ir gindamiesi jie pasuka letenas, kanopas arba sparnus. Treniruotėse kaitalioja keturis smūgius.
+- Sušvelnintas lapijos ir pievų kontrastas. Siauruose ekranuose palikta vietos pasirinktos veiklos mygtukui.
+
 ## v2.41 - 2026-12-25 (Dojo spalvos ir dešimt vietovių)
 
 - Visų 31 kovotojo kontūrai įgavo jų pačių spalvų. Veidrodyje, namuose ir kovose matosi tie patys šviesos potėpiai. Uodega tolygiai pereina į kūną.

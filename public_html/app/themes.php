@@ -405,7 +405,7 @@ function theme_picker_html(string $scope, string $current, string $btnClass = ''
         $list = [];
         foreach (SPIRIT_ROOMS as $id => [$file, $name]) {
             $list[$id] = [THEMES[$id][0], $name, THEMES[$id][2], ''];
-            $tiles[$id] = url(SPIRIT_SCENES . 'rooms/' . $file . '.png');
+            $tiles[$id] = url(SPIRIT_SCENES . 'thumb/' . $file . '.png');
         }
     } elseif ($scope === 'me') {
         $list = [];

@@ -1,6 +1,6 @@
 <?php
 // Žaidėjo Dojo ir svetainės vietos. Inventoriaus raktai išlieka tie patys.
-const SPIRIT_SCENES = 'img/zaidimas/spirits/r42/';
+const SPIRIT_SCENES = 'img/zaidimas/spirits/r43/';
 const SPIRIT_ROOMS = [
     'sakura' => ['01-Cherry-Basin', 'Vyšnių slėnis'],
     'nature' => ['02-Orchid-Trail', 'Orchidėjų takas'],
@@ -53,7 +53,7 @@ function spirit_window(array &$cfg): void
     $cfg['catalog']['places225'] = [];
     foreach (SPIRIT_ROOMS as $k => [$file, $name]) {
         $cfg['spirits']['rooms'][$k] = $file;
-        $cfg['catalog']['places225'][] = [$k, $k, t($name), '', $art . 'rooms/' . $file . '.png'];
+        $cfg['catalog']['places225'][] = [$k, $k, t($name), '', $art . 'rooms/' . $file . '.png', '', $art . 'thumb/' . $file . '.png'];
     }
     $cfg['gt']['book']['places'] = count(SPIRIT_ROOMS);
     $cfg['gt']['book']['pets'] = count(GT_PETS);

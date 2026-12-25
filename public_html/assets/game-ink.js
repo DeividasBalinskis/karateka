@@ -818,6 +818,7 @@
   /** R12: nutraukia glostymą (A.state - tikras būsenos keitimas, A.act - svarbesnis judesys). Gyvūnėlis tik to glostymo džiaugsmą baigia per ~0,24 s (be šuoliuko po jo),
       dar neprasidėjusios širdelės nebeatsiranda, jau kylančios baigia savo kelią. Kitų gyvūnėlių judesių ir širdelių neliečia (tikrinama, ar tai tie patys objektai) */
   function unpet(cv) {   // grąžina true, jei K25 tuo metu sėdėjo (game-k25.js: stovėjęs sėdi nuo ~.12 iki ~.93 glostymo)
+    if (cv && cv._spiritPat) cv._spiritPat = 0;
     var L = cv && cv._patL, P = cv && cv._rpat, t = now(); if (!P && !L) return false;
     var k = P ? (t - P.t0) / P.ms : 1, sat = !!(P && P.k25 != null && (P.k25 === 'sit' || k > .12 && k < .93)); cv._rpat = cv._patL = null; cv._done = false;
     if (!L || t >= L.until) return sat; var p = L.p, a = p._act, h = p._hearts; cv._cut = L.until; p._done = false;
@@ -1506,7 +1507,7 @@
     for (var j = LIVES.length - 1; j >= 0; j--) if (!LIVES[j].isConnected) unlive(LIVES[j]);   // kovotojas pakeistas - gyvas sluoksnis atiduodamas
     for (var i = 0; i < live.length; i++) {
       var cv = live[i]; if (!cv._kind || !RO && !cv._done) watch(cv); if (cv._kind > 2 || !cv._see) continue;
-      if (cv._done && !cv.closest('.lunge, .hero-jump')) continue; if (calm && !cv._act && !cv._mark && !cv._walk && !cv._fade && !cv._hearts && !cv._pat && !cv._rpat && !cv._bk) continue;   // R12: glostymas - visu greičiu
+      if (cv._done && !cv.closest('.lunge, .hero-jump')) continue; if (calm && !cv._act && !cv._mark && !cv._walk && !cv._fade && !cv._hearts && !cv._pat && !cv._spiritPat && !cv._rpat && !cv._bk) continue;   // R12: glostymas - visu greičiu
       if (cv._kind === 2) drawPet(cv, t); else drawHero(cv, t);
     }
   }

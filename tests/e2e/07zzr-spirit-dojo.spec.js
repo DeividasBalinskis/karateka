@@ -189,18 +189,60 @@ test('Floating Dojo · one model per fighter, saved rooms and split battles', as
       const clearing=savedResponse();
       await p.locator('.sk [data-rvl]').uncheck();await clearing;await close();
     }
+    // Exercise the shipped painter without screen shake, shields or hit sparks.
+    // None of those effects should be able to disguise a missing pose.
+    const actionCheck=await p.evaluate(async()=>{
+      const no=()=>{},frames=Object.entries(GAME.spirits.ids).map(([species,id])=>{
+        const cv=document.createElement('canvas');
+        cv.dataset.ink=species;cv._w=200;
+        const draw=(name='',state='')=>{
+          cv._spiritRest=null;
+          cv._act=name?{n:name,strike:name==='punch',t0:200,up:150,wait:50,go:100,hold:90,back:310}:null;
+          GameArt.spirits.hero(cv,500,state,200,no,no,no,no);
+        };
+        draw();
+        return {id,cv,draw};
+      });
+      for(let j=0;j<120&&frames.some(f=>!f.cv.dataset.spirit);j++)await new Promise(r=>setTimeout(r,50));
+      const problems=[];
+      for(const {id,cv,draw} of frames){
+        if(cv.dataset.spirit!==id){problems.push(id+' unavailable');continue}
+        const pixels=()=>cv.getContext('2d').getImageData(0,0,200,200).data;
+        const silhouettes=new Set();
+        for(const [name,state] of [['',''],['','meditacija'],['','miegas'],['block',''],['punch','']]){
+          draw(name,state);
+          const data=pixels();
+          let sum=0;
+          for(let j=3;j<data.length;j+=4)if(data[j]>127)sum+=j;
+          if(!sum||silhouettes.has(sum))problems.push(id+' '+(name||state)+' silhouette');
+          silhouettes.add(sum);
+        }
+        // The three light tips of Baku's fist stand vertically on the
+        // leading edge at contact. Its downward idle paw cannot pass this.
+        if(id==='K22'){
+          const data=pixels(),ys=[];
+          for(let y=80;y<120;y++)for(let x=178;x<190;x++){
+            const i=4*(y*200+x);
+            if(data[i+3]>200&&data[i]>212&&data[i+1]>175)ys.push(y);
+          }
+          if(!ys.length||Math.max(...ys)-Math.min(...ys)<17)problems.push('Baku hoof did not turn');
+        }
+      }
+      return problems;
+    });
+    expect(actionCheck).toEqual([]);
     // A missing cropped scene must not go unnoticed until the first battle.
     const decoded=await p.evaluate(async()=>{
       const {art,rooms}=GAME.spirits;
-      return Promise.all(Object.values(rooms).flatMap(name=>['rooms','phone','battle'].map(async view=>{
+      return Promise.all(Object.values(rooms).flatMap(name=>['rooms','phone','battle','thumb'].map(async view=>{
         const image=new Image();
         image.src=art+view+'/'+name+'.png';await image.decode();
-        return image.naturalWidth/image.naturalHeight;
+        return [image.naturalWidth,image.naturalHeight];
       })));
     });
-    expect(decoded).toEqual(Array(10).fill([2,.5,1]).flat());
+    expect(decoded).toEqual(Array(10).fill([[1200,400],[320,640],[448,448],[300,100]]).flat());
     // Room art remains clickable all the way through the entire catalog.
-    for(const [width,height] of [[3440,1440],[2560,1080],[1440,900],[1024,768],[768,1024],[375,812],[375,667],[320,568]]){
+    for(const [width,height] of [[3840,1080],[3440,1440],[2560,1080],[1440,900],[1024,768],[1024,600],[667,375],[768,1024],[375,812],[375,667],[320,568]]){
       await p.setViewportSize({width,height});
       await p.evaluate(()=>{DL.hero().pet={species:'crab'};DL.home()});
       await p.waitForSelector('.dl-pet canvas');
@@ -226,16 +268,18 @@ test('Floating Dojo · one model per fighter, saved rooms and split battles', as
           const board=document.querySelector('.dl-pan').getBoundingClientRect();
           const hero=document.querySelector('.dl-hero').getBoundingClientRect();
           centres.add([Math.round(hero.left+hero.width/2),Math.round(hero.top+hero.height/2)].join('/'));
+          const centre=document.elementFromPoint(hero.left+hero.width/2,hero.top+hero.height/2);
+          if(!document.querySelector('.dl-hero').contains(centre))blocked.push(key+' fighter behind controls');
           if(pet.left+pet.width/2<=hero.left+hero.width/2)blocked.push(key+' companion on wrong side');
           if(pet.bottom>board.top+2 && pet.left<board.right && pet.right>board.left)blocked.push(key+' pet');
-          const ratio=matchMedia('(max-aspect-ratio:11/10)').matches?.5:2;
+          const ratio=matchMedia('(max-aspect-ratio:11/10)').matches?.5:3;
           const hall=getComputedStyle(document.querySelector('.spirit-hall'));
-          if(!hall.backgroundImage.includes('/'+(ratio===2?'rooms':'phone')+'/'+GAME.spirits.rooms[key]+'.png'))blocked.push(key+' art');
+          if(!hall.backgroundImage.includes('/'+(ratio===3?'rooms':'phone')+'/'+GAME.spirits.rooms[key]+'.png'))blocked.push(key+' art');
           if(hall.transform!=='none')blocked.push(key+' cabin on wrong side');
           const w=parseFloat(room.getPropertyValue('--sp-width')),h=parseFloat(room.getPropertyValue('--sp-height'));
           if(Math.abs(w/h-ratio)>.01)blocked.push('stretched');
-          const x=384-(document.querySelector('#dl').clientWidth+parseFloat(room.getPropertyValue('--sp-crop'))-parseFloat(room.getPropertyValue('--friend-x')))*384/w;
-          if(ratio===2&&key==='mountains'&&!(x>=118&&x<240))blocked.push('pet off the mountain terrace');
+          const x=600-(document.querySelector('#dl').clientWidth+parseFloat(room.getPropertyValue('--sp-crop'))-parseFloat(room.getPropertyValue('--friend-x')))*600/w;
+          if(ratio===3&&key==='mountains'&&!(x>=396&&x<480))blocked.push('pet off the mountain terrace');
           for(const el of document.querySelectorAll('.dl-prop')){
             const r=el.getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
             if(!hit||!el.contains(hit))blocked.push(key+' '+el.className);
@@ -534,7 +578,7 @@ test('Floating Dojo · two screens keep the landscapes each player brought into 
       await p.goto('dojo.php?m='+match);
       await expect(p.locator('#dl')).toHaveAttribute('data-room',i?'aurora':'autumn');
       await expect(p.locator('#dl')).toHaveAttribute('data-rival',i?'autumn':'aurora');
-      await expect(p.locator('.gl-f.my canvas')).toBeVisible();
+      await expect(p.locator('.gl-f.my canvas.ink-hero[data-spirit]')).toBeVisible();
       await expect(p.locator('#dl')).not.toHaveClass(/sp-flight/);
       noJsErrors(p);
     }

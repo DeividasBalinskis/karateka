@@ -1,15 +1,14 @@
 /* One full-bleed scene. Text pages have paper over the same view as the Dojo. */
 @media screen{
- html body[data-theme]{--scene-art:var(--room-img);--scene-focus:65%;--scene-paper:color-mix(in srgb,var(--paper) 60%,transparent)}
+ html body[data-theme]{--scene-art:var(--room-img);--scene-focus:43%;--scene-paper:color-mix(in srgb,var(--paper) 60%,transparent)}
  @media(max-aspect-ratio:11/10){html body[data-theme]{--scene-art:var(--room-phone);--scene-focus:50%}}
  html body[data-theme]::before{
    content:"";position:fixed;inset:0!important;width:100%;height:100%;transform:none!important;
    background:linear-gradient(var(--scene-paper),var(--scene-paper)),var(--scene-art) right var(--scene-focus)/cover no-repeat;
    image-rendering:pixelated;pointer-events:none;z-index:-1
  }
- html body[data-theme]{--scene-x:calc(100% + clamp(0px,(200vh - 100vw)*.28,6.25vh))}
- @media(max-aspect-ratio:11/10){html body[data-theme]{--scene-x:calc(100% + clamp(0px,(50vh - 100vw)*.28,.26vh))}}
- @media(min-aspect-ratio:1101/1000){html body[data-theme="aurora"]{--scene-x:calc(100% + clamp(0px,(200vh - 100vw)*.28,2.08333vh))}}
+ html body[data-theme]{--scene-x:calc(100% + clamp(0px,(300vh - 100vw)*.16,2.5vh))}
+ @media(max-aspect-ratio:11/10){html body[data-theme]{--scene-x:calc(100% + clamp(0px,(50vh - 100vw)*.16,.26vh))}}
  html body.dl-page[data-theme]{--scene-paper:transparent}
  html body.is-admin[data-theme]{--scene-paper:color-mix(in srgb,var(--paper) 85%,transparent)}
  html body.fono-slinktis:not(.scena)[data-theme]::before{

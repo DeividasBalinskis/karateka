@@ -305,23 +305,48 @@ function makeSpirits(spec){
  }
  const tile=document.createElement('canvas');tile.width=136;tile.height=116;
  const brush=tile.getContext('2d');
+ // Degrees turn the striking surface of each drawing toward local +X.
+ // The canvas is mirrored for home and player two only after painting.
+ const wrist={
+   K01:85,K02:65,K04:-88,K05:85,K06:-74,K07:46,K08:78,K09:60,
+   K11:-85,K12:-54,K13:64,K16:-12,K17:-14,K19:76,K22:-90,K23:-48,
+   K24:-58,K26:-8,K27:12,K28:79,K31:26,K32:-84,K34:-80,K37:18,S02:32,S06:62
+ };
+ // Weight of the folded wrist, forward reach and rest spacing, by anatomy.
+ // x and y are percentages of each fighter's own height, relative to the belt.
+ const palms={
+   K01:[11,11,48],K02:[10.5,9,38],K04:[10,9,-38],K05:[9,10,57],
+   K06:[27,11,16],K07:[10,10,48],K08:[15,7,60],K09:[9,9,55],
+   K11:[8,8,-54],K12:[9,8,-42],K13:[9,8,42],K16:[9,7,16],K17:[9,8,0],
+   K19:[11,9,50],K22:[10,9,-38],K23:[10,10,-22],K24:[11,9,-42],
+   K26:[9,9,0],K27:[11,8,9],K28:[12,10,47],K31:[8,8,18],
+   K32:[8,8,-50],K34:[11,9,-49],K37:[12,10,28],S02:[13,8,24],S06:[10,8,50]
+ };
  function draw(ctx,s,x,y,side,time=0,pose={}){
    const {w,h,parts:p,root,settings:c,k}=s,alt=false;
-   const n=wrap(Math.floor(time+1e-6)),a=wrap(time)*pi/14,U=h*.01,bob=c.lift*U*sin(a);
+   const {sit=0,nap=0,wind=0,drive=0,guard=0,flinch=0,cheer=0,low=0,pat=0}=pose;
+   const rest=sit+nap;
+   const n=wrap(Math.floor(time+1e-6)),a=wrap(time)*pi/14,U=h*.01;
+   const bob=c.lift*U*sin(a)*(1-.67*sit-.85*nap)*(1-drive);
    const scale=side/Math.max(w,h)*(1-(k==='K21'?.002:0)*Math.max(0,c.wingSize-100))*({K11:.91,K32:.88,K30:.93,K25:.97,K34:.97,S03:.929}[k]||1);
-   const left=Math.round(x-w*scale/2),top=Math.round(y+scale*(bob-h/2));
+   const retreat=pose.arena?0:({K05:6,K09:7,K12:4,K13:6,K16:6,K23:4,K26:4,K27:4})[k]||0;
+   const left=Math.round(x-w*scale/2-retreat*drive*scale*U),top=Math.round(y+scale*(bob-h/2));
+   const belt=(s.x0+s.x1)/2;
    ctx.save();ctx.imageSmoothingEnabled=false;
-   const item=(t,dx,dy,degrees=0,px=.5,py=.5,size=1)=>{
+   const item=(t,dx,dy,degrees=0,px=.5,py=.5,size=1,joint=null)=>{
       const ax=Math.round(left+(t.x+dx+t.w*px)*scale),ay=Math.round(top+(t.y+dy+t.h*py)*scale);
-      ctx.save();ctx.translate(ax,ay);if(degrees)ctx.rotate(degrees*rad);
+      ctx.save();
+      const pivot=joint||[ax,ay];
+      ctx.translate(pivot[0],pivot[1]);if(degrees)ctx.rotate(degrees*rad);
       const dw=Math.round(t.w*scale*size),dh=Math.round(t.h*scale*size);
-      ctx.drawImage(t.image,-Math.round(dw*px),-Math.round(dh*py),dw,dh);
-      ctx.restore()
+      ctx.drawImage(t.image,ax-pivot[0]-Math.round(dw*px),ay-pivot[1]-Math.round(dh*py),dw,dh);
+      ctx.restore();
+      return pivot
    };
-   const delay=a-.16;
+   const delay=a-.16, guards=[];
    const rear=c.swing*U;
-   if(k==='K16')item({...p.rear,image:monkeyTail(p.rear,n)},7,7);
-   else if(p.rear)item(p.rear,({K20:12,K03:11,K17:11,K07:17,K13:17,K12:13,K16:6,K24:8,S06:7}[k]||0),0,(k==='K13'?.48:1)*rear*50/p.rear.w*sin(delay-.53),.97,(s.root-p.rear.y-7)/p.rear.h);
+   if(k==='K16')item({...p.rear,image:monkeyTail(p.rear,n)},7,7,nap*50,nap?.97:.5,nap?(s.root-p.rear.y-7)/p.rear.h:.5);
+   else if(p.rear)item(p.rear,({K20:12,K03:11,K17:11,K07:17,K13:17,K12:13,K16:6,K24:8,S06:7}[k]||0),0,(k==='K13'?.48:1)*rear*50/p.rear.w*sin(delay-.53)+nap*49,.97,(s.root-p.rear.y-7)/p.rear.h);
    if(p.fan)item(p.fan,-14,0,-rear*50/p.fan.w*sin(delay-.53),.03,.39);
    if(p.foam)item(p.foam,0,-U*sin(a-.8));
 
@@ -331,17 +356,49 @@ function makeSpirits(spec){
     const wh=a-c.wingLag*rad;
     let [base,spread,tilt]=({K11:[-14.5,r?17:10,1],K25:[-5,7.5,1],K30:[-6.1,r?11:8,1],K18:[-2.5,2,1],K21:[-3,alt?5:4,1],K32:[-15.3,r?19:16,1],S03:[alt?-10:s.id==='S03-honey'?-9:-6,alt?13.5:s.id==='S03-honey'?11:3.3,1],S04:[-8,8,1]})[k]||[0,0,1];
     let wx=sign*(spread+c.wingGap-(({K11:[3,2],K32:[2,1.1],K25:[5.5,3.8],K21:[3,3],K30:[2,1.3],K18:[3.5,4],S03:[0,1.3],S04:[3.5,3]})[k]?.[r]||0))*U,wy=U*(base-c.raise+c.wings*sin(wh)),ang=c.angle*sign*tilt*sin(wh-.42);
-    if(r && !p.right){
-      const carry=k==='S03'?.05:k==='K21'?.32:k==='K25'?.46:.8;
-      wx+=(pose.reach||0)*U*carry;wy+=(pose.y||0)*U*(.5+carry*.5);
+    // Wing-only fighters sweep with the whole wing. Dragons with forepaws
+    // counterbalance their strike with the wings and fold them when resting.
+    const wingOnly=!p.right, open=wingOnly?1:.5;
+    const spreadPose=guard*.5+cheer*.64+flinch*.28;
+    const fold=sit*(wingOnly?1:.72);
+    const sweep=({K18:48,K21:41,K25:27,S03:24,S04:-26})[k]||0;
+    const relax=({K18:62,K21:58,K25:57,S03:62,S04:41,K11:32,K32:29,K26:24})[k]||38;
+    const stress=1-rest*.81-drive*.89;
+
+    ang=ang*stress+sign*(relax*fold-35*spreadPose-14*wind+10*flinch)
+       +(wingOnly?(r?(sweep+(pose.arc||0))*drive+23*pat:17*drive):sign*drive*18);
+    wx+=sign*U*(-fold*3+spreadPose*1.6-open*wind*4-(r?1:3)*drive-guard*6);
+    wy+=U*(-c.wings*sin(wh)*(1-stress)+4*fold-spreadPose*10-wind*4+low*8);
+    if(wingOnly&&r){
+      // Leading wing reaches from the shoulder. Keep its long feathers clear of the face.
+      wx+=U*(drive*(pose.arena?10:k==='S03'?-3:3)+pat*4);
+      wy+=U*(drive*((pose.targetY||0)*.66+1)+pat*(pose.y||0));
+    }
+    // Fold from the wing root toward the back. Do not let a wing drift
+    // above the pillow or sit across the striking hand at contact.
+    const tuck=nap||(!wingOnly&&r?drive:0);
+    if(tuck){
+      wx+=((belt-wing.x-wing.w*(r?.1:.9))+sign*U*5-wx)*tuck;
+      wy+=(s.y0-wing.y-wing.h*.6-U*11-wy)*tuck;
+      ang+=(sign*(wingOnly?44:23)-ang)*tuck;
+    }
+    if(wingOnly&&guard){
+      wx+=(belt-wing.x-wing.w*(r?.1:.9)+U*(r?21:-9)-wx)*guard;
+      wy+=(s.y0-wing.y-wing.h*.6-U*(r?15:11)-wy)*guard;
+      ang+=((r?-37:28)-ang)*guard;
     }
     if(k==='K26'){
+      wx+=sign*2.3*U;wy-=c.wings*.55*sin(wh)*U;
       const xp=r?(alt?337:339):(alt?133:140),yp=r?178:181;
-      item(wing,sign*(c.wingGap+2.3)*U,(-c.raise+c.wings*.45*sin(wh))*U,ang*.83,(xp-wing.x)/wing.w,(yp-wing.y)/wing.h,c.wingSize/100);
+      item(wing,wx,wy,ang*.83,(xp-wing.x)/wing.w,(yp-wing.y)/wing.h,c.wingSize/100);
     }else{
       const size=['K11','K32','K30'].includes(k)?.93:k==='S03'?(s.id==='S03-honey'?1.46:alt?1:1.34) :1;
-      item(wing,wx,wy,ang,r?.1:.9,.6,size*c.wingSize/100);
-      if(p['mark'+l])item(p['mark'+l],wx+sign*U*1.1,wy+ang*sign*.8-U*.9,ang);
+      // Raise the leading wing across the breast to parry.
+      const show=wingOnly&&guard>.42;
+      const paint=()=>item(wing,wx,wy,ang,r?.1:.9,.6,size*c.wingSize/100);
+      if(show)guards.push(paint);
+      const pivot=show?null:paint();
+      if(p['mark'+l]&&!show&&!nap)item(p['mark'+l],wx+sign*U*1.1,wy+ang*sign*.8-U*.9,ang,.5,.5,1,drive||wind||sit?pivot:null);
     }
    }
 
@@ -352,6 +409,7 @@ function makeSpirits(spec){
    brush.clearRect(0,0,136,116);wisp(brush,s,n,68,3,10);
    ctx.drawImage(tile,p1,base-Math.max(1,Math.round(3*(p2-p1)/136)),p2-p1,Math.round(116*(p2-p1)/136));
    ctx.drawImage(pose.rest?closedEyes(s):p.body.image,x0,y0,bw,k==='K09'?bh:base-y0);
+   for(const paint of guards)paint();
    for(const r of [0,1]){
     let sign=r?1:-1,l=r?'R':'L',hand=p[r?'right':'left'];if(!hand)continue;
     const ha=a-(c.delay+(r?0:c.lead))*rad;
@@ -367,11 +425,39 @@ function makeSpirits(spec){
     const amp=(r?c.right:c.left)*U*amount;
     let dx=sign*((gap+c.gap-closer)*U+amp*.16*cos(ha)),dy=(rise-c.arms)*U+amp*(1.22*sin(ha)-.38*sin(a));
     if(k==='K09')dx-=r?3:2;
-    if(r){dx+=(pose.reach||0)*U;dy+=(pose.y||0)*U}
-    const ang=0;
-    item(hand,dx,dy,ang,.5,.5,size);
-    if(p['mark'+l])item(p['mark'+l],dx,dy-amp*.12*sin(ha-.7),ang);
-    if(p['drop'+l])item(p['drop'+l],dx,dy+amp*.15*cos(ha)+U*.67,ang);
+    const [apart,height,turn]=palms[k];
+    const center=hand.x+hand.w*.5, level=hand.y+hand.h*.5;
+    let ang=0;
+    function toward(weight,X,Y,theta){
+      if(!weight)return;
+      dx+=(belt+X*U-center-dx)*weight;
+      dy+=(s.y0+Y*U-level-dy)*weight;
+      ang+=(theta-ang)*weight;
+    }
+    const blade=k==='K06';
+    // Rest both hands together at the knot, then tuck them against the cheek in bed.
+    toward(sit,sign*(apart+sin(a-.2)*.5),-height+cos(a)*.67,sign*turn);
+    toward(nap,sign*apart*.91-2,blade?-5:-height-4+sin(a)*.4,sign*turn*.6);
+    if(r){
+      toward(wind,blade?27:16,-6,turn*.38);
+      if(drive){
+        const target=Math.min(pose.arena?62:k==='K23'?41:46,pose.targetX+(blade?-6:0))+retreat;
+        toward(drive,target+(w*.5-belt)/U,pose.targetY+(h*.5-s.y0)/U,wrist[k]+pose.arc);
+      }
+      toward(pat,blade?33:30,pose.y-11,wrist[k]*.5);
+    }else{
+      toward(wind,blade?-26:-18,-19,-turn*.65);
+      toward(drive,blade?-22:-11,blade?-13:-8,-turn*.65);
+      toward(pat,-15,-9,-turn*.5);
+    }
+    // A staggered guard leaves the eyes and muzzle visible.
+    toward(guard,r?(blade?27:23):(blade?-25:1),r?-24:-10,r?turn*.55:-turn);
+    toward(flinch,sign*(blade?32:27),-5,sign*(blade?10:29));
+    toward(cheer,sign*(blade?31:30),-36,-sign*(blade?57:33));
+    toward(low,sign*(blade?22:14),1,sign*17);
+    const pivot=item(hand,dx,dy,ang,.5,.5,size);
+    if(p['mark'+l]&&!(rest||guard||drive||wind||cheer||pat))item(p['mark'+l],dx,dy-amp*.12*sin(ha-.7),ang,.5,.5,1,pivot);
+    if(p['drop'+l])item(p['drop'+l],dx,dy+amp*.15*cos(ha)+U*.67,ang,.5,.5,1,pivot);
    }
 
    ctx.restore()
@@ -412,48 +498,83 @@ function hero(cv,t,st,want,shift,shield,splash,zzz){
  const c=cv.getContext('2d');c.clearRect(0,0,n,n);
  const s=rig.list[0], inBattle=!!cv.closest('.gl-f');
  const rest=st==='miegas', seated=st==='meditacija'||st==='sit';
- const train=st==='treniruote'&&!calm;
- const seconds=(t%2800)/100;
- let a=cv._act, dx=0,dy=0, tilt=0, hand=0, lift=0, block=false;
+ const atHome=cv.closest('.dl-hero'), pat=cv._spiritPat && clamp((t-cv._spiritPat)/1050);
+ if(pat===1||rest||cv._act)cv._spiritPat=0;
+ const stroking=!!(atHome&&cv._spiritPat&&!calm&&pat>0&&pat<1);
+ const touch=stroking?Math.sin(Math.PI*pat)**2:0;
+ if(atHome)atHome.classList.toggle('sp-touch',stroking&&pat>.06&&pat<.94);
+ if(rest&&cv._act)cv._act=null;
+ const train=st==='treniruote'&&!calm&&!stroking&&!root.classList.contains('in-mini');
+ const ease=v=>{v=clamp(v);return v*v*(3-2*v)};
+ let a=cv._act,dx=0,dy=0,tilt=0,block=false;
  if(a&&t-a.t0>=a.up+a.wait+a.go+a.hold+a.back)a=cv._act=null;
- if(!a&&train&&t%2200<700)a={n:'punch',strike:true,t0:t-t%2200,up:120,wait:50,go:90,hold:90,back:350};
+ if(!a&&train&&t%2200<940){
+   const n=['punch','yoko','mawashi','sweep'][Math.floor(t/2200)%4];
+   a={n,strike:true,t0:t-t%2200,up:180,wait:60,go:150,hold:150,back:400};
+ }
+ let mode=rest?2:seated?1:0;
+ let r=cv._spiritRest;
+ if(!r||r.actor!==id)r=cv._spiritRest={actor:id,mode,sit:+seated,nap:+rest,start:t-500,oldSit:+seated,oldNap:+rest};
+ if(r.mode!==mode){
+   r.oldSit=r.sit;r.oldNap=r.nap;r.mode=mode;r.start=t;
+ }
+ const blend=calm?1:ease((t-r.start)/440);
+ r.sit=r.oldSit+(+seated-r.oldSit)*blend;
+ r.nap=r.oldNap+(+rest-r.oldNap)*blend;
+ const sit=r.sit*(1-touch), nap=r.nap;
+ const seconds=(t%2800)/100;
+ // Integrate the slower rest rhythm so the tail continues from its current cel.
+ if(r.clock==null||t<r.last||t-r.last>500)r.clock=seconds;
+ else r.clock=(r.clock+(t-r.last)*(1-.56*sit-.82*nap)/100)%28;
+ r.last=t;
+ const pose={arena:inBattle,sit,nap,pat:touch,y:13+4*Math.sin((pat||0)*Math.PI*4),rest:sit+nap>.46};
+ const size=n*(inBattle ? (innerWidth<=600 ? .436 : .62) : .84-.12*nap);
+ const centre=.49+(inBattle?.045:.09*nap);
  if(a){
-   const elapsed=t-a.t0,contact=a.up+a.wait+a.go,returning=clamp((elapsed-contact-a.hold)/Math.max(1,a.back));
-   const w=Math.sin(Math.PI*.5*clamp((elapsed-a.up-a.wait)/Math.max(1,a.go)))*(.5+.5*Math.cos(Math.PI*returning));
-   const start=clamp(elapsed/Math.max(1,a.up))*(1-w)*(1-returning);
+   const elapsed=Math.max(0,t-a.t0),contact=a.up+a.wait+a.go;
+   const returning=clamp((elapsed-contact-a.hold)/Math.max(1,a.back));
+   const release=1-ease(returning);
+   const v=ease(elapsed/Math.max(1,contact))*release;
+   if(sit){pose.sit=sit*(1-v);pose.rest=pose.sit>.46}
    if(a.strike){
-    const [slope,rise,high]=({mawashi:[-.055,-.065,-15],sweep:[.105,.042,12],yoko:[.025,-.012,3]})[a.n]||[.075,0,-8];
-    const arm=s.parts.right?1:.69;
-    dx=(a.step||0)*w;dy=rise*unit*w;
-    tilt=slope*w-.045*start;hand=(10*w-2*start)*arm;lift=high*w*arm;
-   }else if(a.n==='win')dy=-unit*.09*w;
-   else if(a.n==='hit'||a.n==='lose'||a.n==='dodge')tilt=-.17*w;
-   else block=a.n==='block';
+     // Anticipation, an accelerating arc, a steady impact and a longer recovery.
+     const start=Math.min(a.up+a.wait,Math.max(a.up,contact-150));
+     const extension=ease((elapsed-start)/Math.max(1,contact-start));
+     const drive=extension*release,wind=ease(elapsed/Math.max(1,a.up))*(1-extension);
+     const [pitch,rise,angle,goal,bow]=({
+       mawashi:[-.10,-.071,-20,.34,10],sweep:[.145,.052,18,.76,-10],
+       yoko:[.046,.015,8,.64,6]})[a.n]||[.063,0,0,.52,-8];
+     const approach=ease(elapsed/Math.max(1,contact)) * release;
+     dx=(a.x0||0)*(1-approach)*(1-returning)+(a.step||0)*approach;
+     dy=rise*unit*drive;
+     tilt=pitch*drive-.082*wind;
+     const S=size/n*s.h/Math.max(s.w,s.h);
+     const tx=inBattle?(innerWidth<=600?.172:.26)/S:.45;
+     const ty=inBattle?(goal-centre-rise)/S:(goal-.52)*.95;
+     pose.targetX=(tx*Math.cos(pitch)+ty*Math.sin(pitch))*100;
+     pose.targetY=(ty*Math.cos(pitch)-tx*Math.sin(pitch))*100+bow*Math.sin(Math.PI*drive);
+     Object.assign(pose,{wind,drive,arc:angle});
+   }else if(a.n==='win'){dy=-unit*.068*v;pose.cheer=v}
+   else if(a.n==='hit'){tilt=-.245*v;dx=-unit*.044*v;pose.flinch=v}
+   else if(a.n==='lose'){tilt=-.27*v;dy=unit*.06*v;pose.low=v;pose.rest=v>.6}
+   else if(a.n==='dodge'){tilt=-.24*v;dx=-unit*.096*v;dy=-unit*.06*v;pose.guard=v*.8}
+   else if(a.n==='block'){block=true;pose.guard=v;tilt=-.056*v}
  }
- const pat=cv._spiritPat && clamp((t-cv._spiritPat)/1050);
- const atHome=cv.closest('.dl-hero'),stroking=!!(atHome&&!rest&&!calm&&pat>0&&pat<1);
- // Face the pet, meet its head in screen space, then return to the idle drawing.
- if(atHome){
-   const touch=stroking?Math.sin(Math.PI*pat)**2:0;
-   const look=stroking && pat>.06 && pat<.94;
-   if(atHome.classList.contains('sp-touch')!==look)atHome.classList.toggle('sp-touch',look);
-   if(stroking){
-     const beat=Math.sin(pat*Math.PI*4);
-     tilt=touch*.12;lift=(13+4*beat)*touch;hand=9*touch;
-     dx=(homeReach.x-.33*unit)*touch;
-     dy=(homeReach.y-.28*unit)*touch;
-   }
+ if(stroking){
+    tilt=touch*.12;dx=(homeReach.x-.33*unit)*touch;dy=(homeReach.y-.28*unit)*touch;
  }
- if(calm)dx=dy=tilt=hand=lift=0;
+ if(calm)dx=dy=tilt=0;
  shift(cv,dx,dx?'3':'',dy);
- const size=n*(inBattle ? (innerWidth<=600 ? .436 : .62) : rest ? .72 : .84);
  c.save();c.imageSmoothingEnabled=false;
- c.translate(n*.50,n*(inBattle?.535:rest?.60:.49));c.rotate(tilt);
- rig.draw(c,s,0,0,size,calm||rest?0:seated?seconds*.5+(Math.floor(t/2800)%2)*14:seconds,{reach:hand,y:lift,pat:stroking,rest:rest||seated});
+ const breath=Math.sin(t*Math.PI/2150);
+ const liftTail=({K13:.055,K12:.03,K24:.035,K16:.035,S06:.03})[id]||0;
+ c.translate(n*.50,n*(centre-liftTail*nap+(calm?0:nap*.008*breath)));
+ c.rotate(tilt*(id==='K31'?.48:id==='S03'?.66:1)-nap*(s.parts.rear?.84:1.13)+sit*.025);
+ rig.draw(c,s,0,0,size,calm?0:r.clock,pose);
  c.restore();
  light(c,n,cv);
- if(rest)zzz(c,n,.79,.25,calm?0:t,1.3);
- if(block)shield(c,n,n*.72,n*.51,120,400,.8);
+ if(nap>.85)zzz(c,n,.79,.25,calm?0:t,1.3);
+ if(block&&pose.guard>.25)shield(c,n,n*.72,n*.51,120,400,.8);
  const m=cv._mark;
  if(m&&t-m.t0>=m.ms)cv._mark=null;
  else if(m){
@@ -507,16 +628,45 @@ function atmosphere(host,key){
 const lamps=new WeakMap();
 function light(c,n,cv){
  const key=roomOf(cv.closest('.gl-f.op')?root.dataset.rival:root.dataset.room);
+ const id=cv.dataset.spirit||cv.dataset.petPic;
  let lamp=lamps.get(c);
- if(!lamp||lamp.key!==key||lamp.n!==n||lamp.id!==cv.dataset.spirit){
-   const [shade,sun]=homes[key], wash=c.createLinearGradient(n*.65,n*.10,n*.36,n*.86);
-   // Brighter cool skylight on night maps, deeper violet reflected shade on warm fur.
-   const night=key==='space'||key==='aurora',warm=['K13','K16','K07','K32','K05','K21'].includes(cv.dataset.spirit);
-   wash.addColorStop(0,sun+(night?'46':'32'));wash.addColorStop(.44,sun+(night?'1e':'0d'));
-   wash.addColorStop(.7,shade+(warm?'32':'20'));wash.addColorStop(1,shade+(warm?'55':'3b'));
-   lamp={key,n,wash,id:cv.dataset.spirit};lamps.set(c,lamp);
+ if(!lamp||lamp.key!==key||lamp.n!==n||lamp.id!==id){
+   const [shade,sun]=homes[key], wash=c.createLinearGradient(n*.71,n*.10,n*.36,n*.86);
+   const night=key==='space'||key==='dojo',ice=key==='aurora';
+   const warm=['K13','K16','K07','K32','K05','K21'].includes(id);
+   const pale=['K31','K11','K18','K09','jellyfish','owlet'].includes(id);
+   const foliage=(key==='nature'||key==='light')&&['K06','K08','K25'].includes(id);
+   // Strongest on the crown and underside. The eyes and belt keep their ink.
+   wash.addColorStop(0,sun+(night?'46':'3a'));
+   wash.addColorStop(.38,sun+'09');
+   wash.addColorStop(.58,shade+(night?'25':'0d'));
+   wash.addColorStop(1,shade+(night||warm?'59':'3e'));
+   // A narrow band of reflected sky at the top and a cool occlusion shade
+   // just inside the lower contour. Both follow the actual animated silhouette.
+   const mask=document.createElement('canvas');
+   mask.width=mask.height=n;
+   const edge=mask.getContext('2d');
+   const deep=ice||pale?'#473c80':foliage?'#29354c':night?'#242049':'#36264d';
+   const pen=Math.max(1,Math.round(n*(cv.dataset.petPic ? .025 : .014)));
+   const rim=edge.createLinearGradient(0,.1*n,0,.92*n);
+   rim.addColorStop(0,sun+(night?'88':'64'));
+   rim.addColorStop(.48,sun+(night?'50':'2a'));
+   rim.addColorStop(1,shade+'37');
+   lamp={key,n,id,wash,edge,pen,rim,shadow:deep+(foliage||pale?'87':night?'64':'59')};
+   lamps.set(c,lamp);
  }
- c.save();c.globalCompositeOperation='source-atop';c.fillStyle=lamp.wash;c.fillRect(0,0,n,n);c.restore();
+ const {wash,edge,pen,rim,shadow}=lamp;
+ c.save();c.globalCompositeOperation='source-atop';c.fillStyle=wash;c.fillRect(0,0,n,n);
+ // Draw into a detached buffer. No pixel readback, exterior stroke or blur.
+ function contour(dx,dy,paint){
+   edge.globalCompositeOperation='copy';edge.drawImage(cv,0,0);
+   edge.globalCompositeOperation='destination-out';edge.drawImage(cv,dx,dy);
+   edge.globalCompositeOperation='source-in';edge.fillStyle=paint;edge.fillRect(0,0,n,n);
+   c.drawImage(edge.canvas,0,0);
+ }
+ contour(-pen,pen,rim);
+ contour(pen,-pen,shadow);
+ c.restore();
 }
 // Only a fresh match from home gets the flight. Resizes, server updates, resuming
 // an existing duel and late joins always use the settled scene immediately.
@@ -599,19 +749,19 @@ function battle(me,foe){
 }
 const px=v=>Math.round(v)+'px';
 const homeReach={x:0,y:0};
-// Each drawing has its own mirror, bed, chest and cushion centres in source pixels.
-// The final value is the ground plane. The hover anchor is shared across rooms.
+// Desktop panoramas use 600 × 200 map units. Each point refers to the
+// painted object centre. Last pair = walkable height and first safe ledge X.
 const terrace={
- sakura:[322,92,330,123,267,122,286,136,148],
- nature:[302,89,325,113,271,119,300,130,141],
- mountains:[308,97,320,125,263,135,331,146,169],
- aurora:[357,92,310,123,358,129,285,141,152],
- autumn:[295,109,348,139,284,135,297,148,161],
- sea:[330,80,270,115,332,125,299,137,152],
- dunes:[285,93,339,119,282,126,356,138,161],
- space:[333,88,326,118,268,131,339,142,167],
- light:[310,92,266,126,319,132,246,146,154],
- dojo:[321,103,267,129,354,128,308,140,156]
+ sakura:[549,105,557,133,503,132,520,146,157,425],
+ nature:[539,99,562,116,513,119,539,128,136,428],
+ mountains:[538,108,546,135,502,139,558,147,159,403],
+ aurora:[580,117,543,139,580,143,525,154,163,447],
+ autumn:[537,116,573,143,528,137,539,147,159,434],
+ sea:[563,95,518,123,562,127,542,136,148,420],
+ dunes:[527,101,572,119,522,129,582,138,150,393],
+ space:[561,103,549,127,518,136,565,146,150,472],
+ light:[545,101,523,123,551,129,495,140,147,417],
+ dojo:[547,112,503,133,573,135,540,141,151,404]
 };
 const portrait={
  sakura:[158,193,165,211,129,210,139,218,226],
@@ -638,15 +788,18 @@ function layout(L){
  atmosphere($('.spirit-hall'),key);
  const pan=$('.dl-pan').getBoundingClientRect();
  const wide=w>=1100||short;
- const W=phone?192:384,H=phone?384:192,view=stage.bottom;
- const scale=Math.max(w/W,(short?h:view)/H), width=W*scale, height=H*scale;
- const origin=short?(h-height)*.60:(view-height)*(phone?.50:.65)-stage.top;
- const [mx,my,bx,by,tx,ty,bedX,bedY,floor]=phone?portrait[key]:terrace[key];
+ // The navigation bar isn't part of the landscape. Measure the actual
+ // stage for a full-height panorama, keeping a single uniform pixel scale.
+ const W=phone?192:600,H=phone?384:200;
+ const scale=Math.max(w/W,h/H), width=W*scale, height=H*scale;
+ // Reserve the full activity panel on short phones even in idle, so the
+ // camera never jumps when the player starts a breathing exercise.
+ const origin=phone?Math.max(h-height,Math.min((h-height)*.5,h-225*scale-226)):(h-height)*.43;
+ const [mx,my,bx,by,tx,ty,bedX,bedY,floor,ledge]=phone?portrait[key]:terrace[key];
  const [shade,sun]=homes[key];
  const set=(k,val)=>root.style.setProperty(k,px(val));
- // Preserve one camera per aspect ratio. Crop a little at both edges when
- // possible, never past the wall of the outermost cabin.
- const crop=Math.max(0,Math.min((width-w)*.28,(phone?1:key==='aurora'?4:12)*scale));
+ // Leave the far edge of the cabin in frame, even in the ice room.
+ const crop=Math.max(0,Math.min((width-w)*.16,(phone?1:5)*scale));
  document.body.style.setProperty('--sp-head',px(stage.top));
  const at=x=>w-(W-x)*scale+crop;
  set('--sp-width',width);set('--sp-height',height);set('--sp-offset',origin);set('--sp-crop',crop);
@@ -672,24 +825,28 @@ function layout(L){
  const sleeping=$('.dl-fig')._ink==='miegas'&&!dressing;
  const tiny=dressing&&!wide;
  const available=tiny?Math.max(80,$('.dl-sheet').getBoundingClientRect().top-stage.top):short?h:pan.top-stage.top-10;
- const heroSize=sleeping?(phone?32:42)*scale:Math.min(available*(tiny?.55:phone?.35:.40),w*(phone?.32:.27),scale*(phone?63:76));
+ const heroSize=sleeping?(phone?32:36)*scale:Math.min(available*(tiny?.55:phone?.35:.344),w*(phone?.32:.235),scale*(phone?63:68));
  const ph=Math.min(heroSize*.40,scale*30);
  const edge=wide&&root.classList.contains('has-sheet')?$('.dl-sheet').offsetWidth+28:short?pan.right+6:0;
  // Centre in the free playing area, keeping the pet behind the shoulder and
  // enough room to click the nearest chest even when the language changes.
  const margin=phone?crop:Math.min(crop,4*scale);
- const safeRight=at(phone?120:262)-crop+margin-Math.max(22,(phone?11:16)*scale)-ph*.5-5;
- const gapX=heroSize*(phone?.48:.57);
- const lane=phone?.5:Math.max(.26,Math.min(.4,.21*w/view));
- const homeX=Math.max(edge+heroSize*.48,Math.min(w*lane,safeRight-gapX));
+ const safeRight=at(phone?120:502)-crop+margin-Math.max(22,(phone?11:16)*scale)-ph*.5-5;
+ const gapX=heroSize*(phone?.55:.61);
+ const lane=phone ? .5 : Math.min(.57,Math.max(.26,1-192*scale/w));
+ const homeX=Math.max(edge+heroSize*.48,Math.min(w*lane,safeRight-gapX)-(phone&&!tiny?Math.min(28,w*.045):0));
  const cx=sleeping?at(bx):tiny?w*.50:homeX;
- const cy=sleeping?origin+by*scale-heroSize*.42:tiny?available*.57:Math.min(available-heroSize*.59,Math.max(available*.55,Math.min(origin+(phone?191:114)*scale,available*.65)));
+ const cy=sleeping?origin+by*scale-heroSize*.42:tiny?available*.57:Math.min(available-heroSize*.59,Math.max(available*.55,Math.min(origin+(phone?191:112)*scale,available*.65)));
  set('--kov',heroSize);set('--pw',ph);set('--gy',cy+heroSize*.5);set('--dx',cx-w*.5);
  set('--sp-cx',cx);set('--sp-cy',cy);
  const floats=['owlet','phoenix','bat','jellyfish','clouddragon','dragonling'].includes($('.dl-pet canvas')?.dataset.petPic);
- const friendX=Math.min(w-ph*.6,cx+gapX);
- const groundY=Math.min(available-ph*.55-8,origin+floor*scale-ph*.33);
- const friendY=tiny||floats?cy+heroSize*.25:groundY;
+ // Terrestrial companions stand on a real piece of platform. A swimmer
+ // or flier can stay by the fighter even over water.
+ const edgeX=phone||floats||tiny?0:at(ledge);
+ const friendX=Math.min(w-ph*.6,Math.max(cx+gapX,edgeX));
+ const aboveBoard=friendX-ph*.5<pan.right&&friendX+ph*.5>pan.left;
+ const groundY=Math.min((aboveBoard?pan.top-stage.top:h)-ph*.53-2,origin+floor*scale-ph*.33);
+ const friendY=tiny||floats?cy+heroSize*(phone?.15:key==='nature'?.21:.25):groundY;
  homeReach.x=friendX-cx;homeReach.y=friendY-cy;
  set('--friend-x',sleeping?at(bedX):friendX);
  set('--friend-y',sleeping?origin+bedY*scale-ph*.25:friendY);
