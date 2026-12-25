@@ -233,12 +233,43 @@ test('Floating Dojo · one model per fighter, saved rooms and split battles', as
         // The three light tips of Baku's fist stand vertically on the
         // leading edge at contact. Its downward idle paw cannot pass this.
         if(id==='K22'){
-          const data=pixels(),ys=[];
-          for(let y=80;y<120;y++)for(let x=178;x<190;x++){
-            const i=4*(y*200+x);
-            if(data[i+3]>200&&data[i]>212&&data[i+1]>175)ys.push(y);
+          const stage=document.getElementById('dl'),room=stage.dataset.room;
+          for(const theme of Object.keys(GAME.spirits.rooms)){
+            stage.dataset.room=theme;
+            draw('punch');
+            const data=pixels(),ys=[];
+            for(let y=80;y<120;y++)for(let x=178;x<190;x++){
+              const i=4*(y*200+x);
+              if(data[i+3]>200&&data[i]>212&&data[i+1]>175)ys.push(y);
+            }
+            if(!ys.length||Math.max(...ys)-Math.min(...ys)<17)problems.push('Baku hoof did not turn in '+theme);
           }
-          if(!ys.length||Math.max(...ys)-Math.min(...ys)<17)problems.push('Baku hoof did not turn');
+          stage.dataset.room=room;
+          // Both floating paws must have daylight between them and the belt
+          // throughout the cycle, including on a saved meditation pose.
+          for(const state of ['','meditacija']){
+            const offsets=new Set();
+            for(let f=0;f<28;f++){
+              cv._act=null;cv._spiritRest=null;
+              GameArt.spirits.hero(cv,100*f,state,200,no,no,no,no);
+              const rgba=pixels(),groups=[];
+              for(let x=0;x<200;x++){
+                let top=200;
+                for(let y=111;y<148;y++)if(rgba[(y*200+x)*4+3]>127){top=y;break}
+                if(top===200)continue;
+                const prev=groups.at(-1);
+                if(!prev||x>prev.end+1)groups.push({start:x,end:x,y:top});
+                else{prev.end=x;prev.y=Math.min(prev.y,top)}
+              }
+              const [left,body,right]=groups.filter(g=>g.end-g.start>6);
+              if(!right||body.start-left.end<7||right.start-body.end<7){
+                problems.push('Baku paws touch the belt or are missing in '+(state||'hover')+' frame '+f);
+                break;
+              }
+              offsets.add(left.y-right.y);
+            }
+            if(offsets.size<3)problems.push('Baku paws move in lockstep in '+(state||'hover'));
+          }
         }
       }
       return problems;

@@ -1,6 +1,6 @@
 <?php
 // Žaidėjo Dojo ir svetainės vietos. Inventoriaus raktai išlieka tie patys.
-const SPIRIT_SCENES = 'img/zaidimas/spirits/r44/';
+const SPIRIT_SCENES = 'img/zaidimas/spirits/r46/';
 const SPIRIT_ROOMS = [
     'sakura' => ['01-Cherry-Basin', 'Vyšnių slėnis'],
     'mountains' => ['03-High-Pass', 'Kalnų perėja'],

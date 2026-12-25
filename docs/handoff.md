@@ -1,5 +1,9 @@
 # Handoff
 
+## 2026-12-26 · 2.44 · codex/dojo-2-23
+
+Test only. Five active themes use r46 scenery. Rebuild all 20 views from r44 with `node tools/zaidimo-stilius/dojo-depth.cjs` after installing the tests' Playwright and Chromium. Each portrait has its own depth map. The duel uses the corresponding panorama crop. Fighter detail is 94 with the tail join protected. Hand motion stays independent in meditation. No database or preference changes.
+
 ## 2026-12-25 · 2.43 · codex/dojo-2-23
 
 Test only. Five selectable spirit themes use the r44 terrain plates. Resolve archived preferences and duel snapshots with spirit_theme at display time. Keep stored keys for reactivation. Hero, companion and ground positions share a registered surface on desktop and phone. Reselecting a different theme is voluntary. No migration.

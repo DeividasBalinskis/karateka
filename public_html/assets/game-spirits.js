@@ -102,6 +102,76 @@ function closedEyes(s){
  }
  return s.closed=b;
 }
+// Stepped light planes are painted once, in the coordinates of each part.
+// A few short marks at the temples follow the head even during a strike.
+// Coordinates use the same local 200-unit system as the eyes.
+const facets={
+ fur:{marks:[[0,0,3],[1,1,3],[3,2,2],[0,3,2],[1,4,2]],heads:{
+   K01:[38,92],K02:[38,101],K04:[58,80],K05:[89,102],K07:[57,91],K09:[48,95],
+   K12:[59,87],K13:[55,87],K16:[78,93],K17:[58,87],K24:[72,85],K34:[65,87],S06:[61,105]}},
+ scales:{marks:[[0,1,2],[1,2,2],[3,0,2],[4,1,2],[4,4,2],[5,5,2]],heads:{
+   K11:[73,84],K23:[86,82],K25:[63,88],K26:[41,92],K27:[54,90],K28:[57,98],K32:[62,90]}},
+ gleam:{marks:[[0,3,1],[1,2,1],[2,1,3],[4,0,3],[8,1,1]],heads:{
+   K06:[87,47],K08:[80,59],K18:[65,9],K19:[40,92],K21:[80,78],K22:[32,81],
+   K31:[93,17],K37:[76,43],S02:[70,32],S03:[81,47],S04:[55,83]}}
+};
+function relief(s,name,q,plate,join){
+ const strength=s.settings.detail??.94;
+ if(!strength)return;
+ const {width:w,height:h,data:d}=plate;
+ const body=name==='body',eyes=body?lids[s.k]||[]:[];
+ const stepX=Math.max(1,Math.round(s.h/88*w/q.w)),stepY=Math.max(1,Math.round(s.h/88*h/q.h));
+ const cols=Math.ceil(w/stepX),rows=Math.ceil(h/stepY);
+ const l=new Int16Array(rows*cols).fill(-1),dots=new Set();
+ const at=(x,y)=>x>=0&&y>=0&&x<cols&&y<rows?l[y*cols+x]:-1;
+ if(body)for(const {marks,heads} of Object.values(facets)){
+    if(!heads[s.k])continue;
+    const [a,b]=heads[s.k];
+    for(const [x,y,n] of marks){
+       const i=(Math.round(b*rows/200)+y)*cols+Math.round(a*cols/200)+x;
+       for(let j=0;j<n;j++)dots.add(i+j);
+    }
+ }
+ for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
+    const i=4*(Math.min(h-1,Math.floor((y+.5)*stepY))*w+Math.min(w-1,Math.floor((x+.5)*stepX)));
+    if(d[i+3]>185)l[y*cols+x]=(d[i]+d[i+1]*2+d[i+2])/4;
+ }
+ for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
+    const v=at(x,y);
+    if(v<59)continue;
+    const X=(x+.5)*200/cols,Y=(y+.5)*200/rows;
+    if(eyes.some(([x0,y0,x1,y1])=>X>=x0-4&&X<=x1+4&&Y>=y0-4&&Y<=y1+4))continue;
+    // The local key light points right before the fighter is mirrored at home.
+    const facing=at(x+1,y-2),foot=at(x-1,y+2),base=at(x-2,y+4);
+    const crest=facing<0||at(x,y-1)<0;
+    const under=foot<0||at(x-1,y+1)<0;
+    const cloth=body&&Y>145;
+    let amount=under?-.48:crest?.58:base<0?-.32:at(x+2,y-4)<0?.28:
+       foot<v-46&&foot>15?-.19:facing<v-45&&facing>12?.23:0;
+    if(!amount&&body)amount=Y>105&&at(x-2,y+7)<0?-.18:at(x+3,y-7)<0?.14:0;
+    const dot=y*cols+x;
+    if(dots.has(dot)&&!under)amount=v>211?-.28:.69;
+    else if(dots.has(dot-cols)&&v<185&&v>68)amount=-.33;
+    // Ivory catches light even on the underside of the turned hoof.
+    if(s.k==='K22'&&(name==='left'||name==='right')&&v>193)amount=Math.max(amount,.27);
+    if(s.k==='S06'&&name==='left'&&v<140&&Y>104&&under)amount=.38;
+    if(cloth&&v>150&&Y<175&&X>77&&X<127){
+       if(Y<151||Y>167&&X<98)amount=-.35;
+       else if(Math.abs(X+Y-263)<4)amount=.66;
+    }
+    if(!amount)continue;
+    const bright=amount>0, cold=v>170;
+    const tint=bright?(cold?[255,253,230]:[255,226,194]):(cold?[100,102,161]:[45,38,86]);
+    for(let b=y*stepY;b<Math.min(h,(y+1)*stepY);b++)for(let a=x*stepX;a<Math.min(w,(x+1)*stepX);a++){
+       const i=(b*w+a)*4;
+       // Keep the existing ramp into the moving tail, even in strong light.
+       if(d[i+3]<185||join?.[i/4])continue;
+       const lum=(d[i]+2*d[i+1]+d[i+2])*.25;
+       if(lum<57||Math.abs(v-lum)>37)continue;
+       for(let j=0;j<3;j++)d[i+j]+=Math.abs(amount)*strength*(tint[j]-d[i+j]);
+    }
+ }
+}
 // Tint only exposed edges using the fighter's own palette. Paint once after
 // loading, in layer coordinates so the same highlights follow every pose.
 function colorInk(s,shades) {
@@ -137,6 +207,7 @@ function colorInk(s,shades) {
     if(border[j])border[j]=Math.min(border[j],1+(x<w-1?border[j+1]:0),1+(y<h-1?border[j+w]:0));
    }
    const ray=s.k==='K37', body=name==='body';
+   const join=body?new Uint8Array(w*h):null;
    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
     const j=y*w+x,i=j*4;
     if(!src[i+3])continue;
@@ -220,6 +291,7 @@ function colorInk(s,shades) {
       const U=(s.x1-s.x0)/13.6,px=q.x+(x+.5)*q.w/w,py=q.y+(y+.5)*q.h/h;
       const up=(s.y0-py)/U,across=(px-s.x0)/U;
       if(up<=3.35&&up>=0&&across>=.27&&across<=13.33){
+       join[j]=1;
        const e=across<1.3?13:across>=12.3?-12:0;
        const target=first.map(c=>Math.min(255,Math.max(0,c+e)));
        a=mix(a,target,up<=1.35?1:up<2.35?.83:.44)
@@ -227,6 +299,7 @@ function colorInk(s,shades) {
     }
     d[i]=a[0];d[i+1]=a[1];d[i+2]=a[2];
    }
+   relief(s,name,q,map,join);
    ctx.putImageData(map,0,0);
    q.image=node;
   }
@@ -310,6 +383,13 @@ function makeSpirits(spec){
    K26:[9,9,0],K27:[11,8,9],K28:[12,10,47],K31:[8,8,18],
    K32:[8,8,-50],K34:[11,9,-49],K37:[12,10,28],S02:[13,8,24],S06:[10,8,50]
  };
+ // Extra lateral clearance and vertical offset per hand, in 1/100 of
+ // character height. Leave space under ears, above tails and below quills.
+ const air={
+   K05:[2,4,9,3],K06:[2,2,2,2],K07:[5,5],K08:[2,3],K09:[0,0,1,1],
+   K11:[3,3,2,2],K12:[1.6,4],K13:[2,4,-5,0],K16:[1,4,-2,0],
+   K28:[5,5],K31:[2,2,5,5],K32:[3,3,2,2],K34:[2,2],S06:[-2,4,-4,0]
+ };
  function draw(ctx,s,x,y,side,time=0,pose={}){
    const {w,h,parts:p,root,settings:c,k}=s,alt=false;
    const {sit=0,nap=0,wind=0,drive=0,guard=0,flinch=0,cheer=0,low=0,pat=0}=pose;
@@ -348,7 +428,7 @@ function makeSpirits(spec){
     // counterbalance their strike with the wings and fold them when resting.
     const wingOnly=!p.right, open=wingOnly?1:.5;
     const spreadPose=guard*.5+cheer*.64+flinch*.28;
-    const fold=sit*(wingOnly?1:.72);
+    const fold=sit*(k==='S03'?1:wingOnly?.72:.58);
     const sweep=({K18:48,K21:41,K25:27,S03:24,S04:-26})[k]||0;
     const relax=({K18:62,K21:58,K25:57,S03:62,S04:41,K11:32,K32:29,K26:24})[k]||38;
     const stress=1-rest*.81-drive*.89;
@@ -357,6 +437,9 @@ function makeSpirits(spec){
        +(wingOnly?(r?(sweep+(pose.arc||0))*drive+23*pat:17*drive):sign*drive*18);
     wx+=sign*U*(-fold*3+spreadPose*1.6-open*wind*4-(r?1:3)*drive-guard*6);
     wy+=U*(-c.wings*sin(wh)*(1-stress)+4*fold-spreadPose*10-wind*4+low*8);
+    if(wingOnly&&k!=='S03'){
+      wx+=sign*U*(2.5+.95*cos(wh))*(c.reach??1)*(1-nap)*(1-guard)*(1-drive);
+    }
     if(wingOnly&&r){
       // Leading wing reaches from the shoulder. Keep its long feathers clear of the face.
       wx+=U*(drive*(pose.arena?10:k==='S03'?-3:3)+pat*4);
@@ -418,8 +501,14 @@ function makeSpirits(spec){
       K27:[3,3],K28:[3,3],K31:[2,2],K32:[-2,-2],K34:[-3,-3],K37:[2,2],
       S02:[1,1],S06:[4,3]
     })[k]?.[r]??2;
+    const space=air[k], reach=c.reach??1;
+    const free=space?.[r]??4, offset=space?.[r+2]??0;
     const amp=(r?c.right:c.left)*U*amount;
-    let dx=sign*((gap+c.gap+spacing)*U+amp*.31*cos(ha)),dy=(rise-c.arms)*U+amp*(1.30*sin(ha)-.38*sin(a));
+    const arc=(k==='K09'||(!r&&p.rear))?.20:.58;
+    // Ease toward the belt for close inspection without pushing through the tail.
+    const tuckIn=(k==='K09'?3:5)*Math.max(0,1-reach);
+    let dx=sign*((gap+c.gap+spacing+free*reach-tuckIn)*U+amp*(.31+arc*reach)*cos(ha));
+    let dy=(rise-c.arms+offset*reach)*U+amp*((1.30+.24*reach)*sin(ha)-.38*sin(a));
     if(k==='K09')dx-=r?3:2;
     const [apart,height,turn]=palms[k];
     const center=hand.x+hand.w*.5, level=hand.y+hand.h*.5;
@@ -431,27 +520,33 @@ function makeSpirits(spec){
       ang+=(theta-ang)*weight;
     }
     const blade=k==='K06';
-    // Rest both hands together at the knot, then tuck them against the cheek in bed.
-    toward(sit,sign*(apart+sin(a-.2)*.5),-height+cos(a)*.67,sign*turn);
+    // In meditation the palms turn up but stay airborne. Keep the two
+    // phases and each drawing's clearance instead of collapsing at the belt.
+    const restful=(center-belt+dx)/U;
+    const floor=blade?31:k==='K09'?18:23;
+    const openPalm=Math.max(floor,Math.abs(restful)*.89);
+    const spread=apart+(openPalm-apart)*Math.min(reach,1);
+    const tailLift=!r?({K12:6,K13:7,K16:8,K17:5,S06:6})[k]||0:0;
+    toward(sit,sign*(spread+.48*cos(ha)),-height+offset*.55-tailLift+amount*2.35*sin(ha),sign*turn*.78);
     toward(nap,sign*apart*.91-2,blade?-5:-height-4+sin(a)*.4,sign*turn*.6);
     if(r){
-      toward(wind,blade?27:16,-6,turn*.38);
+      toward(wind,blade?27:22,-6,turn*.38);
       if(drive){
         const target=Math.min(pose.arena?62:k==='K23'?41:46,pose.targetX+(blade?-6:0))+retreat;
         toward(drive,target+(w*.5-belt)/U,pose.targetY+(h*.5-s.y0)/U,wrist[k]+pose.arc);
       }
       toward(pat,blade?33:30,pose.y-11,wrist[k]*.5);
     }else{
-      toward(wind,blade?-26:-18,-19,-turn*.65);
-      toward(drive,blade?-22:-11,blade?-13:-8,-turn*.65);
-      toward(pat,-15,-9,-turn*.5);
+      toward(wind,blade?-27:-23,-19,-turn*.65);
+      toward(drive,blade?-25:-22,blade?-13:-8,-turn*.65);
+      toward(pat,-22,-9,-turn*.5);
     }
     // A staggered guard leaves the eyes and muzzle visible.
     toward(guard,r?(blade?27:23):(blade?-25:1),r?-24:-10,r?turn*.55:-turn);
     toward(flinch,sign*(blade?32:27),-5,sign*(blade?10:29));
     toward(cheer,sign*(blade?31:30),-36,-sign*(blade?57:33));
     toward(low,sign*(blade?22:14),1,sign*17);
-    const pivot=item(hand,dx,dy,ang,.5,.5,size);
+    const pivot=item(hand,dx,dy,ang,.5,.5,k==='K09'?size*.88:size);
     if(p['mark'+l]&&!(rest||guard||drive||wind||cheer||pat))item(p['mark'+l],dx,dy-amp*.12*sin(ha-.7),ang,.5,.5,1,pivot);
     if(p['drop'+l])item(p['drop'+l],dx,dy+amp*.15*cos(ha)+U*.67,ang,.5,.5,1,pivot);
    }
@@ -627,31 +722,35 @@ function light(c,n,cv){
  const id=cv.dataset.spirit||cv.dataset.petPic;
  let lamp=lamps.get(c);
  if(!lamp||lamp.key!==key||lamp.n!==n||lamp.id!==id){
-   const [shade,sun]=homes[key], wash=c.createLinearGradient(n*.71,n*.10,n*.36,n*.86);
+   // Coordinates are local. At home the canvas reflects the sprite about X.
+   const [shade,sun]=homes[key], keyX=({sakura:.87,nature:.46,mountains:.67,aurora:.73,
+     autumn:.91,sea:.8,dunes:.33,space:.66,light:.59,dojo:.88})[key]??.7;
+   const wash=c.createLinearGradient(n*keyX,n*.13,n*(1-keyX*.85),n*.9);
    const night=key==='space'||key==='dojo',ice=key==='aurora';
+   const bat=night&&(id==='bat'||id==='S04');
    const warm=['K13','K16','K07','K32','K05','K21'].includes(id);
    const pale=['K31','K11','K18','K09','jellyfish','owlet'].includes(id);
    const foliage=(key==='nature'||key==='light')&&['K06','K08','K25'].includes(id);
    // Strongest on the crown and underside. The eyes and belt keep their ink.
-   wash.addColorStop(0,sun+(night?'2b':'22'));
-   wash.addColorStop(.38,sun+'09');
-   wash.addColorStop(.58,shade+(night?'25':'0d'));
-   wash.addColorStop(1,shade+(night||warm?'59':'3e'));
+   wash.addColorStop(0,sun+(night?'42':'39'));
+   wash.addColorStop(.38,sun+'0d');
+   wash.addColorStop(.58,shade+(night?'2b':'11'));
+   wash.addColorStop(1,shade+(night||warm?'61':'50'));
    // A narrow band of reflected sky at the top and a cool occlusion shade
    // just inside the lower contour. Both follow the actual animated silhouette.
    const mask=document.createElement('canvas');
    mask.width=mask.height=n;
    const edge=mask.getContext('2d');
    const deep=ice||pale?'#473c80':foliage?'#29354c':night?'#242049':'#36264d';
-   const pen=Math.max(1,Math.round(n*(cv.dataset.petPic ? .013 : .007)));
+   const pen=Math.max(1,Math.round(n*(cv.dataset.petPic ? (bat ? .024 : .013) : .007)));
    const rim=edge.createLinearGradient(0,.1*n,0,.92*n);
-   rim.addColorStop(0,sun+(id==='bat'&&night?'65':night?'26':'19'));
-   rim.addColorStop(.48,sun+(id==='bat'&&night?'34':night?'12':'0a'));
+   rim.addColorStop(0,sun+(bat?'75':night?'26':'19'));
+   rim.addColorStop(.48,bat?'#d8c6f071':sun+(night?'12':'0a'));
    rim.addColorStop(1,shade+'25');
-   lamp={key,n,id,wash,edge,pen,rim,shadow:deep+(foliage||pale?'87':night?'64':'59')};
+   lamp={key,n,id,wash,edge,pen,rim,dx:keyX<.5?-pen:pen,shadow:bat?'#b9a2dd42':deep+(foliage||pale?'87':night?'64':'59')};
    lamps.set(c,lamp);
  }
- const {wash,edge,pen,rim,shadow}=lamp;
+ const {wash,edge,pen,rim,dx,shadow}=lamp;
  c.save();c.globalCompositeOperation='source-atop';c.fillStyle=wash;c.fillRect(0,0,n,n);
  // Draw into a detached buffer. No pixel readback, exterior stroke or blur.
  function contour(dx,dy,paint){
@@ -660,8 +759,8 @@ function light(c,n,cv){
    edge.globalCompositeOperation='source-in';edge.fillStyle=paint;edge.fillRect(0,0,n,n);
    c.drawImage(edge.canvas,0,0);
  }
- contour(-pen,pen,rim);
- contour(pen,-pen,shadow);
+ contour(-dx,pen,rim);
+ contour(dx,-pen,shadow);
  c.restore();
 }
 // Only a fresh match from home gets the flight. Resizes, server updates, resuming
@@ -830,11 +929,14 @@ function layout(L){
  const cy=sleeping?origin+by*scale-heroSize*.42:tiny?available*.57:Math.min(available-heroSize*.51,surface-heroSize*.495);
  set('--kov',heroSize);set('--pw',ph);set('--gy',cy+heroSize*.5);set('--dx',cx-w*.5);
  set('--sp-cx',cx);set('--sp-cy',cy);
- const floats=['owlet','phoenix','bat','jellyfish','clouddragon','dragonling'].includes($('.dl-pet canvas')?.dataset.petPic);
+ const petId=$('.dl-pet canvas')?.dataset.petPic;
+ const floats=['owlet','phoenix','bat','jellyfish','clouddragon','dragonling'].includes(petId);
  const friendX=Math.min(w-ph*.6,cx+gapX);
  const aboveBoard=friendX-ph*.5<pan.right&&friendX+ph*.5>pan.left;
  const groundY=Math.min((aboveBoard?pan.top-stage.top:h)-ph*.53-2,surface-ph*.33);
- const friendY=tiny||floats?cy+heroSize*(phone?.15:.19):groundY;
+ // Leave room between the trailing tentacles and the vase in the portrait cave.
+ const drift=phone&&key==='sea'&&petId==='jellyfish' ? .03 : phone ? .15 : .19;
+ const friendY=tiny||floats?cy+heroSize*drift:groundY;
  root.classList.toggle('sp-air-pet',floats);
  homeReach.x=friendX-cx;homeReach.y=friendY-cy;
  set('--friend-x',sleeping?at(bedX):friendX);
