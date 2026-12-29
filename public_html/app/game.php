@@ -167,14 +167,16 @@ function game_skill(array $hero): array
 }
 
 /** Pergalė su dabartiniu personažu - jo gebėjimas suveiks dažniau */
-function game_char_win(int $heroId): void
+function game_char_win(int $heroId, ?string $species = null): void
 {
     $h = game_hero_row($heroId);
     if (!$h || !array_key_exists('char_wins', $h)) {
         return;   // dar be db/039
     }
     $cw = $h['char_wins'];
-    $cw[$h['species']] = (int) ($cw[$h['species']] ?? 0) + 1;
+    // Žaidžiant kitame lange jau gali būti pasirinktas kitas personažas.
+    $played = $species ?: $h['species'];
+    $cw[$played] = (int) ($cw[$played] ?? 0) + 1;
     q('UPDATE game_heroes SET char_wins = ? WHERE id = ?', [json_encode($cw), $heroId]);
 }
 
@@ -754,11 +756,37 @@ function game_admin_own(array $hero): bool
     return !empty($hero['member_id']) && (bool) q_value('SELECT 1 FROM account_members WHERE account_id = ? AND member_id = ? AND relation = "self"', [(int) $a['id'], (int) $hero['member_id']]);
 }
 
-/** Atidaryti dėžę: atsitiktinis daiktas pagal retumą (dažniau - neturimas). Grąžina daikto raktą. */
+/** Žaidimo rezultatas ir už jį gauti prizai įrašomi kartu. */
+function game_atomic(callable $work)
+{
+    $pdo = db();
+    if ($pdo->inTransaction()) {
+        return $work();
+    }
+    $pdo->beginTransaction();
+    try {
+        $result = $work();
+        $pdo->commit();
+        return $result;
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $e;
+    }
+}
+
 function game_box_open(array $hero, int $boxId): ?string
 {
+    return game_atomic(fn () => game_box_claim($hero, $boxId));
+}
+
+function game_box_claim(array $hero, int $boxId): ?string
+{
     $hid = (int) $hero['id'];
-    $box = q_one('SELECT * FROM game_boxes WHERE id = ? AND hero_id = ? AND opened_at IS NULL', [$boxId, $hid]);
+    // Serialize the same player's rolls even when they are different boxes.
+    q_value('SELECT id FROM game_heroes WHERE id = ? FOR UPDATE', [$hid]);
+    $box = q_one('SELECT * FROM game_boxes WHERE id = ? AND hero_id = ? AND opened_at IS NULL FOR UPDATE', [$boxId, $hid]);
     if (!$box) {
         return null;
     }
@@ -1143,14 +1171,10 @@ function game_invites_list(array $mine): array
     if (!$ids) {
         return [];
     }
-    $list = q_all('SELECT * FROM game_matches WHERE status IN ("invited", "active") AND (a_hero IN (' . implode(',', $ids) . ') OR b_hero IN (' . implode(',', $ids) . '))
+    $list = q_all('SELECT * FROM game_matches WHERE (status = "active" OR (status = "invited" AND deadline > NOW())) AND (a_hero IN (' . implode(',', $ids) . ') OR b_hero IN (' . implode(',', $ids) . '))
                     AND updated_at > DATE_SUB(NOW(), INTERVAL 1 DAY) ORDER BY id DESC LIMIT 20');
     $rows = [];
     foreach ($list as $m) {
-        if ($m['status'] === 'invited' && strtotime((string) $m['deadline']) < time()) {
-            q('UPDATE game_matches SET status = "cancelled" WHERE id = ?', [(int) $m['id']]);
-            continue;
-        }
         $ha = game_hero_row((int) $m['a_hero']);
         $hb = $m['b_hero'] ? game_hero_row((int) $m['b_hero']) : null;
         $rows[] = ['id' => (int) $m['id'], 'game' => $m['game'], 'mode' => $m['mode'], 'status' => $m['status'], 'incoming' => $hb && in_array((int) $m['b_hero'], $ids, true) && $m['status'] === 'invited',

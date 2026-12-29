@@ -4,6 +4,14 @@ Versija rodoma šalia logotipo (tik test svetainėje ir kompiuteryje, oficialioj
 Numeris saugomas faile `public_html/app/VERSION`. Kiekvienas įkėlimas į test = nauja versija.
 Jei svetainėje matai senesnį numerį nei čia viršuje - naujausia versija dar neįkelta.
 
+## v2.47 - 2026-12-29 (Dojo namai ir aiškesnė kova)
+
+- Skrynioje liko daiktai ir kortos, veidrodyje – personažai ir gyvūnėliai. Vietą renkiesi žemėlapyje. Pašto dėžutėje rasi žinutes, atsiliepimus ir mainus pagal savo paskyros teises. Mėgstamą surinktą kortą gali pasikabinti namuose nekeisdamas kaladės.
+- Personažas pasikeičia dūmų debesėlyje toje pačioje vietoje. Atnaujinti šešėliai, letenos ir gyvūnėlių piešiniai. Maldininkas smogia iš viršaus, žali brūkšniai seka ašmenis.
+- [Naujose dvasių kovose](dojo-kova.md) pradedi su 7 gyvybėmis ir aprangos bei personažo priedais. Įprastas smūgis atima 1 gyvybę. Priešininkų gyvybes, Ki, daiktų ir draugų galias palyginsi spustelėjęs Ki. Ėjimo suvestinėje matysi, kaip pasikeitė taškai. Anksčiau pradėtoms kovoms liko jų taisyklės.
+- Skrynioje matysi, kaip pasikeistų tavo rodikliai užsidėjus daiktą ir ar vienu keitimu išeitų derinys. Dovana išsiskleidžia atidarius dėžutę. Nutrūkus ryšiui tikrinamas išsaugotas prizas.
+- Asmeninis prašymas vienam draugui nepatenka į bendrą pasiūlymų sąrašą. Rezultatas ir jo atlygis saugomi kartu. Pergalė įskaitoma kovojusiam personažui, net jei kitame lange jau pasirinkai kitą.
+
 ## v2.46 - 2026-12-29 (Dojo Studio ir kovos vaizdas)
 
 - Testo svetainėje administratoriai gali iš Dojo atidaryti „Dojo Studio“. Kiekvienam vietos, kovotojo ir gyvūnėlio deriniui atskirai saugomi nustatymai, pasirinktas judesys ir kadras, įvertinimas bei pastaba. Juodraštį mato tik jo autorius.

@@ -48,6 +48,27 @@ $action = (string) ($in['action'] ?? '');
 
 // ---------- Skaitymas ----------
 if (!is_post()) {
+    // A receipt only reads an already committed result. Never replay a
+    // reward when the tab missed the response or switched family members.
+    if (isset($in['receipt'])) {
+        $id = (int) ($in['id'] ?? 0);
+        if (!gt_on() || $target !== $hid || $id < 1) {
+            $out(['ok' => false], 403);
+        }
+        if ($in['receipt'] === 'box') {
+            $key = q_value('SELECT item_key FROM game_boxes WHERE id = ? AND hero_id = ? AND opened_at IS NOT NULL', [$id, $hid]);
+            if ($key) {
+                $out(['ok' => true, 'item' => $key, 'hero' => game_hero_view(game_hero_row($hid))]);
+            }
+        } elseif ($in['receipt'] === 'mini') {
+            $row = q_one('SELECT stars, score, xp FROM game_minis WHERE id = ? AND hero_id = ? AND finished_at IS NOT NULL', [$id, $hid]);
+            if ($row) {
+                $out(['ok' => true, 'stars' => (int) $row['stars'], 'score' => (int) $row['score'], 'xp' => (int) $row['xp'],
+                      'best' => false, 'hero' => game_hero_view(game_hero_row($hid))]);
+            }
+        }
+        $out(['ok' => false]);
+    }
     if (isset($in['hero'])) {
         game_sync($hero);
         $out(['ok' => true, 'hero' => game_hero_view(game_hero_row($hid))]);
@@ -67,7 +88,11 @@ if (!is_post()) {
         $out(['ok' => true, 'items' => game_invites_list($mine), 'trades' => gt_on() ? trade_waiting(array_map(function ($h) { return (int) $h['id']; }, $mine)) : []]);
     }
     if (isset($in['trade']) && gt_on()) {   // Inventorius → Mainai
-        $out(['ok' => true, 'trade' => trade_view($hero)]);
+        if (array_key_exists('h', $in) && $target !== $hid) {
+            $out(['ok' => false], 403);
+        }
+        // Draugas galėjo priimti prašymą, kol šis langas buvo užvertas.
+        $out(['ok' => true, 'trade' => trade_view($hero), 'hero' => game_hero_view($hero)]);
     }
     if (isset($in['match'])) {
         $m = fight_match_lock((int) $in['match']);
@@ -230,15 +255,11 @@ switch ($action) {
         if (q_value('SELECT 1 FROM game_matches WHERE a_hero = ? AND b_hero = ? AND status = "invited" AND deadline > NOW()', [$hid, (int) $to['id']])) {
             $out(['ok' => false, 'error' => t('Kvietimas jau išsiųstas - palaukite atsakymo.')]);
         }
-        q('INSERT INTO game_matches (game, mode, a_hero, b_hero, status, deadline, updated_at) VALUES (?, ?, ?, ?, "invited", DATE_ADD(NOW(), INTERVAL 3 MINUTE), NOW())',
-            [$game, $mode, $hid, (int) $to['id']]);
-        $inviteId = (int) db()->lastInsertId();
-        if (game_spirits()) {
-            // Įsimename tik kviečiančio žaidėjo pasirinktą vaizdą. Vieną
-            // vaiko kovotoją gali valdyti kelios skirtingos paskyros.
-            q('UPDATE game_matches SET state = ? WHERE id = ?', [json_encode(['rooms' => ['a' => current_theme()]]), $inviteId]);
-        }
-        $out(['ok' => true, 'id' => $inviteId]);
+        // Record the room before the other player can accept.
+        $state = game_spirits() ? json_encode(['rooms' => ['a' => current_theme()]]) : null;
+        q('INSERT INTO game_matches (game, mode, a_hero, b_hero, status, state, deadline, updated_at) VALUES (?, ?, ?, ?, "invited", ?, DATE_ADD(NOW(), INTERVAL 3 MINUTE), NOW())',
+            [$game, $mode, $hid, (int) $to['id'], $state]);
+        $out(['ok' => true, 'id' => (int) db()->lastInsertId()]);
     case 'bot':
         $game = ($in['game'] ?? '') === 'keturi' ? 'keturi' : 'kova';
         $lvl = (string) ($in['level'] ?? 'normal');
@@ -259,7 +280,7 @@ switch ($action) {
             q('UPDATE game_matches SET status = "cancelled" WHERE id = ?', [(int) $m['id']]);
             $out(['ok' => true]);
         }
-        if (!in_array((int) $m['b_hero'], $ids, true)) {
+        if (!in_array($action, ['accept', 'decline'], true) || !in_array((int) $m['b_hero'], $ids, true)) {
             $out(['ok' => false], 403);
         }
         if ($action === 'decline') {
@@ -290,12 +311,9 @@ switch ($action) {
             $m['state']['log'][] = $m['game'] === 'kova' ? ['s' => '', 'k' => 'end', 'n' => $m['state']['turn'] ?? 0, 't' => $m['state']['sides'][$side]['name'] . ' ' . t('pasidavė.')]
                 : $m['state']['sides'][$side]['name'] . ' ' . t('pasidavė.');
             if ($m['game'] === 'kova') {
-                fight_finish($m);
+                $m = fight_finish($m);
             } else {
-                fight_store($m);
-                if (gt_on()) {
-                    gt_finish($m);
-                }
+                gt_store_round($m);
             }
         } elseif ($m['game'] === 'kova' && $action === 'turn') {
             $m = fight_turn($m, $side, (array) ($in['pick'] ?? []));
@@ -306,7 +324,8 @@ switch ($action) {
             }
             $m = $r;
         } elseif ($m['game'] === 'kortos' && $action === 'card') {
-            $r = gt_duel_pick($m, $side, (string) ($in['card'] ?? ''), (int) ($in['n'] ?? 0));
+            $r = gt_duel_pick($m, $side, (string) ($in['card'] ?? ''), (int) ($in['n'] ?? 0),
+                isset($in['slot']) ? (is_int($in['slot']) ? $in['slot'] : -1) : null);
             if (isset($r['error'])) {
                 $out(['ok' => false, 'error' => $r['error']]);
             }

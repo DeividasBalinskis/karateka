@@ -9,6 +9,7 @@
   if (window.DojoKata) return;   // script included twice - keep the first copy
 
   const KEY = 'kata-atkartok-best';
+  const bestKey = o => o.hero ? KEY+'-'+o.hero : KEY;
   const ON = 750, GAP = 250, SLOW = 1.5, TAP = 320;   // ms: demo light + gap, slower replay after a mistake, tap flash
   // Four real techniques. Icons: one drawn sheet, img/zaidimas/ink-shadow/kata-moves.webp (2x2, same order) - see game-kata.css
   const MOVES = [
@@ -35,8 +36,8 @@
     };
   }
   function play(o, name) { if (typeof o.sound === 'function') { try { o.sound(name); } catch (e) { /* sound is optional */ } } }
-  function readBest() { try { return Math.max(0, parseInt(localStorage.getItem(KEY), 10) || 0); } catch (e) { return 0; } }
-  function saveBest(n) { try { localStorage.setItem(KEY, String(n)); } catch (e) { /* storage blocked */ } }
+  function readBest(o) { try { return Math.max(0, parseInt(localStorage.getItem(bestKey(o)), 10) || 0); } catch (e) { return 0; } }
+  function saveBest(n) { try { localStorage.setItem(bestKey(S.o), String(n)); } catch (e) { /* storage blocked */ } }
   function pick(prev) { let k; do { k = Math.floor(Math.random() * MOVES.length); } while (k === prev); return k; }
 
   // Every timeout belongs to the open game: demo(), restart and close() clear them; a stale one never runs
@@ -86,6 +87,12 @@
   function stats() {
     S.len.textContent = S.T('Ilgis: {n}', { n: S.seq.length || 2 });
     S.top.textContent = S.T('Geriausias: {n}', { n: S.best || '–' });
+    // The old record belongs to this device, not necessarily this sibling.
+    if (S.device > S.best) {
+      const shared = document.createElement('small');
+      shared.textContent = S.T('Šiame įrenginyje: {n}', { n: S.device });
+      S.top.append(document.createElement('br'), shared);
+    }
   }
   function busy(on) {   // demo or pause: tiles and "show again" take no input
     S.root.classList.toggle('is-busy', on);
@@ -206,7 +213,7 @@
     if (S) { (S.cover.hidden ? S.tiles[0] : S.go).focus(); return; }   // already open: never a second dialog
     const o = opts || {}, T = makeT(o.T), root = build(T), q = function (c) { return root.querySelector(c); };
     S = {
-      o: o, T: T, root: root, prev: document.activeElement, last: null, pulling: false, timers: new Set(), fl: [], seq: [], pos: 0, phase: 'intro', best: readBest(),
+      o: o, T: T, root: root, prev: document.activeElement, last: null, pulling: false, timers: new Set(), fl: [], seq: [], pos: 0, phase: 'intro', best: readBest(o), device: o.hero ? readBest({}) : 0,
       panel: q('.ktk-panel'), board: q('.ktk-board'), cover: q('.ktk-cover'), go: q('.ktk-go'), again: q('.ktk-again'), say: q('.ktk-say'), sr: q('.ktk-sr'),
       len: q('.ktk-len'), top: q('.ktk-best'), tiles: Array.prototype.slice.call(root.querySelectorAll('.ktk-tile'))
     };

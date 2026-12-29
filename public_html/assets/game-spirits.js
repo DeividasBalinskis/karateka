@@ -35,6 +35,24 @@ function monkeyPaw(right){
 }
 function prepareLayers(s){
  const p=s.parts;
+ if(s.k==='K06'){
+    // Two painted, diagonal strokes on each side. Split in the transparent
+    // gap once so the strokes can follow the sickle at different distances.
+    for(const side of ['L','R']){
+      const m=p['mark'+side];
+      m.trails=[0,1].map(layer=>{
+        const tile=document.createElement('canvas');
+        tile.width=m.w;tile.height=m.h;
+        const g=tile.getContext('2d');g.drawImage(m.image,0,0);
+        const map=g.getImageData(0,0,m.w,m.h);
+        for(let y=0;y<m.h;y++)for(let x=0;x<m.w;x++){
+          const i=4*(y*m.w+x)+3;
+          if(map.data[i]<60||Number(y+(side==='L'?x:m.w-1-x)*.58>44)!==layer)map.data[i]=0;
+        }
+        g.putImageData(map,0,0);return {...m,image:tile};
+      });
+    }
+ }
  if(s.k==='K07'){delete p.rear;return}
  if(s.k==='K16'){p.left.image=monkeyPaw(false);p.right.image=monkeyPaw(true);return}
  // Rejoin the feelers under the jelly's bell. The shading spans both pieces
@@ -120,7 +138,7 @@ function relief(s,name,q,plate,join){
  if(!strength)return;
  const {width:w,height:h,data:d}=plate;
  const body=name==='body',eyes=body?lids[s.k]||[]:[];
- const stepX=Math.max(1,Math.round(s.h/88*w/q.w)),stepY=Math.max(1,Math.round(s.h/88*h/q.h));
+ const stepX=Math.max(1,Math.round(s.h/108*w/q.w)),stepY=Math.max(1,Math.round(s.h/108*h/q.h));
  const cols=Math.ceil(w/stepX),rows=Math.ceil(h/stepY);
  const l=new Int16Array(rows*cols).fill(-1),dots=new Set();
  const at=(x,y)=>x>=0&&y>=0&&x<cols&&y<rows?l[y*cols+x]:-1;
@@ -177,6 +195,89 @@ function relief(s,name,q,plate,join){
       if(Y>113&&Y<129)amount-=.12;
       if(Y>=39&&Y<46&&X>87&&X<112||Y>45&&Y<51&&X>=111&&X<121)amount=.72;
     }
+    // Readable clusters at game scale. Leave the eyes, symbols, and join
+    // alone. Local colour travels with the head, guard, wing or paw.
+    let plane;
+    if(body&&Y<140){
+      if(s.k==='K01'){
+        if(Y>60&&Y<126&&X<43+Math.max(0,Y-90)*.91&&v<192){
+          amount-=.29;plane=[90,33,61];
+        }else if(Y>=32&&Y<47&&X>=60&&X<88-(Y-32)*1.45&&v>90)amount+=.41;
+        if(Y>102&&Y<121&&X>=79&&X<103&&v>180){plane=[199,103,84];amount=-.32}
+      }else if(s.k==='K02'){
+        if(v>192&&((X<52+(91-Y)*.4&&Y>46&&Y<89)||(Y>116+Math.min(X,200-X)*.13&&X>40&&X<164))){
+          amount-=.22;plane=[106,119,189];
+        }
+        if(Y<31&&X<65&&v>75&&v<200&&((X+Y>57&&X+Y<67)||(X+Y>75&&X+Y<81))){
+          amount=.55;plane=[193,231,245];
+        }
+      }else if(s.k==='K06'){
+        if(X>=76&&X<132&&Y>104+(X-76)*.36&&Y<136&&v>125){amount-=.34;plane=[46,102,77]}
+        if(Y>56&&Y<71&&X>=94+(Y-56)*.7&&X<146-(Y-56)*1.9&&v>145){amount=.58;plane=[255,251,205]}
+      }else if(v>95&&!dots.has(dot)){
+        // A broad lower plane with a broken reflected edge, not stipple.
+        const span=X<97?X:196-X;
+        if(Y>92&&Y<139&&span<55+(Y-92)*.55&&base>=0)amount-=.098;
+        if(Y<85&&X>107&&facing<0&&foot>=0)amount+=.13;
+      }
+    }else if(name==='left'||name==='right'){
+      if(s.k==='K06'){
+        const side=name==='left'?X:200-X;
+        if(side<108&&v>80){
+          if(v<160){amount-=.32;plane=[19,68,80]}
+          else if(at(x+(name==='left'?-2:2),y)<121){amount=.63;plane=[255,253,187]}
+        }
+      }else if(v>76){
+        if(Y>126+Math.abs(X-100)*.36&&Y<183)amount-=.21;
+        if(X>88&&X<132&&Y>32&&Y<49&&v<188)amount+=.29;
+      }
+    }
+    // The hem has a single fabric fold, with a reflected note of the wearer's
+    // colour. Work in belt coordinates so the surface follows each model.
+    if(body&&v>150){
+      const U=(s.x1-s.x0)/13.6;
+      const i=Math.round((q.x+q.w*X/200-s.x0)/U*2), j=Math.round((s.y0-q.y-q.h*Y/200)/U*2);
+      if(j>=12&&j<24&&i>=1&&i<=26){
+        if(i+j>36&&i<21){amount=-.39;plane=[117,92,139]}
+        else if(i+j<28&&i<14){amount=-.31;plane=[94,87,159]}
+        else if(i>=15&&i<=21&&j>13&&j<17){amount=.52;plane=[255,240,179]}
+      }
+    }
+    if(body&&Y<137&&v>78){
+      if(s.k==='K01'){
+        // Dappled honey on the left tuft, ochre along the brow and sideburn.
+        if(X>51&&X<78&&Y>41&&Y<65&&v<192&&X+Y>=106&&X+Y<114){amount=.36;plane=[255,170,102]}
+        if(Y>70&&Y<122&&X<49&&v<161){
+          if(X>33&&X<48&&((Y>=77&&Y<84)||(Y>=94&&Y<100))){plane=[243,157,113];amount=.35}
+          else if(X<34&&X+Y<117){plane=[72,29,79];amount=-.44}
+        }
+        if(X>128&&X<154&&Y>110&&Y<119&&v>199){plane=[255,237,157];amount=.46}
+      }else if(s.k==='K02'){
+        // Reflect the cold ear crystals in the white patches of the cheeks.
+        const side=Math.min(X,201-X);
+        if(side<51&&Y>=81&&Y<105&&v>174&&Y+side>121){plane=[123,167,209];amount=-.39}
+        if(Y>111&&Y<120&&side>34&&side<54&&v>130){plane=[255,216,190];amount=.48}
+        if(Y>=127&&Y<=134&&v>154&&X>77&&X<131){plane=[116,141,209];amount=-.32}
+        if(v>217&&Y>41&&Y<61&&X<96&&X+Y>118&&X+Y<130){plane=[163,200,223];amount=-.29}
+      }else if(s.k==='K06'){
+        // A shield-shaped face. Light across the crown, leaf-green cheek.
+        const d=Y-68;
+        if(d>0&&Y<116&&X>73&&X<96+d*.5&&v>133){
+          const inset=96+d*.5-X;
+          if(inset<6){amount=.48;plane=[242,255,170]}
+          else{amount=-.4;plane=[40,147,108]}
+        }
+        if(Y>77&&Y<105&&X>135&&X<144&&v>188){amount=.64;plane=[255,255,202]}
+        if(Y>=106&&Y<116&&Math.abs(X-134)<4+(Y-106)*.9&&v>158){amount=-.20;plane=[49,143,84]}
+      }
+    }
+    if((name==='left'||name==='right')&&s.k==='K06'&&v>80){
+      const z=name==='left'?X:200-X;
+      if(z>8&&z<66+Math.abs(Y-104)*.3&&v>149){
+        if(z<37&&Y>54){amount=.74;plane=[255,255,204]}
+        else if(Y>73&&Y<144){amount=-.39;plane=[68,152,91]}
+      }
+    }
     if(!amount&&!stripe)continue;
     const bright=amount>0, cold=v>170;
     const tint=bright?(cold?[255,253,230]:[255,226,194]):(cold?[100,102,161]:[45,38,86]);
@@ -189,7 +290,7 @@ function relief(s,name,q,plate,join){
        if(stripe&&d[i]-d[i+2]>65&&Math.abs((Y+.48*Math.abs(X-101))%13-6)<3){
           for(let j=0;j<3;j++)d[i+j]=d[i+j]*.44+[177,94,58][j]*.56;
        }else{
-          const pigment=honey&&d[i]-d[i+2]>55&&!bright?[192,87,46]:tint;
+          const pigment=plane||(honey&&d[i]-d[i+2]>55&&!bright?[192,87,46]:tint);
           for(let j=0;j<3;j++)d[i+j]+=Math.min(.76,Math.abs(amount)*strength)*(pigment[j]-d[i+j]);
        }
     }
@@ -217,6 +318,15 @@ function colorInk(s,shades) {
    const node=document.createElement('canvas'),img=q.image;
    const w=node.width=img.width,h=node.height=img.height,ctx=node.getContext('2d',{willReadFrequently:true});
    ctx.drawImage(img,0,0);const map=ctx.getImageData(0,0,w,h),d=map.data,src=new Uint8ClampedArray(d);
+   // Stray pale speck in the unrotated far blade, in its own local pixels.
+   if(s.k==='K06'&&name==='right'){
+     for(let y=20;y<25;y++)for(let x=69;x<75;x++){
+       const i=(y*w+x)*4;
+       if(src[i]>238&&src[i+1]>240&&src[i+2]>188){
+         src.set([211,235,129],i);d.set([211,235,129],i);
+       }
+     }
+   }
    const u=Math.max(1,Math.round(s.h/49*w/q.w)),v=Math.max(1,Math.round(s.h/49*h/q.h));
    function open(x,y){return x<0||x>=w||y<0||y>=h||src[4*(y*w+x)+3]<100}
    const border=new Uint8Array(w*h),limit=Math.max(3,Math.round(u*.73));
@@ -553,6 +663,9 @@ function makeSpirits(spec){
    // Do not resize a tail to match an unusually narrow or wide jacket.
    // The top two solid rows overlap the hem, aligned at the belt midpoint.
    const tw=Math.round(side*wispWidth),th=Math.round(116*tw/136);
+   // Report the painted joint, including the integer pixel snapping used by
+   // the belt. Motion (lift, jab and recoil) must survive the change of rig.
+   pose.pin=[Math.round((p1+p2-tw)/2)+tw*.5+retreat*drive*scale*U,base-bob];
    ctx.drawImage(tile,Math.round((p1+p2-tw)/2),base-Math.max(1,Math.round(4*tw/136)),tw,th);
    ctx.drawImage(pose.rest?closedEyes(s):p.body.image,x0,y0,bw,k==='K09'?bh:base-y0);
    for(const paint of guards)paint();
@@ -606,17 +719,35 @@ function makeSpirits(spec){
     toward(sit,sign*(spread+.48*cos(ha)),-height+offset*.55-tailLift+amount*2.35*sin(ha),sign*turn*.78);
     toward(nap,sign*apart*.91-2,blade?-5:-height-4+sin(a)*.4,sign*turn*.6);
     if(r){
-      toward(wind,blade?26:18,-20,turn*.38);
-      toward(drive,blade?19:15,blade?-35:k==='K12'||k==='K13'?-11:-22,turn*.7);
+      if(blade){
+        toward(wind,33,-11,11);
+        toward(drive,27,-1,30);
+      }else{
+        toward(wind,18,-20,turn*.38);
+        toward(drive,15,k==='K12'||k==='K13'?-11:-22,turn*.7);
+      }
       toward(pat,blade?33:30,pose.y-11,wrist[k]*.5);
     }else{
-      toward(pose.chamber,blade?-29:-25,-6,-turn*.55);
-      if(drive){
-        const target=Math.min(pose.arena?68:k==='K23'?38:46,pose.targetX+(blade?-6:0))+retreat;
-        const arc=(blade?15:11)*sin(pi*drive);
-        const turnIn=blade?-106:k==='K23'?-125:wrist[k];
-        toward(drive,target+(w*.5-belt)/U,pose.targetY+(h*.5-s.y0)/U,turnIn+pose.arc);
-        dy+=arc*U;
+      if(blade){
+        // The sickle goes over the brow. Keep the elbow tucked and let the
+        // sharpened tip arrive first. The wrist opens later on the way back.
+        const ready=pose.chamber||0,high=sin(pi*drive);
+        const endX=Math.min(pose.arena?65:44,pose.targetX-7)+(w*.5-belt)/U;
+        const endY=pose.targetY+(h*.5-s.y0)/U-15;
+        toward(ready,-33,-48,32);
+        if(drive){
+          toward(drive,endX,endY,117+pose.arc*.52);
+          dy-=U*high*(39+endY*.45);
+          dx+=U*high*(pose.recovery?2:6);
+          ang+=high*(pose.recovery?6:15);
+        }
+      }else{
+        toward(pose.chamber,-25,-6,-turn*.55);
+        if(drive){
+          const target=Math.min(pose.arena?68:k==='K23'?38:46,pose.targetX)+retreat;
+          toward(drive,target+(w*.5-belt)/U,pose.targetY+(h*.5-s.y0)/U,(k==='K23'?-125:wrist[k])+pose.arc);
+          dy+=11*sin(pi*drive)*U;
+        }
       }
       toward(pat,-22,-9,-turn*.5);
     }
@@ -625,8 +756,23 @@ function makeSpirits(spec){
     toward(flinch,sign*(blade?32:27),-5,sign*(blade?10:29));
     toward(cheer,sign*(blade?31:30),-36,-sign*(blade?57:33));
     toward(low,sign*(blade?22:14),1,sign*17);
+    // The rear blade passes behind the feelers, never through an eye.
+    const overhead=blade&&!r&&pose.chamber;
+    if(overhead){ctx.save();ctx.globalCompositeOperation='destination-over'}
     const pivot=item(hand,dx,dy,ang,.5,.5,(k==='K09'?size*.88:size)*(c.paw??100)/100);
-    if(p['mark'+l]&&!(rest||guard||drive||wind||cheer||pat))item(p['mark'+l],dx,dy-amp*.12*sin(ha-.7),ang,.5,.5,1,pivot);
+    const mark=p['mark'+l];
+    if(mark?.trails&&!(rest||guard||cheer||pat||low)){
+      const pull=pose.chamber||0;
+      for(const [j,stroke] of mark.trails.entries()){
+        const sweep=drive*(1-drive)*4;
+        const lag=(j?1.3:2.6)*(pose.recovery?-1:1);
+        const theta=ang*(1-.38*pull)-sweep*lag*2;
+        const x=dx+U*(sign*.44*sin(ha-j*.72)+(!r?pull*5-sweep*lag:0));
+        const y=dy+U*((r?2:8)*pull+(.56+j*.32)*sin(ha-j*.74));
+        item(stroke,x,y,theta,.5,.5,1-.16*pull,pivot);
+      }
+    }else if(!blade&&mark&&!(rest||guard||drive||wind||cheer||pat))item(mark,dx,dy-amp*.12*sin(ha-.7),ang,.5,.5,1,pivot);
+    if(overhead)ctx.restore();
     if(p['drop'+l])item(p['drop'+l],dx,dy+amp*.15*cos(ha)+U*.67,ang,.5,.5,1,pivot);
    }
 
@@ -640,6 +786,28 @@ const cached=new Map(), ready=new Map();
 const still=matchMedia('(prefers-reduced-motion: reduce)');
 const load=file=>fetch(base+file+'.json').then(r=>{if(!r.ok)throw Error(file);return r.json()});
 let poses;
+// The last frame stays in place during the new art request. A swap can be
+// superseded without carrying the previous pose, hit marker or a pending timer.
+function keepFrame(old,cv){
+ if(!old||!cv||!old.width||!old.height)return;
+ cv.width=old.width;cv.height=old.height;
+ cv.getContext('2d').drawImage(old,0,0);
+ cv.style.translate=old.style.translate;
+ cv._tx=old._tx;cv._ty=old._ty;
+}
+function arrival(host){
+ host.querySelector('.sp-puff')?.remove();
+ const p=document.createElement('span');p.className='sp-puff';p.setAttribute('aria-hidden','true');
+ for(let i=0;i<8;i++){
+   const angle=i*Math.PI/4+.21,bit=document.createElement('i');
+   bit.style.setProperty('--x',Math.round(Math.cos(angle)*245)+'%');
+   bit.style.setProperty('--y',Math.round(Math.sin(angle)*175-62)+'%');
+   bit.style.setProperty('--lag',(i%3)*15+'ms');
+   p.append(bit);
+ }
+ host.append(p);
+ setTimeout(()=>p.remove(),400);
+}
 function prepare(id){
  if(!cached.has(id)){
   if(!poses)poses=load('steps').catch(err=>{poses=null;throw err});
@@ -702,7 +870,17 @@ function hero(cv,t,st,want,shift,shield,splash,zzz){
  }
  let mode=rest?2:seated?1:0;
  let r=cv._spiritRest;
- if(!r||r.actor!==id)r=cv._spiritRest={actor:id,mode,sit:+seated,nap:+rest,start:t-500,oldSit:+seated,oldNap:+rest};
+ if(!r||r.actor!==id){
+   r=cv._spiritRest={actor:id,mode,sit:+seated,nap:+rest,start:t-500,oldSit:+seated,oldNap:+rest};
+   if(atHome){
+     const prev=atHome._spirit;
+     if(prev){
+        r.last=prev.last;r.clock=prev.clock;
+        if(prev.actor!==id&&!calm&&!root.classList.contains('in-game'))arrival(atHome);
+     }
+     atHome._spirit=r;
+   }
+ }
  if(r.mode!==mode){
    r.oldSit=r.sit;r.oldNap=r.nap;r.mode=mode;r.start=t;
  }
@@ -755,7 +933,7 @@ function hero(cv,t,st,want,shift,shield,splash,zzz){
      const ty=inBattle?(goal-centre-rise)/S:(goal-.52)*.95;
      pose.targetX=(tx*Math.cos(pitch)+ty*Math.sin(pitch))*100;
      pose.targetY=(ty*Math.cos(pitch)-tx*Math.sin(pitch))*100+bow*Math.sin(Math.PI*drive);
-     Object.assign(pose,{wind,drive,arc:angle,chamber:ease(elapsed/Math.max(1,a.up))*release});
+     Object.assign(pose,{wind,drive,recovery:returning,arc:angle,chamber:ease(elapsed/Math.max(1,a.up))*release});
    }else if(a.n==='win'){dy=-unit*.068*v;pose.cheer=v}
    else if(a.n==='hit'){
      const impact=ease(elapsed/55)*(1-ease((elapsed-78)/295));
@@ -769,7 +947,7 @@ function hero(cv,t,st,want,shift,shield,splash,zzz){
     tilt=touch*.12;dx=(homeReach.x-.33*unit)*touch;dy=(homeReach.y-.28*unit)*touch;
  }
  if(calm)dx=dy=tilt=0;
- shift(cv,dx,dx?'3':'',dy);
+ const moving=!!dx;
  c.save();c.imageSmoothingEnabled=false;
  const breath=Math.sin(t*Math.PI/2150);
  const liftTail=({K13:.018,K12:.015,K24:.015,K16:.022,S06:.015})[id]||0;
@@ -777,6 +955,13 @@ function hero(cv,t,st,want,shift,shield,splash,zzz){
  c.rotate(tilt*(id==='K31'?.48:id==='S03'?.66:1)-nap*(s.parts.rear?.99:1.28)+sit*.025);
  rig.draw(c,s,0,0,size,calm?0:cv._studio?(t*(1-.56*sit-.82*nap)/100)%28:r.clock,pose);
  c.restore();
+ if((atHome||cv._studio)&&pose.pin){
+   const gain=(1-nap)*(1-touch)*unit;
+   const flipped=cv._studio||(!atHome.classList.contains('sp-touch')&&!root.querySelector('.dl-mini[data-g="treniruote"]'));
+   dx+=(flipped?1:-1)*pose.pin[0]/n*gain;
+   dy+=(.18-pose.pin[1]/n)*gain;
+ }
+ shift(cv,dx,moving?'3':'',dy);
  light(c,n,cv);
  if(nap>.85)zzz(c,n,.79,.25,calm?0:t,1.3);
  if(block&&pose.guard>.25)shield(c,n,n*.72,n*.51,120,400,.8);
@@ -862,22 +1047,25 @@ function light(c,n,cv){
  const key=roomOf(cv.closest('.gl-f.op')?root.dataset.rival:root.dataset.room);
  const id=cv.dataset.spirit||cv.dataset.petPic;
  const loc=+(cv.closest('.gl-f.op')?root.dataset.guestLight:root.dataset.localLight)||0;
+ const setInk=(loc===11||loc===20)&&!!cv.dataset.petPic&&!cv.closest('.gl-f');
  let lamp=lamps.get(c);
- if(!lamp||lamp.loc!==loc||lamp.key!==key||lamp.n!==n||lamp.id!==id){
+ if(!lamp||lamp.loc!==loc||lamp.key!==key||lamp.n!==n||lamp.id!==id||lamp.setInk!==setInk){
    // Coordinates are local. At home the canvas reflects the sprite about X.
    const [shade,sun]=sceneLight[loc]||homes[key], keyX=sceneLight[loc]?.[2]??({sakura:.87,nature:.46,mountains:.67,aurora:.73,
      autumn:.91,sea:.8,dunes:.33,space:.66,light:.59,dojo:.88})[key]??.7;
    const wash=c.createLinearGradient(n*keyX,n*.13,n*(1-keyX*.85),n*.9);
    const night=loc?[10,14,17,19,20].includes(loc):key==='space'||key==='dojo',ice=loc===17||key==='aurora';
    const bat=night&&(id==='bat'||id==='S04');
+   // These two decks silhouette a hovering pet against the sunlit cliffs.
+   const darkFriend=night&&setInk&&id==='bat';
    const warm=['K13','K16','K07','K32','K05','K21'].includes(id);
    const pale=['K02','K31','K11','K18','K09','jellyfish','owlet'].includes(id);
    const foliage=(key==='nature'||key==='light')&&['K06','K08','K25'].includes(id);
    // Strongest on the crown and underside. The eyes and belt keep their ink.
-   wash.addColorStop(0,sun+(night?'69':'56'));
-   wash.addColorStop(.38,sun+'1a');
-   wash.addColorStop(.58,shade+(night?'3e':'21'));
-   wash.addColorStop(1,shade+(night||warm?'74':'61'));
+   wash.addColorStop(0,sun+(night?'37':'2e'));
+   wash.addColorStop(.38,sun+'0d');
+   wash.addColorStop(.58,shade+(night?'16':'10'));
+   wash.addColorStop(1,shade+(night||warm?'3b':'34'));
    // A narrow band of reflected sky at the top and a cool occlusion shade
    // just inside the lower contour. Both follow the actual animated silhouette.
    const mask=document.createElement('canvas');
@@ -886,10 +1074,10 @@ function light(c,n,cv){
    const deep=ice||pale?'#473c80':foliage?'#29354c':night?'#242049':'#36264d';
    const pen=Math.max(1,Math.round(n*(cv.dataset.petPic ? (bat ? .019 : .012) : .007)));
    const rim=edge.createLinearGradient(0,.1*n,0,.92*n);
-   rim.addColorStop(0,sun+(bat?'88':night?'51':'44'));
-   rim.addColorStop(.48,bat?'#d8c6f071':sun+(night?'39':'26'));
+   rim.addColorStop(0,sun+(darkFriend?'67':setInk?'14':bat?'52':night?'38':'32'));
+   rim.addColorStop(.48,darkFriend?'#e4d7f75a':setInk?'#2a234137':bat?'#d8c6f03a':sun+(night?'20':'18'));
    rim.addColorStop(1,shade+'25');
-   lamp={loc,key,n,id,wash,edge,pen,rim,dx:keyX<.5?-pen:pen,shadow:bat?'#b9a2dd42':deep+(foliage||pale?'87':night?'64':'59')};
+   lamp={loc,key,n,id,setInk,wash,edge,pen,rim,dx:keyX<.5?-pen:pen,shadow:setInk?'#2317358a':bat?'#b9a2dd42':deep+(foliage||pale?'52':night?'49':'3e')};
    lamps.set(c,lamp);
  }
  const {wash,edge,pen,rim,dx,shadow}=lamp;
@@ -1099,12 +1287,15 @@ function layout(L){
  const sleeping=$('.dl-fig')._ink==='miegas'&&!dressing;
  const tiny=dressing&&!wide;
  const available=tiny?Math.max(80,$('.dl-sheet').getBoundingClientRect().top-stage.top):short?h:pan.top-stage.top-10;
- const heroSize=Math.min(available*(tiny?.55:phone?.35:.32),w*(phone?.32:.218),scale*63);
+ // Reserve enough runway on portrait screens for the entry arc. Size the
+ // pair together so changing companion or entering a rest pose never shifts it.
+ const heroSize=Math.min(available*(tiny?.55:phone?.35:.32),w*(phone?.255:.218),scale*63);
  const ph=Math.min(heroSize*.515,scale*32);
  const edge=wide&&root.classList.contains('has-sheet')?$('.dl-sheet').getBoundingClientRect().right-root.getBoundingClientRect().left+12:short?pan.right+6:0;
  // Register the projection of the hover on the usable shelf. Both hands
  // clear the pet. The pet stays in front of the first furniture hit area.
- const gapX=heroSize*(phone?.63:.67);
+ // Include a curled monkey tail at full training reach and a bat's open wings.
+ const gapX=heroSize*.845;
  const lane=phone ? at(66) : Math.max(at(415),Math.min(w*.61,at(434)));
  const safeRight=at(phone?124:500)-Math.max(22,(phone?11:16)*scale)-ph*.5-5;
  const homeX=Math.max(edge+heroSize*.48,Math.min(lane,safeRight-gapX));
@@ -1118,7 +1309,7 @@ function layout(L){
  const aboveBoard=friendX-ph*.5<pan.right&&friendX+ph*.5>pan.left;
  const groundY=Math.min((aboveBoard?pan.top-stage.top:h)-ph*.53-2,surface-ph*.33);
  // Leave room between the trailing tentacles and the vase in the portrait cave.
- const drift=phone&&key==='sea'&&petId==='jellyfish' ? .03 : phone ? .15 : .19;
+ const drift=phone&&key==='sea'&&petId==='jellyfish' ? .03 : .229;
  const friendY=tiny||floats?cy+heroSize*drift:groundY;
  root.classList.toggle('sp-air-pet',floats);
  homeReach.x=friendX-cx;homeReach.y=friendY-cy;
@@ -1130,9 +1321,17 @@ function layout(L){
    clearTimeout(layout.timer);layout.timer=setTimeout(()=>root.classList.remove('sp-rest-motion'),490);
  }
  layout.rest=sleeping;
+ // The foot of each prop sits on the same board, including raised decks.
+ // In narrow rooms the map and pinned card share their hanging bracket.
+ const ledge=phone?3:Math.max(4,at(297));
+ const span=(homeX-heroSize*.56-ledge)/3.18;
+ const post=Math.floor(Math.max(44,Math.min(78,scale*(phone?23:22),phone?78:span)));
+ set('--post',post); set('--landing',surface+1);set('--post-x',ledge);
+ root.classList.toggle('sp-pier',!phone&&!short&&span>=44);
+
  const link=$('.sp-room');
  if(link){
-   link.textContent=G.catalog.places225.find(q=>q[0]===key)[2];
+   link.querySelector('span').textContent=G.catalog.places225.find(q=>q[0]===key)[2];
    if(link.offsetWidth)root.style.setProperty('--room-tools',px(link.offsetWidth+26));
  }
 }
@@ -1141,7 +1340,7 @@ async function parts(id){
  prepare(id);await cached.get(id);
  return Object.keys(ready.get(id).list[0].parts);
 }
-A.spirits={parts,terrace,hero,burst,reachZone,zones,layout,battle,roomOf,light,depart,arrive,settle};
+A.spirits={parts,keepFrame,terrace,hero,burst,reachZone,zones,layout,battle,roomOf,light,depart,arrive,settle};
 A.box=()=>[.12,.09,.88,.90];
 A.zones=()=>zones;
 A.heel=()=>.15;

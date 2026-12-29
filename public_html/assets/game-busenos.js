@@ -25,7 +25,7 @@
   let box = null, posed = '', sent = 0, want = '';
   /** Kovotojo poza - tik kai pasikeičia būsena arba pats kovotojas */
   function pose() {
-    const k = view().now || '', H = DL.hero(), key = k ? k + H.species + H.belt : ''; if (key === posed) return; posed = key;
+    const k = M?.k || view().now || '', H = DL.hero(), key = k ? k + H.species + H.belt : ''; if (key === posed) return; posed = key;
     const f = root.querySelector('.dl-fig'); if (f && A.state) A.state(f, k);
   }
   function bar(el) {
@@ -46,6 +46,12 @@
         b.setAttribute('aria-pressed', now === k); b.setAttribute('aria-label', label + (s ? ', ' + s + ' ' + T('žvaigždutės iš 3') : '') + (w ? ', ' + T('šią savaitę sužaista') : ''));
         b.querySelector('.bs-s').innerHTML = '<span class="st">' + '<i class="on"></i>'.repeat(s) + '<i></i>'.repeat(3 - s) + '</span><i class="bs-w' + (w ? ' on' : '') + '"></i>';
       });
+      const bed = root.querySelector('.spirit-bed');
+      if (bed) {
+        const label = now === 'miegas' ? T('Pabusti') : ACTION.miegas;
+        bed.setAttribute('aria-label', label);
+        bed.querySelector('.lb').textContent = label;
+      }
       const go = el.querySelector('.bs-go'); go.hidden = !now; el.classList.toggle('has', !!now);
       if (now) { go.dataset.mini = now; go.querySelector('em').textContent = GAMES[now].n; } else delete go.dataset.mini;
     }
@@ -77,7 +83,7 @@
       n: T('Taikiniai'), say: T('Spausk taikinį, kai žiedas jį paliečia.'),
       make(m) {
         const Z = ['galva', 'krutine', 'pilvas', 'kojos'], MOVE = { galva: 'mawashi', krutine: 'punch', pilvas: 'yoko', kojos: 'sweep' }, LBL = [T('Galva'), T('Krūtinė'), T('Pilvas'), T('Kojos')];
-        const N = 12, gap = m.sec / N, list = []; let was = -1, sum = 0, t = 0, cur = null, seen = 0;
+        const N = 12, gap = m.sec / N, list = []; let was = -1, sum = 0, t = 0, cur = null, seen = 0, hitN = 0, perfect = 0;
         for (let i = 0; i < N; i++) { let z = Math.floor(m.rnd() * 4); if (z === was) z = (z + 1 + Math.floor(m.rnd() * 3)) % 4; was = z; list.push({ z, at: i * gap + m.rnd() * 240, ring: 1650 - i * 34 }); }
         m.area.innerHTML = Z.map((z, i) => '<button type="button" class="mn-t" data-z="' + i + '" aria-label="' + LBL[i] + '"><i class="mn-ring"></i><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="p" cx="50" cy="50" r="45"/><path class="i" d="M50 8c25 0 43 18 42 43-1 24-19 41-43 41C25 92 7 74 8 50 9 27 26 9 46 8"/><circle class="o" cx="50" cy="50" r="24"/><circle class="c" cx="50" cy="50" r="9"/></svg><kbd>' + (i + 1) + '</kbd></button>').join('');
         const pads = Array.from(m.area.children), rings = pads.map(p => p.querySelector('.mn-ring')), post = document.createElement('i'); post.className = 'mn-post'; m.area.prepend(post);
@@ -91,7 +97,7 @@
         const off = z => { pads[z].classList.remove('lit'); rings[z].style.transform = ''; };
         function hit(z) {
           const c = cur; if (!c || c.z !== z) { if (m.t > 0 && pads[z].animate && !still) pads[z].animate([{ transform: 'none' }, { transform: 'scale(.95)' }, { transform: 'none' }], 160); return; }
-          const d = Math.abs(t - c.at - c.ring), p = d <= 190 ? 3 : d <= 430 ? 2 : 1; cur = null; sum += p; off(z); pads[z].classList.add('tap'); snd('tap');
+          const d = Math.abs(t - c.at - c.ring), p = d <= 190 ? 3 : d <= 430 ? 2 : 1; cur = null; sum += p; hitN++; if (p === 3) perfect++; off(z); pads[z].classList.add('tap'); snd('tap');
           const a = A.act(fighter(), MOVE[Z[z]], { hold: 120, to: pads[z] }) || {};
           later(m, () => { pads[z].classList.remove('tap'); snd(p === 3 ? 'perfect' : 'hit'); pads[z].insertAdjacentHTML('beforeend', '<span class="mn-b b' + p + '"><i></i><i></i><i></i></span>'); const b = pads[z].lastChild; setTimeout(() => b.remove(), 800); }, a.hit || 0);
         }
@@ -100,6 +106,7 @@
         lay();
         return {
           lay, score: () => sum / (N * 3) * 100,
+          summary: () => T('Pataikyta {h} iš {n} · tiksliai laiku {p}',{h:hitN, n:N, p:perfect}),
           key(e) { const z = { 1: 0, 2: 1, 3: 2, 4: 3, ArrowUp: 0, ArrowRight: 1, ArrowLeft: 2, ArrowDown: 3 }[e.key]; if (z == null) return false; if (!e.repeat) hit(z); return true; },
           step(time) {
             t = time; const c = list[seen]; if (c && t >= c.at) { seen++; cur = c; pads[c.z].classList.add('lit'); }
@@ -123,7 +130,11 @@
         const lay = () => { const p = place(), f = p.free, d = Math.round(Math.min(f.w - 24, f.h - (p.tall ? 24 : 60), p.tall ? 330 : 460)); o.style.cssText = '--d:' + d + 'px;width:' + d + 'px;height:' + d + 'px;left:' + Math.round(f.x + (f.w - d) / 2) + 'px;top:' + Math.round(f.y + (f.h - d) / 2) + 'px'; };
         lay();
         return {
-          lay, score: () => B.reduce((s, b) => s + 20 * Math.sqrt((b.n[0] ? b.ok[0] / b.n[0] : 0) * (b.n[1] ? b.ok[1] / b.n[1] : 0)), 0),
+          lay, summary: () => {
+            const ratio = i => Math.round(100 * B.reduce((s,b)=>s+b.ok[i],0) / Math.max(1,B.reduce((s,b)=>s+b.n[i],0)));
+            return T('Laikymas {a} % · paleidimas {b} %',{a:ratio(0),b:ratio(1)});
+          },
+          score: () => B.reduce((s, b) => s + 20 * Math.sqrt((b.n[0] ? b.ok[0] / b.n[0] : 0) * (b.n[1] ? b.ok[1] / b.n[1] : 0)), 0),
           key(e, up) { if (e.key !== ' ' && e.key !== 'Enter') return false; if (up) hold(false); else if (!e.repeat) hold(true); return true; },
           step(t, dt) {
             const i = Math.min(N - 1, Math.floor(t / one)), b = B[i], u = t - i * one, up = u < b.up, v = up ? u : u - b.up, len = up ? b.up : one - b.up, s = up ? ease(v / len) : 1 - ease(v / len);
@@ -170,6 +181,7 @@
         lay();
         return {
           lay, score: () => Math.max(0, got / GOOD * 100 - bad * 6),
+          summary: () => T('Sapnai {g} iš {n} · debesys −{bad}',{g:got,n:GOOD,bad:bad*6}),
           key(e) { const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!d) return false; kb = true; move(d[0], d[1]); return true; },
           step(t) {
             while (list[seen] && t >= list[seen].at) {
@@ -185,12 +197,18 @@
 
   // ---------- Žaidimo langas: pradžia, 3-2-1, žaidimas, rezultatas ----------
   let M = null;
+  function practice() {
+    return '<details class="mn-route"><summary>'+T('Trumpi žaidimai')+' · '+weekN()+' / '+KEYS.length+'</summary>'+
+      '<div>'+KEYS.map(k=>'<button class="dl-b" type="button" data-practice="'+k+'">'+IC[k]+
+        '<b>'+GAMES[k].n+'</b><small>'+(weekOf(k)?'<span aria-hidden="true">✓</span> '+T('šią savaitę sužaista'):T('{n} sek.',{n:view().duration?.[k]||28}))+'</small></button>').join('')+'</div></details>';
+  }
   function start(k) {
     if (!GAMES[k] || M || root.classList.contains('in-game')) return; if (DL.infoHide) DL.infoHide(); if (DL.tutEnd) DL.tutEnd();
     const b = document.createElement('div'), g = GAMES[k]; b.className = 'dl-mini'; b.dataset.g = k; b.setAttribute('role', 'dialog'); b.setAttribute('aria-modal', 'true'); b.setAttribute('aria-label', g.n);
     b.innerHTML = '<div class="mn-a" role="group" tabindex="-1" aria-label="' + g.n + '"></div><div class="mn-c" aria-hidden="true"></div><div class="mn-top"><button type="button" class="dl-b mn-q" data-bm="quit">' + BACK + T('Atgal') + '</button><i class="mn-p" aria-hidden="true"><u></u></i></div><div class="mn-k" aria-live="polite"></div>';
     root.appendChild(b); root.classList.add('in-mini'); if (DL.step) DL.step();   // telefono „Atgal“ uždaro žaidimą, o ne puslapį
     const m = M = { k, box: b, area: b.querySelector('.mn-a'), card: b.querySelector('.mn-k'), num: b.querySelector('.mn-c'), line: b.querySelector('.mn-p u'), t: 0, run: false, off: [] };
+    pose();
     m.on = (el, n, f) => { el.addEventListener(n, f); m.off.push(() => el.removeEventListener(n, f)); };
     b.addEventListener('click', e => { e.stopPropagation(); const x = e.target.closest('[data-bm]'); if (!x || x.disabled || m.lock > performance.now()) return; const d = x.dataset.bm; if (d === 'quit') quit(); else if (d === 'go') go(x); });
     b.addEventListener('contextmenu', e => { if (m.run) e.preventDefault(); });
@@ -220,16 +238,41 @@
     requestAnimationFrame(t => frame(m, t));
   }
   function finish(m) {
+    m.summary = m.game.summary();
     const score = Math.round(m.game.score()); m.run = false; clear(m); m.box.classList.remove('play'); m.box.classList.add('end');
-    const send = again => DL.api({ action: 'mini_end', id: m.id, score }).then(r => { if (M !== m) return; if (!r.ok && !r.error && again) return later(m, () => send(false), 1500); result(m, r); });
+    const previous = bestOf(m.k)[0];
+    const recover = async () => {
+      const saved = await DL.api({ receipt: 'mini', id: m.id }, true);
+      if (M !== m) return true;
+      if (!saved.ok) return false;
+      result(m, { ...saved, best: saved.score > previous });
+      return true;
+    };
+    const send = async retry => {
+      const r = await DL.api({ action: 'mini_end', id: m.id, score }, true);
+      if (M !== m) return;
+      if (r.ok) return result(m, r);
+      if (retry && !r.error) {
+        return later(m, async () => { if (!await recover()) send(false); }, 1200);
+      }
+      // The first response can arrive after the initial receipt lookup.
+      if (!retry && await recover()) return;
+      if (r.error) DL.toast(r.error);
+      result(m, r);
+    };
     send(true);
   }
   function result(m, r) {
     const n = r.ok ? r.stars : 0, w = weekN(), b = bestOf(m.k)[1], btn = '<div class="mn-f"><button type="button" class="dl-b" data-bm="quit">' + T('Baigti') + '</button><button type="button" class="dl-b pri" data-bm="go">' + T('Dar kartą') + '</button></div>';
     if (!r.ok) return card('<h2>' + T('Nepavyko išsaugoti') + '</h2>' + btn, '[data-bm="go"]');
+    const next = view().thresholds?.[n-1];
+    const total = DL.hero().gt.week;
+    const weekDone = total && total[0] >= total[1];
+    const report = '<div class="mn-report"><strong>'+Number(r.score)+' / 100</strong><small>'+m.summary+'</small>'+
+      (next>r.score?'<small>'+T('Iki kitos žvaigždutės trūksta {n} tšk.',{n:next-r.score})+'</small>':'')+'</div>';
     snd(n > 1 ? 'win' : 'star'); if (m.k === 'treniruote' && n > 1) A.act(fighter(), 'win', { hold: 500 });
-    card('<h2>' + (r.best && n > 1 ? T('Naujas rekordas!') : n > 2 ? T('Puikiai!') : T('Šaunu!')) + '</h2>' + stars(n, 'big') + (r.best ? '' : '<p class="mn-best">' + T('Tavo geriausias') + ' ' + stars(b) + '</p>') + (r.xp ? '<p class="mn-xp">+' + r.xp + ' XP</p>' : '') +
-      '<div class="mn-wk">' + KEYS.map(k => '<span class="' + (weekOf(k) ? 'on' : '') + '">' + IC[k] + '<i class="bs-w' + (weekOf(k) ? ' on' : '') + '"></i></span>').join('') + '</div><p>' + T('Šią savaitę: {a} iš 3', { a: w }) + '<small>' + (w > 2 ? T('Visi trys kartu yra vienas baigtas žaidimas savaitės dovanai.') : T('Sužaisk visus tris ir būsi arčiau savaitės dovanos.')) + '</small></p>' + btn, '[data-bm="quit"]', 600);
+    card('<h2>' + (r.best && n > 1 ? T('Naujas rekordas!') : n > 2 ? T('Puikiai!') : T('Šaunu!')) + '</h2>' + stars(n, 'big') + report + (r.best ? '' : '<p class="mn-best">' + T('Tavo geriausias') + ' ' + stars(b) + '</p>') + (r.xp ? '<p class="mn-xp">+' + r.xp + ' XP</p>' : '') +
+      '<div class="mn-wk">' + KEYS.map(k => '<span class="' + (weekOf(k) ? 'on' : '') + '">' + IC[k] + '<i class="bs-w' + (weekOf(k) ? ' on' : '') + '"></i></span>').join('') + '</div><p>' + T('Šią savaitę: {a} iš 3', { a: w }) + '<small>' + (weekDone ? T('Savaitės dovana uždirbta.') : w > 2 ? T('Visi trys kartu yra vienas baigtas žaidimas savaitės dovanai.') : T('Sužaisk visus tris ir būsi arčiau savaitės dovanos.')) + '</small></p>' + btn, '[data-bm="quit"]', 600);
   }
   /** Išeiti: anksčiau laiko - nieko negauni ir nieko neprarandi */
   function quit(quiet) {
@@ -244,5 +287,5 @@
   document.addEventListener('keyup', e => { if (!root.inert && !e.target.closest?.('#sp-contact') && M && M.run && M.game && M.k === 'meditacija' && !(e.target.closest && e.target.closest('.mn-top')) && M.game.key(e, true)) e.preventDefault(); }, true);
   addEventListener('resize', () => { if (M && M.game) M.game.lay(); });
 
-  window.DojoStates = { bar, start, close: quit };
+  window.DojoStates = { bar, start, close: quit, practice };
 })();

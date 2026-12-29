@@ -43,7 +43,9 @@ test.afterAll(() => sql('DELETE FROM game_trades; DELETE FROM game_offers; UPDAT
 test('Trading from start to end, on a computer and on a phone', async ({ browser }) => {
   const { a, b, ha, hb, k1, k2 } = await two(browser);
   const open = async p => { await p.click('.dl-chest'); await p.click('.iv-t [data-s="trade"]'); };
+  await a.route(/zaidimas\.php\?trade=1/, r => r.abort(), {times:1});
   await open(a);
+  await a.click('[data-trretry]');
   await a.waitForSelector('[data-tron]');
   check('six parts in the inventory', await a.locator('.iv-t [role="tab"]').count() === 6);
   check('off until the child turns it on', await a.locator('[data-tron="1"]').isVisible() && await a.locator('[data-find]').count() === 0);
@@ -67,8 +69,17 @@ test('Trading from start to end, on a computer and on a phone', async ({ browser
   check('only what the friend offers is shown', (await a.locator('[data-want]').evaluateAll(x => x.map(e => e.dataset.want))).join() === k2);
   await a.click(`[data-want="${k2}"]`);
   await a.click(`[data-give="${k1}"]`);
+  // A committed private offer whose response was lost must be read back, never posted twice.
+  let sent = 0;
+  await a.route(/zaidimas\.php$/, async route => {
+    if (!route.request().postData()?.includes('trade_ask')) return route.continue();
+    sent++;
+    await route.fetch();
+    await route.abort();
+  });
   await a.click('[data-trask]');
   await expect(a.locator('[data-trcancel]')).toHaveCount(1);
+  expect(sent).toBe(1);
   check('asking alone changes nothing', qty(ha, k1) === 2 && qty(hb, k2) === 2);
 
   await b.evaluate(() => DL.close());
@@ -82,6 +93,10 @@ test('Trading from start to end, on a computer and on a phone', async ({ browser
   await expect(b.locator('.dl-over')).toBeHidden();
   await a.evaluate(() => { DL.close(); DL.open('trade'); });
   await a.waitForSelector('.tr .ls');
+  // No reload. The sender now sees both the trade and the freshly updated card collection.
+  expect(await a.evaluate(([one,two])=>[DL.hero().gt.owned[one],DL.hero().gt.owned[two]],[k1,k2])).toEqual([1,1]);
+  const stale = await a.evaluate(id => fetch('zaidimas.php?trade=1&h='+id).then(async r=>[r.status, !!(await r.json()).hero]),hb);
+  expect(stale).toEqual([403,false]);
   check('the finished trade is written down', /→/.test(await a.locator('.tr .ls').innerText()));
   noJsErrors(a, b);
 });
@@ -131,9 +146,12 @@ test('Trading rules are kept by the server', async ({ browser }) => {
 
   // Atsisakyti, atšaukti, ne savo prašymas
   check('asked', (await ask()).ok);
+  const ownOffers = async () => (await api(a, { trade: 1 })).trade.offers.slice().sort();
+  expect(await ownOffers()).toEqual([k3]);
   check('the same friend is asked once', !(await ask()).ok);
   check('my own request cannot be accepted by me', !(await api(a, { action: 'trade_answer', id: last(), yes: 1 })).ok);
   check('a friend can say no', (await api(b, { action: 'trade_answer', id: last(), yes: 0 })).status === 'declined' && qty(ha, k1) === 2 && qty(hb, k2) === 2);
+  expect(await ownOffers()).toEqual([k3]);
   await ask();
   check('I can take my request back', (await api(a, { action: 'trade_cancel', id: last() })).ok && !(await api(b, { action: 'trade_answer', id: last(), yes: 1 })).ok && qty(hb, k2) === 2);
 

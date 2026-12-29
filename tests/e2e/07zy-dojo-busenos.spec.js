@@ -75,6 +75,11 @@ test('Dojo states on a phone: the choice stays, every game opens and closes, one
     await p.waitForTimeout(150);
   }
   await expect(p.locator('.mn-k .st').first()).toBeVisible();
+  const report=p.locator('.mn-k .mn-report');
+  await expect(report).toBeVisible();
+  const score=Number((await report.locator('strong').innerText()).split('/')[0]);
+  expect(score).toBeGreaterThan(0);
+  expect(await report.locator('small').count()).toBe(score<75?2:1);
   check('the server kept the result', +sql(`SELECT score * stars FROM game_minis WHERE hero_id = ${hid} AND state = 'treniruote' AND finished_at IS NOT NULL`) > 0);
   await p.waitForTimeout(700);
   await p.click('.mn-f [data-bm="quit"]');
@@ -107,6 +112,10 @@ test('Dojo mini games: the server decides what counts', async ({ browser }) => {
   const one = await play(a, 'treniruote', 99999);
   check('the score is cut to the maximum', one.ok && one.stars === 3 && one.best === true && sql(`SELECT score FROM game_minis WHERE id = ${one.id}`) === '100', JSON.stringify([one.ok, one.stars, one.best]));
   check('a second finish is refused', (await api(a, { action: 'mini_end', id: one.id, score: 100 })).ok === false);
+  const receipt = await api(a, { receipt: 'mini', id: one.id });
+  check('a lost finish response can be recovered without a second award', receipt.ok && receipt.stars === 3 && receipt.score === 100 && receipt.xp === one.xp);
+  check('only the owner can read a completed result', !(await api(b, { receipt: 'mini', id: one.id })).ok);
+  check('an unfinished round has no result', !(await api(b, { receipt: 'mini', id: other.id })).ok);
   const low = await play(a, 'meditacija', -5);
   check('played to the end is always one star', low.ok && low.stars === 1 && sql(`SELECT score FROM game_minis WHERE id = ${low.id}`) === '0');
   check('two of three games are not yet a finished game', low.hero.gt.week[0] === week, `${week} -> ${low.hero.gt.week[0]}`);

@@ -5,7 +5,7 @@ const fs = require('node:fs'), path = require('node:path');
 const dir = path.join(__dirname, '..', '..', '.ai', 'shots');
 test.use({ trace: 'off', screenshot: 'off', video: 'off' });
 test('Floating Dojo · one model per fighter, saved rooms and split battles', async ({ browser }) => {
-  test.setTimeout(150000);
+  test.setTimeout(220000);
   gameStyle('tusas');
   const admin = sql("SELECT email FROM accounts WHERE role='admin' AND status='active' ORDER BY id LIMIT 1");
   const p = await login(browser, admin, 1440, 900);
@@ -67,6 +67,45 @@ test('Floating Dojo · one model per fighter, saved rooms and split battles', as
       await (await completed).finished();
       await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
     }
+    // Hold a real response in transit. A second press and Escape must not
+    // roll a second reward, hide the current one or leave an empty screen.
+    const demo=Number(saved.id);
+    sql("INSERT INTO game_boxes (hero_id,reason,title) VALUES ("+demo+",'ui_test_box','Dojo')");
+    const giftId=Number(sql("SELECT id FROM game_boxes WHERE hero_id="+demo+" AND reason='ui_test_box'"));
+    await api({hero:1});
+    await p.evaluate(id=>{const h=DL.hero();h.boxes=h.boxes.filter(b=>Number(b.id)===id);DL.home()},giftId);
+    let posts=0;
+    const intercept=async route=>{
+      const req=route.request();
+      if(req.method()!=='POST'||req.postDataJSON().action!=='box')return route.continue();
+      posts++;
+      const response=await route.fetch();
+      expect((await response.json()).ok).toBe(true);
+      await new Promise(resolve=>setTimeout(resolve,690));
+      await route.abort('failed');
+    };
+    await p.route('**/zaidimas.php',intercept);
+    await p.locator('.dl-tools [data-s="gift"]').click();
+    if(await p.evaluate(()=>!DL.hero().pets.length)){
+      await p.locator('[data-first]').first().click();
+      await p.locator('[data-buddy]').click();
+      await expect(p.locator('.dl-sheet')).toBeHidden();
+      await p.waitForSelector('[data-openbox]');
+      expect(posts).toBe(0);
+    }
+    await snap('gift');
+    await p.locator('[data-openbox]').click();
+    await p.keyboard.press('Escape');
+    await expect(p.locator('.gf [data-later]')).toBeDisabled();
+    await expect(p.locator('.gf [data-openbox]')).toBeDisabled();
+    await expect(p.locator('[data-nextgift]')).toBeVisible();
+    await p.unroute('**/zaidimas.php',intercept);
+    await snap('unwrap');
+    expect(posts).toBe(1);
+    expect((await api({action:'box',id:giftId})).ok).toBe(false);
+    expect((await api({receipt:'box',id:giftId})).ok).toBe(true);
+    await p.locator('[data-nextgift]').click();
+    if(await p.locator('.dl-over [data-later]').isVisible())await p.locator('.dl-over [data-later]').click();
     expect(await p.evaluate(()=>Object.keys(GAME.catalog.ink).length)).toBe(31);
     expect(await p.evaluate(()=>GAME.anim.length)).toBe(29);
     expect(await p.evaluate(()=>Object.values(GAME.spirits.ids))).toEqual(expect.arrayContaining(['K08','K16']));
@@ -82,8 +121,9 @@ test('Floating Dojo · one model per fighter, saved rooms and split battles', as
     const beforeRest=await p.locator('.dl-hero').boundingBox();
     await p.locator('.spirit-bed').click();
     await expect(p.locator('#dl')).toHaveClass(/sp-sleep/);
+    await expect(p.locator('.spirit-bed')).toHaveAccessibleName(/Pabusti|Wake up|Проснуться/);
     await expect(p.locator('#dl')).not.toHaveClass(/sp-rest-motion/);
-    // The local account has no saved pet. Supply one after the state response.
+    // Use the same pet after the state response to check the cushion anchor.
     await p.evaluate(()=>{DL.hero().pet={species:'crab'};DL.home()});
     await p.waitForSelector('.dl-pet canvas');
     await snap('rest');
@@ -96,6 +136,7 @@ test('Floating Dojo · one model per fighter, saved rooms and split battles', as
     expect((await p.locator('.dl-hero').boundingBox()).width).toBeCloseTo(beforeRest.width,0);
     await p.locator('.spirit-bed').click();
     await expect(p.locator('#dl')).not.toHaveClass(/sp-sleep/);
+    await expect(p.locator('.spirit-bed')).toHaveAccessibleName(/Miegoti|Sleep|Спать/);
     await p.evaluate(()=>{DL.hero().pet=null;DL.home()});
     for(const width of [1440,375]){
       await p.setViewportSize({width,height:width===375?812:900});
@@ -120,6 +161,7 @@ test('Floating Dojo · one model per fighter, saved rooms and split battles', as
       if(width===1440)expect(await midpoint('.dl-sheet')).toBeLessThan(width/2);
       await expect(p.locator('.iv-r [data-pick]')).toHaveCount(31);
       expect(await p.locator('.iv-l .pv-d h3').evaluate(h=>h.getBoundingClientRect().height>12 && h.getBoundingClientRect().top>=h.closest('.iv-l').getBoundingClientRect().top)).toBe(true);
+      await expect(p.locator('.iv-t button')).toHaveCount(2);
       await snap('mirror-'+width);
       if(width===1440){
         const paper=await p.locator('.dl-sheet').boundingBox();
@@ -154,7 +196,46 @@ test('Floating Dojo · one model per fighter, saved rooms and split battles', as
       await p.locator('.dl-chest').click();
       await expect(p.locator('.dl-sheet')).toHaveAttribute('data-s','inv');
       await expect(p.locator('.dl-sheet')).toHaveAttribute('data-side','l');
+      await expect(p.locator('.dl-sheet')).toHaveAttribute('data-tab','items');
+      await expect(p.locator('.iv-t button')).toHaveCount(2);
       await snap('chest-'+width);
+      if(width===1440){
+        await p.locator('.dl-chest').click();
+        await expect(p.locator('.dl-sheet')).toBeHidden();
+        await p.locator('.sp-post').click();
+        await expect(p.locator('.dl-sheet')).toHaveAttribute('data-s','mail');
+        await snap('mail-'+width);
+        await p.locator('.sp-post').click();
+        await expect(p.locator('.dl-sheet')).toBeHidden();
+        await p.locator('.dl-chest').click();
+        await p.locator('.iv-t [data-s="cards"]').click();
+        const deck=await p.evaluate(()=>DL.hero().gt.deck);
+        const pin=p.locator('.dl-sheet [data-pin]');
+        await expect(pin).toBeVisible();
+        const key=await pin.getAttribute('data-pin');
+        await pin.click();
+        await expect(p.locator('.sp-feature')).toHaveAttribute('data-feature',key);
+        await close();
+        await snap('featured');
+        const fresh=await api({hero:1});
+        expect(fresh.hero.gt.featured).toBe(key);
+        expect(fresh.hero.gt.deck).toEqual(deck);
+        await p.locator('.sp-feature').click();
+        await expect(pin).toHaveAttribute('aria-pressed','true');
+        await p.setViewportSize({width:667,height:375});
+        await p.locator('[data-deck]:not([aria-selected=true])').first().click();
+        const second=await pin.getAttribute('data-pin');
+        expect(second).not.toBe(key);
+        await pin.click();
+        await expect(p.locator('.sp-feature')).toHaveAttribute('data-feature',second);
+        await snap('cards-landscape');
+        expect((await api({hero:1})).hero.gt.deck).toEqual(deck);
+        await p.setViewportSize({width,height:900});
+        await pin.click();
+        await expect(p.locator('.sp-feature')).toBeHidden();
+        await close();
+        await p.locator('.dl-chest').click();
+      }
       if(width===375){
         const jump=p.locator('.iv-items [data-items-list]');
         await expect(jump).toBeInViewport();
@@ -191,8 +272,52 @@ test('Floating Dojo · one model per fighter, saved rooms and split battles', as
         await equip('kaire','s_lenta');
         expect(await p.evaluate(()=>DL.hero().gt.gear.sq.desine)).toBe('');
         await equip('desine','s_kardas');
+        // A three-piece fixture with the missing fourth in the bag.
+        // Suggestions are a preview only, even when opened by keyboard.
+        await close();
+        const previous=await p.evaluate(()=>DL.hero().gt);
+        const snapshot=await p.evaluate(()=>{
+          const g=DL.hero().gt;
+          Object.assign(g.gear.sq,{galva:'i_raistis_ugnis',kunas:'i_kimono_ugnis',krutine:'i_amuletas_vanduo'});
+          const keys=['i_raistis_ugnis','i_kimono_ugnis','i_amuletas_vanduo','i_ginklas_vanduo'];
+          for(const k of keys)g.owned[k]=1;
+          return g.gear.sq;
+        });
+        await p.locator('.dl-chest').click();
+        await p.locator('.sp-ideas summary').click();
+        const idea=p.locator('[data-preview-set=i_ginklas_vanduo]');
+        await expect(idea).toBeVisible();
+        await snap('idea');
+        await idea.press('Enter');
+        await expect(p.locator('.pv-d .sp-compare')).toContainText(await p.evaluate(()=>GAME.gt.combos['ugnis+vanduo'][0]));
+        await expect(p.locator('.pv-g [data-gput=i_ginklas_vanduo]')).toBeVisible();
+        expect(await p.evaluate(()=>DL.hero().gt.gear.sq)).toEqual(snapshot);
+        await snap('idea-comparison');
+        await p.evaluate(g=>{DL.hero().gt=g},previous);
       }
       await close();
+      for (const [choice,back] of [['chat',true],['fb',false]]) {
+        await p.locator('.sp-post').click();
+        await p.locator('[data-letter='+choice+']').click();
+        await expect(p.locator('#'+choice+'Panel')).toBeVisible();
+        if(back)await p.goBack();else await p.keyboard.press('Escape');
+        await expect(p.locator('#'+choice+'Panel')).toBeHidden();
+        await expect(p.locator('.dl-sheet')).toHaveAttribute('data-s','mail');
+        await close();
+      }
+      await p.locator('.dl-mirror').click();
+      await p.locator('.iv-r [data-pick="moth"]').click();
+      await p.locator('[data-big]').click();
+      await p.locator('.sk-m [data-trial="moth"]').click();
+      await expect(p.locator('.dl-sheet')).toBeHidden();
+      await expect(p.locator('.dl-hero canvas')).toHaveAttribute('data-spirit','K06');
+      await expect(p.locator('.sp-room')).toBeVisible();
+      await p.locator('.dl-hero .dl-hit').hover();
+      await expect(p.locator('.sp-outfit.shown')).toHaveCount(0);
+      await snap('trial-'+width);
+      await p.locator('.dl-try [data-trstep="1"]').click();
+      await expect(p.locator('.dl-hero canvas')).not.toHaveAttribute('data-spirit','K06');
+      await p.locator('.dl-try [data-trial]').click();
       await p.locator('.sp-room').click();
       await expect(p.locator('.dl-sheet')).toHaveAttribute('data-tab','places');
       await expect(p.locator('.iv-r [data-pick]')).toHaveCount(15);
@@ -436,6 +561,17 @@ test('Floating Dojo · one model per fighter, saved rooms and split battles', as
     });
     expect(new Set(ids).size).toBe(31);
     await p.emulateMedia({reducedMotion:'no-preference'});
+    const savedMode=await p.evaluate(()=>DL.hero().gt.state.now);
+    await p.locator('.dl-play').click();
+    await p.locator('.mn-route summary').click();
+    await expect(p.locator('[data-practice]')).toHaveCount(3);
+    await snap('practice-375');
+    await p.locator('[data-practice="meditacija"]').click();
+    await expect(p.locator('.dl-mini[data-g="meditacija"] .mn-k')).toBeVisible();
+    await snap('breathe-375');
+    await p.locator('.mn-top [data-bm="quit"]').click();
+    await expect(p.locator('.dl-mini')).toHaveCount(0);
+    expect(await p.evaluate(()=>DL.hero().gt.state.now)).toBe(savedMode);
     await p.locator('.dl-play').click();
     await p.locator('[data-game="kova"]').click();
     await p.evaluate(()=>{
@@ -490,6 +626,15 @@ test('Floating Dojo · one model per fighter, saved rooms and split battles', as
       await snap('battle-'+width);
       const meters=p.locator('.gl-top .hb[role=meter]');
       await expect(meters).toHaveCount(2);
+      expect(await meters.evaluateAll(a=>a.every(m=>+m.getAttribute('aria-valuemax')<25))).toBe(true);
+      const scores=p.locator('.gl-top [data-readout]');
+      await expect(scores).toHaveCount(2);
+      await scores.first().click();
+      await expect(p.locator('.kv-readout .sp-power')).toHaveCount(2);
+      await expect(p.locator('.kv-readout')).not.toContainText(/undefined|NaN|\{n\}/);
+      await snap('points-'+width);
+      await p.keyboard.press('Escape');
+      await expect(p.locator('.kv-readout')).toBeHidden();
       expect(await meters.evaluateAll(a=>a.every(m=>+m.getAttribute('aria-valuenow')>0&&+m.getAttribute('aria-valuemax')>=+m.getAttribute('aria-valuenow')))).toBe(true);
       const crop=await p.locator('.spirit-hall').evaluate(el=>{
         const bg=getComputedStyle(el,'::before'),c=el.querySelector(':scope>.sp-weather');
@@ -547,6 +692,12 @@ test('Floating Dojo · one model per fighter, saved rooms and split battles', as
     await expect(p.locator('.kv [data-att]').last()).toHaveAttribute('aria-pressed','true');
     await expect(p.locator('.sp-recap')).toBeVisible();
     await snap('select-next');
+    await p.locator('.kv-log summary').click();
+    await expect(p.locator('.kv-log .sp-round').first()).toBeInViewport();
+    await expect(p.locator('.kv-log .sp-round .my').first()).toContainText('Ki');
+    await expect(p.locator('.kv-log .sp-round .op').first()).toContainText('Ki');
+    await snap('last-points');
+    await p.locator('.kv-log summary').click();
     noJsErrors(p);
     expect(failed).toEqual([]);
   } finally {
@@ -575,7 +726,34 @@ test('Floating Dojo · a member sees the rooms and no design review controls', a
       await p.locator('[data-startok]').click();
     }
     await p.waitForSelector('.dl-hero canvas[data-spirit]');
-    if (!await p.evaluate(()=>DL.seen('dojo'))) await p.locator('.dl-skip').click();
+    if (!await p.evaluate(()=>DL.seen('dojo'))) {
+      const tip=p.locator('.dl-tut:not(.hid) p');
+      await expect(tip).toBeVisible();
+      await p.locator('.dl-hero .dl-hit').click();
+      if (await p.evaluate(()=>!DL.hero().pets.length)) {
+        const before=await tip.textContent();
+        for(const target of ['.dl-chest','.dl-mirror']){
+          await p.locator(target).click();
+          if(target==='.dl-mirror')await expect(p.locator('[data-first]').first()).toBeVisible();
+          await p.locator('.dl-x').click();
+          await expect(tip).toBeVisible();
+          await expect(tip).toHaveText(before);
+        }
+        await p.locator('.dl-mirror').click();
+        await p.locator('[data-first]').first().click();
+        await p.locator('[data-buddy]').click();
+        await expect(p.locator('.dl-sheet')).toBeHidden();
+        await expect(tip).not.toHaveText(before);
+        if(await p.evaluate(()=>DL.hero().boxes.length>0)){
+          await p.locator('.dl-tools [data-s=gift]').click();
+          await p.locator('[data-later]').click();
+        }
+        await p.locator('.dl-chest').click();
+        await expect(tip).toBeVisible();
+        await p.locator('.dl-x').click();
+      }
+      await p.locator('.dl-skip').click();
+    }
     await p.locator('.dl-mirror').click();
     await expect(p.locator('.dl-sheet')).toHaveAttribute('data-tab','chars');
     await expect(p.locator('[data-pending],[data-anf],.dl-sheet .an,[data-rvn],[data-rvl]')).toHaveCount(0);
@@ -613,6 +791,7 @@ test('Floating Dojo · family chat follows the selected child and keeps drafts s
   sql("INSERT INTO site_settings (name,value) VALUES ('game_access','all') ON DUPLICATE KEY UPDATE value='all'");
   try {
     const p=await login(browser,'tevai@karateka.test',375,812);
+    p.setDefaultTimeout(11000);
     await p.goto('dojo.php?spirits=1');
     const choices=p.locator('#chatPanel .chat-member select');
     const ids=await choices.locator('option').evaluateAll(nodes=>nodes.map(n=>n.value));
@@ -650,6 +829,23 @@ test('Floating Dojo · family chat follows the selected child and keeps drafts s
       await expect(field).toHaveValue('');
       expect(sends).toBe(1);
     } finally {release();}
+    await p.keyboard.press('Escape');
+    await expect(p.locator('#chatPanel')).toBeHidden();
+    await p.waitForFunction(()=>window.DL && DL.hero());
+    if (await p.evaluate(()=>!GameArt.inkId(DL.hero().species))) {
+      await p.locator('[data-start="kitsune"]').click();
+      await p.locator('[data-startok]').click();
+    }
+    await p.waitForSelector('.dl-hero canvas[data-spirit]');
+    if (!await p.evaluate(()=>DL.seen('dojo'))) await p.locator('.dl-skip').click();
+    await p.locator('.dl-play').click();
+    const games=await p.locator('.mr .dl-ln').evaluateAll(nodes=>nodes.map(a=>a.href));
+    expect(games).toHaveLength(2);
+    for(const url of games) {
+      expect(new URL(url).searchParams.get('h')).toBe(String(h));
+      await p.goto(url);
+      await expect(p.locator('.fa-top a').first()).toHaveAttribute('href',new RegExp('[?&]h='+h+'$'));
+    }
     noJsErrors(p);
     await p.context().close();
   } finally {
@@ -724,10 +920,23 @@ test('Floating Dojo · two screens keep the landscapes each player brought into 
       await expect(p.locator('#dl')).toHaveAttribute('data-room',theme);
     }
     const [a,b]=windows;
-    const inv=await api(a,{action:'invite',to:await b.evaluate(()=>DL.hero().id),game:'kova'});
+    const request={action:'invite',to:await b.evaluate(()=>DL.hero().id),game:'kova'};
+    let first=await api(a,request);
+    expect(first.ok).toBe(true);
+    match=Number(first.id);
+    expect((await api(b,{action:'cancel',id:match})).ok).toBe(false);
+    expect((await api(a,{match})).match.status).toBe('invited');
+    sql("UPDATE game_matches SET deadline=DATE_SUB(NOW(),INTERVAL 1 SECOND) WHERE id="+match);
+    expect((await api(b,{action:'accept',id:match})).ok).toBe(false);
+    expect((await api(a,{match})).match.status).toBe('cancelled');
+    const inv=await api(a,request);
     expect(inv.ok).toBe(true);match=Number(inv.id);
     expect(await a.evaluate(()=>ThemePick.mine('sakura',true))).toBe(true);
-    expect((await api(b,{action:'accept',id:match})).ok).toBe(true);
+    await b.goto('dojo.php?m='+match);
+    await expect(b.locator('.gl-wait [data-g=decline]')).toBeVisible();
+    await expect(b.locator('.gl-wait [data-g=cancel]')).toHaveCount(0);
+    await b.locator('.gl-wait [data-g=accept]').click();
+    await expect(b.locator('.gl-f.my canvas.ink-hero[data-spirit]')).toBeVisible();
     for(const [i,p] of windows.entries()){
       const view=(await api(p,{match})).match;
       expect(view.side).toBe(i?'b':'a');
@@ -747,5 +956,40 @@ test('Floating Dojo · two screens keep the landscapes each player brought into 
     for(const [i,value] of before.entries())if(value==='NULL'||/^[a-f0-9]*$/i.test(value))sql('UPDATE accounts SET theme='+(value==='NULL'?'NULL':"UNHEX('"+value+"')")+" WHERE email='"+players[i].replace(/'/g,"''")+"'");
     if(/^[a-z_]+$/.test(access))sql("UPDATE site_settings SET value='"+access+"' WHERE name='game_access'");
     else sql("DELETE FROM site_settings WHERE name='game_access'");
+  }
+});
+test('Floating Dojo · game three pays the other side immediately even when they do not reconnect', async ({ browser }) => {
+  gameStyle('tusas');
+  const admin = sql("SELECT email FROM accounts WHERE role='admin' AND status='active' ORDER BY id LIMIT 1");
+  const p = await login(browser, admin, 1280, 800);
+  let rival, me, before;
+  try {
+    await p.goto('dojo.php?spirits=1');
+    await p.waitForFunction(()=>window.DL && DL.hero());
+    me=Number(await p.evaluate(()=>DL.hero().id));
+    before=sql('SELECT rating_power,losses FROM game_heroes WHERE id='+me).split(/\s+/).map(Number);
+    rival=Number(sql("INSERT INTO game_heroes (name,species) VALUES ('Weekly fixture','kitsune'); SELECT LAST_INSERT_ID()"));
+    const boxes=()=>Number(sql("SELECT COUNT(*) FROM game_boxes WHERE hero_id="+rival+" AND reason=CONCAT('wk:',YEARWEEK(CURDATE(),3))"));
+    const state=Buffer.from(JSON.stringify({v:3,turn:1,rooms:{a:'sakura',b:'sakura'},sides:{a:{name:'A'},b:{name:'B',art:{species:'bison'}}},log:[]})).toString('hex');
+    sql("INSERT INTO game_matches(game,a_hero,status,state,updated_at) VALUES ('keturi',"+rival+",'done','{}',NOW()),('kortos',"+rival+",'done','{}',NOW())");
+    const id=Number(sql("INSERT INTO game_matches(game,a_hero,b_hero,status,state) VALUES ('kova',"+me+","+rival+",'active',UNHEX('"+state+"')); SELECT LAST_INSERT_ID()"));
+    expect(boxes()).toBe(0);
+    const leave=()=>p.evaluate(match=>DL.api({action:'forfeit',match}),id);
+    const result=await leave();
+    expect(result.match.winner).toBe(2);
+    expect(result.match.state.rating.b).toBeGreaterThan(0);
+    expect(boxes()).toBe(1);
+    await leave();
+    expect(boxes()).toBe(1);
+    expect(Number(sql('SELECT wins FROM game_heroes WHERE id='+rival))).toBe(1);
+    // The other tab has already switched to Kitsune. Credit the Bison from the match.
+    expect(JSON.parse(sql('SELECT char_wins FROM game_heroes WHERE id='+rival))).toEqual({bison:1});
+  } finally {
+    await p.context().close();
+    if(rival){
+      sql('DELETE FROM game_matches WHERE a_hero='+rival+' OR b_hero='+rival);
+      sql('DELETE FROM game_heroes WHERE id='+rival+' AND member_id IS NULL AND account_id IS NULL');
+      sql('UPDATE game_heroes SET rating_power='+before[0]+',losses='+before[1]+' WHERE id='+me);
+    }
   }
 });

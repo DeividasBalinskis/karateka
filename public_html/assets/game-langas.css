@@ -1106,8 +1106,8 @@ body.dl-page #fb{display:none !important;}
   .dl .dl-sheet .iv-t button{flex:1 0 auto; min-height:44px; flex-direction:row; gap:4px; padding:4px 6px;}
   .dl .dl-sheet .iv-t button :is(.px-ic,small){display:none;}
   .dl .dl-sheet .iv-t b{font-size:.875rem;}
-  .dl .iv:is(.iv-chars,.iv-pets,.iv-items,.iv-places){display:grid; grid-template-columns:minmax(0,39%) minmax(0,1fr); grid-template-rows:minmax(0,1fr); min-height:0;}
-  .dl .iv:is(.iv-chars,.iv-pets,.iv-items,.iv-places) .iv-l{display:flex; flex-direction:column; align-items:stretch; overflow:auto; min-height:0; padding:8px; gap:8px; border-right:1px solid var(--border-soft);}
+  .dl .iv:is(.iv-chars,.iv-pets,.iv-items,.iv-places,.iv-cards){display:grid; grid-template-columns:minmax(0,39%) minmax(0,1fr); grid-template-rows:minmax(0,1fr); min-height:0;}
+  .dl .iv:is(.iv-chars,.iv-pets,.iv-items,.iv-places,.iv-cards) .iv-l{display:flex; flex-direction:column; align-items:stretch; overflow:auto; min-height:0; padding:8px; gap:8px; border-right:1px solid var(--border-soft);}
   .dl .iv .iv-l > *{flex:none;}
   .dl .iv .pv-d{text-align:center; gap:2px; justify-items:center; overflow-wrap:anywhere;}
   .dl .iv .pv-d h3{font-size:1rem; max-width:100%;}

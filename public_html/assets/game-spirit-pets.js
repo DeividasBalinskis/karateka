@@ -14,20 +14,20 @@ const designs={
  axolotl:'ffb2cb c45588 ffeae1',octopus:'ff8d8a b53475 ffdbb7',
  crab:'ff7655 b13452 ffd6a1',jellyfish:'ffa7ee 7859b8 b3fbff'
 };
-const tiles=new Map(),W=56;
+const tiles=new Map(),W=112;
 function sprite(id,blink,beat,rest){
  const key=id+Number(blink)+':'+beat+':'+Number(rest);
  if(tiles.has(key))return tiles.get(key);
  const [main,dark,pale]=designs[id].split(' ').map(s=>'#'+s);
  const c=document.createElement('canvas');c.width=c.height=W;
- const g=c.getContext('2d',{willReadFrequently:true});g.lineJoin=g.lineCap='round';
+ const g=c.getContext('2d',{willReadFrequently:true});g.lineJoin=g.lineCap='round';g.scale(2,2);
  const ink='#392642',rose='#ff96a1',white='#fffcde',honey='#ffd16a',sky='#a2e8ff';
  const mix=(a,b,f)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-f)+parseInt(b.slice(i,i+2),16)*f).toString(16).padStart(2,'0')).join('');
- const edge=mix(dark,ink,.79);
+ const edge=mix(dark,ink,.69);
  function ramp(y,h,base,shade=mix(base,dark,.52),highlight=mix(base,white,.49)){
-   const r=g.createLinearGradient(28,y,h<10?28:25,y+h);
-   for(const [u,color] of [[0,highlight],[.16,mix(highlight,base,.4)],[.38,base],[.65,mix(base,shade,.36)],[.85,shade],[1,mix(shade,edge,.24)]]){
-     r.addColorStop(u,color);if(u<1)r.addColorStop(u+.145,color)
+   const r=g.createLinearGradient(31,y,h<10?30:24,y+h);
+   for(const [u,color] of [[0,highlight],[.16,mix(highlight,base,.54)],[.32,base],[.54,mix(base,shade,.17)],[.70,mix(base,shade,.49)],[.86,shade],[1,mix(shade,edge,.22)]]){
+     r.addColorStop(u,color);if(u<1)r.addColorStop(u+.128,color)
    }
    return r
  }
@@ -47,6 +47,7 @@ function sprite(id,blink,beat,rest){
    dot(x,y,r+.24,r*1.22,ink);
    pix(Math.round(x)-1,Math.round(y+1),2,1,'#71516f');
    pix(Math.round(x)-1,Math.round(y-2),2,2,'#fffced');
+   pix(Math.round(x)+.5,Math.round(y)+1,1,1,'#c7caee');
  }
  function face(x,y,space=7,kind='nose'){
    for(const i of [-1,1]){
@@ -73,6 +74,7 @@ function sprite(id,blink,beat,rest){
  function tummy(x=29){
    dot(x,38,10,9,ramp(29,18,main),1.2);
    dot(x+2,39,6.6,6,ramp(33,11,pale,mix(pale,dark,.34)));
+   path('M'+(x-8)+' 35l3 2 6 1 4 -1 -2 2 -6 1 -4 -2Z',edge+'38',0);
    feet(x,45,pale);
  }
  if(id==='octopus'||id==='jellyfish'){
@@ -94,14 +96,18 @@ function sprite(id,blink,beat,rest){
      path('M7 29 C8 0 46 -1 49 29 Q48 35 42 32 Q38 37 32 34 Q26 38 21 34 Q14 37 13 33 Q6 35 7 29Z',ramp(7,28,main,sky,'#fff2fc'));
      path('M8 29 Q15 25 22 29 Q34 24 48 29 Q43 29 41 32 Q31 28 24 32 Q16 29 8 31Z','#eeeeffab',0);
      for(const [x,y] of [[17,17],[35,14],[38,16],[13,21]])dot(x,y,1.2,1.35,white+'a5');
-     face(31,24,7,'smile');gloss(21,12);
+     path('M10 28Q11 14 26 10L21 14L18 15Q13 23 14 26ZM32 11Q43 13 45 26L42 25L40 19Z','#bfa5e253',0);
+    pix(20,15,2,1,'#fff8df');pix(33,13,1.5,1.5,'#fffbe9');
+    face(31,24,7,'smile');gloss(21,12);
    }else{
      // Paired swimming fins meet a broad, softly pointed mantle.
      path('M15 20Q0 9 5 23Q7 30 14 29L15 34Q8 38 10 42Q13 46 20 40Q30 46 37 40Q48 45 45 37L43 31Q56 24 51 18Q48 14 43 20C40 1 19 3 15 20Z',ramp(8,35,'#ff9b84','#d55172','#ffd4b7'));
      path('M7 20Q8 23 14 24L13 28Q8 27 7 20M44 24L50 20L45 28Z','#ffbf99',0);
      path('M14 30Q17 36 27 36Q39 36 44 29Q44 41 32 40Q20 42 14 30Z','#ffd4a5',0);
      gloss(22,12);dot(18,19,1.2,1.2,'#ffe5ae');dot(38,17,1.45,1.45,'#ffd899');dot(34,14,1.2,1.2,'#ffeede');dot(36,20,1,1,'#ffdeb4');
-     face(31,26,7,'pout');
+     path('M15 22L20 16L18 22L18 28L20 32L18 31L16 28Z','#ae3a6c52',0);
+    pix(33,18,2,1.5,'#ffd9a9');pix(35,19.5,1,1,'#ffecbc');
+    face(31,26,7,'pout');
    }
  }else if(id==='crab'){
    for(const i of [-1,1])flip(i,28,()=>{
@@ -112,7 +118,8 @@ function sprite(id,blink,beat,rest){
      curve('M11 33Q19 37 19 24',edge,6);curve('M11 33Q19 37 19 24',main,3.8);
      g.translate(0,rest?6:i*beat*1.5);
      path('M19 26C11 25 11 17 15 15L19 19Q20 13 23 12C26 20 26 26 19 26Z',ramp(12,15,main));
-     pix(22,16,2,3,white);
+     path('M14 20L17 23L23 22L21 25L17 25Z',dark+'a6',0);
+     pix(22,16,1.5,3,white);pix(20,18,1,1,pale);
    });
    dot(28,33,16,10,ramp(22,20,main),1.3);dot(29,38,10,4,pale);
    for(const i of [-1,1])dot(30+7*i,25,4,5,pale,1);
@@ -133,6 +140,8 @@ function sprite(id,blink,beat,rest){
    for(const x of [17,30])dot(x,40,4.2,6,ramp(34,12,main),1.25);
    feet(24,45);path('M4 35Q6 14 23 16Q37 17 38 36Q25 44 4 35Z',ramp(15,26,'#a5d565','#237863'));
    curve('M7 30L15 27L20 34L19 39M15 27L17 19M30 19L27 27L20 34',dark,1.4);
+   path('M8 29L15 21L14 26ZM17 26L22 19L27 20L22 21L20 26Z','#e7f997',0);
+   path('M6 32L14 29L17 36L12 36L10 34Z',dark+'72',0);
    dot(37,28,13,12,ramp(15,25,main),1.25);
    dot(39,34,8,4,pale);face(39,28,5.6,'smile');gloss(33,19);
  }else if(['bat','owlet','phoenix'].includes(id)){
@@ -141,9 +150,11 @@ function sprite(id,blink,beat,rest){
      g.translate(0,beat*2);
      if(bat){
        path('M7 29Q14 15 25 19Q22 25 25 33Q17 27 16 37Q11 32 9 39L6 35Z',ramp(16,23,'#bc8ad5',dark));
+       path('M13 25L21 20L20 24L16 26L14 28ZM20 25L22 29L19 28Z',pale+'9c',0);
        curve('M9 29L22 20L16 32M22 20L23 28',dark,1.3);
      }else{
        path('M9 25Q20 23 24 16Q27 21 22 27L25 26Q25 32 20 33L22 33Q19 40 9 38Z',fur);
+       path('M12 27L19 24L22 21L21 25L16 28ZM13 34L17 34L16 36Z',white+'ac',0);
        curve('M13 30L22 26M15 34L21 33',pale,1.44)
      }
    });
@@ -180,6 +191,8 @@ function sprite(id,blink,beat,rest){
    }
    path('M17 25Q18 14 31 14Q43 14 44 24Q52 24 50 31Q48 37 31 36Q16 36 17 25Z',ramp(14,22,main));
    path('M23 32Q28 29 36 29Q43 26 49 29Q51 36 36 35Q27 35 23 32Z',pale,0);
+   path('M18 27L22 25L22 22L25 20L23 28L25 31L20 30Z',dark+'65',0);
+   path('M31 19L33 17L35 19L33 20ZM36 17L37 16L39 18L38 19Z',pale,0);
    eye(29,24);eye(41,24,2.4);pix(45,28,2,1,edge);pix(43,32,4,1,dark);gloss(27,17);
  }else if(id==='hedgehog'){
    path('M12 43L5 38L9 36L3 30L7 29L5 20L11 21L11 14L18 15L21 9L25 14L30 10L33 17L39 16L42 25L33 43Z',ramp(10,34,main,dark));
@@ -232,6 +245,11 @@ function sprite(id,blink,beat,rest){
    });
    const faceY=bun?29:25;
    dot(X,faceY-1,15.3,bun?10.3:12.3,fur,1.43);
+   g.save();g.translate(X,faceY-25);
+   path('M-14 25L-12 21L-9 19L-10 23L-9 26L-11 25L-9 30L-11 29Z',dark+'6d',0);
+   path('M4 15L9 17L10 19L7 18ZM9 20L11 20L12 22L10 21Z',pale+'95',0);
+   if(!bun)path('M-13 28L-7 32L-1 33L9 32L6 34L-3 35L-9 33Z',edge+'36',0);
+   g.restore();
    if(squirrel){path('M23 15L19 9L27 12L27 8L34 13L36 16Z',ramp(7,11,main,dark),.85);pix(26,12,4,1,pale)}
    if(fox||cat){
      path('M'+(X-13)+' 26l-4 2Q'+(X-12)+' 35 '+X+' 35Q'+(X+12)+' 36 '+(X+15)+' 28Q'+(X+7)+' 28 '+(X+2)+' 26L'+(X-3)+' 29Z',cream,0);
@@ -266,8 +284,8 @@ function sprite(id,blink,beat,rest){
    }
    if(fox)path('M24 13l6 1 -3 3Z',pale,0)
  }
- // Snap once on a common 56px grid. Thin outlines retain the local ink
- // rather than the old squared double border.
+ // Two samples per design unit. Keep the same visible footprint and use
+ // the extra pixel steps for the small eyes and reflected light.
  const buf=g.getImageData(0,0,W,W),p=buf.data;
  // Resolve coverage once on the same ink grid as the fighters.
  const pigment=[1,3,5].map(i=>parseInt(mix(ink,dark,.31).slice(i,i+2),16));
@@ -279,7 +297,7 @@ function sprite(id,blink,beat,rest){
    const border=top||bottom||!x||x===W-1||!solid(i-4)||!solid(i+4);
    const bright=!solid(i-8*W)&&!bottom;
    const under=!solid(i+8*W);
-   const bias=border?(top?.48:.73):0;
+   const bias=border?(top?.31:.57):0;
    const cool=under&&!bright?[-14,-11,6]:bright?[15,9,7]:[0,0,0];
    for(let j=0;j<3;j++){
      const ink=pigment[j];

@@ -368,8 +368,17 @@ function fight_match(int $id): ?array
 /** Kova pakeitimui: kol ši užklausa dirba, kitas žaidėjas palaukia - kitaip du ėjimai tą pačią akimirką ištrintų vienas kitą (atrakinama užklausai pasibaigus) */
 function fight_match_lock(int $id): ?array
 {
-    q_value('SELECT GET_LOCK(?, 5)', ['karateka_match_' . $id]);
-    return fight_match($id);
+    if (!q_value('SELECT GET_LOCK(?, 5)', ['karateka_match_' . $id])) {
+        return null;
+    }
+    $m = fight_match($id);
+    if ($m && $m['status'] === 'invited') {
+        // A direct link and a waiting player must both observe the same
+        // deadline, even when nobody has the invitations list open.
+        q('UPDATE game_matches SET status = "cancelled" WHERE id = ? AND status = "invited" AND deadline <= NOW()', [$id]);
+        return fight_match($id);
+    }
+    return $m;
 }
 
 function fight_store(array $m): void
@@ -465,8 +474,7 @@ function fight_tick(array $m): array
             $m['status'] = 'done';
             $m['winner'] = $st['end']['winner'];
             $m['state'] = $st;
-            fight_finish($m);
-            return $m;
+            return fight_finish($m);
         }
     }
     $m['state'] = $st;
@@ -475,8 +483,16 @@ function fight_tick(array $m): array
 }
 
 /** Pabaiga: reitingas (tik tarp žaidėjų), pergalės, gyvūnėlių XP, dienos dėžė */
-function fight_finish(array $m): void
+function fight_finish(array $m): array
 {
+    return game_atomic(fn () => fight_award_result($m));
+}
+
+function fight_award_result(array $m): array
+{
+    // Visada ta pačia tvarka. Abi pusės turi matyti jau baigtą kovą,
+    // kai tikriname savaitės dovaną, net jei nė viena nebeatvers Dojo.
+    q_all('SELECT id FROM game_heroes WHERE id IN (?, ?) ORDER BY id FOR UPDATE', [(int) $m['a_hero'], (int) $m['b_hero']]);
     $st = &$m['state'];
     $w = (int) $m['winner'];
     $col = $m['mode'] === 'fair' ? 'rating_fair' : 'rating_power';
@@ -490,6 +506,7 @@ function fight_finish(array $m): void
         q("UPDATE game_heroes SET $col = $col - ?, wins = wins + ?, losses = losses + ? WHERE id = ?", [$d, $w === 2 ? 1 : 0, $w === 1 ? 1 : 0, (int) $m['b_hero']]);
         $st['rating'] = ['a' => $d, 'b' => -$d];
     }
+    fight_store($m);
     foreach (['a' => 1, 'b' => 2] as $x => $n) {
         $pl = $st['sides'][$x]['pets'] ?? (!empty($st['sides'][$x]['pet']) ? [$st['sides'][$x]['pet']] : []);
         foreach ($pl as $p) {
@@ -502,7 +519,7 @@ function fight_finish(array $m): void
                 gt_souvenir($hid, $st['rooms'][$x] ?? null);
             }
             if ($w === $n) {
-                game_char_win($hid);
+                game_char_win($hid, $m['state']['sides'][$x]['art']['species'] ?? null);
             }
         } elseif ($hid && $w === $n) {
             $h = game_hero_row($hid);
@@ -513,7 +530,7 @@ function fight_finish(array $m): void
         }
     }
     unset($st);
-    fight_store($m);
+    return $m;
 }
 
 /** Būsena žiūrinčiajam: priešininko šio ėjimo pasirinkimas paslėptas */
@@ -522,7 +539,7 @@ function fight_view(array $m, ?string $side): array
     $st = $m['state'];
     $out = ['id' => (int) $m['id'], 'game' => $m['game'], 'mode' => $m['mode'], 'status' => $m['status'], 'winner' => $m['winner'] !== null ? (int) $m['winner'] : null,
             'side' => $side, 'now' => time()];
-    if ($m['status'] === 'invited' || !$st) {
+    if (in_array($m['status'], ['invited', 'declined', 'cancelled'], true) || !$st) {
         return $out;
     }
     if (isset($st['picks'])) {   // „Keturi iš eilės“ pasirinkimų neturi
@@ -550,7 +567,7 @@ function fight_view(array $m, ?string $side): array
 
 function fight_react(array $m, string $side, string $emoji): array
 {
-    if (!in_array($emoji, FIGHT_REACTIONS, true)) {
+    if ($m['status'] !== 'active' || !in_array($emoji, FIGHT_REACTIONS, true)) {
         return $m;
     }
     $m['state']['reactions'] = array_slice(array_merge($m['state']['reactions'] ?? [], [['s' => $side, 'e' => $emoji, 't' => round(microtime(true), 2)]]), -12);

@@ -102,7 +102,7 @@
   // ---------- Ekranai ----------
   function menu() {
     cancelAnimationFrame(raf);
-    root.innerHTML = '<div class="fa-top"><a class="g-btn sm" href="' + R.urls.arena + '">← ' + T(R.gt ? 'Dojo' : 'Arena') + '</a><span class="fa-mode">' + (INK ? A.icon('ritmas') : '🥁') + ' ' + T('Kata ritmas') + '</span></div>' +
+    root.innerHTML = '<div class="fa-top"><a class="g-btn sm" href="' + (R.urls.arena + '?h=' + me.id) + '">← ' + T(R.gt ? 'Dojo' : 'Arena') + '</a><span class="fa-mode">' + (INK ? A.icon('ritmas') : '🥁') + ' ' + T('Kata ritmas') + '</span></div>' +
       '<div class="g-card rt-intro"><div class="rt-introw"><div class="live rt-me">' + A.hero({ species: me.species, gender: me.gender, look: me.look, equipped: me.equipped, belt: me.belt, name: me.name }) + '</div><div>' +
       '<h2 style="margin:0 0 6px">' + (INK ? '' : '🥁 ') + T('Kata ritmas') + '</h2><p>' + T('Muša taiko būgnai. Technikos krenta 4 takeliais - paspausk, kai jos pasiekia liniją. Tiksliai laiku - „Puiku!“, serija be klaidų - kombo.') + '</p>' +
       '<div class="rt-keys">' + LANES.map(function (l, i) { return '<span style="--c:' + l.c + '">' + l.ic + ' ' + l.n + ' <kbd>' + ['D', 'F', 'J', 'K'][i] + '</kbd></span>'; }).join('') + '</div>' +
@@ -214,7 +214,7 @@
     var grade = acc >= 0.93 && c.miss <= 2 ? 'S' : acc >= 0.85 ? 'A' : acc >= 0.72 ? 'B' : acc >= 0.55 ? 'C' : 'D', score = Math.round(G.score);
     var html = '<div class="fa-end ' + ('SAB'.indexOf(grade) >= 0 ? 'win' : '') + '" style="margin-top:12px"><div class="big">' + (INK ? grade : { S: '🌟 S', A: '🏆 A', B: '👏 B', C: '🙂 C', D: '💪 D' }[grade]) + ' · ' + esc(SONGS[song].n) + '</div>' +
       '<div class="gr-stats"><div><b>' + score + '</b>' + T('Taškai') + '</div><div><b>' + Math.round(acc * 100) + '%</b>' + T('Tikslumas') + '</div><div><b>' + G.maxCombo + '</b>' + T('Didžiausias kombo') + '</div><div><b>' + c.perfect + '</b>' + T('Puiku!') + '</div><div><b>' + c.great + '</b>' + T('Gerai!') + '</div><div><b>' + c.good + '</b>' + T('Neblogai') + '</div><div><b>' + c.miss + '</b>' + T('Praleista') + '</div></div>' +
-      '<div id="rt-prize"></div><div class="gm-foot" style="justify-content:center"><button class="g-btn gold" id="rt-again">' + (INK ? '' : '🔁 ') + T('Dar kartą') + '</button><button class="g-btn" id="rt-menu">' + (INK ? '' : '🎵 ') + T('Kita kata') + '</button><a class="g-btn" href="' + R.urls.dojo + '">🏯 ' + T('Į dojo') + '</a></div></div>';
+      '<div id="rt-prize"></div><div class="gm-foot" style="justify-content:center"><button class="g-btn gold" id="rt-again">' + (INK ? '' : '🔁 ') + T('Dar kartą') + '</button><button class="g-btn" id="rt-menu">' + (INK ? '' : '🎵 ') + T('Kita kata') + '</button><a class="g-btn" href="' + (R.urls.dojo + '?h=' + me.id) + '">🏯 ' + T('Į dojo') + '</a></div></div>';
     root.querySelector('.rt-pads').outerHTML = html;
     document.getElementById('rt-again').onclick = start;
     document.getElementById('rt-menu').onclick = menu;

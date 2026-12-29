@@ -189,7 +189,7 @@ function trade_ask(array $hero, int $to, string $give, string $want): array
     if (q_value('SELECT 1 FROM game_trades WHERE status = "asked" AND a_hero = ? AND b_hero = ?', [$hid, $to])) {
         return ['ok' => false, 'error' => t('Šio draugo jau paprašei. Palauk atsakymo.')];
     }
-    q('INSERT IGNORE INTO game_offers (hero_id, item_key) VALUES (?, ?)', [$hid, $give]);
+    // Prašymas skirtas vienam draugui. Visų matomus pasiūlymus keičia tik trade_set.
     q('INSERT INTO game_trades (a_hero, b_hero, a_item, b_item) VALUES (?, ?, ?, ?)', [$hid, $to, $give, $want]);
     return ['ok' => true, 'id' => (int) db()->lastInsertId()];
 }

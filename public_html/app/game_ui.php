@@ -121,11 +121,16 @@ function game_window_ranks(int $hero): array
     foreach (['kova' => t('Karate kova'), 'keturi' => t('Keturi iš eilės'), 'kortos' => t('Kortų dvikova')] as $g => $n) {
         [$from, $to] = season_bounds();
         $rows = [];
+        $previous = null;
         foreach (q_all('SELECT IF(winner = 1, a_hero, b_hero) AS hero, COUNT(*) AS n FROM game_matches WHERE game = ? AND status = "done" AND winner IN (1, 2) AND b_hero IS NOT NULL AND created_at BETWEEN ? AND ?
                         GROUP BY hero ORDER BY n DESC, hero', [$g, $from, $to . ' 23:59:59']) as $i => $r) {
+            if ((int) $r['n'] !== $previous) {
+                $previous = (int) $r['n'];
+                $rank = $i + 1;
+            }
             if ($i < 10 || (int) $r['hero'] === $hero) {
                 $h = game_hero_row((int) $r['hero']);
-                $rows[] = ['pos' => $i + 1, 'name' => $h ? game_public_name($h) : '?', 'pts' => (int) $r['n'], 'me' => (int) $r['hero'] === $hero];
+                $rows[] = ['pos' => $rank, 'name' => $h ? game_public_name($h) : '?', 'pts' => (int) $r['n'], 'me' => (int) $r['hero'] === $hero];
             }
         }
         $out[] = ['k' => $g, 'n' => $n, 'rows' => $rows];

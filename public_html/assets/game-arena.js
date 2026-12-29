@@ -52,7 +52,7 @@
     var html = '<div class="ar-head"><div class="ar-me live">' + heroSvg(artOf(me)) + '</div><div><h1 class="ar-title">🎮 ' + T('Žaidimai') + '</h1>' +
       '<div class="ar-sub">' + esc(me.publicName || me.name) + ' · ' + T('Lygis') + ' ' + me.level + ' · 🏆 ' + me.ratingPower + ' · 🎯 ' + me.ratingFair + '</div>' +
       (R.mine.length > 1 ? '<div class="dojo-heroes" style="margin-top:6px">' + R.mine.map(function (h) { return '<button type="button" data-me="' + h.id + '" class="' + (+h.id === +me.id ? 'active' : '') + '">' + esc(h.name) + '</button>'; }).join('') + '</div>' : '') +
-      '</div><a class="g-btn" href="' + R.urls.dojo + '" style="margin-left:auto">🏯 ' + T('Mano dojo') + '</a></div>';
+      '</div><a class="g-btn" href="' + (R.urls.dojo + '?h=' + me.id) + '" style="margin-left:auto">🏯 ' + T('Mano dojo') + '</a></div>';
     html += '<div id="ar-inv"></div>';
     html += '<div class="ar-grid">';
     // #159: aiškus pasirinkimas - 1) ką žaisi, 2) priešininkas (kur jo reikia), 3) vienas didelis „▶ Žaisti“
@@ -102,8 +102,8 @@
       return;
     }
     if (t.dataset.play) {
-      if (arPick.game === 'greita') return go(R.urls.greita);
-      if (arPick.game === 'ritmas') return go(R.urls.ritmas);
+      if (arPick.game === 'greita') return go((R.urls.greita + '&h=' + me.id));
+      if (arPick.game === 'ritmas') return go((R.urls.ritmas + '?h=' + me.id));
       t.disabled = true;
       var game = arPick.game === 'keturi' ? 'keturi' : 'kova';
       return api({ action: 'bot', level: arPick.level, mode: arPick.game === 'keturi' ? 'fair' : arPick.game, game: game }).then(function (d) { if (d.ok) go(matchUrl(d.id, game)); else t.disabled = false; });
@@ -140,7 +140,7 @@
   function fight() {
     // Viena arena: abu kovotojai tame pačiame fone (savas - kairėje), smūgių ir blokų lentelė - ant fono kaip žaidimo sąsaja,
     // dešinėje - gyva kovos eiga (kas ką padarė, kiek žalos).
-    root.innerHTML = '<div class="fa pxui"><div class="fa-top"><a class="px-btn sm" href="' + location.pathname + '">◀ ' + T('Arena') + '</a><span class="fa-mode" id="fa-mode"></span><span class="sp"></span><span class="fa-timer" id="fa-timer"></span></div>' +
+    root.innerHTML = '<div class="fa pxui"><div class="fa-top"><a class="px-btn sm" href="' + R.urls.arena + '?h=' + me.id + '">◀ ' + T('Arena') + '</a><span class="fa-mode" id="fa-mode"></span><span class="sp"></span><span class="fa-timer" id="fa-timer"></span></div>' +
       '<div class="fa-wrap"><div class="fa-stage fa-arena" id="fa-stage" style="background-image:url(' + A.sceneUrl('dojo') + ')">' +
       '<div class="fa-hp a" id="hp-a"></div><div class="fa-turn" id="fa-turn"></div><div class="fa-hp b" id="hp-b"></div>' +
       '<div class="fa-f a" id="f-a"></div><div class="fa-f b" id="f-b"></div>' +
@@ -162,7 +162,7 @@
     M = m; side = m.side; opp = side === 'b' ? 'a' : 'b';
     offset = m.now - Date.now() / 1000;
     if (m.status === 'invited') { $('#fa-panel').innerHTML = '<p class="g-empty" style="text-align:center">⏳ ' + T('Laukiama, kol priešininkas priims kvietimą…') + '</p>'; pollT = setTimeout(load, 2500); return; }
-    if (m.status === 'declined' || m.status === 'cancelled') { $('#fa-panel').innerHTML = '<p class="g-empty" style="text-align:center">' + T('Kvietimas atmestas arba nebegalioja.') + ' <a href="' + location.pathname + '">' + T('Atgal į areną') + '</a></p>'; return; }
+    if (m.status === 'declined' || m.status === 'cancelled') { $('#fa-panel').innerHTML = '<p class="g-empty" style="text-align:center">' + T('Kvietimas atmestas arba nebegalioja.') + ' <a href="' + R.urls.arena + '?h=' + me.id + '">' + T('Atgal į areną') + '</a></p>'; return; }
     var st = m.state;
     if (!side) { side = 'a'; opp = 'b'; }
     $('#fa-stage').classList.toggle('flip', side === 'b');
@@ -341,7 +341,7 @@
       (rt !== null && rt !== undefined ? '<div>' + (M.mode === 'fair' ? '🎯 ' : '🏆 ') + T('Reitingas') + ' <b>' + (rt > 0 ? '+' : '') + rt + '</b></div>' : '') +
       (st.sides[side].pets || (st.sides[side].pet ? [st.sides[side].pet] : [])).map(function (p) { return '<div>🐾 ' + esc(p.name) + ' +' + (iWon ? 6 : 3) + ' XP</div>'; }).join('') +
       (iWon && st.sides[side].skill ? '<div>✨ ' + esc(st.sides[side].skill.n) + ': ' + T('meistriškumas +1 pergalė') + '</div>' : '') +
-      '<div class="gm-foot" style="justify-content:center">' + (bot ? '<button class="g-btn gold" data-again="' + bot + '">🔁 ' + T('Revanšas') + '</button>' : '') + '<a class="g-btn" href="' + location.pathname + '">⚔️ ' + T('Į areną') + '</a><a class="g-btn" href="' + R.urls.dojo + '">🏯 ' + T('Į dojo') + '</a></div></div>';
+      '<div class="gm-foot" style="justify-content:center">' + (bot ? '<button class="g-btn gold" data-again="' + bot + '">🔁 ' + T('Revanšas') + '</button>' : '') + '<a class="g-btn" href="' + R.urls.arena + '?h=' + me.id + '">⚔️ ' + T('Į areną') + '</a><a class="g-btn" href="' + (R.urls.dojo + '?h=' + me.id) + '">🏯 ' + T('Į dojo') + '</a></div></div>';
     $('#fa-panel').innerHTML = html;
     if (iWon) confetti();
   }
@@ -363,9 +363,13 @@
   var Z3 = ['jodan', 'chudan', 'gedan'];
   var g = null;
   function greitaSetup() {
-    var lv = localStorage.getItem('gr-lv') || 'normal', md = localStorage.getItem('gr-md') || 'power';
-    try { lv = localStorage.getItem('gr-lv') || 'normal'; } catch (e) {}
-    root.innerHTML = '<div class="fa gr"><div class="fa-top"><a class="g-btn sm" href="' + location.pathname + '">← ' + T('Arena') + '</a><span class="fa-mode">⚡ ' + T('Greita kova') + '</span></div>' +
+    var lv = 'normal', md = 'power';
+    try {
+      var last = localStorage.getItem('gr-lv');
+      if (Object.prototype.hasOwnProperty.call(LV, last)) lv = last;
+      if (localStorage.getItem('gr-md') === 'fair') md = 'fair';
+    } catch (e) {}
+    root.innerHTML = '<div class="fa gr"><div class="fa-top"><a class="g-btn sm" href="' + R.urls.arena + '?h=' + me.id + '">← ' + T('Arena') + '</a><span class="fa-mode">⚡ ' + T('Greita kova') + '</span></div>' +
       '<div class="g-card gr-intro"><h2 style="margin:0 0 6px">⚡ ' + T('Greita kova') + '</h2><p>' + T('Priešininkas parodo, kur smūgiuos (⬆️ galva, ➡️ kūnas, ⬇️ kojos). Spėk užblokuoti tą lygį, kol ratukas nesibaigė. Paskutinę akimirką užblokavus - TOBULAS blokas ir kontrataka!') + '</p>' +
       '<div class="gr-keys"><div><b>🛡 ' + T('Blokas') + '</b><kbd>↑</kbd> ' + T('galva') + ' <kbd>→</kbd> ' + T('kūnas') + ' <kbd>↓</kbd> ' + T('kojos') + '</div><div><b>👊 ' + T('Smūgis') + '</b><kbd>W</kbd> ' + T('galva') + ' <kbd>D</kbd> ' + T('kūnas') + ' <kbd>S</kbd> ' + T('kojos') + '</div></div>' +
       '<p class="g-empty">' + T('Smūgiuok, kai priešininkas ruošiasi smūgiui - nutrauksi jį! Bet kol smūgiuoji, pats nesiginate. Serija be klaidų - kombo.') + '</p>' +
@@ -512,14 +516,14 @@
   function flash() { var s = document.getElementById('fa-stage'); s.classList.remove('perfect'); void s.offsetWidth; s.classList.add('perfect'); }
   function greitaEnd() {
     g.over = true; tele('');
-    var pm = g.hp.me / g.max.me, pb = g.hp.bot / g.max.bot, win = g.hp.bot <= 0 || (g.hp.me > 0 && pm > pb);
+    var pm = g.hp.me / g.max.me, pb = g.hp.bot / g.max.bot, draw = pm === pb, win = !draw && (g.hp.bot <= 0 || (g.hp.me > 0 && pm > pb));
     var avg = g.reacts.length ? Math.round(g.reacts.reduce(function (a, b) { return a + b; }, 0) / g.reacts.length) : 0;
     var score = Math.max(0, Math.round(g.dealt * 10 + g.perfect * 150 + g.blocks * 50 + g.maxCombo * 100 + g.interrupts * 120 + (win ? 1000 : 0) + Math.max(0, g.hp.me) * 5));
     var mult = { easy: 1, normal: 1.35, hard: 1.8 }[g.lv], s2 = score / mult;
     var grade = s2 >= 3000 ? 'S' : s2 >= 2300 ? 'A' : s2 >= 1600 ? 'B' : s2 >= 900 ? 'C' : 'D';
-    var html = '<div class="fa-end ' + (win ? 'win' : 'lose') + '"><div class="big">' + (win ? '🏆 ' + T('Laimėjai!') : '🙇 ' + T('Pralaimėjai - bandyk dar!')) + '</div>' +
+    var html = '<div class="fa-end ' + (draw ? 'draw' : win ? 'win' : 'lose') + '"><div class="big">' + (draw ? T('Lygiosios!') : win ? '🏆 ' + T('Laimėjai!') : '🙇 ' + T('Pralaimėjai - bandyk dar!')) + '</div>' +
       '<div class="gr-stats"><div><b>' + grade + '</b>' + T('Įvertinimas') + '</div><div><b>' + score + '</b>' + T('Taškai') + '</div><div><b>' + (avg || '–') + (avg ? ' ms' : '') + '</b>' + T('Reakcija') + '</div><div><b>' + g.perfect + '</b>' + T('Tobuli blokai') + '</div><div><b>' + g.blocks + '</b>' + T('Blokai') + '</div><div><b>' + g.maxCombo + '×</b>' + T('Didžiausias kombo') + '</div><div><b>' + g.interrupts + '</b>' + T('Nutraukti smūgiai') + '</div></div>' +
-      '<div id="gr-prize"></div><div class="gm-foot" style="justify-content:center"><button class="g-btn gold" id="gr-again">🔁 ' + T('Dar kartą') + '</button><a class="g-btn" href="' + R.urls.greita + '">⚙️ ' + T('Keisti priešininką') + '</a><a class="g-btn" href="' + location.pathname + '">⚔️ ' + T('Į areną') + '</a></div></div>';
+      '<div id="gr-prize"></div><div class="gm-foot" style="justify-content:center"><button class="g-btn gold" id="gr-again">🔁 ' + T('Dar kartą') + '</button><a class="g-btn" href="' + (R.urls.greita + '&h=' + me.id) + '">⚙️ ' + T('Keisti priešininką') + '</a><a class="g-btn" href="' + R.urls.arena + '?h=' + me.id + '">⚔️ ' + T('Į areną') + '</a></div></div>';
     var pad = root.querySelector('.gr-pad'); pad.outerHTML = html;
     document.getElementById('gr-again').onclick = function () { greitaStart(g.lv, g.md); };
     if (win) confetti();

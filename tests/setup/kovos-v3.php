@@ -298,11 +298,119 @@ $round['state']['wall'] = null;
 $bunny = gt_board_move($round, 'a', ['pet'=>1]);
 $bunny = gt_board_move($bunny, 'a', ['col'=>0]);
 $ok('second drop has a legal destination',gt_free_columns($bunny['state']) === [1]);
+$double = ['state'=>gt_board_state($player, array_replace($player,['pet'=>'phoenix'])), 'status'=>'active'];
+$double = gt_board_move($double,'a',['pet'=>1]);
+$double = gt_board_move($double,'a',['col'=>1]);
+$afterFirst = $double['state']['board'];
+$double = gt_board_move($double,'a',['col'=>4]);
+$double = gt_board_move($double,'b',['pet'=>1]);
+$ok('Phoenix undoes the second Bunny token, not both', $double['state']['board'] === $afterFirst && $double['state']['turn'] === 'b');
 $round['state']['sides']['a']['pet']='puppy';
 $guard = gt_board_move($round, 'a', ['pet'=>1, 'c'=>0]);
-$guard = gt_board_move($guard, 'a', ['col'=>1]);
+$guard['state']['sides']['a']['left']=1;
+$ok('a bonus guard cannot replace a pending guard', gt_board_targets($guard['state'],'a')===[] && isset(gt_board_move($guard,'a',['pet'=>1,'c'=>1])['error']));
+$ok('a stale action cannot add a second piece', isset(gt_board_move($guard,'a',['col'=>1,'seq'=>0])['error']));
+$guard = gt_board_move($guard, 'a', ['col'=>1, 'seq'=>1]);
 $ok('blocked opponent passes once', $guard['state']['turn']==='a' && $guard['state']['wall']===null && gt_free_columns($guard['state']) === [0]);
 $end = gt_board_move($guard,'a',['col'=>0]);
 $ok('the last token ends the game', $end['status']==='done');
+
+// Taškinė sistema: patikros eina per tikrus pasirinkimus ir viso ėjimo rezultatą.
+$points = function (array $a, array $b): array {
+    $s = gt_fight_state($a, $b, true);
+    foreach (['a','b'] as $x) {
+        foreach (['dodge','counter','crit'] as $stat) {
+            $s['sides'][$x]['pow'][$stat] = 0;
+        }
+    }
+    return $s;
+};
+$p = $points($side('bare'),$side('bare'));
+$ok('new Spirit fights start at seven, existing rules still use the frozen maximum', $p['hp'] === ['a'=>7,'b'=>7] && (gt_fight_state($side('bare'),$side('bare'))['max']['a'] > 7));
+for ($j=1; $j<=3; $j++) {
+    $p = $turn($p,$free,$free);
+    $ok('basic hit takes one and charges a Ki point, round '.$j, $p['hp']['b']===7-$j && $p['ki']['a']===$j);
+}
+$p = $turn($p,$free+['ki'=>1],$free);
+$ok('spending three Ki adds one and empties the gauge', $p['hp']['b']===2 && $p['ki']['a']===0);
+$p = $points($side('staff'),$side('shield'));
+$p['ki']['a'] = 3;
+$p = $turn($p,$free+['ki'=>1],$sh);
+$receipt = array_values(array_filter($p['log'], fn ($r)=> $r['s']==='a' && isset($r['parts'])))[0] ?? [];
+$ok('round recap adds up to two points and captures the real Ki spend',
+    ($receipt['parts'] ?? []) === ['hit'=>1, 'ki'=>2, 'shield'=>-1]
+    && array_sum($receipt['parts'])===$receipt['d'] && $receipt['totals']===[7,6,3,0]);
+$ok('heavy Kiai hits for 3 minus one shield point', $p['hp']['b']===5 && $p['last']['blows']['a'][0]['sh']===1);
+$p = $turn($points($side('one'),$side('shield')),$free,$sh);
+$ok('shield absorption is not a direct block and does not charge either fighter', $p['hp']['b']===7 && $p['ki']===['a'=>0,'b'=>1] && $p['last']['blows']['a'][0]['k']==='block');
+$p = $turn($points($side('dual'),$side('shield')),$free+['att2'=>'barai'],$sh);
+$ok('after a shield absorption a backup strike lands without charging Ki', $p['hp']['b']===6 && $p['ki']['a']===0 && array_column($p['last']['blows']['a'],'k')===['block','hit']);
+$p = $turn($points($side('dual'),$side('bare')),$free+['att2'=>'barai'],$free);
+$ok('the second weapon never doubles a successful first hit', $p['hp']['b']===6 && count($p['last']['blows']['a'])===1 && $p['ki']['a']===1);
+$fast = $side('bare');
+$fast['gear']['perk']='kiai';
+$tank = $side('bare');
+$tank['gear']['perk']='gyvybes';
+$tank['pts']['vanduo']=2;
+$tank['pts']['ugnis']=2;
+$p = $points($fast,$tank);
+$ok('fast fighters start with a full Ki gauge, HP perk agrees with displayed HP', $p['ki']['a']===3 && $p['max']['b']===9 && $p['sides']['b']['pow']['hp']===9);
+$p = $turn($p,$free,$free);
+$ok('two fire stars share a single boosted hit', $p['hp']['a']===5 && $p['sides']['b']['fireLeft']===0);
+$p = $turn($p,$free,$free);
+$ok('fire is not a permanent damage increase', $p['hp']['a']===4);
+$empty = gt_board_state($player,$player);
+foreach (['kitten','dragonling','crab','pandacub'] as $pet) {
+    $empty['sides']['a']['pet'] = $pet;
+    $ok($pet.' has no legal pet move on an empty board', gt_board_targets($empty,'a')===[]);
+}
+$deck = array_slice(array_keys(gt_cards()), 0, 4);
+[$c0, $c1, $c2, $c3] = $deck;
+$dup = gt_duel_state(['hand'=>[$c0, $c1, $c0], 'pile'=>[$c3]], ['hand'=>[$c2], 'pile'=>[]]);
+$badpick = gt_duel_pick(['status'=>'active','state'=>$dup], 'a', $c0, 1, 1);
+$ok('reject an index which does not hold the chosen card', isset($badpick['error']));
+$dup['sides']['a']['chosenSlot'] = 2;
+$dup['picks'] = ['a'=>$c0,'b'=>$c2];
+$ok('a private hand slot stays hidden from opponents and spectators',
+    !isset(gt_view_filter($dup,'kortos','b')['sides']['a']['chosenSlot']) && !isset(gt_view_filter($dup,'kortos',null)['sides']['a']['chosenSlot']));
+$dealt = gt_duel_resolve($dup);
+$ok('when two cards match, replace only the chosen one', $dealt['sides']['a']['hand'] === [$c0,$c1,$c3] && !isset($dealt['sides']['a']['chosenSlot']));
+$empty['sides']['a']['pet']='kitten';
+$empty['board'][BOARD_H-1][1]=1;
+$ok('kitten can start from either column, only on the correct turn', count(gt_board_targets($empty,'a'))===4 && gt_board_targets($empty,'b')===[]);
+$loan = $side('shield');
+$loan['gear']['sq']['kunas'] = 's_kimono';
+$loan['lent'] = ['kimono'];
+$loan['pts']['vanduo'] = 3;
+$p = $points($loan,$side('bare'));
+$ok('a temporary element replaces the same-slot starter bonus, no double HP', $p['hp']['a']===8 && $p['sides']['a']['gear']['style']==='shield');
+$left = $side('one');
+$left['gear']['sq']['desine'] = '';
+$left['gear']['sq']['kaire'] = 's_kardas';
+$left['lent'] = ['ginklas'];
+$right = $left;
+$right['gear']['sq']['desine'] = 's_kardas';
+$right['gear']['sq']['kaire'] = '';
+$p = gt_fight_state($left, $right, true);
+$ok('a single borrowed weapon follows either hand and gives identical power',
+    $p['sides']['a']['pow'] === $p['sides']['b']['pow'] && $p['sides']['a']['gear']['borrowed'] === ['kaire'=>'ginklas']);
+$p = $points($side('bare'), $side('bare'));
+$p['hp'] = ['a'=>1, 'b'=>1];
+$p['ki']['a'] = 3;
+$p = $turn($p, $free+['ki'=>1], $free);
+$ok('a simultaneous knockout is a draw, even when one strike is stronger',
+    $p['hp'] === ['a'=>0,'b'=>0] && ($p['end']['winner'] ?? -1) === 0 && $p['last']['blow']['a'] > $p['last']['blow']['b']);
+$full = $side('bare');
+$full['on'] = array_map(fn($q)=>'i_'.$q.'_ugnis',array_keys(GT_SLOTS));
+$full['pts']['ugnis']=12;
+$p = $points($full,$side('bare'));
+$ok('four matching items grant one health separately from their two fire hits', $p['hp']['a']===8 && $p['sides']['a']['fireLeft']===2);
+$full['combo']='vanduo+zaibas';
+$full['pts']['ugnis']=0;
+$p = $points($full,$side('bare'));
+for($j=0; $j<3; $j++) $p=$turn($p,$free,$free);
+$ok('rain adds one on turn three without a hidden heal', $p['hp']['a']===4 && $p['hp']['b']===3);
+$publicState=gt_view_filter($p,'kova','b');
+$ok('both players see who spent a combo without the private battle memory', $publicState['sides']['a']['comboUsed'] && !$publicState['sides']['b']['comboUsed'] && !isset($publicState['mem']));
 $ok('no PHP warnings', !$noise, array_slice(array_unique($noise), 0, 5));
 echo PHP_EOL . json_encode($out, JSON_UNESCAPED_UNICODE);

@@ -33,13 +33,13 @@
   // ---------- Pradėti, tęsti, baigti ----------
   const addr = id => G.urls.dojo + (id ? (G.urls.dojo.indexOf('?') < 0 ? '?' : '&') + 'm=' + id : '');
   L.start = (game, level) => { if (busy) return; const here=visit;busy = true; L.api({ action: 'bot', game: game, level: level }).then(d => { if(here!==visit)return;busy = false; if (d.ok) L.play(d.id); }); };
-  let visit = 0;
+  let visit = 0, pollNumber = 0;
   L.play = function (id) {
     visit++;busy=false;
     L.closeInspect?.();
     window.DojoSound?.mode?.('');
     if (A.spirits) A.spirits.depart();
-    cardOff(); clearTimeout(poll); M = null; shown = ''; seen = 0; pick = {}; sel = null; note = ''; clock.turn = ''; root.classList.add('in-game'); L.tutEnd(); L.close(); root.querySelector('.dl-over').hidden = true;
+    cardOff(); clearTimeout(poll); M = null; shown = ''; seen = 0; pick = {}; sel = null; note = ''; clock.turn = ''; root.classList.add('in-game'); L.tutEnd(); L.close(); L.dismissReward();
     history[/[?&]m=\d/.test(location.search) ? 'replaceState' : 'pushState'](null, '', addr(id)); box().hidden = false; box().className = 'dl-game'; box().innerHTML = '<p class="gl-wait">' + T('Kraunama…') + '</p>'; load(id);
   };
   function leave() {
@@ -56,16 +56,36 @@
     if (M && M.status === 'active') { history.pushState(null, '', addr(M.id)); ask(); } else leave();
   });
   const later = ms => { clearTimeout(poll); poll = setTimeout(load, ms); };
-  function load(id) { const here = visit; clearTimeout(poll); L.api({ match: id || M.id }).then(d => { if (here !== visit) return; if (M && (busy || anim)) return later(1500); if (d.ok) apply(d.match); else if (!M) leave(); else later(3000); }); }
+  function load(id) {
+    if (!id && !M) return;
+    const here = visit, request = ++pollNumber;
+    clearTimeout(poll);
+    L.api({ match: id || M.id }).then(d => {
+      if (here !== visit || request !== pollNumber) return;
+      if (M && (busy || anim)) return later(1500);
+      if (d.ok) apply(d.match); else if (!M) leave(); else later(3000);
+    });
+  }
   /** Kol siunčiama ar rodomas ėjimas, pasirinkimai užrakinti (draw() atrakina ir grąžina klaviatūros vietą) */
   let foc = null;
   const lock = () => { const e = document.activeElement; if (e && box().contains(e) && e.matches('.kv *, .kv-c *, .kd-hand *, [data-put], .kt-c, .kt-pet')) foc = ['att', 'def', 'ki', 'go', 'play', 'put', 'pet', 'col'].filter(k => k in e.dataset).map(k => '[data-' + k + '="' + e.dataset[k] + '"]')[0]; box().querySelectorAll('.kv button, .kv-c button, .kd-hand button, [data-put], .kt-pet').forEach(b => { b.disabled = true; }); box().querySelectorAll('.kt-c').forEach(c => { c.removeAttribute('role'); c.removeAttribute('tabindex'); }); };
-  const send = data => { if (busy || !M) return Promise.resolve(); const here=visit; busy = true; clearTimeout(poll); lock(); return L.api(Object.assign({ match: M.id }, data)).then(d => { if(here!==visit)return; busy = false; if (!M) return; if (d.ok) return apply(d.match); sel = null; pick = {}; draw(); if (R[M.game].waits()) later(1500); }); };
+  const send = data => { if (busy || !M) return Promise.resolve(); const here=visit; ++pollNumber; busy = true; clearTimeout(poll); lock(); return L.api(Object.assign({ match: M.id }, data)).then(d => { if(here!==visit)return; busy = false; if (!M) return; if (d.ok) return apply(d.match); sel = null; pick = {}; draw(); later(900); }); };
   function apply(m) {
     const first = !$('.gl-top'); M = m; side = m.side || 'a'; opp = other(side);
     if (m.status==='active') window.DojoSound?.mode?.(m.game);
-    if (m.status === 'invited') { if (!box().querySelector('[data-g="cancel"]')) box().innerHTML = '<div class="gl-wait"><p>' + T('Laukiame, kol draugas priims kvietimą…') + '</p><button type="button" class="dl-b" data-g="cancel">' + T('Atšaukti') + '</button></div>'; later(2500); return; }
+    if (m.status === 'invited') {
+      if (!m.side) return leave();
+      if (!box().querySelector('.gl-wait [data-g]')) {
+        const button = (action, label) => '<button type="button" class="dl-b" data-g="' + action + '">' + label + '</button>';
+        const content = side === 'b'
+          ? '<p>' + T('Žaidimas laukia') + '</p>' + button('accept', T('Priimti')) + button('decline', T('Ne dabar'))
+          : '<p>' + T('Laukiame, kol draugas priims kvietimą…') + '</p>' + button('cancel', T('Atšaukti'));
+        box().innerHTML = '<div class="gl-wait">' + content + '</div>';
+      }
+      later(2500); return;
+    }
     if (m.status === 'declined' || m.status === 'cancelled') { L.toast(m.state && m.game === 'kortos' && m.state.v !== 2 ? T('Kortų dvikova dabar kitokia. Pradėk naują!') : T('Kvietimas nebegalioja.')); return leave(); }
+    if (!Object.hasOwn(R, m.game) || !m.state) { L.toast(T('Kvietimas nebegalioja.')); return leave(); }
     const g = R[m.game], s = m.state, au = (s.auto || {})[side] || 0;
     if (first) {
       autos = au; frame();
@@ -82,7 +102,7 @@
     (s.reactions || []).forEach(r => { if (r.t > seen) { if (seen && r.s !== side) tag(r.s, esc(r.e), 'em', 1700); seen = r.t; } });
     if (!seen) seen = 1;
     const key = JSON.stringify([s.turn, s.round, s.board, s.last, s.end, s.sides.a.left, s.sides.b.left]), news = key !== shown, start = shown === ''; shown = key;
-    if (news) { L.closeInspect?.(); cardOff(); } fast = false; anim = news; box().classList.toggle('busy', anim); box().classList.toggle('fin', m.status === 'done'); if (news && !start) lock();
+    if (news) { L.closeInspect?.(); cardOff(); closeReadout(); } fast = false; anim = news; box().classList.toggle('busy', anim); box().classList.toggle('fin', m.status === 'done'); if (news && !start) lock();
     Promise.resolve(news ? g.show(!start) : null).catch(() => 0).then(() => {
       if (!M || M !== m) return; anim = false; note = ''; box().classList.remove('busy'); clock.at = performance.now(); box().querySelectorAll('.gl-lb:not(.em)').forEach(t => t.remove()); draw();
       const f = foc && document.activeElement === document.body && m.status === 'active' ? $(foc + ':not(:disabled)') : null; if (f) f.focus({ preventScroll: true }); if (g.waits() === false) foc = null;
@@ -98,7 +118,7 @@
   function frame() {
     const g = R[M.game], bot = st().bot, pets = [side, opp].map(x => st().sides[x].buddy || (M.game === 'keturi' && st().sides[x].pet) || '');
     const who = (x, p) => '<div class="gl-f ' + cls(x) + '">' + (p ? '<span class="gl-p">' + A.pet(p) + '</span>' : '') + '<' + (g.info ? 'button type="button" aria-label="' + esc(x === side ? T('Tavo kovotojas') : st().sides[x].name) + '"' : 'span') + ' class="gl-h">' + L.heroPic(st().sides[x].art) + '</' + (g.info ? 'button' : 'span') + '></div>';
-    box().className = 'dl-game g-' + M.game;
+    box().className = 'dl-game g-' + M.game + (M.game==='kova'&&points()?' kv-life':'');
     box().innerHTML = who(side, pets[0]) + who(opp, pets[1]) +
       '<header class="gl-top' + (bot ? '' : ' fr') + '"><button type="button" class="gl-i q" data-g="quit" aria-label="' + T('Baigti žaidimą') + '" title="' + T('Baigti žaidimą') + '">' + ic('quit') + '</button>' +
       '<div class="gl-s my"></div><div class="gl-c"><span class="gl-mid"></span>' + (timed(M) ? ring : '') + '</div><div class="gl-s op"></div>' +
@@ -130,8 +150,8 @@
   const foePlace = () => (M && M.vieta || {})[opp] || '';   // kokią vietą (temą) pasirinkęs priešininkas
   /** Gyvūnėlio pagalba šioje karate kovoje: {k - kuo, v - kiek, at - kuriame ėjime padėjo (0 - dar ne)}. null - nepadeda: kuris nors be gyvūnėlio (pets: null) arba kova pradėta anksčiau (pets iš viso nėra) */
   const aidOf = x => (st().pets || {})[x] || null;
-  const infoOf = x => { const s = st().sides[x], p = aidOf(x); return { name: x === side ? T('Tu') : s.name, pet: s.buddy || s.pet, aid: !!p && L.petSay(p.k, p.v).concat(p.at), on: s.on, pts: s.pts, pow: s.pow, combo: s.combo }; };
-  function ask(off) { L.closeInspect?.(); const q = $('.gl-ask'); if (!q) return; q.hidden = !!off; $(off ? '[data-g=quit]' : '[data-g=stay]').focus({ preventScroll: true }); }
+  const infoOf = x => { const s = st().sides[x], p = aidOf(x); return { life: !!st().r?.life, name: x === side ? T('Tu') : s.name, pet: s.buddy || s.pet, aid: !!p && L.petSay(p.k, p.v).concat(p.at), on: s.on, pts: s.pts, pow: s.pow, combo: s.combo }; };
+  function ask(off) { closeReadout(); L.closeInspect?.(); const q = $('.gl-ask'); if (!q) return; q.hidden = !!off; $(off ? '[data-g=quit]' : '[data-g=stay]').focus({ preventScroll: true }); }
   const host = x => $('.gl-f.' + cls(x)), act = (x, name, o) => A.act(host(x), name, o);
   const sit = (x, how) => { if (A.state && host(x)) A.state(host(x), how); };   // prie stalo abu sėdi ir medituoja, laimėtojas atsistoja
   const petDo = (x, name) => { const h = host(x); if (h && h.querySelector('.gl-p canvas')) A.petAct(h.querySelector('.gl-p'), name); };
@@ -157,7 +177,7 @@
     const v = R[M.game].lay(r.width, r.height, b.classList.contains('ended')); for (const k in v) if (k.slice(0, 2) === '--') b.style.setProperty(k, Math.round(v[k] * 10) / 10 + 'px');
     if (A.petSize && v['--p']) [side, opp].forEach(x => { const g = host(x).querySelector('.gl-p'), c = g && g.querySelector('canvas'); if (!c) return;
       const sp = c.dataset.petPic, e = A.petBox ? A.petBox(sp) : [.7, .65]; const back = v.heel && A.heel ? A.heel(host(x)) : .09, heel = v.heel ? v['--x'] + v['--k'] * (back || .09) - 4 : 0; if (!back) setTimeout(() => { if (M) place(); }, 300);   /* kovotojo piešinys dar kraunasi */ let p = v['--p'] * (A.petSize(sp) || 1); if (heel) p = Math.min(p, Math.max(60, heel - 6) / e[0]); if (v.high) p = Math.min(p, v.high / e[1]); p = Math.round(p);   // visi atrodo vienodai dideli ir telpa: e - matoma piešinio dalis
-      g.style.setProperty('--p', p + 'px'); g.style.setProperty('--pd', (v.ground ? Math.round(Math.min(v.ground, p * .95 + 2)) : 0) + 'px'); if (heel) g.style.setProperty('--px', Math.round(heel - p * (.5 + e[0] / 2)) + 'px'); else g.style.removeProperty('--px'); });   // --pd - kiek arčiau mūsų už kovotoją; heel - kovotojo užpakalinė pėda, gyvūnėlis baigiasi prieš ją
+      g.style.setProperty('--p', p + 'px'); g.style.setProperty('--pd', (v.ground ? Math.round(Math.min(v.ground, p * .95 + 2)) : 0) + 'px'); if (heel) g.style.setProperty('--px', Math.round(Math.max(A.spirits ? -Infinity : 3, heel - p * (.5 + e[0] / 2))) + 'px'); else g.style.removeProperty('--px'); });   // --pd - kiek arčiau mūsų už kovotoją; heel - kovotojo užpakalinė pėda, gyvūnėlis baigiasi prieš ją
     const size = v['--k'] + '/' + v['--p']; if (size !== drawn) { drawn = size; b.querySelectorAll('.gl-f canvas').forEach(c => { c._done = false; }); }   // kitas dydis - perpiešti, kad nebūtų neryšku
     const foe = foePlace(), key = [v['--gy'], v.low, r.top, r.width, r.height].map(x => Math.round(x || 0)).concat(foe).join();
     if (A.spirits) A.spirits.battle((M.vieta || {})[side], foe);
@@ -212,7 +232,7 @@
   const clock = { left: 45, at: 0, turn: '', out: false };
   const timed = m => R[m.game].timed || !m.state.bot;   // „Keturi iš eilės“ - tik su draugu
   const lying = matchMedia('(orientation:landscape) and (max-height:520px)');
-  const held = () => !!st().bot && (anim || busy || root.inert || document.hidden || lying.matches || !root.querySelector('.dl-tut').hidden || !!root.querySelector('.dl-info-w, .kg-c, .kg.shown, .gl-ask:not([hidden]), .kv-log[open]'));
+  const held = () => !!st().bot && (anim || busy || root.inert || document.hidden || lying.matches || !root.querySelector('.dl-tut').hidden || !!root.querySelector('.dl-info-w, .kg-c, .kg.shown, .kv-readout, .gl-ask:not([hidden]), .kv-log[open]'));
   function sync(m) {
     if (!timed(m)) return; const s = m.state, t = m.id + '/' + (s.round || s.turn); if (t !== clock.turn) { clock.turn = t; clock.out = false; clock.left = secs(); } if (!s.bot && m.left != null) clock.left = Math.min(secs(), m.left); clock.at = performance.now(); dial();
   }
@@ -252,7 +272,11 @@
     kojos: '<path d="M9.500 45.500h7.200l-1.200 4.800 5.500 1.300 4.500-1.300-1.200-4.800h7.200l2 19.500h-9.300L21 52.500h-2L16 65H7.500z"/>'
   };
   const body = (on, k) => '<svg class="zm' + (k ? ' ' + k : '') + '" viewBox="0 0 40 67" aria-hidden="true">' + ZN.map(z => '<g class="' + (on.indexOf(z) >= 0 ? 'on' : '') + '">' + PART[z] + '</g>').join('') + '</svg>';
-  const dots = n => '<span class="kd">' + Array.from({ length: F.kiai }, (_, i) => '<i class="' + (i < n ? 'on' : '') + '"></i>').join('') + '</span>';
+  const points=()=>!!st().r?.life;
+  const kiMax=()=>st().r?.kiai??F.kiai;
+  const shieldMark=()=>points()?'−1':'½';
+  const shieldText=()=>points()?T('Skydas sugeria 1 žalos tašką kitoje vietoje.'):T('Skydas perpus sumažina žalą kitoje vietoje.');
+  const dots = n => '<span class="kd">' + Array.from({ length: kiMax() }, (_, i) => '<i class="' + (i < n ? 'on' : '') + '"></i>').join('') + '</span>';
   const attName = k => (C.att || {})[k] || F.att[k].n, zoneOf = k => F.att[k].z, hurt = k => k === 'hit' || k === 'crit';
   // Slaptas derinys suveikia kieno nors smūgio metu: savo (smogia), priešininko (ginasi) arba ėjimo gale
   const FX_ATT = ['ugnis+zeme', 'ugnis+vejas', 'ugnis+zaibas', 'ugnis+vanduo', 'vejas+zaibas'], FX_DEF = ['zeme+vejas', 'zeme+zaibas', 'vanduo+vejas'];
@@ -262,6 +286,26 @@
   const blocks = d => !d ? [] : singleBlock() ? [d] : F.def[d] || [];
   const second = d => !!(me().gear && me().gear.style === (d === 'att' ? 'dual' : 'shield'));
   const readyPick = p => !!(p.att && p.def && (!second('att') || p.att2) && (!second('def') || p.def2));
+  function whyStrike(row){
+    if(!row.parts || Object.keys(row.parts).length<2)return '';
+    const names={hit:T('Smūgis'),crit:T('Itin stiprus'),ki:'Kiai',fire:C.types.ugnis.n,shield:T('Skydas'),
+      pet:T('Gyvūnėlis'),petGuard:T('Gyvūnėlis'),perk:T('Savybė'),perkGuard:T('Savybė'),armor:T('Apsauga')};
+    const parts=Object.entries(row.parts).map(([k,n])=>esc(names[k]||C.combos[k]?.[0]||T('Derinys'))+'&nbsp;'+(n>0?'+':'−')+Math.abs(n));
+    return '<small class="sp-math">'+parts.join(' · ')+' = '+row.d+'</small>';
+  }
+  function roundChange(lines){
+    const show=x=>{
+      const track=lines.find(q=>q.s===x&&q.totals)?.totals;
+      if(!track)return '';
+      const shift=(i,j)=>track[i]===track[j]?track[i]:track[i]+' → '+track[j];
+      return '<span class="'+cls(x)+'"><b>'+esc(x===side?T('Tu'):T('Priešininkas'))+'</b>'+
+        '<span>♥ '+shift(0,1)+'</span><span>Ki '+shift(2,3)+'</span></span>';
+    };
+    const tally=show(side)+show(opp);
+    return tally?'<div class="sp-round">'+tally+'</div>':'';
+  }
+  const strikeText = b => hurt(b.k) ? (b.sh ? T('Skydas') + ' · ' : '') + '−' + b.d
+    : b.k !== 'block' ? T('išsisuko') : b.sh ? T('Skydas') : b.saved ? T('Apsauga') : T('blokas');
   const blows = (l, x) => l.blows && l.blows[x] || [{ att: l[x].att, k: l.kind[x], d: l.blow[x] }];
   const GEAR = ['raistis', 'kimono', 'ginklas', 'amuletas'];
   const slots = { galva: 'raistis', kunas: 'kimono', krutine: 'amuletas', desine: 'ginklas', kaire: 'ginklas' };
@@ -269,28 +313,83 @@
   // Paskolinti ir treniruočių partnerio ženklų daiktai kartais įrašyti tik „on“.
   const wornAt = (s, q) => {
     const item = s.gear && s.gear.sq && s.gear.sq[q];
+    if (points() && !item && q==='desine' && (C.items[s.gear?.sq?.kaire] || s.gear?.borrowed?.kaire)) return '';
     if (item || q === 'kaire') return item || '';
     return (s.on || []).find(k => C.items[k] && C.items[k][0] === (slots[q] || q)) || '';
   };
   const petName = sp => (G.catalog.pets[sp] || {}).n || T('Be gyvūnėlio');
-  function kitEffect(k) {
-    const fx = kit[k][2] || {};
-    if (fx.hit) return T('Smūgis +{n}', { n: fx.hit });
-    if (fx.crit) return T('Itin stiprus +{n} %', { n: fx.crit });
-    if (fx.hp) return T('Gyvybės +{n}', { n: fx.hp });
-    if (fx.armor) return T('Gautas smūgis −{n}', { n: fx.armor });
-    if (fx.dodge) return T('Išsisukti +{n} %', { n: fx.dodge });
-    return kit[k][0] === 'shield' ? T('Skydas perpus sumažina žalą kitoje vietoje.') : '';
+  function kitEffect(k,s,q) {
+    const borrowed=s.gear?.borrowed?.[q];
+    if (points() && borrowed) {
+      const replacement=s.on.find(key=>C.items[key]?.[0]===borrowed);
+      const element=C.items[replacement]?.[1];
+      if(element)return T('Vietoj įprasto priedo šiai kovai gauni {t} 3★.',{t:C.types[element].n});
+    }
+    const fx = (points()?C.life?.kit[k]:kit[k][2]) || {};
+    const parts = [];
+    if (fx.counter) parts.push(T('Atsakas +{n} %',{n:fx.counter}));
+    if (fx.hit) parts.push(T('Smūgis +{n}', { n: fx.hit }));
+    if (fx.crit) parts.push(T('Itin stiprus +{n} %', { n: fx.crit }));
+    if (fx.hp) parts.push(T('Gyvybės +{n}', { n: fx.hp }));
+    if (fx.armor) parts.push(T('Gautas smūgis −{n}', { n: fx.armor }));
+    if (fx.dodge) parts.push(T('Išsisukti +{n} %', { n: fx.dodge }));
+    if (parts.length) return parts.join(' · ');
+    return kit[k][0] === 'shield' ? shieldText() : '';
   }
   function styleEffect(s, q) {
     if (!s.gear || (q !== 'kaire' && q !== 'desine')) return '';
     const style = s.gear.style, mult = (st().r && st().r.k || {})[style === 'bare' ? 'one' : style];
+    if(points()&&C.life)return L.styleSummary(style);
     return mult&&L.styleSummary?L.styleSummary(style,st().r.k):(gear.styleSay[style] || '');
   }
+  const perkText=(p,a)=>p.k==='kiai'&&points()?T('Pradedi kovą su paruoštu Kiai'):a[1].replace('{n}',p.v);
+  function closeReadout(back=false) {
+    const panel=$('.kv-readout'); if(!panel)return;
+    const button=$('[data-readout][aria-expanded=true]');
+    button?.setAttribute('aria-expanded','false');
+    panel.remove();
+    if(back)button?.focus({preventScroll:true});
+  }
+  function showReadout(button){
+    const wasOpen=button.getAttribute('aria-expanded')==='true';
+    closeReadout();
+    if(wasOpen||!points()||anim||busy)return;
+    L.closeInspect?.();
+    cardOff();
+    const s=st();
+    const column=x=>{
+      const who=s.sides[x], p=aidOf(x), health=s.hp[x]+'/'+s.max[x], ki=s.ki[x]+'/'+kiMax(),
+        skill=s.perk[x], perk=skill&&gear.perkSay[skill.k], pet=p&&L.petSay(p.k,p.v),
+        loans=(who.on||[]).filter(k=>who.lent?.includes(C.items[k]?.[0])),
+        status=val=>val.at ? ['kiai','gyvybes'].includes(val.k)?T('Veikia nuo kovos pradžios'):T('Jau padėjo ({n} ėjimas).',{n:val.at}) : T('Padės vieną kartą');
+      const detail=(what,how,when='')=>'<section><b>'+esc(what)+'</b><span>'+esc(how).replace(/(\d) %/g,'$1&nbsp;%')+'</span>'+(when?'<small>'+esc(when)+'</small>':'')+'</section>';
+      const sameAid=p && skill && ({jega:'smugis',gydo:'gydo',globa:'globa'})[p.k]===skill.k;
+      const extra=detail(gear.styles[who.gear.style],styleEffect(who,'desine'))+
+        detail(petName(who.buddy),pet?pet.join(' · '):T('Gyvūnėlis padeda tik tada, kai jį turi abu.'),p?status(p):'')+
+        (perk?detail(perk[0],perkText(skill,perk),sameAid&&!skill.at&&!p.at?T('Pirma padeda gyvūnėlis, kitą kartą – kovotojas.'):status(skill)):'')+
+        (loans.length?detail(T('Paskolinti ženklai'),loans.map(k=>C.types[C.items[k][1]].n+' '+who.st[C.items[k][0]]+'★').join(' · '),T('Tik šiai kovai')):'');
+      return '<div class="sp-power">'+L.attributes(infoOf(x).name,who.level,{...who,pow:{...who.pow,hp:health},life:true},
+        '<b class="kv-charge">Ki '+ki+'</b>'+extra)+'</div>';
+    };
+    const panel=document.createElement('aside');
+    panel.className='kv-readout';
+    panel.setAttribute('aria-label',T('Palyginti kovotojus'));
+    panel.innerHTML='<header><b>'+T('Palyginti kovotojus')+'</b><button type="button" class="gl-i" data-hide-stats aria-label="'+esc(T('Uždaryti'))+'">×</button></header>'+
+      '<div><div class="kv-columns">'+column(side)+column(opp)+'</div><p>'+esc(T('Smūgis atima 1 gyvybę. Itin stiprus smūgis atima dar 1.'))+' '+esc(T('Pataikyk pirmu smūgiu arba užblokuok. Sukaupk 3 Ki ir įjunk Kiai prieš ėjimą.'))+' '+esc(T('Kiai prideda 1 žalos tašką, o su ilgu ginklu – 2. Jo negalima išvengti išsisukant, bet galima blokuoti. Net ir užblokavus išleidi visus 3 Ki.'))+'</p></div>';
+    const top=$('.gl-top').getBoundingClientRect().bottom-box().getBoundingClientRect().top+4;
+    panel.style.top=top+'px';
+    box().appendChild(panel);
+    button.setAttribute('aria-expanded','true');
+    panel.querySelector('button').focus({preventScroll:true});
+  }
+  root.addEventListener('pointerdown',e=>{
+    if(M&&!e.target.closest('.kv-readout,[data-readout]'))closeReadout();
+  },true);
   R.kova = {
     timed: true, info: true,
     get tut() { return [{ el: '.kv-att', t: second('att') ? T('Pasirink dvi skirtingas smūgio vietas.') : T('Pasirink, kur smūgiuosi.'), on: 'att' }, { el: '.kv-def', t: second('def') && singleBlock() ? T('Pasirink bloką ir antrą vietą skydui.') : singleBlock() ? T('Pasirink, kurią vietą saugosi.') : T('Pasirink, ką saugosi. Blokas dengia dvi vietas.'), on: 'def' }, { el: '.kv-go', t: T('Spausk „Pirmyn!“'), on: 'go' }, { quiet: 1, on: 'round' },
-      { el: '.kv', t: T('Mygtukai rodo, kas pavyko.') }, { el: '.kv-ki', skip: () => true, t: T('Tris kartus pataikyk ar užblokuok, ir galėsi sušukti Kiai. Toks smūgis stipresnis.') }, { el: A.spirits ? '.gl-f.my .gl-h' : '.kg.my', skip: () => true, t: T('Čia tavo daiktai. Paspausk ir pamatysi, ką duoda.') }, { el: '.kf.my', skip: () => true, need: () => !!aidOf(side), t: T('Gyvūnėlis padeda pats, vieną kartą per kovą.') }, { el: '.gl-top', t: T('Laimi tas, kam lieka gyvybių.') }]; },   // apie Kiai, daiktus ir gyvūnėlį - tik „?“; kai Kiai paruoštas, pasako eilutė viršuje
+      { el: '.kv', t: T('Mygtukai rodo, kas pavyko.') }, { el: points()?'.gl-s.my .gl-ki':'.kv-ki', skip: () => !points(),
+        t: points()?T('Pataikyk pirmu smūgiu arba užblokuok. Sukaupk 3 Ki ir įjunk Kiai prieš ėjimą.')+' '+T('Paspausk Ki, kad palygintum daiktus ir gyvūnėlių pagalbą.'):T('Tris kartus pataikyk ar užblokuok, ir galėsi sušukti Kiai. Toks smūgis stipresnis.') }, { el: A.spirits ? '.gl-f.my .gl-h' : '.kg.my', skip: () => true, t: T('Čia tavo daiktai. Paspausk ir pamatysi, ką duoda.') }, { el: '.kf.my', skip: () => true, need: () => !!aidOf(side), t: T('Gyvūnėlis padeda pats, vieną kartą per kovą.') }, { el: '.gl-top', t: T('Laimi tas, kam lieka gyvybių.') }]; },   // apie Kiai, daiktus ir gyvūnėlį - tik „?“; kai Kiai paruoštas, pasako eilutė viršuje
     waits: () => !st().bot && M.status === 'active',
     mine: () => !st().picks[side],
     html() {
@@ -318,13 +417,13 @@
       [side, opp].forEach(x => {
         const s = st().sides[x], el = $('.gl-s.' + cls(x)), p = aidOf(x);
         el.innerHTML = '<div class="gl-n"><b>' + esc(x === side ? T('Tu') : s.name) + '</b><span class="hv">' + ic('heart') + '<b></b></span></div><span class="hb"><u></u><i></i></span>' +
-          '<div class="gl-x"><span class="gl-ki"></span></div>';
+          '<div class="gl-x">'+(points()?'<button type="button" class="gl-ki" data-readout aria-expanded="false" aria-label="'+esc(T('Palyginti kovotojus')+' · '+(x===side?T('Tu'):s.name))+'"></button>':'<span class="gl-ki"></span>')+'</div>';
         const gearBar = $('.kg.' + cls(x)), five = s.gear && s.gear.sq;
         gearBar.classList.toggle('five', !!five);
         gearBar.innerHTML = (five ? Object.keys(slots) : GEAR).map(q => {
           const k = wornAt(s, q), t = C.items[k] && C.items[k][1], slot = slots[q] || q;
           const empty = q === 'kaire' && s.gear.style === 'staff' ? gear.styles.staff : T('tuščia');
-          const effect = kit[k] ? kit[k][1] + '. ' + kitEffect(k) : t ? C.items[k][2] + '. ' + C.types[t].say + ' ' + this.gives(s, q)[0] : empty;
+          const effect = kit[k] ? kit[k][1] + '. ' + kitEffect(k,s,q) : t ? C.items[k][2] + '. ' + L.statName(t,points()) + ' ' + this.gives(s, q)[0] : empty;
           const say = (squares[q] || C.slots[q]) + ': ' + effect;
           const held = q==='kaire'&&s.gear?.style==='staff'&&wornAt(s,'desine');
           const pic = held?'<span class="sp-paired">'+(kit[held]?L.kitIcon(held):L.itemImg(held))+'</span>':kit[k] ? L.kitIcon(k) : t ? L.itemImg(k) + '<i>' + L.sign(t) + '</i>' : ICON[slot] ? ic(slot) : A.icon(slot);
@@ -341,9 +440,9 @@
             const f=st().sides[x];
             const style=f.gear?.style;
             const hp=st().hp[x], max=st().max?.[x]??f.pow.hp;
-            const attrs={...f,pow:{...f.pow,hp:hp===max?hp:hp+'/'+max}};
+            const attrs={...f,life:points(),pow:{...f.pow,hp:hp===max?hp:hp+'/'+max}};
             const perk=st().perk?.[x], detail=perk&&gear.perkSay?.[perk.k];
-            const desc=detail?detail[1].replace('{n}',perk.v):'';
+            const desc=detail?perkText(perk,detail):'';
             const aid=infoOf(x).aid;
             const hints=[style&&gear.styles[style],detail&&detail[0]+(perk.at?' ✓':''),aid&&aid[0]+(aid[2]?' ✓':'')].filter(Boolean);
             pane.innerHTML=L.attributes(infoOf(x).name,f.level,attrs,
@@ -356,21 +455,22 @@
     },
     /** Ką duoda daiktas vietoje q: [jo paties dalis, iš viso šioje kovoje]. Kovose, pradėtose iki 2026-12-17, žvaigždučių vietomis nėra - du tos pačios rūšies daiktai ten rodo tik bendrą skaičių */
     gives(s, q) {
-      const t = C.items[wornAt(s, q)][1], P = L.POW[t], same = s.on.filter(k => C.items[k] && C.items[k][1] === t).length, n = s.st ? s.st[slots[q] || q] : same === 1 ? s.pts[t] : 0, all = (t === 'ugnis' ? '+' : '') + s.pow[P[0]] + P[1];
-      return n ? ['+' + Math.round(C.types[t].per * n) + P[1], t === 'ugnis' && same === 1 ? '' : T('iš viso {n}', { n: all })] : [all, ''];
+      const t = C.items[wornAt(s, q)][1], P = L.POW[t], same = s.on.filter(k => C.items[k] && C.items[k][1] === t).length, n = s.st ? s.st[slots[q] || q] : same === 1 ? s.pts[t] : 0, all = (t === 'ugnis' && points() ? String(s.fireLeft ?? s.pow.hit) : (t === 'ugnis' ? '+' : '') + s.pow[P[0]]) + P[1];
+      if (points() && n && (t === 'ugnis' || t === 'vanduo' || t === 'vejas')) return [n + '★', T('iš viso {n}', { n: all })];
+      return n ? ['+' + L.bonus(t,n,points()?C.life:null) + P[1], t === 'ugnis' && same === 1 ? '' : T('iš viso {n}', { n: all })] : [all, ''];
     },
     /** Kortelės turinys: q - daikto vieta arba 'pet'. Skaičiai - tik tikri šios kovos skaičiai; tuščia vieta taip ir pasako, kad nieko neduoda */
     card(x, q) {
       const s = st().sides[x], head = (n, right) => '<header><h4>' + esc(n) + '</h4>' + (right || '') + '</header>', small = t => t ? '<small>' + esc(t) + '</small>' : '';
       if (q === 'pet') {
-        const p = aidOf(x), w = p && L.petSay(p.k, p.v); if (!p) return head(petName(s.buddy)) + '<p>' + T('Gyvūnėlis padeda tik tada, kai jį turi abu.') + (x === side && !s.buddy ? ' ' + T('Savąjį pasirenki Inventoriuje.') : '') + '</p>';
+        const p = aidOf(x), w = p && L.petSay(p.k, p.v); if (!p) return head(petName(s.buddy)) + '<p>' + T('Gyvūnėlis padeda tik tada, kai jį turi abu.') + (x === side && !s.buddy ? ' ' + (A.spirits ? T('Draugą išsirink veidrodyje.') : T('Savąjį pasirenki Inventoriuje.')) : '') + '</p>';
         return head(petName(s.buddy), '<b>' + esc(w[0]) + '</b>') + '<p>' + L.sign(C.pets[s.buddy]) + esc(w[1]) + '.</p>' + small(p.at ? T('Jau padėjo ({n} ėjimas).', { n: p.at }) : T('Padės pats, vieną kartą per kovą.'));
       }
       const k = wornAt(s, q), slot = squares[q] || C.slots[q], style = styleEffect(s, q);
-      if (kit[k]) return head(kit[k][1], small(slot)) + '<p>' + esc(kitEffect(k)) + '</p>' + (kit[k][0] === 'shield' ? '' : small(style));
+      if (kit[k]) return head(kit[k][1], small(slot)) + '<p>' + esc(kitEffect(k,s,q)) + '</p>' + (kit[k][0] === 'shield' ? '' : small(style));
       if (!k && q === 'kaire' && s.gear.style === 'staff') return head(slot) + '<p>' + esc(style) + '</p>';
       if (!k) return head(slot) + '<p>' + (x === side ? T('Tuščia, todėl nieko neduoda. Daiktus užsidedi Inventoriuje.') : T('Tuščia, todėl nieko neduoda.')) + '</p>';
-      const t = C.items[k][1], [own, all] = this.gives(s, q); return head(C.items[k][2], small(slot)) + '<p class="kg-e"><span>' + L.sign(t) + esc(C.types[t].say) + '</span><b>' + esc(own) + '</b></p>' + small(all) + small(style) + small((s.lent || []).indexOf(slots[q] || q) >= 0 && T('Pasiskolinta šiai kovai.'));   // su draugu tuščios vietos užpildomos, kad abiem būtų lygu
+      const t = C.items[k][1], [own, all] = this.gives(s, q); return head(C.items[k][2], small(slot)) + '<p class="kg-e"><span>' + L.sign(t) + esc(L.statName(t,points())) + '</span><b>' + esc(own) + '</b></p>' + small(all) + small(style) + small((s.lent || []).indexOf(slots[q] || q) >= 0 && T('Pasiskolinta šiai kovai.'));   // su draugu tuščios vietos užpildomos, kad abiem būtų lygu
     },
     /** Gyvūnėlio pagalba po kovotoju: dar laukia, jau panaudota arba šioje kovoje nepadeda (kuris nors be gyvūnėlio). now - ką tik padėjo, ėjimas dar rodomas */
     aid(x, now) {
@@ -394,7 +494,7 @@
       const mine = x === side, k = strike.k, hit = hurt(k), good = mine ? hit : !hit, zone = zoneOf(strike.att);
       const b = $(mine ? '[data-att="' + strike.att + '"]' : '[data-def="' + (singleBlock() || strike.sh || l.blows && k !== 'block' ? zone : l[side].def) + '"]');
       if (!b) return;
-      const txt = hit ? (strike.sh ? '½ ' : '') + '−' + strike.d + (k === 'crit' ? '!' : '') : k === 'block' ? (mine ? T('blokas') : T('sulaikei')) : mine ? T('išsisuko') : T('išsisukai');
+      const txt = hit ? (strike.sh && !points()? '½ ' : '') + '−' + strike.d + (k === 'crit' ? '!' : '') : k === 'block' ? (mine ? T('blokas') : T('sulaikei')) : mine ? T('išsisuko') : T('išsisukai');
       b.classList.add('lit', 'k-' + k, good ? 'good' : 'bad'); b.insertAdjacentHTML('beforeend', '<em class="rz">' + ic(good ? 'ok' : 'quit') + txt + '</em>');
       if (!mine) $('.kv-z[data-z="' + zone + '"]').insertAdjacentHTML('beforeend', '<em class="jo k-' + k + '" title="' + T('Čia smūgiavo priešininkas') + '">' + A.icon('smugis') + '<span>' + T('jo smūgis') + '</span></em>');
     },
@@ -413,7 +513,7 @@
         let extra = '';
         if (rank && second(group)) {
           b.dataset.rank = rank;
-          if (rank === 2) extra = group === 'att' ? T('Antras smūgis') : T('Skydas') + ' · ' + T('Pusė žalos');
+          if (rank === 2) extra = group === 'att' ? T('Antras smūgis') : points()?shieldText():T('Skydas') + ' · ' + T('Pusė žalos');
         } else delete b.dataset.rank;
         const label = extra ? extra + '. ' + b.dataset.base : b.dataset.base;
         b.setAttribute('aria-label', label);
@@ -437,12 +537,16 @@
       const pressed=$('[data-'+group+'="'+value+'"] .kv-i');
       if(pressed&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
         pressed.animate([{scale:'0.92'},{scale:'1.045',offset:.62},{scale:'1'}],{duration:170,easing:'ease-out'});
-      if (pick[group] && (!second(group) || pick[key])) L.emit(group);
+      if (pick[group] && (!second(group) || pick[key])) {
+        L.emit(group);
+        if (group === 'att' && readyPick(pick)) L.emit('def');
+      }
     },
     bar(x) {
-      const el = $('.gl-s.' + cls(x)), v = Math.max(0, HP[x] == null ? st().hp[x] : HP[x]), p = Math.min(100, 100 * v / st().max[x]);
+      const el = $('.gl-s.' + cls(x)), v = Math.min(st().max[x], Math.max(0, HP[x] == null ? st().hp[x] : HP[x])), p = Math.min(100, 100 * v / st().max[x]);
       const hp = el.querySelector('.hb');
-      el.querySelector('.hv b').textContent = v;
+      el.querySelector('.hv b').textContent = points()?v+'/'+st().max[x]:v;
+      if(points()) hp.style.setProperty('--step', (100/st().max[x])+'%');
       hp.setAttribute('role','meter');
       hp.setAttribute('aria-label', el.querySelector('.gl-n b').textContent + ' · ' + T('Gyvybės'));
       hp.setAttribute('aria-valuemin', '0');
@@ -451,7 +555,12 @@
       hp.classList.toggle('low', p < 25);
       hp.querySelectorAll('u,i').forEach(b => { b.style.width = p + '%'; });
     },
-    hit(x, d) { HP[x] = Math.min(st().max[x], Math.max(1, (HP[x] == null ? st().hp[x] : HP[x]) - d)); this.bar(x); },
+    hit(x, d) {
+      // Skaičiuojame visą ėjimą. Prieš atsakomąjį smūgį atgauta gyvybė nedingsta.
+      const total = (HP[x] ?? st().hp[x]) - d;
+      HP[x] = points() ? total : Math.min(st().max[x], Math.max(1, total));
+      this.bar(x);
+    },
     say(t, html) { const e = $('.kv-say'); if (html) e.innerHTML = t; else e.textContent = t; },
     /** Pasirinkimas žodžiais (telefone po mygtukais žodžių nėra): ženklas ir kūno vieta */
     word(d, k, now) {   // now - ką tik pasirinkta: prie bloko ir žodis „Saugoma“ (telefone jo vietoje - ženklas ir užrašai ant kūno)
@@ -462,24 +571,26 @@
       const l = st().last, el = $('.kv-last'), open = !!$('.kv-log[open]'); if (!l || !l.kind) { el.innerHTML = ''; return; }
       const one = x => blows(l, x).map((strike, i) => {
         const z = zoneOf(strike.att), k = strike.k;
-        const res = hurt(k) ? (strike.sh ? T('Skydas') + ' · ' : '') + '−' + strike.d : k === 'block' ? T('blokas') : T('išsisuko');
+        const res = strikeText(strike);
         return '<div class="k-' + k + '">' + body([z], k) + '<span><small>' + (x === side ? T('Tavo smūgis') : T('Priešininko smūgis')) + (i ? ' 2' : '') + '</small><b>' + esc(F.zones[z]) + ' <em>' + esc(res) + '</em></b></span></div>';
       }).join('');
-      const recap=A.spirits ? blows(l,opp).map(b=>esc(F.zones[zoneOf(b.att)])+' '+(hurt(b.k)?(b.sh?'½ ':'')+'−'+b.d:b.k==='block'?T('blokas'):T('išsisuko'))).join(' · ') : '';
+      const recap=A.spirits ? blows(l,opp).map(b=>esc(F.zones[zoneOf(b.att)])+' '+esc(strikeText(b))).join(' · ') : '';
       const by = {}; st().log.forEach(q => { (by[q.n] = by[q.n] || []).push(q); });
       el.innerHTML = '<section aria-label="' + T('Praėjęs ėjimas') + '">' + one(side) + one(opp) + '</section><details class="kv-log"' + (open ? ' open' : '') + '><summary title="' + T('Kovos eiga') + '">' + ic('log') + '<span>' + T('Kovos eiga') + '</span>'+(recap?'<small class="sp-recap">'+T('Priešininko smūgis')+' · '+recap+'</small>':'')+'</summary><ol>' +
-        Object.keys(by).sort((a, b) => b - a).map(n => '<li><b>' + n + '</b><div>' + by[n].map(q => '<p class="k-' + q.k + ' ' + cls(q.s) + '">' + esc(q.t) + (q.d ? ' <b>−' + q.d + '</b>' : '') + '</p>').join('') + '</div></li>').join('') + '</ol></details>';
+        Object.keys(by).sort((a, b) => b - a).map(n => '<li><b>' + n + '</b><div>' + roundChange(by[n]) + by[n].map(q => '<p class="k-' + q.k + ' ' + cls(q.s) + '">' + esc(q.t) + (q.d ? ' <b>−' + q.d + '</b>' : '') + whyStrike(q) + '</p>').join('') + '</div></li>').join('') + '</ol></details>';
     },
     draw() {
       HP.a = st().hp.a; HP.b = st().hp.b; this.bar(side); this.bar(opp); this.last(); const s = st(), live = M.status === 'active', my = live && !s.picks[side], ki = s.ki[side], l = s.last;
       if (s.picks[side] && s.picks[side].att && !pick.att) pick = Object.assign({}, s.picks[side]);   // laukiant draugo matyti, ką pasirinkau
       const res = l && l.kind && !pick.att && !pick.def && !(s.end && s.end.forfeit); this.unlit(); if (res) [side, opp].forEach(x => blows(l, x).forEach(strike => this.lit(l, x, strike))); this.cover(pick); [side, opp].forEach(x => this.aid(x));   // šviečia tik tai, kas saugoma dabar: praėjusio ėjimo blokas lieka su savo ženklu, bet jau nebesaugo
-      $('.gl-mid').textContent = T('{n} ėjimas', { n: Math.min(F.turns, s.turn) }); [side, opp].forEach(x => { $('.gl-s.' + cls(x) + ' .gl-ki').innerHTML = s.ki[x] ? dots(s.ki[x]) : ''; });
+      $('.gl-mid').textContent = T('{n} ėjimas', { n: Math.min(F.turns, !live && !s.end?.forfeit && l?.turn || s.turn) }); [side, opp].forEach(x => { const b=$('.gl-s.'+cls(x)+' .gl-ki'); b.innerHTML=points()?'<span>Ki '+s.ki[x]+'/'+kiMax()+'</span>'+dots(s.ki[x])+'<b>ⓘ</b>':s.ki[x]?dots(s.ki[x]):'';b.classList.toggle('ready',s.ki[x]>=kiMax());if(points())b.setAttribute('aria-label',T('Palyginti kovotojus')+' · '+infoOf(x).name+' · Ki '+s.ki[x]+'/'+kiMax()); });
       box().querySelectorAll('[data-att],[data-def]').forEach(b => { b.disabled = !my; });
-      const kb = $('.kv-ki'); kb.disabled = !my || ki < F.kiai; kb.setAttribute('aria-pressed', !!pick.ki); kb.innerHTML = '<b>Kiai!</b>' + dots(ki); $('.kv-go').disabled = !my || !readyPick(pick); $('.kv').classList.toggle('off', !my);
+      const kb = $('.kv-ki'); kb.disabled = !my || ki < kiMax(); if(points()) kb.title=T('Pataikyk pirmu smūgiu arba užblokuok. Sukaupk 3 Ki ir įjunk Kiai prieš ėjimą.'); kb.setAttribute('aria-pressed', !!pick.ki); kb.innerHTML = '<b>'+(points() && pick.ki?'✓ ':'')+'Kiai!</b>' + (points()?'<small>'+(ki>=kiMax()?'+'+(me().gear.style==='staff'?st().r.staff:1):ki+'/'+kiMax())+'</small>':dots(ki)); $('.kv-go').disabled = !my || !readyPick(pick); $('.kv').classList.toggle('off', !my);
       const a = pick.att ? this.word('att', pick.att) + (pick.att2 ? this.word('att', pick.att2) : '') : '';
-      const d = pick.def ? this.word('def', pick.def, 1) + (pick.def2 ? '<span class="s-def"><i class="vh">' + T('Skydas') + '</i>½ ' + esc(F.zones[pick.def2]) + '</span>' : '') : '';
-      const hint = !a && !d ? (second('att') ? T('Pasirink dvi skirtingas smūgio vietas.') : second('def') && singleBlock() ? T('Pasirink bloką ir antrą vietą skydui.') : ki >= F.kiai ? T('Kiai paruoštas! Smūgis bus stipresnis.') : T('Pasirink smūgį ir bloką.'))
+      const d = pick.def ? this.word('def', pick.def, 1) + (pick.def2 ? '<span class="s-def"><i class="vh">' + T('Skydas') + '</i>'+shieldMark()+' ' + esc(F.zones[pick.def2]) + '</span>' : '') : '';
+      // Keep the remaining required move visible. Kiai is always optional.
+      const hint = !a && !d && points() ? (second('att')?T('Pasirink du smūgius ir bloką.'):second('def')?T('Pasirink smūgį, bloką ir vietą skydui.'):T('Pasirink smūgį ir bloką.'))
+        : !a && !d ? (second('att') ? T('Pasirink dvi skirtingas smūgio vietas.') : second('def') && singleBlock() ? T('Pasirink bloką ir antrą vietą skydui.') : ki >= kiMax() ? T('Kiai paruoštas! Smūgis bus stipresnis.') : T('Pasirink smūgį ir bloką.'))
         : a && second('att') && !pick.att2 ? T('Pasirink antrą smūgį.') : d && second('def') && !pick.def2 ? T('Pasirink vietą skydui.') : !a ? T('Dabar smūgis!') : !d ? T('Dabar blokas!') : '';
       this.say(!live ? '' : !my ? T('Laukiame priešininko…') : a + d + esc(hint), live && my);
     },
@@ -524,7 +635,7 @@
       const perks = l.perk || [], restorations = perks.filter(f => f.k === 'gydo');
       const perkLabel = f => ((gear.perkSay || {})[f.k] || [T('Savybė')])[0] + (f.k === 'globa' || f.k === 'atsakas' ? ' −' : ' +') + f.v;
       const S = A.SMUGIS, GAP = turns.length > 2 ? 80 : 170, one = S.up + S.wait + S.go + S.hold + S.back + 40 + GAP, rest = (note ? 800 : 0) + (shout ? 350 : 0) + fx.length * 420 + endFx.length * 900 + (heal.length || restorations.length ? 700 : 0) + 320, q = Math.min(1, Math.max(.35, (4400 - (turns.length + back.length) * one) / rest)), hold = ms => fast ? 120 : ms * q;   // smūgiai visada to paties tempo, trumpėja tik pauzės tarp jų
-      const combo = f => { const v = f.v, o = other(f.s); snd('combo'); tag(f.s, f.f.split('+').map(t => L.sign(t)).join('') + '<b>' + esc(C.combos[f.f][0]) + '</b>', 'fx', hold(1300)); if (f.f === 'ugnis+vanduo' || f.f === 'vanduo+vejas' || f.f === 'zeme+vanduo') this.hit(f.s, -v); else if (f.f === 'zeme+zaibas' || f.f === 'vejas+zaibas') this.hit(o, v); else if (f.f === 'vanduo+zaibas') { this.hit(o, v); this.hit(f.s, -v); } };
+      const combo = f => { const v = f.v, o = other(f.s); snd('combo'); tag(f.s, f.f.split('+').map(t => L.sign(t)).join('') + '<b>' + esc(C.combos[f.f][0]) + '</b>', 'fx', hold(1300)); if (f.f === 'ugnis+vanduo' || f.f === 'vanduo+vejas' || f.f === 'zeme+vanduo') this.hit(f.s, -v); else if (f.f === 'zeme+zaibas' || f.f === 'vejas+zaibas') this.hit(o, v); else if (f.f === 'vanduo+zaibas') { this.hit(o, v); if(!points())this.hit(f.s, -v); } };
       // Gyvūnėlio pagalba: jis pats sujuda, virš jo - kiek, po kovotoju - „Jau padėjo“. Vieną kartą per kovą
       const help = (f, ms) => { this.aid(f.s, true); petTag(f.s, L.petSay(f.k, f.v)[0], ms); petDo(f.s, { jega: 'strike', globa: 'guard', gydo: 'cast' }[f.k]); }, told = f => { const t = low(L.petSay(f.k, f.v)[0]); return esc(f.s === side ? T('Tavo gyvūnėlis padėjo: {t}', { t: t }) : T('Priešininko gyvūnėlis padėjo: {t}', { t: t })); };
       if (note) { this.say(note); await nap(hold(800)); if (current!==M) return; }
@@ -534,20 +645,21 @@
         const my = fx.filter(f => {
           if (fxAt(f) !== x) return false;
           // Derinys priklauso pirmajam atitinkamam rezultatui, ne visada pirmajam smūgiui.
-          const index = blows(l, x).findIndex(b => f.f === 'zeme+zaibas' ? b.k === 'block' : f.f === 'vanduo+vejas' || f.f === 'vejas+zaibas' ? b.k === 'miss' : hurt(b.k));
+          const index = blows(l, x).findIndex(b => f.f === 'zeme+zaibas' ? b.k === 'block' && !b.sh && !b.saved : f.f === 'vanduo+vejas' || f.f === 'vejas+zaibas' ? b.k === 'miss' : b.saved || hurt(b.k));
           return i === Math.max(0, index);
         });
         const own = aid.filter(f => (f.k === 'jega' && f.s === x || f.k === 'globa' && f.s === y) && (!l.blows || (strike.pet || []).includes(f.s)));
         const active = perks.filter(f => (strike.perk || []).includes(f.s));
+        const absorbed = k === 'block' && (strike.sh || strike.saved);
         const title = attName(strike.att) + (i ? ' · 2' : '');
         this.say(mine ? T('Tavo smūgis: {t}', { t: title }) : T('Priešininko smūgis: {t}', { t: title }));
         if (!await this.blow(x, A.attMove(strike.att), k, z, ms => {
-          tag(y, '<b>' + (hurt(k) ? '−' + d + (k === 'crit' ? '!' : '') : k === 'block' ? T('Blokas!') : y === side ? T('Išsisukai!') : T('Išsisuko!')) + '</b>' + (k === 'miss' ? '' : '<span>' + esc(F.zones[z]) + '</span>'), k, ms);
+          tag(y, '<b>' + (hurt(k) ? '−' + d + (k === 'crit' ? '!' : '') : absorbed ? (strike.sh ? T('Skydas') : T('Apsauga')) : k === 'block' ? T('Blokas!') : y === side ? T('Išsisukai!') : T('Išsisuko!')) + '</b>' + (k === 'miss' ? '' : '<span>' + esc(F.zones[z]) + '</span>'), k, ms);
           if (hurt(k)) this.hit(y, d); this.lit(l, x, strike); if (hurt(k)) { petDo(x, 'cheer'); petDo(y, 'hurt'); } else if (k === 'block') petDo(y, 'guard'); own.forEach(f => help(f, Math.max(ms, hold(1300))));   // mygtukas nušvinta tą akimirką, kai smūgis pasiekia
           active.forEach(f => { if (f.k === 'atsakas') this.hit(other(f.s), f.v); });
           // Rodomas tik šis smūgis. Gyvūnėlio ir gebėjimo priedai jau įskaičiuoti jo žaloje.
-          this.say((mine ? (k === 'miss' ? this.word('att', strike.att) : '') : k === 'block' || singleBlock() ? '' : this.word('def', l[side].def)) + esc(mine ? (k === 'hit' ? T('Pataikei {z}. −{d}', { z: at, d: d }) : k === 'crit' ? T('Itin stiprus smūgis {z}! −{d}', { z: at, d: d }) : k === 'block' ? T('{a} užblokavo tavo smūgį {z}.', { a: oppName(), z: at }) : T('{a} išsisuko nuo tavo smūgio.', { a: oppName() }))
-            : (k === 'hit' ? T('{a} pataikė tau {z}. −{d}', { a: oppName(), z: at, d: d }) : k === 'crit' ? T('{a} itin stipriai pataikė {z}! −{d}', { a: oppName(), z: at, d: d }) : k === 'block' ? T('Tu užblokavai smūgį {z}!', { z: at }) : T('Tu išsisukai nuo smūgio!'))) + (strike.sh ? ' · ' + esc(T('Skydas')) + ' ½' : '') + active.map(f => ' · ' + esc(perkLabel(f))).join('') + own.map(f => '<i class="vh"> ' + told(f) + '</i>').join(''), true);
+          this.say((mine ? (k === 'miss' ? this.word('att', strike.att) : '') : k === 'block' || singleBlock() ? '' : this.word('def', l[side].def)) + esc(absorbed ? T('Visa žala sugerta. Ki nesikaupia.') : mine ? (k === 'hit' ? T('Pataikei {z}. −{d}', { z: at, d: d }) : k === 'crit' ? T('Itin stiprus smūgis {z}! −{d}', { z: at, d: d }) : k === 'block' ? T('{a} užblokavo tavo smūgį {z}.', { a: oppName(), z: at }) : T('{a} išsisuko nuo tavo smūgio.', { a: oppName() }))
+            : (k === 'hit' ? T('{a} pataikė tau {z}. −{d}', { a: oppName(), z: at, d: d }) : k === 'crit' ? T('{a} itin stipriai pataikė {z}! −{d}', { a: oppName(), z: at, d: d }) : k === 'block' ? T('Tu užblokavai smūgį {z}!', { z: at }) : T('Tu išsisukai nuo smūgio!'))) + (strike.sh ? ' · ' + esc(T('Skydas')) + ' '+shieldMark() : '') + (strike.ki?' · Kiai +'+strike.ki:'') + (strike.fire?' · '+esc(C.types.ugnis.n)+' +1':'') + active.map(f => ' · ' + esc(perkLabel(f))).join('') + own.map(f => '<i class="vh"> ' + told(f) + '</i>').join(''), true);
         })) return;
         for (const f of my) { combo(f); await nap(hold(420)); if (current!==M) return; }
         await nap(GAP); if (current!==M) return;
@@ -558,7 +670,7 @@
           this.say(y === side ? T('Užblokavai ir iškart atsakei! −{d}', { d: l.back[x] }) : T('{a} užblokavo ir iškart atsakė. −{d}', { a: oppName(), d: l.back[x] }));
         })) return; await nap(GAP); if (current!==M) return;
       }
-      for (const f of endFx) { combo(f); this.say(C.combos[f.f][0] + '! ' + C.combos[f.f][1]); await nap(hold(900)); if (current!==M) return; }
+      for (const f of endFx) { combo(f); this.say(C.combos[f.f][0] + '! ' + ((!points() && C.life?.previous?.[f.f]) || C.combos[f.f][1])); await nap(hold(900)); if (current!==M) return; }
       if (heal.length || restorations.length) {
         snd('combo');
         heal.forEach(f => { help(f, hold(1000)); this.hit(f.s, -f.v); });
@@ -587,6 +699,20 @@
         // Užpakalinės pėdos - bent 10 px nuo ekrano krašto (matuojama iš piešinio: lokio stovėsena platesnė negu gervės)
         const free = W / 2 - 52, heelOf = q => { const h = A.heel ? A.heel(host(q)) : .086; if (!h) setTimeout(() => { if (M) place(); }, 300); return h || .086; }, hl = Math.min(heelOf(side), heelOf(opp)), kw = (free - 10) / (.68 - hl); gy = ended ? low - 10 : Math.min(low - 8, Math.max(t + 50 + hh + rh * 4 + 20, low - 125, gb + 6 + kw * .80));   // kw - kiek kovotojo telpa į plotį; žemame telefone jis nusileidžia, kad galva neužlįstų už daiktų
         k = Math.max(90, ended ? Math.min((low - t - 70) / .80, W / 2 / .72) : Math.min((gy - gb - 6) / .80, kw)); x = ended ? W / 2 - k * .72 : 10 - hl * k; kt = gy - 20 - rh * 4 - hh; p = ended ? k * .34 : Math.min(112, k * .50); ground = ended ? 0 : low - gy - 6; high = ended ? 0 : Math.max(52, ground + 4);
+      }
+      // Leave space for the actual painted pet, including the taller ears.
+      // Keep attack buttons fixed while the two side lanes move up.
+      if (!A.spirits && !ended) {
+        if (wide && heel) p = Math.min(p, k * .38);
+        if (!wide && ground < 78) {
+          gy = Math.min(gy, low - 84);
+          const old = k;
+          k = Math.max(90, Math.min(k, (gy - gb - 6) / .80));
+          x = 10 - (10 - x) * k / old;
+          ground = low - gy - 6;
+          high = ground + 2;
+          p = Math.min(112, Math.max(94, k * .5));
+        }
       }
       if(A.spirits&&!wide&&!ended&&low-t<415){
         // The equipment is visible on demand. A short screen can use its
@@ -627,6 +753,18 @@
     mine: () => st().turn === side,
     late() { later(1200); },   // žetoną įmeta serveris
     num: x => x === 'a' ? 1 : 2,
+    target(c,r){
+      const s=st();
+      if(!sel) return landing(s.board,c)>=0&&!(s.wall?.side===side&&s.wall.col===c)&&!(s.two===1&&s.twoCol===c);
+      if(!s.targets)return true;
+      if(sel.mode==='cell')return s.targets.some(move=>{
+        const src=move.t;
+        if(!src)return false;
+        const dst=sel.t?move.t2:src;
+        return dst?.[0]===r && dst[1]===c && (!sel.t||(src[0]===sel.t[0]&&src[1]===sel.t[1]));
+      });
+      return s.targets.some(move=>sel.c==null?move.c===c:move.c===sel.c&&move.c2===c);
+    },
     ability(x) {
       const s = st().sides[x], p = s.pet, left = s.left, d = C.petDo[p], mine = x === side, tag = mine ? 'button type="button" data-pet' : 'div', cl = mine ? 'kt-pet' : 'kt-op';
       return '<' + tag + ' class="' + cl + (left > 0 ? '' : ' used') + '" style="--t:var(--t-' + C.pets[p] + ')">' + '<i>' + L.sign(C.pets[p]) + '</i><span><b>' + esc(d[0]) + (left > 1 ? ' <em>×' + left + '</em>' : '') + '</b><small>' + (left > 0 ? (mine ? esc(d[1]) : T('Priešininkas dar gali panaudoti')) : T('Jau padėjo')) + '</small></span></' + (mine ? 'button' : 'div') + '>';
@@ -659,19 +797,21 @@
       const s = st(), my = M.status === 'active' && s.turn === side, p = this.num(side), wall = s.wall ? s.wall.col : -1, ps = me().pet, left = me().left, b = s.board; this.paint(b);
       const line = {}; (s.line || []).forEach(q => { line[q] = 1; }); $('.kt-b').classList.toggle('go', my && !sel); $('.kt-b').classList.toggle('won', !!s.line);
       box().querySelectorAll('.kt-c').forEach((el, c) => {
-        el.className = 'kt-c' + (wall === c ? ' wall' : '') + (s.hint && s.hint.col === c ? ' hint' : '') + (sel && sel.c === c ? ' sel' : ''); if (my && sel?.mode!=='cell') { el.setAttribute('role', 'button'); el.tabIndex = 0; } else { el.removeAttribute('role'); el.removeAttribute('tabindex'); }
+        el.className = 'kt-c' + (wall === c ? ' wall' : '') + (s.hint && s.hint.col === c ? ' hint' : '') + (sel && sel.c === c ? ' sel' : ''); if(sel&&sel.mode!=='cell'&&this.target(c))el.classList.add('can-move');
+        if (my && sel?.mode!=='cell'&&this.target(c)) { el.setAttribute('role', 'button'); el.tabIndex = 0; } else { el.removeAttribute('role'); el.removeAttribute('tabindex'); }
         el.querySelectorAll('.kt-g, .gh').forEach(g => g.remove()); if (wall === c) el.insertAdjacentHTML('beforeend', '<span class="kt-g">' + A.pet(s.sides[other(s.wall.side)].pet || 'puppy') + '</span>');   // saugo gyvūnėlis to, kas užtvėrė (wall.side - kam čia mesti negalima)
         const r0 = landing(b, c), shut = wall === c && s.wall.side === side || s.two === 1 && s.twoCol === c; if (my && !sel && r0 >= 0 && !shut) this.cell(r0, c).insertAdjacentHTML('beforeend', '<u class="tk t' + p + ' gh"></u>');   // kur nukris
         for (let r = 0; r < 6; r++) { const cell=this.cell(r,c);
           cell.removeAttribute('tabindex');cell.removeAttribute('role');cell.removeAttribute('aria-label');
-          const t = cell.querySelector('.tk:not(.gh, .out)'); if (!t) continue; const v = b[r][c], can = sel && sel.mode === 'cell' && ((sel.want === 'op' && v === 3 - p && (!sel.t || Math.max(Math.abs(sel.t[0] - r), Math.abs(sel.t[1] - c)) === 1)) || (sel.want === 'my' && v === p));
+          const t = cell.querySelector('.tk:not(.gh, .out)'); if (!t) continue; const v = b[r][c], can = sel && sel.mode === 'cell' && this.target(c,r) && ((sel.want === 'op' && v === 3 - p && (!sel.t || Math.max(Math.abs(sel.t[0] - r), Math.abs(sel.t[1] - c)) === 1)) || (sel.want === 'my' && v === p));
           if(can && my){cell.tabIndex=0;cell.setAttribute('role','button');cell.setAttribute('aria-label',T('Žetonas · {r} × {c}',{r:r+1,c:c+1}))}
           t.classList.toggle('at', !!(s.last && s.last[0] === r && s.last[1] === c)); t.classList.toggle('ln', !!line[[r, c]]); t.classList.toggle('tgt', !!can); t.classList.toggle('pk', !!(sel && sel.t && sel.t[0] === r && sel.t[1] === c)); }
       });
       const ln = s.line; $('.kt-l').innerHTML = ln ? ['u', ''].map(k => '<line class="' + k + '" x1="' + (ln[0][1] + .5) + '" y1="' + (ln[0][0] + .5) + '" x2="' + (ln[3][1] + .5) + '" y2="' + (ln[3][0] + .5) + '" pathLength="1"/>').join('') : '';
       $('.kt-foot .my').innerHTML = this.ability(side); $('.kt-foot .op').innerHTML = this.ability(opp); this.turn(M.status === 'active' ? s.turn : ''); [side, opp].forEach(x => { const g = host(x).querySelector('.kt-sg'); if (g) g.classList.toggle('used', !(s.sides[x].left > 0)); });
       const legal=b[0].filter((v,c)=>!v && !(wall===c && s.wall.side===side)).length;
-      const pb = $('.kt-pet'); pb.disabled = !(my && left > 0 && !s.two && (ps!=='bunny'||legal>=2) && !(ps === 'phoenix' && !s.canBack)); pb.setAttribute('aria-pressed', !!sel); if (sel) pb.querySelector('small').textContent = T('Paspausk dar kartą - atšauksi');
+      const pb = $('.kt-pet'); pb.disabled = !(my && left > 0 && !s.two && (!s.targets||s.targets.length>0) && (ps!=='bunny'||legal>=2) && !(ps === 'phoenix' && !s.canBack)); pb.setAttribute('aria-pressed', !!sel); if(my&&left>0&&!s.two&&pb.disabled)pb.querySelector('small').textContent=T('Dabar nėra tinkamo taikinio.');
+      if (sel) pb.querySelector('small').textContent = T('Paspausk dar kartą - atšauksi');
       this.say(M.status !== 'active' ? '' : !my ? T('Priešininkas galvoja…') : sel ? sel.say : s.two === 2 ? T('Mesk pirmą žetoną.') : s.two === 1 ? T('Mesk antrą į kitą stulpelį.') : s.hint ? T('Pelėdžiukas siūlo pažymėtą stulpelį.') : T('Paspausk stulpelį.'));
     },
     say(t) { $('.kt-say').textContent = t; },
@@ -697,12 +837,13 @@
     },
     pet() {
       const ps = me().pet; if (sel) { sel = null; return draw(); }
-      if (['dragonling', 'bunny', 'owlet', 'phoenix', 'crab'].indexOf(ps) >= 0) return send({ action: 'move', mv: { pet: 1 } });
+      if (['dragonling', 'bunny', 'owlet', 'phoenix', 'crab'].indexOf(ps) >= 0) return send({ action: 'move', mv: { pet: 1, seq: this.n } });
       sel = ps === 'foxcub' || ps === 'octopus' || ps === 'tanuki' ? { mode: 'cell', want: 'op', say: T('Pasirink priešininko žetoną.') } : ps === 'pandacub' ? { mode: 'cell', want: 'my', say: T('Pasirink savo žetoną.') } : ps === 'kitten' ? { mode: 'col2', say: T('Pasirink pirmą stulpelį.') } : { mode: 'col', say: T('Pasirink stulpelį.') }; draw();
     },
     tap(c, r) {
       const s = st(), p = this.num(side), v = r >= 0 ? s.board[r][c] : 0; if (M.status !== 'active' || s.turn !== side || busy) return;
-      const go = mv => { sel = null; send({ action: 'move', mv: mv }); };
+      const go = mv => { sel = null; send({ action: 'move', mv: { ...mv, seq: this.n } }); };
+      if (!this.target(c,r)) return this.say(sel?sel.say:T('Pasirink laisvą stulpelį.'));
       if (!sel) {   // žetonas krenta iškart, serveris patvirtina
         const to = landing(s.board, c); if (to >= 0 && !(s.wall && s.wall.side === side && s.wall.col === c) && !(s.two === 1 && s.twoCol === c)) { const b = s.board.map(q => q.slice()); b[to][c] = p; box().querySelectorAll('.gh').forEach(g => g.remove()); this.paint(b, 'drop'); }
         return go({ col: c });
@@ -728,7 +869,7 @@
 
   // ---------- Kortų dvikova ----------
   const typ = k => C.types[C.cards[k][1]], acc = t => C.types[t].acc || C.types[t].n, beatsTxt = t => T('{a} įveikia {b}', { a: C.types[t].n, b: acc(C.types[t].beats) });
-  const plus = k => '+' + ((st().add || {})[k] || 2), num = k => C.cards[k][2], LAB = { rule: T('sąlyga'), lad: T('Laiptai'), twin: T('Dvyniai') };
+  const plus = k => '+' + (st().add?.[k] ?? 2), num = k => C.cards[k][2], LAB = { rule: T('sąlyga'), lad: T('Laiptai'), twin: T('Dvyniai') };
   /* Krūvelėje 10 kortų, rankoje trys: dedi vieną, atverčiate kartu, didesnė suma laimi, tada paimi naują. Laiptai - skaičius vienetu didesnis už tavo praeitos, Dvyniai - toks pat ženklas */
   R.kortos = {
     key: 'kortos2', timed: true, sits: true, slot: -1, fresh: -1,
@@ -739,7 +880,15 @@
     html: () => '<div class="kd-g"><aside class="kd-ring"><h3>' + T('Kas ką įveikia') + '</h3><div></div></aside><aside class="kd-op"><span class="kd-bk"></span><div class="kd-tr"></div></aside><div class="kd-mid"><div class="my"></div><div class="kd-vs"></div><div class="op"></div></div><div class="kd-eq"></div>' +
       '<div class="kd-bar"><p class="kd-say gl-say" role="status"></p><button type="button" class="dl-b pri" data-put>' + T('Pirmyn!') + '</button></div><div class="kd-me"><div class="kd-pile"></div><div class="kd-hand"></div><div class="kd-tr"></div></div></div>',
     /** Vienu sakiniu: kodėl laimėjai ar pralaimėjai raundą */
-    why() { const l = M && st().last; if(l?.w&&l.pot>1)return (l.w===side?T('Laimėjai raundą.'):T('Priešininkas laimėjo raundą.'))+' '+T('Taškai')+' +'+l.pot; return !l ? T('Didesnė suma laimi raundą.') : !l.w ? T('Sumos lygios. Kitas raundas vertas daugiau.') : l.w === side ? T('{a} daugiau nei {b}. Taškas tau!', { a: l.n[side], b: l.n[opp] }) : T('{a} mažiau nei {b}. Taškas priešininkui.', { a: l.n[side], b: l.n[opp] }); },
+    score(s) {
+      for(const x of [side,opp]){
+        const marks=$('.gl-s.'+cls(x)+' .kd-pts'),n=s.pts[x];
+        marks.setAttribute('role','img');
+        marks.setAttribute('aria-label',T('Taškai')+' '+n);
+        marks.innerHTML=[0,1,2].map(i=>'<i class="'+(i<n?'on':'')+'"></i>').join('')+'<b>'+n+'</b>';
+      }
+    },
+    why() { const l = M && st().last; if(l&&!l.w&&st().end)return T('Paskutinio raundo sumos lygios.'); if(l?.w&&l.pot>1)return (l.w===side?T('Laimėjai raundą.'):T('Priešininkas laimėjo raundą.'))+' '+T('Taškai')+' +'+l.pot; return !l ? T('Didesnė suma laimi raundą.') : !l.w ? T('Sumos lygios. Kitas raundas vertas daugiau.') : l.w === side ? T('{a} daugiau nei {b}. Taškas tau!', { a: l.n[side], b: l.n[opp] }) : T('{a} mažiau nei {b}. Taškas priešininkui.', { a: l.n[side], b: l.n[opp] }); },
     ready() {
       [side, opp].forEach(x => { const s = st().sides[x]; $('.gl-s.' + cls(x)).innerHTML = '<div class="gl-n"><b>' + esc(x === side ? T('Tu') : s.name) + '</b></div><span class="kd-pts"></span>'; });
       // Ką korta įveikia, matyti vos užvedus ar pasiekus klaviatūra
@@ -780,13 +929,13 @@
     now(k) { const s = st(), t = C.cards[k][1], u = s.used[side], w = u.length ? C.cards[u[u.length - 1]] : null; return { rule: t === 'ugnis' ? s.prev === side : t === 'vanduo' ? s.prev === opp : t === 'zaibas' ? s.round > 1 && s.pts.a === s.pts.b : false, lad: !!w && num(k) === w[2] + 1, twin: !!w && t === w[1] }; },
     draw() {
       const s = st(), live = M.status === 'active', my = live && !s.picks[side], l = s.last, hand = me().hand || []; if (sel && (!my || hand[sel.i] !== sel.k)) sel = null;
-      $('.gl-mid').textContent = T('{n} raundas', { n: Math.min(10, s.round) });
-      [side, opp].forEach(x => { $('.gl-s.' + cls(x) + ' .kd-pts').innerHTML = [0, 1, 2].map(i => '<i class="' + (i < s.pts[x] ? 'on' : '') + '"></i>').join(''); });
+      $('.gl-mid').textContent = T('{n} raundas', { n: Math.min(10, !live && !s.end?.forfeit && l?.round || s.round) });
+      this.score(s);
       const put = s.picks[side], chosen = put || sel && sel.k; if (chosen) { this.table(null, 0, chosen); this.eq(null, 0, chosen); } else { this.table(l); this.eq(l); }
       // Priešininko ranka - tik nugarėlės ir skaičiai; krūvelės - kiek liko
       const pile = n => '<span class="kc back"><b>' + n + '</b></span>', mp = $('.kd-pile'); mp.innerHTML = pile(me().pileN) + '<small>' + T('Tavo krūvelė') + '</small>'; mp.setAttribute('aria-label', T('Tavo krūvelėje liko kortų: {n}', { n: me().pileN }));
       $('.kd-bk').innerHTML = '<span class="kc back"></span>'.repeat(op().handN || 0) + '<i></i>' + pile(op().pileN); $('.kd-bk').title = T('Priešininkas rankoje turi {a}, krūvelėje {b}', { a: op().handN, b: op().pileN }); $('.kd-op .kd-tr').innerHTML = this.trail(opp); $('.kd-me .kd-tr').innerHTML = this.trail(side);
-      const h = $('.kd-hand'), gone = put ? (hand[this.slot] === put ? this.slot : hand.indexOf(put)) : -1; while (h.children.length > hand.length) h.lastChild.remove();
+      const h = $('.kd-hand'), at = me().chosenSlot ?? this.slot, gone = put ? (hand[at] === put ? at : hand.indexOf(put)) : -1; while (h.children.length > hand.length) h.lastChild.remove();
       hand.forEach((k, i) => {
         let b = h.children[i]; const nw = this.fresh === i;
         if (!b || b.dataset.play !== k || nw) { const n = document.createElement('button'); n.type = 'button'; n.dataset.play = k; n.dataset.i = i; n.innerHTML = L.cardHtml(k) + '<span class="kd-ch"></span>'; if (b) b.replaceWith(n); else h.appendChild(n); b = n; if (nw) { b.dataset.nw = 1; setTimeout(() => { delete b.dataset.nw; }, 700); } }
@@ -800,7 +949,7 @@
       this.say(esc(l && s.pot > 1 ? T('Lygu! Dabar raundas vertas {n} taškų.', { n: s.pot }) : T('Pasirink kortą.')));
     },
     late() { if (!sel) { const h = me().hand, i = Math.floor(Math.random() * h.length); sel = { i: i, k: h[i] }; } draw(); this.go(); },
-    go() { if (!sel) return; const k = sel.k; this.slot = sel.i; snd('card'); $('.kd-hand').classList.add('off'); $('.kd-hand [data-i="' + sel.i + '"]').className = 'used'; $('[data-put]').disabled = true; this.table({ [side]: k, [opp]: k, n: {}, w: '' }, 1); return send({ action: 'card', card: k, n: st().round }); },
+    go() { if (!sel) return; const k = sel.k; this.slot = sel.i; snd('card'); $('.kd-hand').classList.add('off'); $('.kd-hand [data-i="' + sel.i + '"]').className = 'used'; $('[data-put]').disabled = true; this.table({ [side]: k, [opp]: k, n: {}, w: '' }, 1); return send({ action: 'card', card: k, slot: this.slot, n: st().round }); },
     /** Raundas: atverčiama priešininko korta, sudedami priedai, pažymimas laimėtojas. Rezultatas lieka iki kitos kortos */
     async show(now) {
       const current=M;
@@ -816,8 +965,8 @@
         if(current!==M)return;
         act(other(l.w),'hit',{hold:700});snd('hit');
       }
-      [side, opp].forEach(x => { $('.gl-s.' + cls(x) + ' .kd-pts').innerHTML = [0, 1, 2].map(i => '<i class="' + (i < s.pts[x] ? 'on' : '') + '"></i>').join(''); });
-      this.say(esc(!l.w ? T('Lygu! Dabar raundas vertas {n} taškų.', { n: s.pot }) : (l.w === side ? T('Laimėjai raundą.') : T('Priešininkas laimėjo raundą.')) + ' ' + T('Taškai: +{n}', { n: l.pot }).replace(/ (?=\+)/, '\u00a0'))); const hand = me().hand || [], btn = $('.kd-hand').children, at = hand.findIndex((k, j) => !btn[j] || btn[j].dataset.play !== k); this.fresh = hand.length < 3 ? -1 : at >= 0 ? at : this.slot;   // į kurią vietą atkeliauja nauja korta
+      this.score(s);
+      this.say(esc(!l.w && s.end ? T('Paskutinio raundo sumos lygios.') : !l.w ? T('Lygu! Dabar raundas vertas {n} taškų.', { n: s.pot }) : (l.w === side ? T('Laimėjai raundą.') : T('Priešininkas laimėjo raundą.')) + ' ' + T('Taškai: +{n}', { n: l.pot }).replace(/ (?=\+)/, '\u00a0'))); const hand = me().hand || [], btn = $('.kd-hand').children, at = hand.findIndex((k, j) => !btn[j] || btn[j].dataset.play !== k); this.fresh = hand.length < 3 ? -1 : at >= 0 ? at : this.slot;   // į kurią vietą atkeliauja nauja korta
       L.emit('round'); await nap(l.w?1350:1700);
     },
     lay(W, H, ended) {
@@ -840,16 +989,22 @@
   // ---------- Paspaudimai ----------
   root.addEventListener('click', function (e) {
     const t = e.target.closest('button,summary,.kt-c'); if (!M || !t || !box().contains(t) || t.disabled) return; const d = t.dataset;
+    if ('readout' in d) return showReadout(t);
+    if ('hideStats' in d) return closeReadout(true);
+    closeReadout();
     if (d.g === 'leave') return leave();
     if (d.g === 'quit') return M.status === 'active' ? ask(!$('.gl-ask').hidden) : leave();
     if (d.g === 'stay') return ask(true);
-    if (d.g === 'sure' || d.g === 'cancel') {
+    if (d.g === 'sure' || ['cancel','decline','accept'].includes(d.g)) {
       const here=visit, id=M.id;
-      t.disabled=true;
-      return L.api(d.g==='sure'?{action:'forfeit',match:id}:{action:'cancel',id}).then(r=>{
+      const group = d.g === 'sure' ? [t] : Array.from(box().querySelectorAll('.gl-wait [data-g]'));
+      clearTimeout(poll); ++pollNumber;
+      group.forEach(b => b.disabled = true);
+      return L.api(d.g==='sure'?{action:'forfeit',match:id}:{action:d.g,id}).then(r=>{
         if (visit!==here||!M||M.id!==id)return;
-        if (r.ok) return leave();
-        t.disabled=false; load(id);
+        if (r.ok && d.g !== 'accept') return leave();
+        group.forEach(b => b.disabled = false);
+        load(id);
       });
     }
     if (d.g === 'again') return L.start(M.game, st().bot);
@@ -866,6 +1021,7 @@
     if (d.col != null) { const x = e.target.closest('.kt-x'); return R.keturi.tap(+d.col, x ? +x.dataset.r : -1); }
   });
   root.addEventListener('keydown', e => {
+    if(e.key==='Escape'&&$('.kv-readout')){e.stopPropagation();closeReadout(true);return;}
     if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.kt-c, .kt-x[tabindex="0"]')) { e.preventDefault(); e.target.click(); }
     if (e.key === 'Escape' && M && $('.gl-ask') && !$('.gl-ask').hidden) { e.stopPropagation(); ask(true); }
   });

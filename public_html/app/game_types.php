@@ -286,32 +286,154 @@ function gt_bot_art(string $lvl): array
     return ['species' => ['easy' => 'turtle', 'normal' => 'icepanda', 'hard' => 'gdragon'][$lvl], 'belt' => ['easy' => 3, 'normal' => 7, 'hard' => 12][$lvl], 'name' => $n[$lvl]];
 }
 
+// Taškų kova. Visos reikšmės sveikos, taisykles ir priedus saugome
+// pačioje kovoje. Jau pradėtoje kovoje vienetai niekada nepasikeičia.
+const GT_LIFE = ['base' => 7, 'charge' => 3, 'one' => 35, 'staff' => 2, 'two' => 15, 'windMax' => 28,
+                 'per' => ['ugnis' => 6, 'vanduo' => 6, 'zeme' => 7, 'vejas' => 3, 'zaibas' => 3]];
+const GT_LIFE_COMBO = [
+    'ugnis+zeme' => 'Po priešininko bloko kitas pataikymas atima dar 1 gyvybę.',
+    'ugnis+vanduo' => 'Pirmas pataikymas grąžina 1 gyvybę.',
+    'ugnis+vejas' => 'Pataikyk du ėjimus iš eilės. Antras pataikymas atims dar 1 gyvybę.',
+    'ugnis+zaibas' => 'Pirmas itin stiprus smūgis atima dar 1 gyvybę.',
+    'zeme+vanduo' => 'Kai lieka mažiau nei 3 gyvybės, atgauni 1.',
+    'zeme+vejas' => 'Išsisukus kitą ėjimą gauni 1 žalos tašku mažiau.',
+    'zeme+zaibas' => 'Pirmas tikslus blokas atima 1 priešininko gyvybę.',
+    'vanduo+vejas' => 'Pirmą kartą išsisukus grįžta 1 gyvybė.',
+    'vanduo+zaibas' => 'Trečią ėjimą žaibas atima 1 priešininko gyvybę.',
+    'vejas+zaibas' => 'Kai priešininkas pirmą kartą išsisuka, jis netenka 1 gyvybės.',
+];
+const GT_LIFE_STYLE = [
+    'bare'   => 'Vienas smūgis ir vienas blokas',
+    'one'    => 'Itin stipraus smūgio tikimybė +{n} %',
+    'dual'   => 'Jei pirmas smūgis nepataiko, bandai kitą vietą. Antras smūgis paprastas ir Ki nekaupia.',
+    'staff'  => 'Kiai prideda {n} žalos taškus.',
+    'shield' => 'Skydas sugeria 1 žalos tašką kitoje vietoje.',
+];
+
+/** Paprasto daikto poveikis. Tą pačią lentelę gauna žaidimas ir skrynia. */
+function gt_life_effect(string $key): array
+{
+    // Skydas ginasi antroje vietoje, todėl atskiro priedo neturi.
+    $effects = [
+        's_pagalys' => ['dodge' => 2],
+        's_kardas' => ['crit' => 3],
+        's_trumpas' => ['counter' => 6],
+        's_dvirankis' => ['crit' => 5],
+        's_lazda' => ['counter' => 15],
+        's_kimono' => ['hp' => 1],
+        's_liemene' => ['dodge' => 14],
+        's_salmas' => ['dodge' => 11],
+        's_kibiras' => ['hp' => 1],
+        's_puodas' => ['counter' => 20, 'crit' => 2],
+        's_amuletas' => ['dodge' => 2],
+        's_lenta' => [],
+    ];
+    return $effects[$key] ?? [];
+}
+
+/** A borrowed element replaces just the normal slot bonus for this fight.
+ *  The fighter keeps the selected weapon, its style and offhand. */
+function gt_life_gear(array $gear, array $kit): array
+{
+    $fx = array_fill_keys(['hp', 'armor', 'dodge', 'crit', 'counter'], 0);
+    $gear['borrowed'] = [];
+    $slots = GT_SQUARE_SLOT;
+    if ($gear['style'] === 'one' && empty($gear['sq']['desine']) && !empty($gear['sq']['kaire'])) {
+        $slots['kaire'] = $slots['desine'];
+        unset($slots['desine']);
+    }
+    foreach ($gear['sq'] as $slot => $key) {
+        $elementSlot = $slots[$slot] ?? '';
+        if ($elementSlot !== '' && in_array($elementSlot, $kit['lent'] ?? [], true)) {
+            $gear['borrowed'][$slot] = $elementSlot;
+            continue;
+        }
+        foreach (gt_life_effect((string) $key) as $stat => $n) {
+            $fx[$stat] += $n;
+        }
+    }
+    $gear['set'] = count($kit['on']) === count(GT_SLOTS) && count(array_filter($kit['pts'])) === 1;
+    if ($gear['set']) {
+        $fx['hp']++;
+    }
+    $gear['fx'] = $fx;
+    $gear['hit'] = ['desine' => 0, 'kaire' => 0];
+    return $gear;
+}
+
+function gt_life_power(array $pts, array $gear): array
+{
+    $per = GT_LIFE['per'];
+    $fx = $gear['fx'];
+    return [
+        'hp' => GT_LIFE['base'] + (int) ceil($pts['vanduo'] / $per['vanduo']) + $fx['hp'],
+        // Ugnis sustiprina pirmus pataikymus po vieną tašką.
+        'hit' => (int) ceil($pts['ugnis'] / $per['ugnis']),
+        'counter' => GT_BASE['zeme'] + $per['zeme'] * $pts['zeme'] + $fx['counter'],
+        'dodge' => GT_BASE['vejas'] + min(GT_LIFE['windMax'], $per['vejas'] * $pts['vejas']) + $fx['dodge'],
+        'crit' => GT_BASE['zaibas'] + $per['zaibas'] * $pts['zaibas'] + $fx['crit'] + (['one' => GT_LIFE['one'], 'staff' => GT_LIFE['two']][$gear['style']] ?? 0),
+    ];
+}
+
+function gt_life_rules(): array
+{
+    return ['life' => 1, 'zones' => 1, 'hit' => [1, 1], 'crit' => 1, 'shield' => 1, 'boost' => 1, 'staff' => GT_LIFE['staff'],
+            'counter' => 1, 'kiai' => GT_LIFE['charge'], 'turns' => GT_TURNS, 'low' => 3,
+            'perk' => 1, 'pet' => 1, 'combo' => array_fill_keys(array_keys(GT_COMBOS), 1)];
+}
+
+function gt_new_fight(array $a, array $b): array
+{
+    return gt_fight_state($a, $b, game_spirits());
+}
+
 /**
  * Nauja kova - visada v3 (2026-12-17): ginklai rankose, skydas, ilgas ginklas, kovotojo savybė. Taisyklių skaičiai užšąla čia ('r'),
  * todėl pakeitus konstantas vykstančios kovos baigiamos pagal savo. v2 kovos (be 'r') baigiamos senu keliu - gt_fight_resolve
  */
-function gt_fight_state(array $a, array $b): array
+function gt_fight_state(array $a, array $b, bool $life = false): array
 {
+    $rules = $life ? gt_life_rules() : gt_fight_rules();
+    if ($life) {
+        $profile = static function (array $side): array {
+            $side['gear'] = gt_life_gear($side['gear'], $side);
+            $side['pow'] = gt_life_power($side['pts'], $side['gear']);
+            $side['fireLeft'] = $side['pow']['hit'];
+            if (($side['bot'] ?? '') === 'easy') {
+                $side['pow']['hp'] -= 2;
+            }
+            return $side;
+        };
+        $a = $profile($a);
+        $b = $profile($b);
+    }
     $st = ['v' => 3, 'mode' => 'fair', 'turn' => 1, 'sides' => ['a' => $a, 'b' => $b], 'hp' => ['a' => $a['pow']['hp'], 'b' => $b['pow']['hp']],
            'max' => ['a' => $a['pow']['hp'], 'b' => $b['pow']['hp']], 'picks' => ['a' => null, 'b' => null], 'cards' => ['a' => [], 'b' => []], 'ki' => ['a' => 0, 'b' => 0],
-           'pets' => gt_fight_pets($a, $b), 'perk' => ['a' => null, 'b' => null], 'r' => gt_fight_rules(), 'mem' => ['a' => [], 'b' => []], 'hist' => ['a' => [], 'b' => []], 'log' => [], 'last' => null, 'reactions' => [],
+           'pets' => gt_fight_pets($a, $b), 'perk' => ['a' => null, 'b' => null], 'r' => $rules, 'mem' => ['a' => [], 'b' => []], 'hist' => ['a' => [], 'b' => []], 'log' => [], 'last' => null, 'reactions' => [],
            'deadline' => time() + GT_TURN_SEC, 'end' => null];
     // Kovotojo savybė (GT_PERKS) - vieną kartą per kovą: gyvybės ir Kiai taškas - iškart, kitos - kai ateina jų smūgis
     foreach (['a' => $a, 'b' => $b] as $x => $s) {
+        if (isset($st['pets'][$x])) {
+            $st['pets'][$x]['v'] = $rules['pet'];
+        }
         $k = (string) ($s['gear']['perk'] ?? '');
         if (!isset(GT_PERK_SAY[$k])) {
             continue;
         }
-        $st['perk'][$x] = ['k' => $k, 'v' => GT_PERK_V, 'at' => 0];
+        $st['perk'][$x] = ['k' => $k, 'v' => $rules['perk'], 'at' => 0];
         if ($k === 'gyvybes' || $k === 'kiai') {
             if ($k === 'gyvybes') {
-                $st['hp'][$x] += GT_PERK_V;
-                $st['max'][$x] += GT_PERK_V;
+                $st['hp'][$x] += $rules['perk'];
+                $st['max'][$x] += $rules['perk'];
+                if ($life) {
+                    $st['sides'][$x]['pow']['hp'] = $st['max'][$x];
+                }
             } else {
-                $st['ki'][$x] = 1;
+                $st['ki'][$x] = $life ? $rules['kiai'] : 1;
+                $st['perk'][$x]['v'] = $st['ki'][$x];
             }
             $st['perk'][$x]['at'] = 1;
-            $st['log'][] = ['s' => $x, 'k' => 'perk', 'n' => 1, 't' => gt_perk_line($s['name'], $k, GT_PERK_V), 'v' => GT_PERK_V];
+            $st['log'][] = ['s' => $x, 'k' => 'perk', 'n' => 1, 't' => gt_perk_line($s['name'], $k, $st['perk'][$x]['v']), 'v' => $st['perk'][$x]['v']];
         }
     }
     return $st;
@@ -334,7 +456,8 @@ function gt_fight_rules(): array
 /** Kovos žurnalui: kovotojo savybė suveikė („Vardas: Galinga pradžia. Pirmas tikslus smūgis +4“) */
 function gt_perk_line(string $name, string $k, int $v): string
 {
-    return $name . ': ' . t(GT_PERK_SAY[$k][0]) . '. ' . t(GT_PERK_SAY[$k][1], ['n' => $v]);
+    $text = $k === 'kiai' && $v > 1 ? 'Pradedi kovą su paruoštu Kiai' : GT_PERK_SAY[$k][1];
+    return $name . ': ' . t(GT_PERK_SAY[$k][0]) . '. ' . t($text, ['n' => $v]);
 }
 
 /** Žaidėjo pasirinkimas iš naršyklės: smūgis, blokas, ar Kiai. null - netinkamas */
@@ -551,7 +674,12 @@ function gt_fight_resolve3(array $st, bool $quiet = false): array
 {
     $R = $st['r'];
     $blocks = gt_fight_blocks3($R);
+    $life = !empty($R['life']);
+    // Laikomės būtent šios kovos taškų skalės.
     $healOpen = ['a' => false, 'b' => false];
+    $beforeHp = $st['hp'];
+    $beforeKi = $st['ki'];
+    $explain = $life && !$quiet;
     $log = $fx = $aid = $perks = $kind = $blow = $blows = [];
     $dmg = $back = ['a' => 0, 'b' => 0];
     $hurt = $stop = ['a' => false, 'b' => false];   // hurt - šį ėjimą jį pasiekė bent vienas smūgis, stop - jis visiškai užblokavo bent vieną
@@ -604,6 +732,9 @@ function gt_fight_resolve3(array $st, bool $quiet = false): array
         $blow[$x] = 0;
         $blows[$x] = [];
         foreach ($list as [$att, $arm]) {
+            if ($life && $landed) {
+                break;   // antras ginklas yra atsarginis, ne dviguba žala
+            }
             $z = GT_ATTACKS[$att];
             $d = 0;
             $one = ['att' => $att];
@@ -623,7 +754,7 @@ function gt_fight_resolve3(array $st, bool $quiet = false): array
                     $dmg[$x] += $v;
                     $one['perk'] = [$y];
                 }
-            } elseif (!$kiai && $luck($S[$y]['pow']['dodge'])) {
+            } elseif ((!$kiai || ($life && $arm === 'kaire')) && $luck($S[$y]['pow']['dodge'])) {
                 $k = 'miss';
                 $mem[$y]['dust'] = $turn + 1;
                 if ($v = $once($y, 'vanduo+vejas')) {
@@ -636,50 +767,100 @@ function gt_fight_resolve3(array $st, bool $quiet = false): array
                 }
             } else {
                 $sh = ($foe['def2'] ?? '') === $z;
-                $k = !$landed && $luck($S[$x]['pow']['crit']) ? 'crit' : 'hit';
-                $landed = $hurt[$y] = true;
-                $d = random_int($R['hit'][0], $R['hit'][1]) + $S[$x]['pow']['hit'] + (int) ($g['hit'][$arm] ?? 0);
-                $d = (int) round($d * $hand * ($sh ? $R['k']['shield'] : 1) * min($R['cap'], ($k === 'crit' ? $R['crit'] : 1) * ($kiai ? $R['crit'] : 1)));
-                if (($mem[$x]['blocked'] ?? 0) >= 2 && ($v = $once($x, 'ugnis+zeme'))) {
+                $k = !$landed && (!$life || $arm === 'desine') && $luck($S[$x]['pow']['crit']) ? 'crit' : 'hit';
+                if ($life) {
+                    $d = $R['hit'][0] + ($k === 'crit' ? $R['crit'] : 0);
+                    if ($explain) {
+                        $one['parts'] = ['hit'=>$R['hit'][0]];
+                        if ($k === 'crit') {
+                            $one['parts']['crit'] = $R['crit'];
+                        }
+                    }
+                    if ($kiai && $arm === 'desine') {
+                        $one['ki'] = $style === 'staff' ? $R['staff'] : $R['boost'];
+                        $d += $one['ki'];
+                        if ($explain) $one['parts']['ki'] = $one['ki'];
+                    }
+                    if ($sh) {
+                        $one['sh'] = 1;
+                        if ($explain) $one['parts']['shield'] = -min($d, $R['shield']);
+                        $d = max(0, $d - $R['shield']);
+                    }
+                    // Skydas sugėrė visą smūgį. Neliečiame vienkartinių
+                    // priedų ir nesuteikiame taško už nepataikytą smūgį.
+                    if (!$d) {
+                        $blows[$x][] = ['k' => 'block', 'd' => 0] + $one;
+                        continue;
+                    }
+                    if (($mem[$x]['fire'] ?? 0) < $S[$x]['pow']['hit']) {
+                        $mem[$x]['fire'] = ($mem[$x]['fire'] ?? 0) + 1;
+                        $one['fire'] = 1;
+                        if ($explain) $one['parts']['fire'] = 1;
+                        $d++;
+                    }
+                } else {
+                    $d = random_int($R['hit'][0], $R['hit'][1]) + $S[$x]['pow']['hit'] + (int) ($g['hit'][$arm] ?? 0);
+                    $d = (int) round($d * $hand * ($sh ? $R['k']['shield'] : 1) * min($R['cap'], ($k === 'crit' ? $R['crit'] : 1) * ($kiai ? $R['crit'] : 1)));
+                }
+                if (($mem[$x]['blocked'] ?? 0) >= ($life ? 1 : 2) && ($v = $once($x, 'ugnis+zeme'))) {
                     $d += $v;
+                    if ($explain) $one['parts']['ugnis+zeme'] = $v;
                     $note($x, 'ugnis+zeme', $v);
                 }
                 if (!empty($mem[$x]['hit']) && $mem[$x]['hit'] === $turn - 1 && ($v = $once($x, 'ugnis+vejas'))) {
                     $d += $v;
+                    if ($explain) $one['parts']['ugnis+vejas'] = $v;
                     $note($x, 'ugnis+vejas', $v);
                 }
                 if ($k === 'crit' && ($v = $once($x, 'ugnis+zaibas'))) {
                     $d += $v;
+                    if ($explain) $one['parts']['ugnis+zaibas'] = $v;
                     $note($x, 'ugnis+zaibas', $v);
                 }
                 if ($v = $once($x, 'ugnis+vanduo')) {
                     $dmg[$x] -= $v;
                     $note($x, 'ugnis+vanduo', $v);
                 }
-                if (($mem[$y]['dust'] ?? 0) === $turn && ($v = $once($y, 'zeme+vejas'))) {
+                // Pirmas šio ėjimo išsisukimas nustatė rytojaus apsaugą.
+                // Nuo antro smūgio vis dar saugo ankstesnio ėjimo išsisukimas.
+                if (($st['mem'][$y]['dust'] ?? 0) === $turn && ($v = $once($y, 'zeme+vejas'))) {
                     $d = max(0, $d - $v);
+                    if ($explain) $one['parts']['zeme+vejas'] = -$v;
                     $note($y, 'zeme+vejas', $v);
                 }
                 if ($armor && $d > 0) {
+                    if ($explain) $one['parts']['armor'] = -min($d - 1, $armor);
                     $d = max(1, $d - $armor);
                 }
                 if ($v = $pet($x, 'jega', 99)) {
                     $one['pet'][] = $x;
+                    if ($explain) $one['parts']['pet'] = $v;
                 } elseif ($v = $perk($x, 'smugis', 99)) {
                     $one['perk'][] = $x;
+                    if ($explain) $one['parts']['perk'] = $v;
                 }
                 $d += $v;
                 if ($v = $pet($y, 'globa', $d)) {
                     $one['pet'][] = $y;
+                    if ($explain) $one['parts']['petGuard'] = -$v;
                 } elseif ($v = $perk($y, 'globa', $d)) {
                     $one['perk'][] = $y;
+                    if ($explain) $one['parts']['perkGuard'] = -$v;
                 }
                 // Gydymą paliekame kitam smūgiui, jei šį jau susilpnino to paties kovotojo globa.
-                if (!$v) {
-                    $healOpen[$y] = true;
-                }
                 $d -= $v;
-                $mem[$x]['hit'] = $turn;
+                if ($d > 0 || !$life) {
+                    $landed = $hurt[$y] = true;
+                    $mem[$x]['hit'] = $turn;
+                    if (!$v) {
+                        $healOpen[$y] = true;
+                    }
+                } else {
+                    // Apsauga sugėrė visą žalą. Nerodome „−0“, nekaupiame
+                    // Ki ir leidžiame mėginti atsarginiu ginklu.
+                    $k = 'block';
+                    $one['saved'] = 1;
+                }
                 if ($sh) {
                     $one['sh'] = 1;
                 }
@@ -694,10 +875,16 @@ function gt_fight_resolve3(array $st, bool $quiet = false): array
     foreach (['a' => 'b', 'b' => 'a'] as $x => $y) {
         if ($turn === 3 && ($v = $once($x, 'vanduo+zaibas'))) {
             $dmg[$y] += $v;
-            $dmg[$x] -= $v;
+            if (!$life) {
+                $dmg[$x] -= $v;
+            }
             $note($x, 'vanduo+zaibas', $v);
         }
-        $st['ki'][$x] = !empty($st['picks'][$x]['ki']) ? 0 : min($R['kiai'], $st['ki'][$x] + ($hurt[$y] ? 1 : 0) + ($stop[$x] ? 1 : 0));
+        if ($life) {
+            $st['sides'][$x]['fireLeft'] = max(0, $S[$x]['pow']['hit'] - ($mem[$x]['fire'] ?? 0));
+        }
+        $charged = $hurt[$y] && (!$life || count($blows[$x]) === 1);
+        $st['ki'][$x] = !empty($st['picks'][$x]['ki']) ? 0 : min($R['kiai'], $st['ki'][$x] + ($charged ? 1 : 0) + ($stop[$x] ? 1 : 0));
     }
     $raw = [];
     foreach (['a' => 'b', 'b' => 'a'] as $x => $y) {
@@ -711,7 +898,11 @@ function gt_fight_resolve3(array $st, bool $quiet = false): array
         }
         $raw[$x] = min($st['max'][$x], $left);
         $st['hp'][$x] = max(0, $raw[$x]);
-        $st['hist'][$x][] = $st['picks'][$x];
+        $played = $st['picks'][$x];
+        if ($life && count($blows[$x]) < 2) {
+            unset($played['att2']);
+        }
+        $st['hist'][$x][] = $played;
     }
     $st['mem'] = $mem;
     $st['last'] = ['a' => $st['picks']['a'], 'b' => $st['picks']['b'], 'turn' => $turn, 'dmg' => $dmg, 'blow' => $blow, 'back' => $back, 'kind' => $kind, 'fx' => $fx, 'pet' => $aid,
@@ -719,8 +910,10 @@ function gt_fight_resolve3(array $st, bool $quiet = false): array
     if (!$quiet) {
         foreach (['a' => 'b', 'b' => 'a'] as $x => $y) {
             foreach ($blows[$x] as $i => $b) {
-                $log[] = ['s' => $x, 'k' => $b['k'], 'n' => $turn, 't' => gt_fight_line($S[$x]['name'], $S[$y]['name'], GT_ATTACKS[$b['att']], $b['k'], $turn + $i + ($x === 'b' ? 1 : 0), !$i && !empty($st['picks'][$x]['ki']), (empty($b['sh']) ? '' : 'sh') . ($i ? '2' : '')),
-                          'd' => $b['d'], 'hp' => [$st['hp'][$y], $st['max'][$y]], 'x' => $x];
+                $log[] = ['s' => $x, 'k' => $b['k'], 'n' => $turn, 't' => gt_fight_line($S[$x]['name'], $S[$y]['name'], GT_ATTACKS[$b['att']], $b['k'], $turn + $i + ($x === 'b' ? 1 : 0), !$i && !empty($st['picks'][$x]['ki']), (!empty($b['saved']) ? 'save' : (empty($b['sh']) ? '' : 'sh')) . ($i ? '2' : '')),
+                          'd' => $b['d'], 'hp' => [$st['hp'][$y], $st['max'][$y]], 'x' => $x]
+                         + ($explain && !empty($b['parts']) ? ['parts'=>$b['parts']] : [])
+                         + ($explain && !$i ? ['totals'=>[$beforeHp[$x], $st['hp'][$x], $beforeKi[$x], $st['ki'][$x]]] : []);
             }
             if ($back[$x]) {
                 $log[] = ['s' => $y, 'k' => 'back', 'n' => $turn, 't' => t('{a} užblokavo ir iškart atsako!', ['a' => $S[$y]['name']]), 'd' => $back[$x], 'hp' => [$st['hp'][$x], $st['max'][$x]], 'x' => $y];
@@ -740,6 +933,10 @@ function gt_fight_resolve3(array $st, bool $quiet = false): array
     $st['picks'] = ['a' => null, 'b' => null];
     $st['turn']++;
     $st['deadline'] = time() + GT_TURN_SEC + GT_SHOW_SEC;
+    // Taškų kovoje du nuliai yra lygiosios. Senose kovose lieka senoji baigtis.
+    if ($life) {
+        $raw = $st['hp'];
+    }
     if ($raw['a'] <= 0 || $raw['b'] <= 0 || $st['turn'] > $R['turns']) {
         $w = $raw['a'] === $raw['b'] ? 0 : ($raw['a'] > $raw['b'] ? 1 : 2);
         $st['end'] = ['winner' => $w];
@@ -766,6 +963,11 @@ function gt_fight_line(string $a, string $b, string $zone, string $kind, int $n,
         'block' => ['{a} smūgiuoja {z}, bet {b} ten jau laukia. Blokas!', '{b} ramiai užblokuoja smūgį {z}.', '{a} taiko {z}. {b} tai permatė!'],
         'miss'  => ['{a} kerta {z}, o {b} vikriai išsisuka.', '{b} žingteli į šoną, ir {a} perskrodžia orą.'],
     ][$kind];
+    if ($kind === 'block' && strpos($how, 'sh') !== false) {
+        $say = ['{b} skydas sugeria visą smūgį {z}.'];
+    } elseif ($kind === 'block' && strpos($how, 'save') !== false) {
+        $say = ['{b} apsauga sugeria smūgį {z}.'];
+    }
     if (strpos($how, 'sh') !== false && ($kind === 'hit' || $kind === 'crit')) {
         $say = ['{a} smūgiuoja {z}, bet {b} pridengia skydu. Smūgis silpnesnis.', '{b} pakelia skydą: smūgis {z} pasiekia, bet silpnai.'];
     }
@@ -957,8 +1159,11 @@ function gt_box_open(array $hero, array $box): ?string
     $hid = (int) $hero['id'];
     $key = gt_box_roll($hero, (string) $box['reason']);
     // Dėžė užimama pirma: du paspaudimai iš dviejų langų - viena dovana
-    if (!q('UPDATE game_boxes SET opened_at = NOW(), item_key = ? WHERE id = ? AND opened_at IS NULL', [$key ?? 'viskas', (int) $box['id']])->rowCount() || $key === null) {
-        return $key === null ? 'viskas' : null;
+    if (!q('UPDATE game_boxes SET opened_at = NOW(), item_key = ? WHERE id = ? AND opened_at IS NULL', [$key ?? 'viskas', (int) $box['id']])->rowCount()) {
+        return null;
+    }
+    if ($key === null) {
+        return 'viskas';
     }
     if (strpos($key, 'p_') === 0) {
         gt_pet_give($hero, substr($key, 2), 'box');
@@ -1072,6 +1277,15 @@ function gt_save(array $hero, array $in): array
             $home['scroll'][] = $combo;   // atrastas slaptas derinys
         }
     }
+    // Stovo korta tik papuošia dojo. Kaladė, kopijos ir mainai nepriklauso nuo jos.
+    if (isset($in['featured']) && is_string($in['featured']) && game_spirits()) {
+        $pin = $in['featured'];
+        if ($pin === '') {
+            unset($home['featured']);
+        } elseif (isset(gt_cards()[$pin]) && !empty($owned[$pin])) {
+            $home['featured'] = $pin;
+        }
+    }
     if (isset($in['deck']) && is_array($in['deck']) && gt_deck_ok($d = array_values(array_filter($in['deck'], 'is_string')), $owned)) {
         $eq['t_deck'] = $d;
     }
@@ -1145,7 +1359,13 @@ function gt_view(array $hero): array
     }
     $have = gt_gear_owned($hid);
     $gear = gt_gear($hero, $have);
-    return ['owned' => (gt_owned($hid) + array_intersect_key($have, GT_KIT)) ?: new stdClass(), 'on' => $on, 'pts' => $pts, 'combo' => $kit['combo'], 'scroll' => array_values((array) ($hero['home']['scroll'] ?? [])), 'pow' => gt_gear_pow(gt_power($pts), $gear), 'deck' => gt_deck($hero),
+    $life = game_spirits();
+    if ($life) {
+        $gear = gt_life_gear($gear, $kit);
+    }
+    $owned = gt_owned($hid);
+    $pin = (string) ($hero['home']['featured'] ?? '');
+    return ['featured' => isset(gt_cards()[$pin]) && !empty($owned[$pin]) ? $pin : '', 'owned' => ($owned + array_intersect_key($have, GT_KIT)) ?: new stdClass(), 'on' => $on, 'pts' => $pts, 'combo' => $kit['combo'], 'scroll' => array_values((array) ($hero['home']['scroll'] ?? [])), 'pow' => $life ? gt_life_power($pts, $gear) : gt_gear_pow(gt_power($pts), $gear), 'deck' => gt_deck($hero),
             'gear' => $gear,
             'week' => [min(GT_WEEK_GAMES, gt_week_games($hid)), GT_WEEK_GAMES], 'leaders' => gt_leaders($hero), 'tut' => array_values((array) ($hero['home']['tut'] ?? [])),
             'nextGifts' => array_map(function ($g) { return [$g[0], $g[1]]; }, game_next_gifts(game_level($hero))),
@@ -1167,8 +1387,26 @@ function gt_catalog(): array
     foreach (gt_cards() as $k => $c) {
         $cards[$k] = [t($c['n']), $c['type'], $c['num'], $c['r'], $c['img']];
     }
-    return ['types' => $types, 'slots' => array_map('t', GT_SLOTS), 'items' => $items, 'att' => GT_ATTACK_NAMES, 'sec' => ['kova' => GT_TURN_SEC, 'keturi' => GT_TABLE_SEC, 'kortos' => GT_TABLE_SEC], 'fly' => GT_PET_FLY, 'fav' => GT_FAVORITE,
-            'combos' => array_map(function ($f) { return [t($f[0]), t($f[1]), $f[2]]; }, GT_COMBOS), 'rar' => [1 => t('Paprasta korta'), t('Reta korta'), t('Ypatinga korta'), t('Legendinė korta')], 'cards' => $cards, 'stars' => GT_STARS, 'pets' => GT_PETS, 'petStart' => GT_PET_START, 'book' => array_replace(GT_BOOK, ['places' => count(places_v225()) ?: GT_BOOK['places']]), 'charStart' => GAME_INK_START,
+    $life = null;
+    if (game_spirits()) {
+        $life = GT_LIFE + ['rules' => gt_life_rules(), 'styles' => [], 'kit' => []];
+        foreach (GT_LIFE_STYLE as $key => $line) {
+            $life['styles'][$key] = t($line, ['n' => GT_LIFE[$key] ?? 1]);
+        }
+        foreach (GT_KIT as $key => $ignore) {
+            $life['kit'][$key] = gt_life_effect($key);
+        }
+    }
+    $combos = GT_COMBOS;
+    if ($life) {
+        $life['previous'] = array_map(static function ($f) { return t($f[1]); }, $combos);
+        foreach (array_keys($combos) as $key) {
+            $combos[$key][1] = GT_LIFE_COMBO[$key];
+            $combos[$key][2] = $life['rules']['combo'][$key];
+        }
+    }
+    return ['life' => $life, 'types' => $types, 'slots' => array_map('t', GT_SLOTS), 'items' => $items, 'att' => GT_ATTACK_NAMES, 'sec' => ['kova' => GT_TURN_SEC, 'keturi' => GT_TABLE_SEC, 'kortos' => GT_TABLE_SEC], 'fly' => GT_PET_FLY, 'fav' => GT_FAVORITE,
+            'combos' => array_map(function ($f) { return [t($f[0]), t($f[1]), $f[2]]; }, $combos), 'rar' => [1 => t('Paprasta korta'), t('Reta korta'), t('Ypatinga korta'), t('Legendinė korta')], 'cards' => $cards, 'stars' => GT_STARS, 'pets' => GT_PETS, 'petStart' => GT_PET_START, 'book' => array_replace(GT_BOOK, ['places' => count(places_v225()) ?: GT_BOOK['places']]), 'charStart' => GAME_INK_START,
             'places' => array_combine(array_keys(GT_PLACES), array_map(function ($k, $n) { return [t(THEMES[$k][1]), t($n)]; }, array_keys(GT_PLACES), GT_PLACES)),
             'petDo' => array_map(function ($c) { return [t($c[0]), t($c[1])]; }, GT_POWERS), 'petAid' => GT_PET_AID, 'petV' => GT_PET_V, 'petSay' => array_map(function ($c) { return [t($c[0]), t($c[1])]; }, GT_PET_SAY), 'img' => url('img/zaidimas/daiktai/'),
             'gear' => gt_gear_catalog() + ['k' => ['one' => GT_ONE_K, 'dual' => GT_DUAL_K, 'staff' => GT_STAFF_K, 'shield' => GT_SHIELD_K]]];

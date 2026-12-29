@@ -1,4 +1,4 @@
-const { legacySheets } = require('./legacy-sheets');
+const { legacySheets, clock } = require('./legacy-sheets');
 // Dojo judesiai: trumpi lėti žingsniai (pėda nečiuožia), Zzz burbuliukai, širdelės glostant, kiekvieno uodega ir karčiai atsilieka apsisukant.
 // Jei šalia yra .ai/shots, ten įrašomi matavimo lapai ir kadrų juostos.
 const { test, expect } = require('@playwright/test');
@@ -79,8 +79,6 @@ const tools = p => p.evaluate(() => {
     }
   };
 });
-/** Puslapio laikas, kurį galima sustabdyti ir stumti rankomis; paleistas (go) tęsiasi nuo ten, kur sustojo */
-const clock = () => { const own = performance.now.bind(performance), raf = window.requestAnimationFrame.bind(window), real = () => own() + off; let at = null, off = 0; window.FT = { real, set(v) { at = v; }, go() { if (at != null) off += Math.max(0, at - real()); at = null; } }; performance.now = () => at == null ? real() : at; window.requestAnimationFrame = f => raf(t => f(at == null ? t + off : at)); };
 const open = async (browser, w, h, hero, pet, theme) => {
   const p = await login(browser, 'info@karateka.lt', w, h); await p.addInitScript(clock); await legacySheets(p); await p.goto('dojo.php'); await ready(p); await p.waitForTimeout(900); if (await p.locator('.dl-skip').isVisible()) await p.click('.dl-skip');
   const was = await p.evaluate(() => DL.hero().species); await api(p, { action: 'state', state: '' }); await api(p, { action: 'test', all_items: 1 }); await api(p, { action: 'test', try: hero, belt: 4 }); for (const t of ['kova', 'keturi', 'kortos2', 'dojo']) await api(p, { action: 'gt', data: { tut: t } }); await api(p, { action: 'gt', data: { buddy: pet } });
@@ -109,10 +107,10 @@ test.describe('legacy multiframe motion in the Dojo', () => {
     const jump = {};
     for (const k of ['kitsune', 'icedragon', 'icepanda']) jump[k] = await p.evaluate(async k => {
       await J.put(k); await J.wait(300); const c = J.H(), S = c.getBoundingClientRect().width; c._walk = { t0: performance.now(), d: -.05, n: 1, rest: 900 }; const t0 = c._walk.t0; let prev = null, worst = 0, at = 0, n = 0, u = 0, long = 0;
-      while ((u = performance.now() - t0) < 440) { await J.raf(); u = performance.now() - t0; const f = J.feet(c); if (!f.length) continue; const e = [f[0][0], f[f.length - 1][1]]; if (prev) { const d = Math.max(Math.abs(e[0] - prev[1][0]), Math.abs(e[1] - prev[1][1])) / S; long = Math.max(long, u - prev[0]); if (d > worst) { worst = d; at = Math.round(u); } n++; } prev = [u, e]; }
-      return { worst: +worst.toFixed(3), at, n, long: Math.round(long) };
+      for (u = 0; u <= 440; u += 20) { FT.set(t0 + u); await J.raf(); const f = J.feet(c); if (!f.length) continue; const e = [f[0][0], f[f.length - 1][1]]; if (prev) { const d = Math.max(Math.abs(e[0] - prev[1][0]), Math.abs(e[1] - prev[1][1])) / S; long = Math.max(long, u - prev[0]); if (d > worst) { worst = d; at = Math.round(u); } n++; } prev = [u, e]; }
+      FT.go(); return { worst: +worst.toFixed(3), at, n, long: Math.round(long) };
     }, k);
-    check('the feet do not jump while the fighter turns through the front', Object.values(jump).every(j => j.worst < .05 * Math.max(1, j.long / 25)), JSON.stringify(jump)); if (fs.existsSync(SHOTS)) fs.writeFileSync(path.join(SHOTS, 'judesys_pedos.json'), JSON.stringify(jump));
+    check('the feet do not jump while the fighter turns through the front', Object.values(jump).every(j => j.n >= 10 && j.worst < .05 * Math.max(1, j.long / 25)), JSON.stringify(jump)); if (fs.existsSync(SHOTS)) fs.writeFileSync(path.join(SHOTS, 'judesys_pedos.json'), JSON.stringify(jump));
     await api(p, { action: 'test', try: was, belt: '' }); noJsErrors(p); expect(true).toBe(true);
   });
 
@@ -126,7 +124,9 @@ test.describe('legacy multiframe motion in the Dojo', () => {
       const steps = {};
       for (const k of ['shark', 'kitsune', 'icepanda', 'crane']) {
         steps[k] = await p.evaluate(async k => {
-          await J.put(k); await J.wait(250); const c = J.H(), out = []; const t0 = performance.now(); c._walk = { t0, d: .10, n: 2, rest: 900 }; const T = 960 * 2; let u = 0; while ((u = performance.now() - t0) < T + 60) { await J.raf(); u = performance.now() - t0; out.push([Math.round(u), c._tx || 0, J.feet(c)]); }
+          await J.put(k); await J.wait(250); const c = J.H(), out = []; const t0 = performance.now(); c._walk = { t0, d: .10, n: 2, rest: 900 }; const T = 960 * 2;
+          for (let u = 0; u <= T + 60; u += 20) { FT.set(t0 + u); await J.raf(); out.push([u, c._tx || 0, J.feet(c)]); }
+          FT.go();
           const half = 480, res = []; for (let i = 0; i < 4; i++) { const l = out.filter(f => f[0] > half * (i + .16) && f[0] < half * (i + .90) && f[2].length >= 2); if (l.length < 3) continue; const still = i % 2 ? f => f[2][f[2].length - 1] : f => f[2][0], moving = i % 2 ? f => f[2][0] : f => f[2][f[2].length - 1], span = g => { const v = l.map(g); return +(Math.max(...v) - Math.min(...v)).toFixed(1); }; res.push({ body: span(f => f[1]), stands: Math.min(span(f => still(f)[0]), span(f => still(f)[1])), swings: span(f => moving(f)[0]) }); }
           return { res, frames: out.length, px: c._w };
         }, k);

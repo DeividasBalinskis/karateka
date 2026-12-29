@@ -1,4 +1,4 @@
-const { legacySheets } = require('./legacy-sheets');
+const { legacySheets, clock } = require('./legacy-sheets');
 // Kovotojas su savais piešiniais tikrame Dojo: glosto įvairaus ūgio gyvūnėlius, apsisuka per priekį, uodega atsilieka, o kovoje matyti visi 18 gyvūnėlių.
 // Piešinius iškerpa ir patikrina 07zz7-dojo-kovotoju-piesiniai.spec.js.
 const { test, expect } = require('@playwright/test');
@@ -15,16 +15,67 @@ const winter = p => p.evaluate(() => { document.body.dataset.theme = 'winter'; d
 const touch = p => p.evaluate(() => {
   const read = (cv, want) => { const r = cv.getBoundingClientRect(), n = cv.width, d = cv.getContext('2d').getImageData(0, 0, n, n).data, flip = getComputedStyle(cv).transform.indexOf('matrix(-1') === 0, at = (x, y) => [flip ? r.right - x / n * r.width : r.left + x / n * r.width, r.top + y / n * r.height]; return want(d, n, at, r); };
   const h = document.querySelector('.dl-hero canvas'), q = document.querySelector('.dl-pet canvas');
-  const hand = read(h, (d, n, at) => { for (let x = 0; x < n; x++) { let ys = 0, c = 0; for (let y = Math.round(n * .2); y < n * .86; y++) if (d[(y * n + x) * 4 + 3] > 150) { ys += y; c++; } if (c > 2) return at(x, ys / c); } return null; });
+  const hand = read(h, (d, n, at) => {
+    // Kitsune turns to face the pet. Sample the reaching side in screen space,
+    // including the canvas flip, or we measure the tail instead of the hand.
+    const r = q.getBoundingClientRect(), left = r.left + r.width / 2 < at(n / 2, 0)[0];
+    const startLeft = left === (at(0, 0)[0] < at(n, 0)[0]);
+    for (let i = 0; i < n; i++) {
+      const x = startLeft ? i : n - i - 1;
+      let ys = 0, c = 0; for (let y = Math.round(n * .2); y < n * .86; y++) if (d[(y * n + x) * 4 + 3] > 150) { ys += y; c++; } if (c > 2) return at(x, ys / c); } return null; });
   const gap = read(q, (d, n, at) => { let best = 1e9; for (let y = 0; y < n * .93; y += 2) for (let x = 0; x < n; x += 2) if (d[(y * n + x) * 4 + 3] > 150) { const a = at(x, y); best = Math.min(best, Math.hypot(a[0] - hand[0], a[1] - hand[1])); } return best; });
   return { gap: Math.round(gap), pet: Math.round(q.getBoundingClientRect().width) };
 });
 /** Matomi kraštai ir kiek gyvūnėlis uždengia kovotoją - iš pikselių, be šešėlio po kojomis */
-const bounds = p => p.evaluate(() => {
-  const h = document.querySelector('.gl-f.my canvas.ink-hero'), q = document.querySelector('.gl-f.my .gl-p canvas'), see = cv => { const r = cv.getBoundingClientRect(), n = cv.width, d = cv.getContext('2d').getImageData(0, 0, n, n).data; let l = n, t = n, R = 0, b = 0, c = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 150) { const x = (i >> 2) % n, y = (i >> 2) / n | 0; c++; if (x < l) l = x; if (x > R) R = x; if (y < t) t = y; if (y > b) b = y; } const k = r.width / n; return { l: r.left + l * k, r: r.left + R * k, t: r.top + t * k, b: r.top + b * k, w: (R - l) * k, h: (b - t) * k, c }; };
-  const a = h.getBoundingClientRect(), e = q.getBoundingClientRect(), s = document.createElement('canvas'); s.width = s.height = 300; const x = s.getContext('2d'), k = 300 / a.width, count = y0 => { const d = x.getImageData(0, y0, 300, 300 - y0).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 150) n++; return n; };
-  x.drawImage(h, 0, 0, 300, 300); const all = count(0), feet = count(240); x.globalCompositeOperation = 'source-in'; x.drawImage(q, (e.left - a.left) * k, (e.top - a.top) * k, e.width * k, e.height * k);
-  return { pet: see(q), hero: see(h), all: count(0) / all, feet: count(240) / feet };
+const bounds = p => p.evaluate(async () => {
+  // The actual fighter can be drawn on the canvas itself, its motion sheet
+  // or its live layer. Compare the rendered silhouettes in screen coordinates.
+  const h = document.querySelector('.gl-f.my canvas.ink-hero');
+  const q = document.querySelector('.gl-f.my .gl-p canvas');
+  const layer = (images, rect) => {
+    const out = document.createElement('canvas'), S = 400;
+    const k = S / rect.width;
+    out.width = S; out.height = Math.round(rect.height * k);
+    const ctx = out.getContext('2d');
+    for (const cv of images) {
+      const css = getComputedStyle(cv), r = cv.getBoundingClientRect();
+      if (css.visibility === 'hidden' || Number(css.opacity) === 0 || !r.width || !r.height) continue;
+      const flip = css.transform !== 'none' && new DOMMatrix(css.transform).a < 0;
+      ctx.save();
+      ctx.translate(((flip ? r.right : r.left) - rect.left) * k, (r.top - rect.top) * k);
+      if (flip) ctx.scale(-1, 1);
+      ctx.drawImage(cv, 0, 0, r.width*k, r.height*k);
+      ctx.restore();
+    }
+    const px = ctx.getImageData(0, 0, out.width, out.height).data;
+    let left = S, top = out.height, right = 0, bottom = 0;
+    const ink = [];
+    for (let i = 3; i < px.length; i+=4) if (px[i] > 150) {
+      const n = i >> 2, u = n % S, v = Math.floor(n / S);
+      left = Math.min(left,u); right = Math.max(right,u);
+      top = Math.min(top,v); bottom = Math.max(bottom,v);
+      ink.push(n);
+    }
+    return { ink, px, bottom, feet: Math.floor(bottom - .2*(bottom-top)), box: {
+      l: rect.left + left/k, r: rect.left + right/k, w:(right-left)/k, h:(bottom-top)/k
+    } };
+  };
+  const canvases = [...h.parentElement.querySelectorAll('canvas')].filter(c => c !== q && !c.closest('.gl-p'));
+  for (let attempt=0;attempt<12;attempt++) {
+    await new Promise(requestAnimationFrame);
+    const box = h.getBoundingClientRect(), pet = layer([q], q.getBoundingClientRect());
+    const hero = layer(canvases, box);
+    if (!hero.ink.length || !pet.ink.length) continue;
+    const over = layer([q], box).px;
+    let covered = 0, boots = 0, feet = 0;
+    for (const i of hero.ink) {
+      const contact = over[4*i+3] > 150;
+      if (contact) covered++;
+      if (i>=400*hero.feet) { boots++; if (contact) feet++; }
+    }
+    return { pet:pet.box, hero:hero.box, all:covered/hero.ink.length, feet:feet/boots };
+  }
+  throw Error('Empty battle layer: ' + canvases.map(c=>c.className).join('/'));
 });
 
 const PETS = ['foxcub', 'dragonling', 'clouddragon', 'bat', 'owlet', 'phoenix', 'kitten', 'puppy', 'bunny', 'axolotl', 'turtle', 'crab', 'hedgehog', 'squirrel', 'pandacub', 'tanuki', 'octopus', 'jellyfish'];
@@ -36,14 +87,32 @@ test.describe('in the Dojo', () => {
       const p = await login(browser, 'info@karateka.lt', w, h); await p.goto('dojo.php'); await ready(p); await p.waitForTimeout(900); if (await p.locator('.dl-skip').isVisible()) await p.click('.dl-skip');
       const was = await p.evaluate(() => DL.hero().species); await api(p, { action: 'state', state: '' }); await api(p, { action: 'test', all_items: 1 }); await api(p, { action: 'test', try: 'kitsune', belt: 4 }); for (const t of ['kova', 'keturi', 'kortos2', 'dojo']) await api(p, { action: 'gt', data: { tut: t } });
 
+      await p.addInitScript(clock);
       const restore = await legacySheets(p);
       const gaps = {};
       for (const sp of ['dragonling', 'owlet', 'hedgehog', 'foxcub']) {   // aukštai, aukštai, žemai, vidutiniškai
         await api(p, { action: 'gt', data: { buddy: sp } }); await p.goto('dojo.php'); await ready(p); await winter(p); await p.waitForFunction(() => { const c = document.querySelector('.dl-hero canvas'), q = document.querySelector('.dl-pet canvas'); return c.width > 100 && q && q.width > 60; }); await p.waitForTimeout(1500);
         if (sp === 'foxcub') { await p.waitForTimeout(3200); await snap(p, 'galutinis_dojo_' + name); }
-        await p.evaluate(() => GameArt.pat(document.querySelector('.dl-hero'), document.querySelector('.dl-pet'))); await p.waitForFunction(() => document.querySelector('.dl-hero canvas')._pat);
-        const at = await p.evaluate(() => { const c = document.querySelector('.dl-hero canvas'); c._hearts = null; return c._pat.at; }), until   /* širdelės nupieštos ant to paties piešinio - matuojama tik ranka */ = ms => p.waitForFunction(ms => { const c = document.querySelector('.dl-hero canvas'); return !c._pat || performance.now() - c._pat.t0 >= ms; }, ms, { polling: 'raf' }); gaps[sp] = [];
-        for (const k of [.35, .60, 1.35, 1.60]) { await until(at[0] + 950 * k); gaps[sp].push(await touch(p)); if (k === .60) await snap(p, 'glosto_' + sp + '_' + name); }
+        // Hold the real painted frame while Playwright reads the two canvases.
+        const first = await p.evaluate(() => {
+          FT.set(performance.now());
+          GameArt.pat(document.querySelector('.dl-hero'), document.querySelector('.dl-pet'));
+          const h = document.querySelector('.dl-hero canvas');
+          h._hearts = null;
+          return h._pat.t0 + h._pat.at[0];
+        });
+        gaps[sp] = [];
+        for (const k of [.35, .60, 1.35, 1.60]) {
+          await p.evaluate(async target => {
+            const frame = () => new Promise(requestAnimationFrame);
+            while (performance.now() < target) { FT.set(Math.min(target, performance.now() + 80)); await frame(); }
+            await frame();
+            if (!document.querySelector('.dl-hero canvas')._pat) throw Error('Stroke ended before sampling contact');
+          }, first + 950 * k);
+          gaps[sp].push(await touch(p));
+          if (k === .60) await snap(p, 'glosto_' + sp + '_' + name);
+        }
+        await p.evaluate(() => FT.go());
         await p.waitForFunction(() => !document.querySelector('.dl-hero canvas')._pat);
       }
       check('the hand lies on every friend during both strokes', Object.values(gaps).every(l => l.every(g => g.gap <= Math.max(6, g.pet * .05))), JSON.stringify(Object.fromEntries(Object.entries(gaps).map(([k, l]) => [k, l.map(g => g.gap)]))));
@@ -67,7 +136,16 @@ test.describe('in the Dojo', () => {
         const bad = [], log = {};
         for (const sp of PETS) {
           await p.evaluate(sp => { document.querySelector('.gl-f.my .gl-p').innerHTML = GameArt.pet(sp); dispatchEvent(new Event('resize')); }, sp);
-          await p.waitForFunction(() => { const c = document.querySelector('.gl-f.my .gl-p canvas'); if (c.width < 60 || c.width === 200 || !c._cell && c._cell !== 0) return false; const d = c.getContext('2d').getImageData(0, 0, c.width, c.width).data; for (let i = 3; i < d.length; i += 160) if (d[i] > 150) return true; return false; }); await p.waitForTimeout(160);
+          // Current pet drawings have a rig. Only the original sprite sheets set _cell.
+          await p.waitForFunction(key => {
+            const c = document.querySelector('.gl-f.my .gl-p canvas');
+            if (!c || c.dataset.petPic !== key || c.width < 60) return false;
+            const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+            let solid = 0;
+            for (let i = 3; i < d.length; i += 4) if (d[i] > 150 && ++solid > c.width) return true;
+            return false;
+          }, sp, { timeout: 15000 });
+          await p.waitForTimeout(160);
           const b = await bounds(p), tall = b.pet.h / b.hero.h, long = Math.max(b.pet.w, b.pet.h), e = { v: Math.round(tall * 100), px: Math.round(long), feet: Math.round(b.feet * 100), all: Math.round(b.all * 100), x: [Math.round(b.pet.l), Math.round(b.pet.r)] }; log[sp] = e;
           if (!(b.pet.l >= -1 && b.pet.r <= w + 1 && b.feet < .12 && b.all < .06 && (w > 800 ? long / b.hero.h >= .30 && tall <= .40 : long >= 55))) bad.push(sp);
         }

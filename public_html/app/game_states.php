@@ -36,6 +36,7 @@ function game_state_view(array $hero): array
     }
     $cap = game_bonus_cap();
     return ['now' => (string) ($hero['home']['state'] ?? ''), 'best' => $best ?: new stdClass(), 'week' => $week,
+            'thresholds' => GAME_MINI_STARS, 'duration' => GAME_MINI_SEC,
             'bonus' => ['on' => $cap > 0, 'cap' => $cap, 'got' => $cap && $hero['member_id'] ? game_bonus_got((int) $hero['member_id']) : 0]];
 }
 
@@ -73,16 +74,25 @@ function game_mini_end(array $hero, array $in): array
     $state = (string) $row['state'];
     $score = is_numeric($in['score'] ?? null) ? (int) max(0, min(GAME_MINI_MAX, (float) $in['score'])) : 0;
     $stars = game_mini_stars($score);
-    q_value('SELECT GET_LOCK(?, 5)', ['karateka_mini_' . $hid]);
-    $before = (int) q_value('SELECT COALESCE(MAX(score), 0) FROM game_minis WHERE hero_id = ? AND state = ? AND finished_at IS NOT NULL', [$hid, $state]);
-    $done = q('UPDATE game_minis SET finished_at = NOW(), score = ?, stars = ? WHERE id = ? AND hero_id = ? AND finished_at IS NULL', [$score, $stars, $id, $hid])->rowCount();
-    $xp = $done ? game_bonus_give($hero, $state, $id, $stars) : 0;
-    q_value('SELECT RELEASE_LOCK(?)', ['karateka_mini_' . $hid]);
+    if (!q_value('SELECT GET_LOCK(?, 5)', ['karateka_mini_' . $hid])) {
+        return ['ok' => false];
+    }
+    try {
+        [$done, $before, $xp] = game_atomic(function () use ($hero, $hid, $state, $score, $stars, $id) {
+            q_value('SELECT id FROM game_heroes WHERE id = ? FOR UPDATE', [$hid]);
+            $before = (int) q_value('SELECT COALESCE(MAX(score), 0) FROM game_minis WHERE hero_id = ? AND state = ? AND finished_at IS NOT NULL', [$hid, $state]);
+            $done = q('UPDATE game_minis SET finished_at = NOW(), score = ?, stars = ? WHERE id = ? AND hero_id = ? AND finished_at IS NULL', [$score, $stars, $id, $hid])->rowCount();
+            $xp = $done ? game_bonus_give($hero, $state, $id, $stars) : 0;
+            if ($done && game_mini_week($hid)) {
+                gt_week_box($hero);
+            }
+            return [$done, $before, $xp];
+        });
+    } finally {
+        q_value('SELECT RELEASE_LOCK(?)', ['karateka_mini_' . $hid]);
+    }
     if (!$done) {
         return ['ok' => false, 'error' => t('Šis žaidimas jau baigtas.')];
-    }
-    if (game_mini_week($hid)) {
-        gt_week_box($hero);   // visi trys šią savaitę - kaip vienas baigtas žaidimas; dovana per savaitę vis tiek viena
     }
     return ['ok' => true, 'stars' => $stars, 'score' => $score, 'best' => $score > $before, 'xp' => $xp];
 }
@@ -127,11 +137,14 @@ function game_bonus_give(array $hero, string $state, int $miniId, int $stars): i
         return 0;
     }
     $xp = 0;
-    if (game_bonus_got($mid) < $cap && !q_value('SELECT 1 FROM game_minis WHERE hero_id = ? AND state = ? AND xp > 0 AND DATE(finished_at) = CURDATE() LIMIT 1', [(int) $hero['id'], $state])) {
-        award_points($mid, category_by_code('game_bonus'), (string) q_value('SELECT CURDATE()'), null, null, (int) (current_account()['id'] ?? 0), 1);
-        q('UPDATE game_minis SET xp = 1 WHERE id = ?', [$miniId]);
-        $xp = 1;
+    try {
+        if (game_bonus_got($mid) < $cap && !q_value('SELECT 1 FROM game_minis WHERE hero_id = ? AND state = ? AND xp > 0 AND DATE(finished_at) = CURDATE() LIMIT 1', [(int) $hero['id'], $state])) {
+            award_points($mid, category_by_code('game_bonus'), (string) q_value('SELECT CURDATE()'), null, null, (int) (current_account()['id'] ?? 0), 1);
+            q('UPDATE game_minis SET xp = 1 WHERE id = ?', [$miniId]);
+            $xp = 1;
+        }
+    } finally {
+        q_value('SELECT RELEASE_LOCK(?)', ['karateka_bonus_' . $mid]);
     }
-    q_value('SELECT RELEASE_LOCK(?)', ['karateka_bonus_' . $mid]);
     return $xp;
 }

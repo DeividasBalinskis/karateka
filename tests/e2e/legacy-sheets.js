@@ -32,4 +32,6 @@ const legacySheets = page => editCatalog(page, c => { delete c.roster; delete c.
 /** Current drawings, but the frame players are off (no cels, no K25 player): every fighter moves the old way (lunge, knock-back).
     Works for any fighter, also when all of them get frames later */
 const noFrames = page => editCatalog(page, c => { c.cels = {}; c.k25 = 0; }, 'the old movement path');
-module.exports = { legacySheets, noFrames };
+/** Puslapio laikas, kurį galima sustabdyti ir stumti rankomis; paleistas (go) tęsiasi nuo ten, kur sustojo */
+const clock = () => { const own = performance.now.bind(performance), raf = window.requestAnimationFrame.bind(window), real = () => own() + off; let at = null, off = 0; window.FT = { real, set(v) { at = v; }, go() { if (at != null) off += Math.max(0, at - real()); at = null; } }; performance.now = () => at == null ? real() : at; window.requestAnimationFrame = f => raf(t => f(at == null ? t + off : at)); };
+module.exports = { legacySheets, noFrames, clock };

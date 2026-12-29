@@ -556,7 +556,11 @@
   function flip(v, draw) { var q = Math.abs(v), w = .46 + .54 * q * q * (3 - 2 * q), m = clamp(.5 + v * 5); if (m < 1) draw(-w, Math.min(1, 2 * (1 - m))); if (m > 0) draw(w, Math.min(1, 2 * m)); }
   /** Apsisukimas per priekį: šonas susiaurėja, trumpam matosi veidas, tada kitas šonas. v - nuo 1 (dešinėn) iki -1 (kairėn) */
   function around(c, cv, f, G, n, t, v) {
-    var q = Math.abs(v), kf = front(v), a = gap(f, 1, waist(f, 1)).ft, b = gap(G, 1, .60).ft, k = io(clamp((1 - q) / .36));
+    // Ease by elapsed turn angle. Easing the cosine again compressed
+    // almost the whole step into the final frames before the front view.
+    var q = Math.abs(v), kf = front(v), a = gap(f, 1, waist(f, 1)).ft, b = gap(G, 1, .60).ft;
+    var angle = clamp(Math.acos(clamp(q)) / Math.acos(.64));
+    var k = angle * angle * (3 - 2 * angle);
     // vienas iš dviejų piešinių visada nupieštas visu ryškumu - apsisukdamas kovotojas neperšviečiamas. Prieš parodydamas veidą jis priglaudžia kojas, po to vėl žengia į stovėseną - pėdos nešokteli
     if (kf < 1) { c.save(); mirror(c, n, (v < 0 ? -1 : 1) * (.64 + .36 * clamp((q - .5) / .5))); figure(c, f, 1, n, Math.min(1, 2 * (1 - kf)), k > 0 ? { hx: 0, hy: .010 * sin(k * PI), ln: 0, br: 1, ft: [k * (b[0] * 1.17 - a[0]), 0, k * (b[1] * 1.17 - a[1]), .020 * sin(k * PI)] } : FLAT, cv, t); c.restore(); }
     if (kf > 0) {   // iš priekio - su paties piešinio uodega. Ji dar toje pusėje, kur buvo prieš akimirką (atsilieka nuo kūno), todėl prireikus piešinys veidrodinis

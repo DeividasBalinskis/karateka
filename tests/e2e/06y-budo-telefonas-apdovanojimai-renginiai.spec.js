@@ -2,7 +2,7 @@
 // protokolas be vidurkio ir telpa planšetėje (#124), telefone „⋯ Daugiau“ užsidaro paspaudus fone (#125), redagavimo juosta po antrašte (#123),
 // Budo: centre plačiame ekrane, telefone balų kortelės ir vaizdas nebeperšoka; apdovanojimai (#122) - tikrinama 06i
 const path = require('path');
-const { test } = require('@playwright/test');
+const { test, expect } = require('@playwright/test');
 const { sql, login, nav, check, noJsErrors, openDone } = require('./helpers');
 
 test('event photo, events column to the bottom, back link', async ({ browser }) => {
@@ -29,9 +29,14 @@ test('event photo, events column to the bottom, back link', async ({ browser }) 
   check('two events = one news', Math.abs(geo.two - minNews) <= 2 && geo.news >= minNews - 1, JSON.stringify(geo) + ' min ' + minNews);
   check('events column bigger', geo.evW >= 340, JSON.stringify(geo));
   check('events go down like the news', geo.evBottom > geo.newsBottom - 700, JSON.stringify(geo));
+  // The calendar only includes the selected month. The first upcoming event
+  // can be next month, especially during the last days of a year.
   await nav(v, () => v.click('.nr-h a'));
+  expect(new URL(v.url()).searchParams.get('vaizdas')).toBe('kalendorius');
+  await nav(v, () => v.click('.crumbs a[href$="naujienos.php"]'));
+  await nav(v, () => v.click('a.btn[href$="renginiai.php"]'));
   check('back link on events page', await v.locator('.crumbs a[href$="naujienos.php"]').count() === 1);
-  check('photo in the events list', await v.locator(`#e${ev} .event-ph img, .event.has-ph .event-ph img`).count() >= 1);
+  check('photo in the events list', await v.locator(`#e${ev} .event-ph img`).count() >= 1);
 
   await a.goto(`admin/renginiai.php?edit=${ev}`);
   await a.check('input[name=cover_remove]');
