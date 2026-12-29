@@ -856,7 +856,7 @@ function gt_view_filter(array $st, string $game, ?string $side): array
         }
     }
     if ($game === 'keturi') {
-        if ($side && isset($st['sides'][$side]['pet'])) {
+        if (($st['v'] ?? 1) === 2 && $side && isset($st['sides'][$side]['pet'])) {
             $st['targets'] = gt_board_targets($st, $side);
         }
         $st['canBack'] = !empty($st['past']) && !empty($st['last']);

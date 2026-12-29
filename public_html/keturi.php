@@ -16,7 +16,8 @@ foreach ($mine as $h) {
         $hero = $h;
     }
 }
-if (game_style() === 'tusas') {   // tušo stiliuje - Dojo lange
+$match = get('m') ? fight_match((int) get('m')) : null;
+if (fight_in_dojo($match)) {   // tušo stiliuje - Dojo lange
     redirect('dojo.php?' . ((int) get('m') ? 'm=' . (int) get('m') : 'z=keturi&h=' . (int) $hero['id']));
 }
 // Pradėti su botu
@@ -24,7 +25,6 @@ if (is_post() && post('bot') !== '') {
     csrf_check();
     redirect('keturi.php?m=' . board_start_bot($hero, post('bot')));
 }
-$match = get('m') ? fight_match((int) get('m')) : null;
 if ($match && $match['game'] !== 'keturi') {
     redirect('arena.php?m=' . (int) $match['id']);
 }

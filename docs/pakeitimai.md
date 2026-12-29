@@ -4,6 +4,11 @@ Versija rodoma šalia logotipo (tik test svetainėje ir kompiuteryje, oficialioj
 Numeris saugomas faile `public_html/app/VERSION`. Kiekvienas įkėlimas į test = nauja versija.
 Jei svetainėje matai senesnį numerį nei čia viršuje - naujausia versija dar neįkelta.
 
+## v2.48 - 2026-12-29 (Keturi iš eilės)
+
+- Ankstesnio stiliaus žaidime „Keturi iš eilės“ vėl galima žaisti ir su pasirinktu gyvūnėliu. Naujosios lentos taikinius rodome tik ten, kur jie veikia.
+- Pakeitus klubo žaidimo stilių, jau pradėta partija atsiveria su jai tinkama lenta ir tais pačiais valdikliais. Grįžus į Dojo galioja klubo pasirinktas stilius.
+
 ## v2.47 - 2026-12-29 (Dojo namai ir aiškesnė kova)
 
 - Skrynioje liko daiktai ir kortos, veidrodyje – personažai ir gyvūnėliai. Vietą renkiesi žemėlapyje. Pašto dėžutėje rasi žinutes, atsiliepimus ir mainus pagal savo paskyros teises. Mėgstamą surinktą kortą gali pasikabinti namuose nekeisdamas kaladės.

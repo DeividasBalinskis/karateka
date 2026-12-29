@@ -365,6 +365,15 @@ function fight_match(int $id): ?array
     return $m;
 }
 
+/** Atvertos partijos taisyklės priklauso nuo jos pradžios, net pakeitus klubo stilių. */
+function fight_in_dojo(?array $match): bool
+{
+    if ($match && !empty($match['state']['sides'])) {
+        return ($match['state']['v'] ?? 1) >= 2 || $match['game'] === 'kortos';
+    }
+    return game_style() === 'tusas';
+}
+
 /** Kova pakeitimui: kol ši užklausa dirba, kitas žaidėjas palaukia - kitaip du ėjimai tą pačią akimirką ištrintų vienas kitą (atrakinama užklausai pasibaigus) */
 function fight_match_lock(int $id): ?array
 {

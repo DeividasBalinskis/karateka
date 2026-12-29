@@ -29,20 +29,28 @@ foreach ($mine as $h) {
     }
 }
 
-if (game_style() === 'tusas') {   // tušo stilius: žaidimai tame pačiame puslapyje (?m=ID - žaidimas, ?z=kova|keturi|kortos - pasirinkti priešininką)
-    $open = [];
-    if ((int) get('m')) {
-        require_once APP_DIR . '/game_fight.php';
-        $m = fight_match((int) get('m'));
-        foreach ($mine as $h) {
-            if ($m && fight_side_of($m, (int) $h['id'])) {
-                $hero = $h;
-                $open = ['match' => (int) $m['id']];
-            }
+$resume = [];
+if ((int) get('m')) {
+    require_once APP_DIR . '/game_fight.php';
+    $m = fight_match((int) get('m'));
+    foreach ($mine as $h) {
+        if (!$m || !fight_side_of($m, (int) $h['id'])) {
+            continue;
         }
-    } elseif (in_array(get('z'), ['kova', 'keturi', 'kortos'], true)) {
+        if (!fight_in_dojo($m)) {
+            redirect(($m['game'] === 'keturi' ? 'keturi.php' : 'arena.php') . '?m=' . (int) $m['id']);
+        }
+        $hero = $h;
+        $resume = ['match' => (int) $m['id'], 'matchOnly' => game_style() !== 'tusas', 'lifeMatch' => !empty($m['state']['r']['life'])];
+        break;
+    }
+}
+
+if (game_style() === 'tusas' || $resume) {   // tušo stilius: žaidimai tame pačiame puslapyje (?m=ID - žaidimas, ?z=kova|keturi|kortos - pasirinkti priešininką)
+    $open = $resume;
+    if (!$resume && in_array(get('z'), ['kova', 'keturi', 'kortos'], true)) {
         $open = ['open' => 'play', 'game' => get('z')];
-    } elseif (in_array(get('skiltis'), ['play','xp','top'], true)) {
+    } elseif (!$resume && in_array(get('skiltis'), ['play','xp','top'], true)) {
         $open = ['open' => get('skiltis')];
     }
     page_start(t('Dojo'), ['noindex' => true, 'app' => true, 'native' => true, 'section' => 'zaidimas', 'body' => 'dl-page']);

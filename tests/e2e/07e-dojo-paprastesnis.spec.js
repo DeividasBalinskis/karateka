@@ -7,6 +7,13 @@ test.beforeAll(() => gameStyle('pikseliai'));
 test.afterAll(() => gameStyle('tusas'));
 
 test('Dojo: calm look, character stands out, ranking by level and by wins in every game (#128)', async ({ browser }) => {
+  // Create a child's hero with actual fixture XP even in an isolated run.
+  // Visiting only the admin's room leaves a fresh ranking empty.
+  const family = await login(browser, 'tevai@karateka.test', 1280, 900);
+  await family.goto('dojo.php');
+  await family.waitForSelector('.dojo.calm .dw-hero img');
+  noJsErrors(family);
+  await family.context().close();
   const a = await login(browser, 'info@karateka.lt', 1440, 900);
   await a.goto('dojo.php');
   await a.waitForSelector('.dojo.calm .dw-hero img');
@@ -16,9 +23,10 @@ test('Dojo: calm look, character stands out, ranking by level and by wins in eve
   check('rounded card like the site', parseFloat(look.radius) >= 20, look.radius);
   const tabs = await a.locator('.dojo-social .ds-tab').allInnerTexts();
   check('ranking tabs: level + each game', tabs.length === 5 && /Lygis/.test(tabs[0]) && tabs.some(t => /Keturi/.test(t)) && tabs.some(t => /ritmas/.test(t)), JSON.stringify(tabs));
+  const ranked = a.locator('.dojo-social .ds-panel[data-rk="lygis"] li .ds-n small');
+  check('level ranking lists members by real XP', (await ranked.allInnerTexts()).some(v=>/^[1-9]\d* XP$/.test(v.trim())));
   await a.locator('.dojo-social .ds-tab', { hasText: 'Keturi' }).click();
   check('switching tabs', await a.locator('.dojo-social .ds-panel[data-rk="keturi"]').isVisible() && await a.locator('.dojo-social .ds-panel[data-rk="lygis"]').isHidden());
-  check('level ranking lists members by real XP', await a.locator('.dojo-social .ds-panel[data-rk="lygis"] li').count() >= 1);
   noJsErrors(a);
 });
 

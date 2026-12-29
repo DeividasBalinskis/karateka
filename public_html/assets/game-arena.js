@@ -163,6 +163,7 @@
     offset = m.now - Date.now() / 1000;
     if (m.status === 'invited') { $('#fa-panel').innerHTML = '<p class="g-empty" style="text-align:center">⏳ ' + T('Laukiama, kol priešininkas priims kvietimą…') + '</p>'; pollT = setTimeout(load, 2500); return; }
     if (m.status === 'declined' || m.status === 'cancelled') { $('#fa-panel').innerHTML = '<p class="g-empty" style="text-align:center">' + T('Kvietimas atmestas arba nebegalioja.') + ' <a href="' + R.urls.arena + '?h=' + me.id + '">' + T('Atgal į areną') + '</a></p>'; return; }
+    if (m.state && m.state.v >= 2) return location.replace(R.urls.dojo + '?m=' + Number(m.id));
     var st = m.state;
     if (!side) { side = 'a'; opp = 'b'; }
     $('#fa-stage').classList.toggle('flip', side === 'b');

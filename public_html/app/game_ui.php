@@ -65,7 +65,7 @@ function game_window_html(array $hero, array $heroes, array $open = []): string
         $att[$k] = ['n' => FIGHT_ATTACKS[$k][0], 'z' => $zone];
     }
     $cfg = [
-        'api' => url('zaidimas.php'), 'csrf' => csrf_token(), 'catalog' => game_catalog_json(), 'gt' => gt_catalog(), 'hero' => game_hero_view($hero),
+        'api' => url('zaidimas.php'), 'csrf' => csrf_token(), 'catalog' => game_catalog_json(), 'gt' => gt_catalog(!empty($open['lifeMatch'])), 'hero' => game_hero_view($hero),
         'heroes' => array_map(function ($h) { return ['id' => (int) $h['id'], 'name' => $h['name']]; }, $heroes), 'heroUrl' => url('dojo.php?h=HID'), 'admin' => game_admin_own($hero),
         'fight' => ['att' => $att, 'def' => GT_BLOCKS, 'zones' => array_map('t', GT_ZONES), 'at' => array_map('t', GT_AT), 'turns' => GT_TURNS, 'kiai' => GT_KIAI, 'sec' => FIGHT_TURN_SEC],
         'reactions' => FIGHT_REACTIONS, 'urls' => game_urls(),
@@ -73,6 +73,9 @@ function game_window_html(array $hero, array $heroes, array $open = []): string
         // (config env: local | test; jei nenurodyta - nerodoma). Tik rodymui, ne teisėms
         'anim' => game_admin_own($hero) && in_array(config('env'), ['local', 'test'], true) ? GAME_ANIM_READY : null,
     ] + $open;
+    if (!empty($cfg['matchOnly'])) {
+        $cfg['hero']['gt'] = gt_view($hero);
+    }
     unset($cfg['catalog']['items'], $cfg['catalog']['species'], $cfg['hero']['owned'], $cfg['hero']['stats']);
     $js = '';
     if (game_spirits()) {

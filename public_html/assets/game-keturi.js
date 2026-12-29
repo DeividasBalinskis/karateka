@@ -29,6 +29,7 @@
     M = m; side = m.side || 'a'; opp = side === 'a' ? 'b' : 'a';
     if (m.status === 'invited') { hint('⏳ ' + T('Laukiama, kol draugas priims kvietimą…')); pollT = setTimeout(load, 2500); return; }
     if (m.status === 'declined' || m.status === 'cancelled') { hint(T('Kvietimas atmestas arba nebegalioja.')); return; }
+    if (m.state && m.state.v >= 2) return location.replace(K.urls.dojo + '?m=' + Number(m.id));
     var st = m.state, key = JSON.stringify(st.board) + st.turn + (st.end ? 'e' : '');
     if (key !== lastKey) { lastKey = key; draw(); }
     (st.reactions || []).forEach(function (r) { if (r.t > seenReact) { if (r.s !== side && seenReact) bubble(r.s, r.e); seenReact = r.t; } });

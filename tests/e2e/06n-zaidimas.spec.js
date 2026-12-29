@@ -200,3 +200,34 @@ test('game in English', async ({ browser }) => {
   check('stats translated', (await k.textContent('#g-stats')).includes('Strength'));
   noJsErrors(k);
 });
+
+test('an active board or fight keeps its own rules after a club style change', async ({ browser }) => {
+  const page = await login(browser, 'jaunuolis@karateka.test', 1280, 900);
+  const start = game => page.evaluate(async game => {
+    const g = window.ARENA || window.GAME;
+    const r = await fetch(g.api, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': g.csrf },
+      body: JSON.stringify({ action: 'bot', h: g.hero.id, game, level: 'easy' }) });
+    return (await r.json()).id;
+  }, game);
+  try {
+    await page.goto('arena.php');
+    const old = [await start('keturi'), await start('kova')];
+    gameStyle('tusas');
+    await page.goto('dojo.php?m=' + old[0]);
+    await page.waitForSelector('.k4-col');
+    await page.click('.k4-col[data-col="3"]');
+    await page.waitForSelector('.k4-tok');
+    await page.goto('dojo.php?m=' + old[1]);
+    await page.waitForSelector('.fa-chk[data-def=age]');
+    await page.goto('dojo.php');
+    const current = [await start('keturi'), await start('kova')];
+    gameStyle('pikseliai');
+    await page.goto('keturi.php?m=' + current[0]);
+    await page.waitForSelector('.kt-c');
+    check('resumed Four with all columns', await page.locator('.kt-c').count() === 7);
+    await page.goto('arena.php?m=' + current[1]);
+    await page.waitForSelector('.dl-game [data-att]');
+    check('resumed the four-zone fight', await page.locator('.dl-game [data-att]').count() === 4);
+    noJsErrors(page);
+  } finally { gameStyle('pikseliai'); }
+});

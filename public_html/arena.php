@@ -29,7 +29,7 @@ if ($match) {
     }
 }
 // Tušo stiliuje kovos ir kvietimai - Dojo lange; čia lieka tik „Greita kova“
-if (game_style() === 'tusas' && !get('greita')) {
+if (fight_in_dojo($match) && (!get('greita') || $match)) {
     redirect('dojo.php?' . ($match ? 'm=' . (int) $match['id'] : 'z=kova&h=' . (int) $hero['id']));
 }
 game_sync($hero);

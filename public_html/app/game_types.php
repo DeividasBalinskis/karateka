@@ -1373,7 +1373,7 @@ function gt_view(array $hero): array
 }
 
 /** Katalogas naršyklei: tipai, daiktai, kortos, taisyklės (išversta) */
-function gt_catalog(): array
+function gt_catalog(bool $lifeMatch = false): array
 {
     $types = [];
     foreach (GT_TYPES as $k => $x) {
@@ -1388,7 +1388,7 @@ function gt_catalog(): array
         $cards[$k] = [t($c['n']), $c['type'], $c['num'], $c['r'], $c['img']];
     }
     $life = null;
-    if (game_spirits()) {
+    if (game_spirits() || $lifeMatch) {
         $life = GT_LIFE + ['rules' => gt_life_rules(), 'styles' => [], 'kit' => []];
         foreach (GT_LIFE_STYLE as $key => $line) {
             $life['styles'][$key] = t($line, ['n' => GT_LIFE[$key] ?? 1]);

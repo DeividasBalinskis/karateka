@@ -43,6 +43,7 @@
     history[/[?&]m=\d/.test(location.search) ? 'replaceState' : 'pushState'](null, '', addr(id)); box().hidden = false; box().className = 'dl-game'; box().innerHTML = '<p class="gl-wait">' + T('Kraunama…') + '</p>'; load(id);
   };
   function leave() {
+    if (G.matchOnly) return location.replace(G.urls.dojo + '?h=' + G.hero.id);
     L.closeInspect?.();
     window.DojoSound?.mode?.('');
     visit++;busy=false;
@@ -86,6 +87,9 @@
     }
     if (m.status === 'declined' || m.status === 'cancelled') { L.toast(m.state && m.game === 'kortos' && m.state.v !== 2 ? T('Kortų dvikova dabar kitokia. Pradėk naują!') : T('Kvietimas nebegalioja.')); return leave(); }
     if (!Object.hasOwn(R, m.game) || !m.state) { L.toast(T('Kvietimas nebegalioja.')); return leave(); }
+    if ((m.game === 'keturi' || m.game === 'kova') && (m.state.v || 1) < 2) {
+      return location.replace(G.urls[m.game === 'keturi' ? 'keturi' : 'arena'] + '?m=' + Number(m.id));
+    }
     const g = R[m.game], s = m.state, au = (s.auto || {})[side] || 0;
     if (first) {
       autos = au; frame();
@@ -255,7 +259,7 @@
     L.api({ hero: 1 }).then(() => {
       if (!valid() || $('.gl-end')) return; const g = L.hero().gt.week, n = (L.hero().boxes || []).length, left = g[1] - g[0], got = (L.hero().gt.places || []).find(k => been.indexOf(k) < 0), PL = (L.C.places || {})[got];
       e.innerHTML = '<h2 tabindex="-1">' + (win ? T('Laimėjai!') : w === 0 ? T('Lygiosios!') : T('Šįkart laimėjo kitas.')) + '</h2><p>' + (gone ? T('Priešininkas baigė anksčiau.') + ' ' : '') + (left > 0 ? T('Iki savaitės dovanos liko žaidimų: {n}', { n: left }) : T('Savaitės dovana uždirbta.')) + '</p>' + (PL ? '<p class="gl-sv">' + T('Naujas suvenyras: {n}', { n: esc(PL[1]) }) + '</p>' : '') +
-        '<div class="gl-bt">' + (bot ? '<button type="button" class="dl-b pri" data-g="again">' + T('Dar kartą') + '</button>' : '') + '<button type="button" class="dl-b" data-g="leave">' + (n ? T('Į Dojo, ten dovana') : T('Į Dojo')) + '</button></div>';
+        '<div class="gl-bt">' + (bot && !G.matchOnly ? '<button type="button" class="dl-b pri" data-g="again">' + T('Dar kartą') + '</button>' : '') + '<button type="button" class="dl-b" data-g="leave">' + (n ? T('Į Dojo, ten dovana') : T('Į Dojo')) + '</button></div>';
       box().classList.add('ended'); box().appendChild(e); place(); e.querySelector('h2').focus({ preventScroll: true });
       if (fresh && w) snd(win ? 'win' : 'lose');
       if (w) { const x = w === 1 ? 'a' : 'b'; setTimeout(() => { if (!valid()) return; sit(x, ''); act(x, 'win', { hold: fresh ? 2600 : 1200 }); petDo(x, 'cheer'); }, 350); }
