@@ -95,7 +95,7 @@ const GT_PERK_SAY = [   // būdas => [pavadinimas, ką daro; {n} - GT_PERK_V]
     'smugis'  => ['Galinga pradžia','Pirmas tikslus smūgis +{n}'],
     'globa'   => ['Tvirtumas', 'Pirmas gautas smūgis −{n}'],
     'gyvybes' => ['Ištvermė', 'Kovą pradeda su +{n} gyvybių'],
-    'gydo'    => ['Atsigavimas', 'Po pirmo gauto smūgio +{n} gyvybių'],
+    'gydo'    => ['Atsigavimas', 'Po smūgio be globos gyvybės +{n}. Neatgaivina.'],
     'kiai'    => ['Greitas Kiai', 'Kovą pradeda su vienu susikaupimo tašku'],
     'atsakas' => ['Atkirtis', 'Pirmas teisingas blokas atsako {n} žalos'],
 ];

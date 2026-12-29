@@ -93,7 +93,7 @@
   const statName = L.statName = (t,life=C.life) => life ? pointNames[t] : C.types[t].say;
   /** Gyvūnėlio pagalba karate kovoje: [trumpai su skaičiumi, kada]. petAid - ta pati vienu sakiniu, kol kovos dar nėra */
   L.petSay = (k, v) => [C.petSay[k][0].replace('{n}', v), C.petSay[k][1]];
-  const petAid = k => { const t = L.petSay(C.petAid[C.pets[k]], C.life?.rules.pet??C.petV)[0]; return T('Karate kovoje: {t}, vieną kartą.', { t: t.charAt(0).toLowerCase() + t.slice(1) }); };
+  const petAid = k => { const t = L.petSay(C.petAid[C.pets[k]], C.life?.rules.pet??C.petV)[0]; return T('Padeda kartą, jei abu turi gyvūnėlį. Poveikis: {t}.', { t }); };
   /** Kortelė „kas su juo“: gyvūnėlis, užsidėti daiktai ir ką kiekvienas duoda. side = {name, pet, aid? - jo pagalba šioje kovoje [trumpai, kada, kuriame ėjime jau padėjo] (false - nepadeda), on:[daiktų raktai], pts, pow?, combo?} */
   L.infoHtml = function (side) {
     const s = side || {}, pet = s.pet && (s.pet.species || s.pet), on = (Array.isArray(s.on) ? s.on : Object.keys(s.on || {}).map(k => s.on[k])).filter(k => C.items[k]), pts = s.pts || {};
@@ -1059,7 +1059,14 @@
     return '<div class="eq-r">' + SQS.map(sq).join('') + '<span class="eq-gap" aria-hidden="true"></span><button type="button" class="eq-s eq-p' + (pet ? ' has' : '') + '" data-s="pets" aria-label="' + esc(T('Gyvūnėliai') + ': ' + (pet ? petName(pet) : T('tuščia'))) + '"><i>' + (pet ? A.pet(pet) : '<span class="eq-0">' + ic('letena') + '</span>') + '</i><small>' + T('Draugas') + '</small></button></div>';
   }
   function eqPlace() {
-    const el = $('.dl-eq'), cv = $('.dl-hero canvas'); if (!el || el.hidden || !cv) return; const s = L.stage(), rr = root.getBoundingClientRect(), r = cv.getBoundingClientRect(), bx = A.box && A.box(cv), b = bx || [.22, .24, .78, .95];
+    const el = $('.dl-eq'), cv = $('.dl-hero canvas'); if (!el || el.hidden || !cv) return; const s = L.stage(), rr = root.getBoundingClientRect(), bx = A.box && A.box(cv), b = bx || [.22, .24, .78, .95];
+    // The wake-up flight can still be crossing the screen. Place gear at
+    // the destination so it doesn't stay behind the drawer after landing.
+    const dest = k => parseFloat(root.style.getPropertyValue(k));
+    const size = dest('--kov');
+    const r = A.spirits && root.classList.contains('sp-rest-motion') && size > 0
+      ? { width:size, height:size, left:rr.left+dest('--sp-cx')-size/2, top:s.top+dest('--sp-cy')-size/2 }
+      : cv.getBoundingClientRect();
     // plačiame ekrane langeliai neužlenda ant atverto lango: jis dešinėje - riba dešinėje, v2.32 kairėje (atvėrus skrynią) - riba kairėje
     // R15c: kuri pusė - pagal lango vidurį (gulsčiame telefone dešinysis langas prasideda kairiau scenos vidurio ir anksčiau buvo nepaisomas - uždengdavo du langelius)
     const sh = $('.dl-sheet'), q = !sh.hidden && side.matches ? sh.getBoundingClientRect() : null, qc = q ? (q.left + q.right) / 2 - rr.left : 0;

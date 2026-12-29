@@ -1299,8 +1299,13 @@ function layout(L){
  const lane=phone ? at(66) : Math.max(at(415),Math.min(w*.61,at(434)));
  const safeRight=at(phone?124:500)-Math.max(22,(phone?11:16)*scale)-ph*.5-5;
  const homeX=Math.max(edge+heroSize*.48,Math.min(lane,safeRight-gapX));
- const cx=sleeping?Math.min(w-heroSize*.41,at(bx)):tiny?w*.50:homeX;
- const cy=sleeping?origin+by*scale-heroSize*.15:tiny?available*.57:Math.min(available-heroSize*.51,surface-heroSize*.495);
+ // On a rotated phone the panel occupies the right, and the gear row
+ // goes above the fighter. Reserve that row even at the smallest height.
+ const sideDress=short&&dressing;
+ const stageX=sideDress?Math.max(0,$('.dl-sheet').getBoundingClientRect().left-root.getBoundingClientRect().left)/2:w*.5;
+ const gearY=Math.min(available-heroSize*.48-3,Math.max(available*.57,(available+77)*.5));
+ const cx=sleeping?Math.min(w-heroSize*.41,at(bx)):(tiny||sideDress)?stageX:homeX;
+ const cy=sleeping?origin+by*scale-heroSize*.15:(tiny||sideDress)?gearY:Math.min(available-heroSize*.51,surface-heroSize*.495);
  set('--kov',heroSize);set('--pw',ph);set('--gy',cy+heroSize*.5);set('--dx',cx-w*.5);
  set('--sp-cx',cx);set('--sp-cy',cy);
  const petId=$('.dl-pet canvas')?.dataset.petPic;

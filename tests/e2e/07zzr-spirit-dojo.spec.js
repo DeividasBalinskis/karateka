@@ -138,6 +138,23 @@ test('Floating Dojo · one model per fighter, saved rooms and split battles', as
     await expect(p.locator('#dl')).not.toHaveClass(/sp-sleep/);
     await expect(p.locator('.spirit-bed')).toHaveAccessibleName(/Miegoti|Sleep|Спать/);
     await p.evaluate(()=>{DL.hero().pet=null;DL.home()});
+    // The equipment drawer changes sides when a small phone rotates.
+    // The character being dressed must stay on the free side, under the slots.
+    for(const [width,height] of [[320,568],[568,320],[844,390]]){
+      await p.setViewportSize({width,height});
+      await p.locator('.dl-chest').click();
+      await expect(p.locator('.dl-sheet')).toHaveAttribute('data-tab','items');
+      await expect.poll(async()=>{
+        const actor=await p.locator('.dl-hero canvas').boundingBox();
+        const slots=await p.locator('.dl-eq').boundingBox();
+        const drawer=await p.locator('.dl-sheet').boundingBox();
+        if(!actor||!slots||!drawer)return false;
+        const x=actor.x+actor.width/2,y=actor.y+actor.height/2;
+        return x>0&&x<width&&y<height&&y>slots.y+slots.height&&(width>height?x<drawer.x:y<drawer.y);
+      },{message:'Visible character next to the chest at '+width+'×'+height}).toBe(true);
+      await snap('wear-'+width);
+      await close();
+    }
     for(const width of [1440,375]){
       await p.setViewportSize({width,height:width===375?812:900});
       await p.waitForTimeout(380);

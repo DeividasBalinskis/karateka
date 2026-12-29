@@ -4,6 +4,11 @@ Versija rodoma šalia logotipo (tik test svetainėje ir kompiuteryje, oficialioj
 Numeris saugomas faile `public_html/app/VERSION`. Kiekvienas įkėlimas į test = nauja versija.
 Jei svetainėje matai senesnį numerį nei čia viršuje - naujausia versija dar neįkelta.
 
+## v2.49 - 2026-12-29 (Apranga telefone)
+
+- Pasukus telefoną veikėjas lieka šalia skrynios. Mažame ekrane jo veido nebeužstoja aprangos juosta. Veidrodyje telpa ilgesni vardai ir abiejų pasirinkimų mygtukai.
+- Gyvūnėlio apraše aiškiau parašyta, kada jis gali padėti. Globa ir gydymas tam pačiam smūgiui netaikomi.
+
 ## v2.48 - 2026-12-29 (Keturi iš eilės)
 
 - Ankstesnio stiliaus žaidime „Keturi iš eilės“ vėl galima žaisti ir su pasirinktu gyvūnėliu. Naujosios lentos taikinius rodome tik ten, kur jie veikia.

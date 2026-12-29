@@ -1100,3 +1100,52 @@ body.dl-page:has(#sp-contact) :is(#fbPanel,#chatPanel){border:2px solid #493054;
  #dl.spirit-dojo .sp-inspect.compact-kit.shown :is(.kg-b,.sp-power){animation-name:sp-gear-in}
 }
 @keyframes sp-gear-in{from{opacity:0}to{opacity:1}}
+
+/* Keep long status words in their own tile and both preview choices reachable. */
+#dl.spirit-dojo .dl-sheet .iv .gd.nm:not(.vt){grid-template-columns:repeat(auto-fill,minmax(min(88px,100%),1fr))}
+#dl.spirit-dojo:lang(ru) .dl-sheet .iv .gd.nm:not(.vt){grid-template-columns:repeat(auto-fill,minmax(min(104px,100%),1fr))}
+#dl.spirit-dojo .iv .gd.nm .tl{min-width:0;grid-template-columns:minmax(0,1fr)}
+#dl.spirit-dojo .iv .gd.nm .tl>:is(.an,b){max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.2}
+#dl.spirit-dojo .iv .gd.nm .tl>.an{display:block;overflow:visible}
+#dl.spirit-dojo .iv .gd.nm .tl>.an i{display:inline-block;margin-inline-end:4px}
+#dl.spirit-dojo .dl-sheet .iv .pv-b{min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.15}
+#dl.spirit-dojo .iv.rv .pv-b.is-on:disabled{padding-inline:1px;gap:3px}
+#dl.spirit-dojo .sp-start>button>span{min-width:0;white-space:normal;overflow-wrap:anywhere}
+#dl.spirit-dojo:lang(ru) .dl-pan .bs-b>b{font-size:min(.82rem,14px)}
+@media(max-width:1099px){
+ #dl.spirit-dojo .dl-sheet .iv.rv .pv-a{grid-template-columns:minmax(0,4fr) minmax(0,5fr);gap:5px}
+ #dl.spirit-dojo.dress .dl-home :is(.sp-post,.sp-room,.sp-feature){visibility:hidden}
+}
+@media(max-width:360px){
+ #dl.spirit-dojo .dl-sheet .iv.rv .iv-l{grid-template-columns:88px minmax(0,1fr);column-gap:8px}
+ #dl.spirit-dojo .dl-sheet .iv.rv .pv-p{width:88px;height:110px}
+ #dl.spirit-dojo .dl-sheet .iv.rv .pv-b{font-size:.875rem;padding-inline:2px}
+ #dl.spirit-dojo .dl-sheet .iv.rv .pv-d>.an{font-size:.74rem;white-space:normal}
+ #dl.spirit-dojo .dl-eq{--eq:44px}
+}
+@media(max-width:710px) and (max-height:560px) and (orientation:landscape){
+ #dl.spirit-dojo.dress .dl-eq{--eq:clamp(30px,6.1vw,42px)}
+ #dl.spirit-dojo.dress .eq-r{gap:4px}
+ #dl.spirit-dojo.dress .eq-r .eq-s small{max-width:var(--eq);padding-inline:1px}
+}
+/* Keep the action rail and the trial switcher in separate columns. */
+@media(max-height:560px) and (orientation:landscape) and (max-width:1099px){
+ #dl.spirit-dojo:not(.sp-pier):has(.dl-try:not([hidden])) .dl-home .sp-room{top:9px;left:calc(37% + 15px)}
+ #dl.spirit-dojo .dl-try{top:6px;left:calc(37% + 65px);max-width:calc(63% - 70px);transform:none}
+ #dl.spirit-dojo .dl-pan{max-height:calc(100% - 12px);align-content:safe center;overflow-y:auto}
+ #dl.spirit-dojo .dl-pan .bs-b{min-width:0;flex:1}
+ #dl.spirit-dojo .dl-pan .bs-b>b{font-size:clamp(10px,1.58vw,13px)}
+ #dl.spirit-dojo:lang(ru) .dl-pan .bs-b>b[data-short]{font-size:0}
+ #dl.spirit-dojo:lang(ru) .dl-pan .bs-b>b[data-short]::after{content:attr(data-short);font-size:clamp(11px,1.92vw,14px)}
+}
+@media(min-width:900px) and (min-height:561px){
+ #dl.spirit-dojo:lang(ru) .dl-pan .bs-b{flex:1 0 auto;min-width:max-content;padding-inline:5px}
+}
+@media(max-height:360px) and (orientation:landscape){
+ #dl.spirit-dojo .dl-pan{gap:4px;padding-block:5px}
+ #dl.spirit-dojo .dl-pan .dl-id{gap:4px}
+ #dl.spirit-dojo .dl-pan .dl-lv>span small{display:none}
+ #dl.spirit-dojo .dl-pan .dl-st{padding-top:2px}
+ #dl.spirit-dojo .dl-pan .bs-b{min-height:48px;gap:2px;padding-block:1px}
+ #dl.spirit-dojo .dl-pan .bs-i>.px-ic{width:20px;height:20px}
+}

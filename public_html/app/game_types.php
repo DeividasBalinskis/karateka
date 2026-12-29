@@ -88,7 +88,7 @@ const GT_PET_AID = ['ugnis' => 'jega', 'zaibas' => 'jega', 'zeme' => 'globa', 'v
 const GT_PET_SAY = [   // kuo padeda => [trumpai, kada] - tinka ir tau, ir priešininkui
     'jega'  => ['Smūgis +{n}', 'Pirmas tikslus smūgis stipresnis'],
     'globa' => ['Žala −{n}', 'Pirmas gautas smūgis silpnesnis'],
-    'gydo'  => ['Gyvybės +{n}', 'Po pirmo gauto smūgio grąžina gyvybių'],
+    'gydo'  => ['Gyvybės +{n}', 'Gydo po smūgio, kurio nesušvelnino globa. Neatgaivina.'],
 ];
 
 // ---------- Kortos: 5 tipai × 20 piešinių = 100 ----------

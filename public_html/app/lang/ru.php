@@ -2,6 +2,11 @@
 // Vertimai: rusų k.. Raktas - lietuviškas tekstas (kaip kode t('...')); trūkstamus rodo lietuviškai.
 // Naujus tekstus pridėkite čia (tests/checks.sh praneša, kurių trūksta).
 return [
+    'Padeda kartą, jei abu turi gyvūnėlį. Poveikis: {t}.' => 'Помогает один раз, если у обоих есть питомцы. Эффект: {t}.',
+    'Gydo po smūgio, kurio nesušvelnino globa. Neatgaivina.' => 'Лечит после удара, если его не смягчила опека. Не воскрешает.',
+    'Po smūgio be globos gyvybės +{n}. Neatgaivina.' => 'Восстанавливает здоровье (+{n}) после удара без опеки. Не воскрешает.',
+    'Sportas' => 'Спорт',
+    'Miegas' => 'Сон',
     'Kiai prideda 1 žalos tašką, o su ilgu ginklu – 2. Jo negalima išvengti išsisukant, bet galima blokuoti. Net ir užblokavus išleidi visus 3 Ki.' => 'Кияй добавляет 1 ед. урона, с длинным оружием 2. От него нельзя уклониться, но можно поставить блок. Даже при блоке тратятся все 3 Ки.',
     'Personažų dizainai' => 'Дизайн персонажей',
     'Veikia nuo kovos pradžios' => 'Действует с начала боя',

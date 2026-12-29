@@ -1,6 +1,12 @@
 <?php
 // Tekstai, naudojami JavaScript'e (assets/*.js per tr('...') / T('...')): jie perduodami į window.I18N. Vertimai - en.php, ru.php.
 return [
+    'Padeda kartą, jei abu turi gyvūnėlį. Poveikis: {t}.',
+    'Gydo po smūgio, kurio nesušvelnino globa. Neatgaivina.',
+    'Po smūgio be globos gyvybės +{n}. Neatgaivina.',
+    'Sportas',
+    'Ramybė',
+    'Miegas',
     'Kiai prideda 1 žalos tašką, o su ilgu ginklu – 2. Jo negalima išvengti išsisukant, bet galima blokuoti. Net ir užblokavus išleidi visus 3 Ki.',
     'Personažų dizainai',
     'Veikia nuo kovos pradžios',

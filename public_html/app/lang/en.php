@@ -2,6 +2,11 @@
 // Vertimai: anglų k.. Raktas - lietuviškas tekstas (kaip kode t('...')); trūkstamus rodo lietuviškai.
 // Naujus tekstus pridėkite čia (tests/checks.sh praneša, kurių trūksta).
 return [
+    'Padeda kartą, jei abu turi gyvūnėlį. Poveikis: {t}.' => 'Helps once if both players have pets. Effect: {t}.',
+    'Gydo po smūgio, kurio nesušvelnino globa. Neatgaivina.' => 'Heals after a hit that a guard did not soften. Cannot revive.',
+    'Po smūgio be globos gyvybės +{n}. Neatgaivina.' => 'Restores {n} HP after a hit without guard protection. Cannot revive.',
+    'Sportas' => 'Train',
+    'Miegas' => 'Sleep',
     'Kiai prideda 1 žalos tašką, o su ilgu ginklu – 2. Jo negalima išvengti išsisukant, bet galima blokuoti. Net ir užblokavus išleidi visus 3 Ki.' => 'Kiai adds 1 damage, or 2 with a long weapon. It can be blocked but never dodged. You spend all 3 Ki even if blocked.',
     'Personažų dizainai' => 'Character designs',
     'Veikia nuo kovos pradžios' => 'Active from the start',

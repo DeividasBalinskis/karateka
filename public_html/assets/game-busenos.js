@@ -15,6 +15,7 @@
     miegas: ico('<path d="M19.500 14.700A8.300 8.300 0 1 1 9.600 4.600a7 7 0 0 0 9.900 10.100z"/><path d="M14.500 4h5l-5 5.500h5"/>')
   };
   const BACK = ico('<path d="M14 5l-7 7 7 7"/>'), PLAY = ico('<path d="M7 4.500v15l12.500-7.500z" fill="currentColor"/>'), OK = ico('<path d="m5 12.500 4.500 4.500L19 7.500"/>');
+  const SHORT = { treniruote: T('Sportas'), meditacija: T('Ramybė'), miegas: T('Miegas') };
   const ACTION = { treniruote: T('Treniruotis'), meditacija: T('Medituoti'), miegas: T('Miegoti') };
   const NAME = { treniruote: T('Treniruojasi'), meditacija: T('Medituoja'), miegas: T('Miega') };
   const stars = (n, cls) => '<span class="st' + (cls ? ' ' + cls : '') + '" role="img" aria-label="' + n + ' ' + T('žvaigždutės iš 3') + '">' + '<i class="on"></i>'.repeat(n) + '<i></i>'.repeat(3 - n) + '</span>';
@@ -42,7 +43,7 @@
       KEYS.forEach(k => {
         const b = el.querySelector('[data-state="' + k + '"]'), s = bestOf(k)[1], w = weekOf(k);
         const label = now === k ? NAME[k] : ACTION[k];
-        b.querySelector('b').textContent = label;
+        const title = b.querySelector('b'); title.textContent = label; title.dataset.short = SHORT[k];
         b.setAttribute('aria-pressed', now === k); b.setAttribute('aria-label', label + (s ? ', ' + s + ' ' + T('žvaigždutės iš 3') : '') + (w ? ', ' + T('šią savaitę sužaista') : ''));
         b.querySelector('.bs-s').innerHTML = '<span class="st">' + '<i class="on"></i>'.repeat(s) + '<i></i>'.repeat(3 - s) + '</span><i class="bs-w' + (w ? ' on' : '') + '"></i>';
       });
