@@ -34,7 +34,11 @@
   const stars = n => '<span class="st" role="img" aria-label="' + n + ' ' + T('žvaigždutės iš 3') + '">' + '<i class="on"></i>'.repeat(n) + '<i></i>'.repeat(3 - n) + '</span>';
   const starOf = q => C.stars.filter(x => q >= x).length, qty = k => H.gt.owned[k] || 0;
   const need = q => { const s = starOf(q); return s >= 3 ? '' : q + ' / ' + C.stars[s]; };
-  const itemImg = L.itemImg = k => { const it = C.items[k]; return '<img src="' + C.img + it[0] + '-' + it[1] + '.webp" width="160" height="160" alt="" loading="lazy">'; };
+  const itemImg = L.itemImg = k => {
+    const it = C.items[k], key = it[0] + '-' + it[1];
+    const icon = A.spirits && collectible[key];
+    return '<img src="' + (icon || C.img + key + '.webp') + '" width="160" height="160" alt="" loading="lazy">';
+  };
   const CI = (G.catalog.inkImg || '') + 'kortos/';
   const charName = k => (G.catalog.chars[k] || {}).n || '', petName = k => (G.catalog.pets[k] || {}).n || '', accOf = t => C.types[t].acc || C.types[t].n;
   L.heroPic = art => A.hero({ species: art.species, belt: art.belt });
@@ -149,11 +153,14 @@
       const x=b.left-area.left+b.width*.5,y=b.top-area.top+b.height*(duel?.535:.5);
       const phone=area.width<720;
       const bounds=duel&&root.querySelector('.kv')?.getBoundingClientRect();
-      const aisle=bounds?Math.max(58,Math.abs((bounds.left+bounds.right)*.5-area.left-x)-bounds.width*.5-32):180;
+      const cell=parseFloat(getComputedStyle(panel).getPropertyValue('--cell'))||44;
+      const half=cell/2+8;
+      const aisle=bounds?Math.max(58,Math.abs((bounds.left+bounds.right)*.5-area.left-x)-bounds.width*.5-half):180;
       const radius=Math.min(b.width*(duel?(phone?.255:.35):.56),duel?Math.min(180,aisle):142);
-      const py=Math.max(8, y-(duel?b.width*.31:radius*.89)-49);
+      const ceiling=duel?root.querySelector('.gl-top').getBoundingClientRect().bottom-area.top+5:8;
+      const py=Math.max(ceiling, y-(duel?b.width*.31:radius*.89)-cell-5);
       const limit=root.querySelector(duel?'.kv-foot':'.dl-pan')?.getBoundingClientRect().top || area.bottom;
-      const under=Math.min(limit-area.top-52, y+radius*.81);
+      const under=Math.min(limit-area.top-cell-8, y+radius*.81);
       panel.style.setProperty('--inspect-below',Math.round(under)+'px');
       panel.classList.toggle('stack-top',under<y+28);
       panel.classList.toggle('compact-kit',duel&&phone);
@@ -165,7 +172,7 @@
       panel.classList.remove('stack-gear');
       const info=panel.querySelector('.sp-power');
       info.style.removeProperty('width');
-      const right=x+radius+(duel?31:56), left=x-radius-31-info.offsetWidth;
+      const right=x+radius+(duel?half:half+22), left=x-radius-half-info.offsetWidth;
       let room=area.width-info.offsetWidth-8;
       // On the battle board the centre columns always stay playable.
       const mine=panel.classList.contains('my');
@@ -322,6 +329,19 @@
       bed.type = 'button'; bed.className = 'dl-prop spirit-bed'; bed.dataset.rest = '1';
       bed.innerHTML = '<span class="lb">' + T('Miegoti') + '</span>';
       $('.dl-home').append(b, bed);
+      root.dataset.layout = G.studioLayout || 'dock';
+      // Cosmetic controls are supplied only in the administrator's preview.
+      if(G.studioUI){
+        const {cell,opacity,drawer}=G.studioUI;
+        if(cell)root.style.setProperty('--slot-size',cell+'px');
+        root.style.setProperty('--slot-alpha',opacity+'%');
+        root.style.setProperty('--inv-stop',drawer+'%');
+      }
+      if (G.studio) {
+        const studio = document.createElement('a');
+        studio.href = G.studio; studio.className = 'sp-studio'; studio.textContent = 'Dojo Studio';
+        $('.dl-home').append(studio);
+      }
       root.classList.add('spirit-dojo');
     }
     // Užvedus pelę ar palietus save arba gyvūnėlį - kas su tavimi ir ką duoda. Per mokymą ir atidarius langą kortelė netrukdo
@@ -375,7 +395,12 @@
     if (pet !== petKey) { $('.dl-pet > div').innerHTML = pet ? A.pet(pet) : ''; $('.dl-pet').hidden = !pet; if (petKey !== null && pet && !trial.pet) A.petAct($('.dl-pet'), 'hop'); petKey = pet; }
     $('.dl-pet .dl-hit').setAttribute('aria-label', T('Paglostyti: {n}', { n: petName(pet) }) + (fav ? ', ' + T('mėgstamiausias draugas') : ''));
     if (window.DojoStates) DojoStates.bar($('.dl-st')); if (A.state && state && !guest && was !== heroKey + petKey) A.state($('.dl-fig'), state);   // kitas kovotojas ar draugas - ta pati būsena
-    if (fav && !had && !guest && was !== heroKey + petKey && A.friends) setTimeout(() => { if (!root.classList.contains('in-game')) A.friends($('.dl-hero'), $('.dl-pet')); }, 1300);   // su mėgstamiausiu draugu - bendras džiaugsmas
+    if (fav && !had && !guest && was !== heroKey + petKey && A.friends) {
+      const pair = heroKey + petKey;
+      setTimeout(() => {
+        if (!guest && pair === heroKey + petKey && favNow() === pet && !root.classList.contains('in-game')) A.friends($('.dl-hero'), $('.dl-pet'));
+      }, 1300);
+    }
     $('.dl-heroes').innerHTML = G.heroes.length > 1 ? G.heroes.map(h => '<a class="dl-b' + (h.id === H.id ? ' on' : '') + '" href="' + G.heroUrl.replace('HID', h.id) + '"' + (h.id === H.id ? ' aria-current="true"' : '') + '>' + esc(h.name) + '</a>').join('') : '';
     // v2.25: lyderiai - tik po taurės ženklu (Lyderiai), scenoje skydelio nebėra
     const gift = $('.dl-tools [data-s="gift"]'); gift.hidden = !nb; gift.querySelector('.nb').textContent = nb > 1 ? nb : '';
@@ -539,7 +564,7 @@
   // bet Inventorius pasiekiamas skiltimi lange). Grąžina [pusė, kurie daiktai neuždengti] - jie lieka matomi ir spaudžiami (data-keep, game-langas.css; tik nuo 1100 px),
   // uždengti lieka paslėpti (visibility) - be nematomų Tab sustojimų
   const sideFor = from => {
-    const W = innerWidth, dw = Math.min(408, Math.max(360, W * .28)) + 24, at = {}, side = A.spirits || from === 'chest' ? 'l' : 'r';
+    const W = innerWidth, dw = A.spirits && W>=1100 ? W*(G.studioUI?.drawer||38)/100+12 : Math.min(408, Math.max(360, W * .28)) + 24, at = {}, side = A.spirits || from === 'chest' ? 'l' : 'r';
     ['chest', 'mirror'].forEach(k => { const e = $('.dl-' + k), r = e && e.getBoundingClientRect(); if (r && r.width) at[k] = (r.left + r.right) / 2; });
     return [side, Object.keys(at).filter(k => !(side === 'l' ? at[k] < dw : at[k] > W - dw)).join(' ')];
   };
@@ -686,6 +711,36 @@
     s_kimono:gearGlyph([metal,'M1 7L6 3H8L10 6L12 3H14L19 7V12H15V18H5V12H1Z'],[blue,'M6 3H8L11 7L9 9Z M12 3H14L8 12H6Z M5 13H7V18H5Z M15 7H17V12H15Z'],[red,'M5 11H15V13H12V16H10V13H5Z']),
     s_liemene:gearGlyph([blue,'M4 2H7V5H13V2H16V8H18V12H16V17H4V12H2V8H4Z'],['#68daca','M5 2H7V6H13V2H15V10H5Z M5 11H15V13H5Z M5 14H15V16H5Z'],[gold,'M8 7H12V10H8Z'])
   };
+  // Collectible silhouettes use the same 20-cell grid as starter equipment.
+  // Keep the five colours independent of scene lighting so players can tell
+  // a water bonus from a wind bonus even above a very bright sky.
+  const insignia = {
+    ugnis: ['#ff866d','#a03e51','M10 8L13 12V14L11 16H8L7 14L8 10L10 12Z'],
+    zeme: ['#edbc7d','#995647','M5 15L9 10L11 13L13 11L16 15Z'],
+    vanduo: ['#78cfff','#396cb4','M10 8L14 13L12 16H8L6 13Z'],
+    vejas: ['#79e5c4','#2e8584','M6 11H13V10H15V13H11L9 16H6L8 13H6Z'],
+    zaibas: ['#ffe17b','#bb652e','M11 8H14L11 12H14L7 18L9 14H6Z']
+  };
+  const weapons = {
+    ugnis:gearGlyph([metal,'M6 3H14V5H6Z M9 2H11V6H9Z'],[red,'M4 4H8V11L6 18H2L4 10Z M12 4H16V10L18 17H14L12 11Z'],[gold,'M4 5H8V7H4Z M12 5H16V7H12Z M2 16H6V18H2Z M14 15H18V17H14Z']),
+    zeme:gearGlyph([wood,'M1 4L4 1L19 16L16 19Z M5 11L10 6L12 8L7 13Z'],[gold,'M1 15L15 1H18V4L4 18H1Z M9 13L12 10L15 13L12 16Z'],[red,'M4 12L7 9L10 12L7 15Z']),
+    vanduo:gearGlyph([blue,'M1 17L17 1H19V3L3 19H1Z'],[metal,'M1 17L17 1H19L3 17Z'],[gold,'M2 14L4 12L8 16L6 18Z M12 4L14 2L18 6L16 8Z'],['#4ba9e8','M6 12L10 8L12 10L8 14Z']),
+    vejas:gearGlyph(['#4dbaab','M1 5L6 2H14L19 5V9L10 17L1 9Z'],['#a6f1c6','M1 5L6 2H14L19 5V7L13 5H7L1 7Z'],[gold,'M4 5L10 14L16 5H18L10 18L2 5Z M9 3H11V14H9Z'],[red,'M8 15H12V18H8Z']),
+    zaibas:gearGlyph([metal,'M10 1L12 4L11 11L15 9L17 6V11L12 13H8L3 11V6L5 9L9 11L8 4Z'],[gold,'M8 12H12V14H8Z M8 18H12V20H8Z'],[red,'M9 14H11V18H9Z'])
+  };
+  const collectible = {};
+  for(const [type,[color,shade,mark]] of Object.entries(insignia)){
+    const icons = {
+      ginklas: weapons[type],
+      raistis: gearGlyph([shade,'M5 9H9L7 16L1 19L4 14H1Z M12 9H16L19 17L14 15Z'],[color,'M1 6L6 4H14L19 6V12L14 10H6L1 12Z'],[metal,'M1 6L6 4H14L19 6V8L14 6H6L1 8Z'],[gold,'M8 6H12V10H8Z']),
+      kimono: gearGlyph([shade,'M1 6L6 2H14L19 6V13H15V18H5V13H1Z'],[color,'M1 6L6 2H14L19 6V11H15V16H5V11H1Z'],[metal,'M5 2H8L10 5L12 2H15L7 12H4L9 6Z M1 10H5V12H1Z M15 10H19V12H15Z'],[shade,'M5 11H15V14H5Z M10 13H12V18H10Z'],[gold,'M8 11H11V14H8Z']),
+      amuletas: gearGlyph([gold,'M2 1H4V3L10 8L16 3V1H18V4L12 9H8L2 4Z M5 10L8 7H12L15 10V15L12 18H8L5 15Z'],[shade,'M6 10L8 8H12L14 10V15L12 17H8L6 15Z'],[color,mark],[metal,'M7 9H9V11H7Z'])
+    };
+    for(const [slot,icon] of Object.entries(icons)){
+      const svg=icon.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ');
+      collectible[slot+'-'+type]='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+    }
+  }
   L.kitIcon = k => START_ART[k] || line(KIT_IC[k]);
   const gearPic = k => isKit(k) ? '<span class="kit-i">' + L.kitIcon(k) + (qty(k) > 1 ? '<b class="kq">×' + qty(k) + '</b>' : '') + '</span>' : itemImg(k);
   // Ką duoda: trumpi ženkliukai su skaičiumi. Žodžiai - tie patys, kaip kovos kortelėje
@@ -790,7 +845,7 @@
     const lim = q && qc > s.width / 2 ? q.left - rr.left - 12 : s.width - 8, lo = q && qc <= s.width / 2 ? q.right - rr.left + 12 : 8;
     el.classList.remove('sp-dress-ring');
     if(A.spirits && s.width>=1100 && s.height>=570){
-      const cx=r.left-rr.left+r.width/2,size=Math.floor(Math.min(326,r.width+130,2*(cx-lo),2*(lim-cx)-1));
+      const cx=r.left-rr.left+r.width/2,size=Math.floor(Math.min(410,r.width+158,2*(cx-lo),2*(lim-cx)-1));
       if(size>=245 && cx>=lo+size*.5 && cx<lim-size*.5){
         el.classList.add('sp-dress-ring');
         el.style.setProperty('--diameter',size+'px');
@@ -816,9 +871,10 @@
   function preview() {
     const I = cur(), k = view.sel, has = I.has(k), can = has || I.free, on = can && I.used(k), t = typeOf(k), act =I.act || [T('Naudoti'), T('Naudojama')], g = judge();
     const pic = '<div class="pv-p' + (can ? '' : ' no') + '">' + (view.tab === 'cards' && !has && !G.admin ? blank(k) : I.pic(k)) + (can ? '' : lock) + '</div>', name = '<h3>' + (t ? L.sign(t) : '') + esc(I.name(k)) + '</h3>';
-    const btn = has && view.tab === 'items' ? '<div class="pv-g">' + gearBtns(k) + (A.spirits ? '<button type="button" class="dl-b pv-b sp-jump" data-items-list>'+T('Daiktai')+' ↓</button>' : '') + '</div>' : can ? '<button type="button" class="dl-b pv-b' + (on ? ' is-on' : g ? '' : ' pri') + '" data-use="' + k + '"' + (on && !I.off ? ' disabled' : '') + '>' + (on && !I.off ? OK : '') + act[on ? 1 : 0] + '</button>' : G.admin && view.tab === 'chars' ? tryBtn('fighter', k) : G.admin && view.tab === 'pets' ? tryBtn('pet', k) : '<span class="dl-b pv-b nil">' + LOCK + T('Dar neturi') + '</span>';
+    const btn = has && view.tab === 'items' ? '<div class="pv-g">' + gearBtns(k) + '</div>' : can ? '<button type="button" class="dl-b pv-b' + (on ? ' is-on' : g ? '' : ' pri') + '" data-use="' + k + '"' + (on && !I.off ? ' disabled' : '') + '>' + (on && !I.off ? OK : '') + act[on ? 1 : 0] + '</button>' : G.admin && view.tab === 'chars' ? tryBtn('fighter', k) : G.admin && view.tab === 'pets' ? tryBtn('pet', k) : '<span class="dl-b pv-b nil">' + LOCK + T('Dar neturi') + '</span>';
     if (g) return pic + '<div class="pv-d">' + name + (view.tab === 'chars' ? anTag(k, 1) : '') + '</div><div class="pv-a"><button type="button" class="dl-b pv-b pri" data-big>' + T('Atidaryti') + '</button>' + btn + '</div>' + (NT() ? '<div class="pv-r">' + rateHtml(keyOf(g, k), 2) + '</div>' : '');
-    return pic + '<div class="pv-d">' + name + (has ? I.say(k)+(view.tab==='items'?compareGear(k):'') : (view.tab === 'chars' ? '' : I.say(k)) + '<p class="mut">' + I.where(k) + '</p>') + '</div>' + btn;
+    const jump = A.spirits && view.tab === 'items' ? '<button type="button" class="dl-b pv-b sp-jump" data-items-list>'+T('Daiktai')+' ↓</button>' : '';
+    return pic + '<div class="pv-d">' + jump + name + (has ? I.say(k)+(view.tab==='items'?compareGear(k):'') : (view.tab === 'chars' ? '' : I.say(k)) + '<p class="mut">' + I.where(k) + '</p>') + '</div>' + btn;
   }
   /** Administratorius mato visus dizainus spalvotus, o kovotojus ir gyvūnėlius čia pat įvertina. Kas jo, skaičiai, kaladė ir mainai - kaip visiems */
   // v2.25: išbandymas (visi 36/18, ir negauti; du paspaudimai - didelis, be užsidėjimo) - administratoriui kaip anksčiau, atskirai nuo vertinimų (NT išjungtas)
@@ -845,7 +901,9 @@
       const s = view.sq || '', of = kd => gearKeys().filter(k => kindOf(k) === kd && (!s || fitsSq(k, s)));
       const part = (title, kinds) => { const ks = kinds.reduce((a, kd) => a.concat(of(kd)), []); return ks.length ? '<h4 class="gd-s">' + esc(title) + '</h4><div class="gd">' + ks.map(k => tile(k)).join('') + '</div>' : ''; };
       const block = (title, parts) => { const h = parts.map(p => part(p[0], p[1])).join(''); return h ? '<h3 class="gd-g">' + esc(title) + '</h3>' + h : ''; };
-      return gearHead() + block(T('Ginklai'), [[T('Vienos rankos'), ['one']], [T('Ilgi dvirankiai'), ['two']], [T('Skydai'), ['shield']]]) + block(T('Apsauga'), [[T('Galvai'), ['head']], [T('Kūnui'), ['body', 'chest']]]) + power(H.gt);
+      const tools = gearHead();
+      const grid = block(T('Ginklai'), [[T('Vienos rankos'), ['one']], [T('Ilgi dvirankiai'), ['two']], [T('Skydai'), ['shield']]]) + block(T('Apsauga'), [[T('Galvai'), ['head']], [T('Kūnui'), ['body', 'chest']]]);
+      return (A.spirits && !s ? grid + tools : tools + grid) + power(H.gt);
     },
     cards: () => {
       const d = deck(), by = {}, t0 = view.type, all = Object.keys(C.cards).filter(k => typeOf(k) === t0).sort((a, b) => (qty(b) > 0) - (qty(a) > 0) || C.cards[a][2] - C.cards[b][2] || C.cards[a][3] - C.cards[b][3]); d.forEach(k => { by[typeOf(k)] = k; });
@@ -989,7 +1047,7 @@
   const friends = () => { $('.fr').innerHTML = friendRows(); };
   SH.help = function () {
     const row = (i, t) => '<li>' + ic(i) + '<span>' + t + '</span></li>';
-    return [T('Pagalba'), (G.admin ? skinsBtn() : '') + '<ul class="ls hl">' + row('dovana', T('Ateik į treniruotes. Kyla lygis, gauni dovanų.')) + row('blokas', T('Daiktai sustiprina karate kovoje.')) + row('letena', T('Gyvūnėlis padeda karate kovoje ir „Keturi iš eilės“.')) + row('kortos', T('Iš penkių kortų sudedi kaladę dvikovai.')) + '<li>' + SWAP + '<span>' + T('Ką turi du kartus, gali išmainyti su draugu.') + '</span></li></ul><h3>' + T('Kas ką įveikia') + '</h3>' + L.ringHtml() +
+    return [T('Pagalba'), (G.studio ? '<a class="dl-wide" href="' + esc(G.studio) + '">Dojo Studio</a>' : '') + (G.admin ? skinsBtn() : '') + '<ul class="ls hl">' + row('dovana', T('Ateik į treniruotes. Kyla lygis, gauni dovanų.')) + row('blokas', T('Daiktai sustiprina karate kovoje.')) + row('letena', T('Gyvūnėlis padeda karate kovoje ir „Keturi iš eilės“.')) + row('kortos', T('Iš penkių kortų sudedi kaladę dvikovai.')) + '<li>' + SWAP + '<span>' + T('Ką turi du kartus, gali išmainyti su draugu.') + '</span></li></ul><h3>' + T('Kas ką įveikia') + '</h3>' + L.ringHtml() +
       '<button type="button" class="dl-wide" data-replay>' + T('Kartoti mokymą') + '</button><label class="sw"><input type="checkbox" data-allow' + (H.invites ? ' checked' : '') + '><span>' + T('Draugai gali kviesti mane žaisti') + '</span></label>' + (G.admin ? '<button type="button" class="dl-wide" data-s="test">' + T('Testavimas') + '</button>' : '')];
   };
   // ---------- Kovotojų vertinimas: visi kovotojai ir gyvūnėliai (ir dar negauti), visi judesiai, „Patinka“ ir pastaba. Tik administratoriui, kolekcija nesikeičia ----------

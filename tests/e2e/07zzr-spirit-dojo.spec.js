@@ -333,23 +333,23 @@ test('Floating Dojo · one model per fighter, saved rooms and split battles', as
       })));
     });
     expect(await p.evaluate(()=>Object.keys(GAME.spirits.rooms))).toEqual(["sakura","mountains","autumn","sea","dojo","lighthouse","mist","sundial","starwell","maple","thyme","northern","raingate","spore","cinder"]);
-    expect(decoded).toEqual(Array(15).fill([[1200,400],[320,640],[448,448],[300,100]]).flat());
+    const cameras={"sakura":[0,552,400],"mountains":[54,540,400],"autumn":[0,533,400],"sea":[0,526,400],"dojo":[238,518,282],"lighthouse":[15,540,400],"mist":[0,545,400],"sundial":[0,482,400],"starwell":[0,555,400],"maple":[35,539,400],"thyme":[0,493,400],"northern":[12,555,400],"raingate":[0,550,400],"spore":[0,574,400],"cinder":[0,552,400]};
+    expect(decoded).toEqual(Object.values(cameras).flatMap(([,w,h])=>[[1200,400],[320,640],[w,h],[300,100]]));
     // Battle must actually show the outdoor landmark in the home panorama.
     // Compare the two rasters at reduced scale, independently of the weather mask.
-    const scenery=await p.evaluate(async()=>{
+    const scenery=await p.evaluate(async cameras=>{
       const {art,rooms}=GAME.spirits;
-      const cameras={"sakura":[110,360],"mountains":[192,360],"autumn":[192,360],"sea":[185,360],"dojo":[151,360],"lighthouse":[122,360],"mist":[158,360],"sundial":[232,320],"starwell":[120,360],"maple":[155,360],"thyme":[106,360],"northern":[151,360],"raingate":[167,360],"spore":[152,400],"cinder":[192,360]};
-      async function sample(path,x,side){
+      async function sample(path,x,w,h){
         const i=new Image();i.src=art+path+'.png';await i.decode();
         const c=document.createElement('canvas');c.width=c.height=64;
         const g=c.getContext('2d');g.imageSmoothingQuality='high';
-        g.drawImage(i,x,0,side,side,0,0,64,64);return g.getImageData(0,0,64,64).data;
+        g.drawImage(i,x,0,w,h,0,0,64,64);return g.getImageData(0,0,64,64).data;
       }
       return Promise.all(Object.entries(rooms).map(async([key,file])=>{
-        const a=await sample('rooms/'+file,...cameras[key]),b=await sample('scenic/battle/'+file,0,448);
+        const a=await sample('rooms/'+file,...cameras[key]),b=await sample('scenic/battle/'+file,0,...cameras[key].slice(1));
         return a.reduce((n,v,i)=>n+Math.abs(v-b[i]),0)/a.length;
       }));
-    });
+    },cameras);
     expect(Math.max(...scenery)).toBeLessThan(3);
     // Room art remains clickable all the way through the entire catalog.
     for(const [width,height] of [[3840,1080],[3440,1440],[2560,1080],[1440,900],[1024,768],[1024,600],[667,375],[768,1024],[375,812],[375,667],[320,568]]){
@@ -480,7 +480,7 @@ test('Floating Dojo · one model per fighter, saved rooms and split battles', as
     await p.emulateMedia({reducedMotion:'no-preference'});
     await p.waitForTimeout(380);
     if (await p.locator('.dl-skip').isVisible()) await p.locator('.dl-skip').click();
-    for(const width of [320,375,1440]){
+    for(const width of [320,375,2373,1440]){
       await p.setViewportSize({width,height:width===375?812:width===320?568:900});
       await p.waitForTimeout(800);
       const l=await p.locator('.gl-f.my canvas.ink-hero[data-spirit]').boundingBox();
@@ -488,11 +488,21 @@ test('Floating Dojo · one model per fighter, saved rooms and split battles', as
       expect(l.x+l.width/2).toBeLessThan(width/2);
       expect(r.x+r.width/2).toBeGreaterThan(width/2);
       await snap('battle-'+width);
+      const meters=p.locator('.gl-top .hb[role=meter]');
+      await expect(meters).toHaveCount(2);
+      expect(await meters.evaluateAll(a=>a.every(m=>+m.getAttribute('aria-valuenow')>0&&+m.getAttribute('aria-valuemax')>=+m.getAttribute('aria-valuenow')))).toBe(true);
+      const crop=await p.locator('.spirit-hall').evaluate(el=>{
+        const bg=getComputedStyle(el,'::before'),c=el.querySelector(':scope>.sp-weather');
+        return [parseFloat(bg.height),c.getBoundingClientRect().height,el.clientHeight];
+      });
+      expect(crop[1]).toBeCloseTo(crop[0],0);
+      expect(crop[0]).toBeGreaterThan(crop[2]*.55);
       for(const side of ['my','op']){
         const fighter=p.locator('.gl-f.'+side+' .gl-h');
         const panel=p.locator('.kg.'+side);
         await fighter.hover();
         await expect(panel.locator('.sp-power')).toBeVisible();
+        if(width>=1440)expect((await panel.locator("[data-kg]").first().boundingBox()).width).toBeGreaterThan(50);
         await expect(fighter).toHaveAttribute('aria-expanded','true');
         await expect(panel.locator('.sp-power')).not.toContainText(/NaN|undefined/);
         if(width<=375){

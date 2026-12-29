@@ -23,7 +23,7 @@ function sprite(id,blink,beat,rest){
  const g=c.getContext('2d',{willReadFrequently:true});g.lineJoin=g.lineCap='round';
  const ink='#392642',rose='#ff96a1',white='#fffcde',honey='#ffd16a',sky='#a2e8ff';
  const mix=(a,b,f)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-f)+parseInt(b.slice(i,i+2),16)*f).toString(16).padStart(2,'0')).join('');
- const edge=mix(dark,ink,.68);
+ const edge=mix(dark,ink,.79);
  function ramp(y,h,base,shade=mix(base,dark,.52),highlight=mix(base,white,.49)){
    const r=g.createLinearGradient(28,y,h<10?28:25,y+h);
    for(const [u,color] of [[0,highlight],[.16,mix(highlight,base,.4)],[.38,base],[.65,mix(base,shade,.36)],[.85,shade],[1,mix(shade,edge,.24)]]){
@@ -44,9 +44,9 @@ function sprite(id,blink,beat,rest){
  const blinkEye=(x,y)=>curve('M'+(x-2)+' '+y+'q2 2 4 0',ink,1.55);
  function eye(x,y,r=2.8){
    if(blink)return blinkEye(x,y);
-   dot(x,y,r,r*1.24,ink);
-   dot(x+.25,y+1.6,r*.57,1.25,'#99547b');
-   pix(Math.round(x),Math.round(y-2),2,2,'#fffced');
+   dot(x,y,r+.24,r*1.22,ink);
+   pix(Math.round(x)-1,Math.round(y+1),2,1,'#71516f');
+   pix(Math.round(x)-1,Math.round(y-2),2,2,'#fffced');
  }
  function face(x,y,space=7,kind='nose'){
    for(const i of [-1,1]){
@@ -212,8 +212,11 @@ function sprite(id,blink,beat,rest){
    for(const i of [-1,1])flip(i,X,()=>{
      const gray=raccoon||panda;
      if(dog){
-       path('M4 16Q17 -4 17 10Q19 22 13 24Z',ramp(5,19,main,dark));
-       path('M9 15Q17 2 15 14L13 19Z',rose,0)
+       path('M3 16Q6 6 14 8Q18 8 18 15L14 23L6 25Z',ramp(7,18,main,dark));
+       path('M4 15L9 10L14 9L9 19L5 22Z',ramp(10,12,dark,edge),.68);
+     }else if(squirrel){
+       dot(12,13,5.3,6,ramp(7,12,main,dark),1.25);
+       dot(12,14,2.7,3.8,pale)
      }else if(gray){
        dot(11,14,5.6,5.6,ramp(8,12,dark,edge),1.38);dot(11,14,3,3,panda?'#aab0cb':rose)
      }else if(bun){
@@ -229,11 +232,14 @@ function sprite(id,blink,beat,rest){
    });
    const faceY=bun?29:25;
    dot(X,faceY-1,15.3,bun?10.3:12.3,fur,1.43);
+   if(squirrel){path('M23 15L19 9L27 12L27 8L34 13L36 16Z',ramp(7,11,main,dark),.85);pix(26,12,4,1,pale)}
    if(fox||cat){
      path('M'+(X-13)+' 26l-4 2Q'+(X-12)+' 35 '+X+' 35Q'+(X+12)+' 36 '+(X+15)+' 28Q'+(X+7)+' 28 '+(X+2)+' 26L'+(X-3)+' 29Z',cream,0);
    }
    if(dog){
-     path('M25 17Q33 12 34 15L38 27L46 27Q44 36 32 36Q19 34 18 28L27 27L31 19Z',pale,0)
+     path('M27 15Q31 12 34 15L36 24Q41 28 45 26Q44 36 32 36Q19 35 17 27Q25 28 29 24Z',cream,0);
+     path('M17 25L22 24L20 26L25 26L22 28L18 28Z',mix(main,dark,.32),0);
+     path('M37 18L41 20L40 21L36 20Z',pale,0)
    }
    if(panda||raccoon){
      for(const i of [-1,1]){
@@ -252,17 +258,33 @@ function sprite(id,blink,beat,rest){
    if(dog){
      dot(33,28,2.4,1.8,edge);
      pix(32,27,2,1,'#9689ab');dot(33,31,1.6,2.25,'#ea707b',.65);
-     path('M26 14Q32 17 33 14L36 24L31 24Z',pale,0);
+     pix(27,30,1,1,dark);pix(25,29,1,1,dark);pix(39,29,1,1,dark);
    }
-   if(dog)path('M23 36Q32 40 40 36L33 44Z','#49c4bf',.73);
+   if(dog){
+     path('M23 36Q32 40 40 36L33 44Z',ramp(36,8,'#49c4bf','#4771a7'),1);
+     pix(31,39,3,1,'#b7fff2');
+   }
    if(fox)path('M24 13l6 1 -3 3Z',pale,0)
  }
  // Snap once on a common 56px grid. Thin outlines retain the local ink
  // rather than the old squared double border.
- const buf=g.getImageData(0,0,W,W);
- for(let i=0;i<buf.data.length;i+=4){
-   buf.data[i+3]=buf.data[i+3]>=121?255:0;
-   for(let j=0;j<3;j++)buf.data[i+j]=Math.round(buf.data[i+j]/6)*6;
+ const buf=g.getImageData(0,0,W,W),p=buf.data;
+ // Resolve coverage once on the same ink grid as the fighters.
+ const pigment=[1,3,5].map(i=>parseInt(mix(ink,dark,.31).slice(i,i+2),16));
+ const solid=i=>p[i+3]>=121;
+ for(let i=0;i<p.length;i+=4){
+   p[i+3]=solid(i)?255:0;
+   if(!p[i+3])continue;
+   const x=(i/4)%W,top=!solid(i-4*W),bottom=!solid(i+4*W);
+   const border=top||bottom||!x||x===W-1||!solid(i-4)||!solid(i+4);
+   const bright=!solid(i-8*W)&&!bottom;
+   const under=!solid(i+8*W);
+   const bias=border?(top?.48:.73):0;
+   const cool=under&&!bright?[-14,-11,6]:bright?[15,9,7]:[0,0,0];
+   for(let j=0;j<3;j++){
+     const ink=pigment[j];
+     p[i+j]=Math.round(((1-bias)*p[i+j]+bias*ink+cool[j])/8)*8;
+   }
  }
  g.putImageData(buf,0,0);tiles.set(key,c);return c
 }

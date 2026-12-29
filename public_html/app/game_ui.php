@@ -91,6 +91,15 @@ function game_window_html(array $hero, array $heroes, array $open = []): string
     if (game_spirits()) {
         if ($cfg['admin'] && club_ideas_environment() && can('design')) {
             $js .= design_notes_script(SPIRIT_REVIEW);
+            require_once APP_DIR . '/game_studio.php';
+            $cfg['studio'] = url('admin/dojo-studio.php');
+            if (in_array(get('studio'), STUDIO_LAYOUTS, true)) {
+                $cfg['studioLayout'] = get('studio');
+                foreach (studio_menu_fields() as $k => [, $min, $max, $default]) {
+                    $v = get($k);
+                    $cfg['studioUI'][$k] = ctype_digit($v) && (int)$v >= $min && (int)$v <= $max ? (int)$v : $default;
+                }
+            }
         }
         $js .= '<script src="' . e(asset_url('assets/game-spirit-pets.js')) . '"></script>';
         $js .= '<script src="' . e(asset_url('assets/game-spirit-weather.js')) . '"></script>';

@@ -1,5 +1,11 @@
 # Handoff
 
+## 2026-12-29 · 2.46 · codex/dojo-2-23
+
+Dojo Studio lives at admin/dojo-studio.php, gated by the test/local host allowlist, active administrator permissions and the floating game. Drafts are scoped by review_marks revision dojo_studio_v1, account and actor:pet:room. No migration. Writes require CSRF and compare the prior revision. Never send these rows to the shared art review queue. Studio uses the shipped rigs, 28 tail frames and the 88-step training timeline. The Try link sends only the layout and three bounded visual values to the admin's own Dojo. Art drafts and notes never go in the link. Five alternatives plus classic, with dock the default.
+
+Shared wisp width is 25.5% of the drawing scale. Keep battle alignment, hero size and arrival scale in sync. Arena crops vary in size, keep the full width and height in game-spirit-weather.js and the independent source registration check in 07zzr. Regenerate by extracting [left,0,width,height] without rescaling from r50/rooms. Run 07zzs-dojo-studio and 07zzr-spirit-dojo plus package checks before updating test.
+
 ## 2026-12-29 · 2.45 · codex/dojo-2-23
 
 Test only. The floating roster still uses the original r27 layers and 28 tail frames. Fifteen locations share the SPIRIT_ROOMS keys and the r50 folder with rooms, phone, edge, thumb and scenic/battle PNGs. The edge samples extend the camera colours into the UI. Keep scene IDs in sync with game-spirit-weather.js, terraces and portrait anchors in game-spirits.js, the palette aliases in temos.css and the existing audio themes. The room picker uses the personal theme scope. Check saved names, souvenirs and the two perspectives of a split match with 07zzr-spirit-dojo.

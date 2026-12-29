@@ -4,6 +4,13 @@ Versija rodoma šalia logotipo (tik test svetainėje ir kompiuteryje, oficialioj
 Numeris saugomas faile `public_html/app/VERSION`. Kiekvienas įkėlimas į test = nauja versija.
 Jei svetainėje matai senesnį numerį nei čia viršuje - naujausia versija dar neįkelta.
 
+## v2.46 - 2026-12-29 (Dojo Studio ir kovos vaizdas)
+
+- Testo svetainėje administratoriai gali iš Dojo atidaryti „Dojo Studio“. Kiekvienam vietos, kovotojo ir gyvūnėlio deriniui atskirai saugomi nustatymai, pasirinktas judesys ir kadras, įvertinimas bei pastaba. Juodraštį mato tik jo autorius.
+- Studijoje galima palyginti penkis meniu išdėstymus su ankstesniu ir savo Dojo išbandyti langelių dydį, jų permatomumą bei inventoriaus vietą. Kovotojo ir gyvūnėlio pakeitimai lieka studijoje.
+- Visų 15 kovos vietų vaizdas platesnis. Kovotojų uodegos ir sklandymo aukštis suvienodinti, patikslinti gyvūnėlių kontūrai ir veidai.
+- Inventorius arčiau kovotojo. Didesni permatomi langeliai, atnaujinti daiktų piešiniai ir padalomis pažymėtos gyvybės.
+
 ## v2.45 - 2026-12-29 (Dojo vietos ir kovos būdai)
 
 - Dojo ir temos turi 15 vietų. Debesys, atspindžiai, rūkas ir pašvaistė juda pagal aplinką. Telefone kiekviena vieta turi atskirą vertikalų vaizdą.

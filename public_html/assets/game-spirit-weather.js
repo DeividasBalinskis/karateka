@@ -37,9 +37,9 @@ const narrow={
  19:["M0 24H36L50 100H138L114 156L0 143Z","M0 301H77L52 340H0Z M46 389H78V434H46Z M0 490H91L63 547L0 537Z",[[77,241,10,35]]],
  20:["M0 42L151 0L175 92L117 119L44 187H0Z","M0 226L73 225L0 261Z M0 305L41 302L36 340H0Z M0 464L47 489L0 564Z"]
 };
-// Scenic square [left, side] in the registered 1200 x 400 home panorama.
-// The asset builder consumes this same camera so the animation stays aligned.
-const crops={"1":[110,360],"3":[192,360],"5":[192,360],"6":[185,360],"10":[151,360],"11":[122,360],"12":[158,360],"13":[232,320],"14":[120,360],"15":[155,360],"16":[106,360],"17":[151,360],"18":[167,360],"19":[152,400],"20":[192,360]};
+// Battle window [left, width, height], aligned with the top of the
+// 1200 x 400 panorama. Masks use the same coordinates as the room.
+const crops={"1":[0,552,400],"3":[54,540,400],"5":[0,533,400],"6":[0,526,400],"10":[238,518,282],"11":[15,540,400],"12":[0,545,400],"13":[0,482,400],"14":[0,555,400],"15":[35,539,400],"16":[0,493,400],"17":[12,555,400],"18":[0,550,400],"19":[0,574,400],"20":[0,552,400]};
 const layer=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c.getContext('2d')};
 // All effects are evaluated from the same clock. A screen that leaves
 // combat and comes back picks up the weather without restarting the cycle.

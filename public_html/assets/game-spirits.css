@@ -223,7 +223,7 @@ body.dl-page:has(#dl.spirit-dojo) :is(.vieta-gyva,.vieta-b){display:none}
  #dl.spirit-dojo .dl-mirror .lb{left:50%;right:auto;transform:translateX(-50%)}
  #dl.spirit-dojo .dl-prop .lb{font-size:11px;padding:4px 6px}
  #dl.spirit-dojo .dl-mirror .lb{top:79%}
- #dl.spirit-dojo .dl-home:has([data-s="gift"]:not([hidden])) .sp-room{top:65px;max-width:65%}
+ #dl.spirit-dojo:where(:not([data-layout=stack],[data-layout=rail])) .dl-home:has([data-s="gift"]:not([hidden])) .sp-room{top:65px;max-width:65%}
 }
 @media(max-width:360px){#dl.spirit-dojo .sp-room{top:62px;max-width:60%}}
 @media(max-height:560px) and (orientation:landscape){
@@ -516,7 +516,8 @@ body.dl-page:has(#sp-contact) :is(#fbPanel,#chatPanel){border:2px solid #493054;
 #dl.spirit-dojo.sp-sleep .spirit-bed::before{display:none}
 #dl.spirit-dojo .dl-prop .lb{border-radius:4px;padding:3px 7px;font-size:12px;line-height:1.2}
 @media (hover:hover) and (pointer:fine) and (min-width:950px){
- #dl.spirit-dojo .dl-prop:not(:hover,:focus-visible) .lb{opacity:0}
+ #dl.spirit-dojo .dl-prop:not(:hover,:focus-visible) .lb{opacity:.86}
+ #dl.spirit-dojo .dl-prop:is(:hover,:focus-visible) .lb{opacity:1}
  #dl.spirit-dojo .dl-prop .lb{transition:opacity .16s}
  #dl.spirit-dojo .dl-prop:not(.dl-mirror) .lb{top:100%}
 }
@@ -628,4 +629,135 @@ body.dl-page:has(#sp-contact) :is(#fbPanel,#chatPanel){border:2px solid #493054;
  #dl.split-dojo .g-kova .gl-c{gap:4px}
  #dl.split-dojo .g-kova .gl-mid{font-size:.875rem}
  #dl.split-dojo .g-kova .gl-t{width:42px;height:42px}
+}
+/* A short reach from the scene picker. Admin only. */
+#dl.spirit-dojo .sp-studio{position:absolute;top:16px;right:16px;z-index:6;display:flex;align-items:center;gap:8px;min-height:44px;background:#282240d9;border:1px solid #ffe3a7a8;border-radius:6px;color:#ffe9be;font-size:14px;font-weight:700;padding:8px 14px;text-decoration:none}
+#dl.spirit-dojo .sp-studio::before{content:"";width:13px;height:13px;background:linear-gradient(90deg,currentColor 22%,transparent 22% 39%,currentColor 39% 61%,transparent 61% 78%,currentColor 78%);clip-path:polygon(0 26%,35% 26%,35% 0,68% 0,68% 44%,100% 44%,100% 100%,0 100%)}
+#dl.spirit-dojo .sp-studio:is(:hover,:focus-visible){background:#604163;color:#fff4d8}
+#dl.spirit-dojo:is(.has-sheet,.in-mini,.in-game) .sp-studio,#dl.spirit-dojo:has(.dl-try:not([hidden])) .sp-studio{display:none}
+@media(max-width:1099px){
+ #dl.spirit-dojo .sp-studio{top:64px;right:10px;font-size:12px;padding:6px 9px}
+}
+@media(max-height:560px) and (orientation:landscape){
+ #dl.spirit-dojo .sp-studio{display:none}
+}
+/* A single registration box per side. The two canvases and backdrops
+   share the same crop, including on tall phones and during the slide. */
+#dl.spirit-dojo.split-dojo .spirit-hall{
+ --letter:max(0px,min(22%,calc(50% - 23vw)));
+ background-image:linear-gradient(var(--sky-my),var(--ground-my)),linear-gradient(var(--sky-op),var(--ground-op));
+ background-position:left,right;background-size:50.1% 100%;background-repeat:no-repeat
+}
+#dl.spirit-dojo.split-dojo .spirit-hall::before,
+#dl.spirit-dojo.split-dojo .spirit-hall>div,
+#dl.spirit-dojo.split-dojo .spirit-hall>.sp-weather{
+ top:var(--letter);bottom:var(--letter);height:calc(100% - var(--letter) * 2);
+ background-repeat:no-repeat;image-rendering:auto;mask-image:linear-gradient(transparent,#000 10%,#000 89%,transparent)
+}
+#dl.spirit-dojo.split-dojo .sp-weather{image-rendering:auto}
+#dl.spirit-dojo.split-dojo .spirit-hall::after{width:1px;background:#ffe5bd66;box-shadow:0 0 15px 3px #24183347}
+@media(min-aspect-ratio:2/1){
+ #dl.spirit-dojo.split-dojo .spirit-hall::before,
+ #dl.spirit-dojo.split-dojo .spirit-hall>div,
+ #dl.spirit-dojo.split-dojo .spirit-hall>.sp-weather{mask-image:none}
+}
+#dl.split-dojo .g-kova .gl-p.on-cloud::before{inset:73% 4% -5%;opacity:.94}
+@media(max-width:600px){
+ #dl.split-dojo .g-kova .gl-p{transform:scale(.66)}
+}
+#dl.spirit-dojo .g-kova .hb{height:14px;box-sizing:border-box;box-shadow:0 1px #fff3,inset 0 2px #100f2359;border:1px solid #130f26;background:#29263e;border-radius:4px}
+#dl.spirit-dojo .g-kova .hb>*{border-radius:3px}
+#dl.spirit-dojo .g-kova .hb u{background:#ffcb78}
+#dl.spirit-dojo .g-kova .hb i{background:linear-gradient(#b5efd6 0 20%,#52c9a8 20% 77%,#308b85 77%)}
+#dl.spirit-dojo .g-kova .hb.low i{background:linear-gradient(#ffbd95 0 20%,#ee6d61 20% 77%,#a44054 77%)}
+#dl.spirit-dojo .g-kova .hb::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 1px),#221c3c6b calc(10% - 1px) 10%)}
+#dl.spirit-dojo .g-kova .hv{color:#fff7e2;gap:6px}
+#dl.spirit-dojo .g-kova .hv svg{fill:#ff9189}
+#dl.spirit-dojo .dl-game .gl-h:focus-visible{outline:none}
+#dl.spirit-dojo .dl-game .gl-h:focus-visible::after{content:"";position:absolute;inset:auto 39% 15%;height:4px;background:#fff3ca;border-radius:2px;box-shadow:0 0 0 2px #402858;pointer-events:none}
+@media(max-width:700px){#dl.spirit-dojo .g-kova .hb{height:10px}}
+@media(prefers-reduced-motion:reduce){#dl.spirit-dojo .g-kova .hb>*{animation:none;transition:none}}
+
+/* Readable silhouettes over the scene. The panel retains its contrast. */
+#dl.spirit-dojo .sp-inspect.shown :is(.kg-b,.sp-slot),
+#dl.spirit-dojo .dl-eq button.eq-s>i{
+ background:linear-gradient(155deg,rgb(80 65 92 / var(--slot-alpha,58%)),rgb(38 36 67 / var(--slot-alpha,58%)));border:1px solid #fff2cc9c;backdrop-filter:blur(5px);
+ box-shadow:inset 0 2px #fff2,0 2px 3px #23172f30;border-radius:8px;color:#fff4db
+}
+#dl.spirit-dojo .sp-inspect.shown button:is(.kg-b,.sp-slot):is(:hover,:focus-visible,[aria-expanded=true]),
+#dl.spirit-dojo .dl-eq button.eq-s:is(:hover,:focus-visible,.on)>i{background:#336363b8;outline:2px solid #ffe4a8}
+#dl.spirit-dojo .sp-inspect .kg-b>i{width:17px;height:17px;max-width:17px;right:-2px;bottom:-2px;border-radius:4px;background:#30253bdd;pointer-events:none}
+#dl.spirit-dojo .sp-inspect .kg-b>i .sg{width:12px;height:12px}
+#dl.spirit-dojo .sp-inspect .kg-b>img:not(.sg),
+#dl.spirit-dojo .sp-inspect .sp-slot :is(i,img,.kit-i,svg){max-width:none;max-height:none;width:85%;height:85%;object-fit:contain}
+#dl.spirit-dojo .sp-inspect .sp-slot i :is(svg,img){width:100%;height:100%}
+#dl.spirit-dojo .sp-inspect:not(.compact-kit,.stack-top) :is([data-ring=kunas],[data-kg=kunas],[data-kg=kimono]){left:calc(var(--inspect-x) - var(--cell)/2 - 5px)}
+#dl.spirit-dojo .sp-inspect:not(.compact-kit,.stack-top) :is([data-ring=krutine],[data-kg=krutine],[data-kg=amuletas]){left:calc(var(--inspect-x) + var(--cell)/2 + 5px)}
+@media(min-width:1100px) and (min-height:570px){
+ #dl.spirit-dojo .sp-inspect{--cell:var(--slot-size,56px)}
+ #dl.spirit-dojo .sp-dress-ring{--eq:calc(var(--slot-size,56px) + 10px)}
+ #dl.spirit-dojo .dl-sheet[data-s="inv"][data-side="l"]{
+  width:clamp(382px,30vw,472px);left:max(20px,calc(var(--inv-stop,38%) - clamp(382px,30vw,472px)));right:auto;
+  height:min(768px,100% - 38px);max-width:45%;background:color-mix(in srgb,var(--sp-face) 84%,transparent)
+ }
+ #dl.spirit-dojo .dl-tools{left:var(--room-tools,225px);gap:8px}
+ #dl.spirit-dojo[data-layout=classic] .dl-tools{left:clamp(280px,23vw,370px)}
+ #dl.spirit-dojo[data-layout=rail] .dl-tools{flex-direction:column;left:16px;top:72px}
+ #dl.spirit-dojo[data-layout=split] .dl-tools{left:auto;right:16px}
+ #dl.spirit-dojo[data-layout=split] .sp-studio{top:72px}
+ #dl.spirit-dojo[data-layout=stack] .dl-pan{display:grid;grid-template-columns:1fr 1fr}
+ #dl.spirit-dojo[data-layout=stack] .dl-pan .dl-st{grid-column:1/-1;justify-self:center}
+ #dl.spirit-dojo[data-layout=reverse] .dl-pan{margin-left:20px}
+ #dl.spirit-dojo[data-layout=reverse] .dl-pan .dl-st{order:-2}
+ #dl.spirit-dojo[data-layout=reverse] .dl-pan .dl-ctl{order:-1}
+}
+@media(min-width:1780px) and (min-height:720px){
+ #dl.spirit-dojo .sp-inspect{--cell:var(--slot-size,66px)}
+ #dl.spirit-dojo .sp-dress-ring{--eq:calc(var(--slot-size,66px) + 8px)}
+}
+#dl.spirit-dojo .iv-items .iv-r>.gh:not(:has(.gh-q)){order:0;margin-block:14px}
+#dl.spirit-dojo .iv-items .iv-r>.gd{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;flex:none}
+#dl.spirit-dojo .iv-items .iv-r>.gh:has(.gh-q) .gh-q{order:-1;margin:0}
+#dl.spirit-dojo .iv-items .gd button.tl{background:#e8e4ff10;border:1px solid #fff2cc33}
+#dl.spirit-dojo .iv-items .gd button.tl[aria-pressed=true]{background:#76d6c233;border-color:#94efd1}
+#dl.spirit-dojo .iv-items .gd button.tl:hover{background:#fff2cc24}
+#dl.spirit-dojo .iv-items .iv-r .gd-s{color:#efe6ff}
+#dl.spirit-dojo .iv-items .iv-r .gd-g{color:#ffe0ac}
+@media(max-width:720px) and (orientation:portrait){
+ #dl.spirit-dojo.dress .dl-sheet[data-s="inv"] .iv-t{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible}
+ #dl.spirit-dojo.dress .dl-sheet .iv-t button{min-width:0;padding:4px 2px;min-height:41px;white-space:normal}
+ #dl.spirit-dojo[data-layout=reverse] .dl-pan .dl-id{order:1}
+ #dl.spirit-dojo[data-layout=split] .dl-tools{left:10px;right:10px;justify-content:space-between}
+ #dl.spirit-dojo[data-layout=split] .dl-tools [data-s="gift"]{margin-right:auto}
+ #dl.spirit-dojo[data-layout=classic] .dl-tools{left:50%;right:auto;transform:translateX(-50%);width:max-content}
+ #dl.spirit-dojo:is([data-layout=split],[data-layout=classic]) .sp-room{top:65px}
+ #dl.spirit-dojo:is([data-layout=split],[data-layout=classic],[data-layout=dock],[data-layout=reverse]):has(.sp-studio) .sp-room{max-width:min(54%,calc(100% - 143px))}
+ #dl.spirit-dojo:is([data-layout=dock],[data-layout=reverse]):has(.sp-studio) .dl-home:not(:has([data-s="gift"]:not([hidden]))) .sp-room{max-width:calc(100% - 216px)}
+ #dl.spirit-dojo[data-layout=stack] .dl-tools{display:grid;grid-template-columns:repeat(3,44px);justify-items:center;gap:4px;right:9px}
+ #dl.spirit-dojo[data-layout=stack] .dl-home .sp-room{top:10px;max-width:calc(100% - 172px)}
+ #dl.spirit-dojo[data-layout=stack] .sp-studio{right:auto;left:9px}
+ #dl.spirit-dojo[data-layout=rail] .dl-tools{right:7px;flex-direction:column;gap:4px}
+ #dl.spirit-dojo[data-layout=rail] .dl-home .sp-room{top:10px;max-width:calc(100% - 80px)}
+ #dl.spirit-dojo[data-layout=rail] .sp-studio{right:60px}
+ #dl.spirit-dojo[data-layout=stack] .dl-pan{max-width:355px}
+}
+/* On a short screen a vertical rail would cross the bed and mirror.
+   Rotate it into a second toolbar under the room picker. */
+@media(max-width:720px) and (max-height:765px) and (orientation:portrait){
+ #dl.spirit-dojo[data-layout=rail] .dl-tools{top:64px;right:10px;flex-direction:row-reverse}
+ #dl.spirit-dojo[data-layout=rail] .dl-home .sp-room{max-width:calc(100% - 143px)}
+ #dl.spirit-dojo[data-layout=rail] .sp-studio{top:10px;right:10px}
+}
+@media(max-width:720px) and (orientation:portrait){
+ #dl.spirit-dojo.dress .iv-items .iv-l{padding-bottom:max(12px,env(safe-area-inset-bottom))}
+ #dl.spirit-dojo.dress .iv-items .pv-d .sp-jump{float:right;min-height:40px;line-height:1.15;padding:6px 9px;margin:0 0 3px 4px;font-size:13px}
+ #dl.spirit-dojo.dress .iv-items .pv-g>:only-child{grid-column:1/-1}
+}
+@media(max-width:365px) and (max-height:650px){
+ #dl.spirit-dojo .kg.sp-inspect.compact-kit.shown .sp-power{padding:5px 4px;font-size:12px}
+ #dl.spirit-dojo .kg.sp-inspect.compact-kit.shown .sp-power strong{display:none}
+ #dl.spirit-dojo .kg.sp-inspect.compact-kit.shown .sp-power small{margin:2px;line-height:1.22}
+ #dl.spirit-dojo .kg.sp-inspect.compact-kit.shown .sp-power>div{border:0;gap:4px 2px;padding:0}
+ #dl.spirit-dojo .kg.sp-inspect.compact-kit.shown .sp-power>div>span{display:grid;min-width:26px;text-align:center;justify-items:center;gap:2px}
+ #dl.spirit-dojo .kg.sp-inspect.compact-kit.shown .sp-power>div b{margin:0}
 }

@@ -441,7 +441,15 @@
     },
     bar(x) {
       const el = $('.gl-s.' + cls(x)), v = Math.max(0, HP[x] == null ? st().hp[x] : HP[x]), p = Math.min(100, 100 * v / st().max[x]);
-      el.querySelector('.hv b').textContent = v; el.querySelector('.hb').classList.toggle('low', p < 25); el.querySelectorAll('.hb > *').forEach(b => { b.style.width = p + '%'; });
+      const hp = el.querySelector('.hb');
+      el.querySelector('.hv b').textContent = v;
+      hp.setAttribute('role','meter');
+      hp.setAttribute('aria-label', el.querySelector('.gl-n b').textContent + ' · ' + T('Gyvybės'));
+      hp.setAttribute('aria-valuemin', '0');
+      hp.setAttribute('aria-valuemax', st().max[x]);
+      hp.setAttribute('aria-valuenow', v);
+      hp.classList.toggle('low', p < 25);
+      hp.querySelectorAll('u,i').forEach(b => { b.style.width = p + '%'; });
     },
     hit(x, d) { HP[x] = Math.min(st().max[x], Math.max(1, (HP[x] == null ? st().hp[x] : HP[x]) - d)); this.bar(x); },
     say(t, html) { const e = $('.kv-say'); if (html) e.innerHTML = t; else e.textContent = t; },
