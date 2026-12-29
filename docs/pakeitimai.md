@@ -4,6 +4,14 @@ Versija rodoma šalia logotipo (tik test svetainėje ir kompiuteryje, oficialioj
 Numeris saugomas faile `public_html/app/VERSION`. Kiekvienas įkėlimas į test = nauja versija.
 Jei svetainėje matai senesnį numerį nei čia viršuje - naujausia versija dar neįkelta.
 
+## v2.45 - 2026-12-29 (Dojo vietos ir kovos būdai)
+
+- Dojo ir temos turi 15 vietų. Debesys, atspindžiai, rūkas ir pašvaistė juda pagal aplinką. Telefone kiekviena vieta turi atskirą vertikalų vaizdą.
+- Užvesk žymeklį ant kovotojo arba jį paliesk. Greta pamatysi aprangą, kovos rodiklius ir daiktų priedus. Kovodamas gali apžiūrėti ir varžovą.
+- Skrynioje atverk „Kovos būdai“. Pora tonfų, naginata, vienas ginklas arba ginklas su skydu pakeičia tik tai, ką laikai rankose. Pradiniai daiktai visiems vienodi. Jau dėvimų daiktų žaidimas savaime nekeičia.
+- Aiškiau matyti pasirinkti smūgiai, blokai ir paskutinė priešininko ataka. Sutvarkytas dvigubas ėjimas žaidžiant „Keturi iš eilės“ ir kortų dvikovos smūgio laikas.
+- Kovotojas ir gyvūnėlis užmiega nesumažėję. Neskraidantys draugai į kovą atkeliauja ant debesėlio.
+
 ## v2.44 - 2026-12-26 (Dojo vaizdo gylis)
 
 - Visose penkiose vietovėse tolimi miškai ir kalnai atrodo švelniau. Aikštelės, nameliai ir jų daiktai išlieka ryškesni. Atskirai pritaikyti vaizdai telefonams ir kovoms.

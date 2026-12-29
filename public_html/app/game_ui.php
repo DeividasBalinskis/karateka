@@ -93,6 +93,7 @@ function game_window_html(array $hero, array $heroes, array $open = []): string
             $js .= design_notes_script(SPIRIT_REVIEW);
         }
         $js .= '<script src="' . e(asset_url('assets/game-spirit-pets.js')) . '"></script>';
+        $js .= '<script src="' . e(asset_url('assets/game-spirit-weather.js')) . '"></script>';
         $js .= '<script src="' . e(asset_url('assets/game-spirits.js')) . '"></script>';
     }
     return '<link rel="stylesheet" href="' . e(asset_url('assets/game-langas.css')) . '"><link rel="stylesheet" href="' . e(asset_url('assets/game-dvikovos.css')) . '"><link rel="stylesheet" href="' . e(asset_url('assets/game-busenos.css')) . '">'

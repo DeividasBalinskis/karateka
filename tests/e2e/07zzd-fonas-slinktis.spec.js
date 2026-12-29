@@ -126,7 +126,19 @@ test('other pages and the Dojo keep their picture as before', async ({ browser }
     await p.goto(u);
     await go(p, 1);
     const z = await bg(p);
-    check(`${u}: still picture, screen high`, !z.on && Math.abs(z.y) < 0.5 && Math.abs(z.h - z.vh) <= 1 && !z.v && z.img, s(z));
+    check(`${u}: fixed full-height layer`, !z.on && Math.abs(z.y) < 0.5 && Math.abs(z.h - z.vh) <= 1 && !z.v, s(z));
+    if (u === 'admin/') {
+      // The club dashboard uses its own quiet two-colour surface. A picture
+      // here, an empty layer, or accidentally reaching another page is a bug.
+      const gradient = await p.evaluate(() => {
+        const bg = getComputedStyle(document.body, '::before').backgroundImage;
+        return document.body.classList.contains('is-admin') && /^linear-gradient\(/.test(bg)
+          && new Set(bg.match(/rgba?\([^)]+\)/g)).size >= 2;
+      });
+      check('admin: club surface without the game picture', gradient && !z.img, s(z));
+    } else {
+      check('events: still picture', z.img, s(z));
+    }
   }
   await p.goto('dojo.php');
   const d = await p.evaluate(() => ({ on: document.body.classList.contains('fono-slinktis'), js: !!document.querySelector('script[src*="fono-slinktis"]'), v: document.body.style.getPropertyValue('--fs-y') }));

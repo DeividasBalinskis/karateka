@@ -231,7 +231,7 @@ function font_picker_html(): string
 function site_theme(): string
 {
     $t = (string) site_setting('site_theme', 'light');
-    return isset(THEMES[$t]) ? $t : 'light';
+    return isset(THEMES[$t]) || (game_spirits() && isset(SPIRIT_ROOMS[$t])) ? $t : 'light';
 }
 
 /** Kokia tema rodoma: prisijungusiam - jo pasirinkta (išsaugota paskyrai), kitiems - svetainės.
@@ -241,7 +241,7 @@ function current_theme(): string
     $a = current_account();
     $t = (string) ($a['theme'] ?? '');
     if (game_spirits()) {
-        return spirit_theme(isset(THEMES[$t]) ? $t : site_theme());
+        return spirit_theme(isset(THEMES[$t]) || isset(SPIRIT_ROOMS[$t]) ? $t : site_theme());
     }
     if (!$a) {
         return site_theme();
@@ -251,7 +251,7 @@ function current_theme(): string
 
 function theme_is_dark(string $t): bool
 {
-    return !empty(THEMES[$t][2]);
+    return !empty(THEMES[SPIRIT_ROOMS[$t][2] ?? $t][2]);
 }
 
 /** body atributai: data-theme ir tamsiai temai - klasė theme-dark */
@@ -404,7 +404,8 @@ function theme_picker_html(string $scope, string $current, string $btnClass = ''
     if ($scope === 'me' && game_spirits()) {
         $list = [];
         foreach (SPIRIT_ROOMS as $id => [$file, $name]) {
-            $list[$id] = [THEMES[$id][0], $name, THEMES[$id][2], ''];
+            $base = SPIRIT_ROOMS[$id][2] ?? $id;
+            $list[$id] = [THEMES[$base][0], $name, THEMES[$base][2], ''];
             $tiles[$id] = url(SPIRIT_SCENES . 'thumb/' . $file . '.png');
         }
     } elseif ($scope === 'me') {
@@ -417,9 +418,10 @@ function theme_picker_html(string $scope, string $current, string $btnClass = ''
         }
     }
     foreach ($list as $id => [$icon, $name, $dark, $scene]) {
-        $bg = THEME_PAPER[$id] . " url('" . ($tiles[$id] ?? url('img/temos/' . $scene)) . "') center/cover no-repeat";
+        $palette = SPIRIT_ROOMS[$id][2] ?? $id;
+        $bg = THEME_PAPER[$palette] . " url('" . ($tiles[$id] ?? url('img/temos/' . $scene)) . "') center/cover no-repeat";
         $btn = '<button type="button" class="tp-sw' . ($id === $current ? ' on' : '') . '" data-theme-id="' . $id . '" data-dark="' . ($dark ? 1 : 0) . '" aria-pressed="' . ($id === $current ? 'true' : 'false') . '">'
-            . '<span class="tp-prev" style="background:' . e($bg) . '; --sw:' . e(THEME_ACCENTS[$id] ?? 'transparent') . '"></span><span class="tp-name">' . e(t($name)) . '</span></button>';
+            . '<span class="tp-prev" style="background:' . e($bg) . '; --sw:' . e(THEME_ACCENTS[$palette] ?? 'transparent') . '"></span><span class="tp-name">' . e(t($name)) . '</span></button>';
         $html .= $likes ? '<div class="tp-item">' . $btn . design_like_html('theme', $id, $named, $me) . '</div>' : $btn;
     }
     if ($scope === 'budo' && can('budo')) {

@@ -2,7 +2,7 @@
 // Dojo apranga (Deividas 2026-12-17 07:39 ir 07:44): virš kovotojo penki permatomi langeliai - galva, kimono, ant krūtinės, dešinė ir kairė ranka - ir atskirai gyvūnėlis.
 // Daiktai skirstomi į ginklus (vienos rankos, ilgi dvirankiai, skydai) ir apsaugą (galvai, kūnui).
 // Ženklų („5 tipų“) daiktai lieka savo vietose t_<vieta>, kaip ir anksčiau: raištis ant galvos, kimono, medalionas ant krūtinės, ginklas dešinėje rankoje.
-// Pradinis rinkinys (du pagaliai, kardas, lazda, lenta, kibiras, puodas, amuletas) - s_<langelis>. Langelyje - vienas daiktas: užsidėjus kitą, ankstesnis nusiimamas.
+// Pradinis rinkinys - s_<langelis>. Langelyje - vienas daiktas: užsidėjus kitą, ankstesnis nusiimamas.
 // Pradinių daiktų negalima išmainyti (game_trade leidžia tik i_, c_, p_), jų nėra ir dovanose - todėl jų negalima nei padauginti, nei prarasti.
 // Čia nėra GAME_* konstantų viršuje: failą skaito ir taisyklių testai be duomenų bazės.
 
@@ -13,13 +13,39 @@ const GT_SQUARE_SLOT = ['galva' => 'raistis', 'kunas' => 'kimono', 'krutine' => 
 const GT_KIT = [
     's_pagalys'  => ['one', 'Pagalys', 2, ['hit' => 1]],
     's_kardas'   => ['one', 'Medinis kardas', 1, ['crit' => 3]],
+    's_trumpas'  => ['one', 'Tonfa', 2, ['hit' => 1]],
+    's_dvirankis'=> ['two', 'Naginata', 1, ['crit' => 3]],
+    's_kimono'   => ['body', 'Mokinio kimono', 1, ['hp' => 2]],
+    's_liemene'  => ['body', 'Treniruočių liemenė', 1, ['armor' => 1]],
+    's_salmas'   => ['head', 'Mokinio šalmas', 1, ['dodge' => 2]],
     's_lazda'    => ['two', 'Ilga lazda', 1, ['hit' => 2]],
     's_lenta'    => ['shield', 'Lentos skydas', 1, []],
     's_kibiras'  => ['head', 'Kibiras', 1, ['hp' => 3]],
     's_puodas'   => ['head', 'Puodas', 1, ['armor' => 1]],
     's_amuletas' => ['chest', 'Medinis amuletas', 1, ['dodge' => 2]],
 ];
-const GT_KIT_DRESS = ['desine' => 's_kardas', 'kaire' => 's_lenta', 'galva' => 's_kibiras', 'krutine' => 's_amuletas'];   // vieną kartą - tik į tuščius langelius
+const GT_KIT_DRESS = ['desine' => 's_kardas', 'kaire' => 's_lenta', 'galva' => 's_salmas', 'kunas' => 's_kimono', 'krutine' => 's_amuletas'];   // vieną kartą - tik į tuščius langelius
+// Tik rankos. Abi pozicijos tikrinamos kartu prieš įrašant rinkinį.
+const GT_START_HANDS = [
+    'shield' => ['s_kardas', 's_lenta'],
+    'dual' => ['s_trumpas', 's_trumpas'],
+    'staff' => ['s_dvirankis', ''],
+    'one' => ['s_kardas', ''],
+];
+
+function gt_start_hands(array $eq, array $have, string $style): ?array
+{
+    if (!isset(GT_START_HANDS[$style])) {
+        return null;
+    }
+    [$right, $left] = GT_START_HANDS[$style];
+    if ($right === $left && ($have[$right] ?? 0) < 2) {
+        return null;
+    }
+    $put = gt_gear_put($eq, $have, 'desine', $right);
+    return $put === null ? null : gt_gear_put($put, $have, 'kaire', $left);
+}
+
 const GT_TWO_HANDED = ['i_ginklas_vanduo'];   // ženklų ginklas, laikomas abiem rankom (Upės lazda)
 const GT_KIND_SQUARES = ['one' => ['desine', 'kaire'], 'two' => ['desine'], 'shield' => ['kaire'], 'head' => ['galva'], 'body' => ['kunas'], 'chest' => ['krutine']];
 // Kovos būdas pagal tai, kas rankose. Ką kiekvienas reiškia karate kovoje - GT_STYLE_SAY (skaičiai - game_types.php: GT_DUAL_K, GT_STAFF_K, GT_SHIELD_K)
@@ -193,6 +219,6 @@ function gt_gear_catalog(): array
     foreach (GT_KIT as $k => $it) {
         $kit[$k] = [$it[0], t($it[1]), $it[3]];
     }
-    return ['squares' => array_map('t', GT_SQUARES), 'kit' => $kit, 'two' => GT_TWO_HANDED, 'styles' => array_map('t', GT_STYLES), 'styleSay' => array_map('t', GT_STYLE_SAY),
+    return ['hands' => GT_START_HANDS, 'squares' => array_map('t', GT_SQUARES), 'kit' => $kit, 'two' => GT_TWO_HANDED, 'styles' => array_map('t', GT_STYLES), 'styleSay' => array_map('t', GT_STYLE_SAY),
             'perks' => GT_PERKS, 'perkV' => GT_PERK_V, 'perkSay' => array_map(function ($p) { return [t($p[0]), t($p[1])]; }, GT_PERK_SAY)];
 }

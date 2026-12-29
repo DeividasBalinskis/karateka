@@ -134,6 +134,29 @@ function gt_power_board(array $b, string $pet, array $mv, int $p)
     return null;
 }
 
+/** Skaičiuojama vienodai žaidėjui, botui ir pasibaigus laikui. */
+function gt_free_columns(array $st): array
+{
+    $wall = ($st['wall']['side'] ?? '') === $st['turn'] ? $st['wall']['col'] : -1;
+    $used = $st['two'] === 1 ? $st['twoCol'] : -1;
+    return array_values(array_filter(range(0, BOARD_W - 1), static function ($c) use ($st, $wall, $used) {
+        return $c !== $wall && $c !== $used && board_drop_row($st['board'], $c) >= 0;
+    }));
+}
+
+function gt_skip_blocked(array &$st): bool
+{
+    if (!empty($st['end']) || gt_free_columns($st)) {
+        return false;
+    }
+    $st['turn'] = $st['turn'] === 'a' ? 'b' : 'a';
+    $st['wall'] = null;
+    $st['two'] = 0;
+    $st['twoCol'] = -1;
+    $st['hint'] = null;
+    return true;
+}
+
 /** Ėjimas: ['pet' => 1, …] - gyvūnėlio veiksmas, ['col' => n] - žetonas. Klaida - ['error' => …] */
 function gt_board_move(array $m, string $side, array $mv): array
 {
@@ -161,6 +184,9 @@ function gt_board_move(array $m, string $side, array $mv): array
             }
             $st['wallNext'] = ['side' => $opp, 'col' => $c, 'n' => 2];
         } elseif ($sp === 'bunny') {
+            if (count(gt_free_columns($st)) < 2) {
+                return ['error' => t('Reikia dviejų laisvų stulpelių.')];
+            }
             $st['two'] = 2;
         } elseif ($sp === 'owlet') {
             $st['hint'] = ['side' => $side, 'col' => gt_best_col($b, $p, 4, $st['wall'] && $st['wall']['side'] === $side ? $st['wall']['col'] : -1)];
@@ -246,6 +272,7 @@ function gt_board_move(array $m, string $side, array $mv): array
         }
         unset($st['wallNext']);
         $st['turn'] = $opp;
+        gt_skip_blocked($st);
     }
     $st['deadline'] = time() + GT_TABLE_SEC + GT_SHOW_SEC;
     $st['log'] = array_slice($st['log'], -20);
@@ -302,12 +329,15 @@ function gt_board_think(array $st, string $side, string $lvl): array
     if ($st['two'] === 1) {
         $blocked = $st['twoCol'];
     }
-    $free = array_values(array_filter(range(0, BOARD_W - 1), function ($c) use ($b, $blocked) { return $c !== $blocked && board_drop_row($b, $c) >= 0; }));
+    $free = gt_free_columns($st);
     if ($lvl === 'easy' && $free && random_int(1, 100) <= 45) {
         return ['col' => $free[random_int(0, count($free) - 1)]];
     }
     $depth = ['easy' => 1, 'normal' => 2, 'hard' => 4][$lvl];
     $col = gt_best_col($b, $p, $depth, $blocked);
+    if ($free && !in_array($col, $free, true)) {
+        $col = $free[0];
+    }
     $after = $b;
     if (board_drop_row($b, $col) >= 0) {
         $after[board_drop_row($b, $col)][$col] = $p;
@@ -422,7 +452,7 @@ function gt_board_play(array $m, string $side, array $mv): array
             $r = gt_board_move($m, 'b', ['col' => gt_best_col($m['state']['board'], 2, 1, $m['state']['wall']['col'] ?? -1)]);
         }
         if (isset($r['error'])) {
-            $ok = array_values(array_filter(range(0, BOARD_W - 1), function ($c) use ($m) { return board_drop_row($m['state']['board'], $c) >= 0 && $c !== ($m['state']['wall']['col'] ?? -1) && $c !== ($m['state']['two'] === 1 ? $m['state']['twoCol'] : -1); }));
+            $ok = gt_free_columns($m['state']);
             $r = $ok ? gt_board_move($m, 'b', ['col' => $ok[0]]) : $r;
         }
         if (isset($r['error'])) {
@@ -442,18 +472,21 @@ function gt_board_play(array $m, string $side, array $mv): array
 function gt_board_tick(array $m): array
 {
     $st = $m['state'];
-    if ($m['status'] !== 'active' || !empty($st['end']) || !empty($st['bot']) || time() <= (int) ($st['deadline'] ?? PHP_INT_MAX)) {
+    if ($m['status'] !== 'active' || !empty($st['end'])) {
         return $m;
     }
-    $x = $st['turn'];
-    $shut = [$st['wall'] && $st['wall']['side'] === $x ? $st['wall']['col'] : -1, $st['two'] === 1 ? $st['twoCol'] : -1];
-    $free = array_values(array_filter(range(0, BOARD_W - 1), function ($c) use ($st, $shut) { return !in_array($c, $shut, true) && board_drop_row($st['board'], $c) >= 0; }));
-    if (!$free) {   // visi likę stulpeliai uždaryti - ėjimas pereina kitam
-        $m['state']['turn'] = $x === 'a' ? 'b' : 'a';
-        $m['state']['wall'] = null;
-        $m['state']['two'] = 0;
+    // Older saved rounds can already be waiting for an impossible drop.
+    if (gt_skip_blocked($m['state'])) {
         $m['state']['deadline'] = time() + GT_TABLE_SEC;
         fight_store($m);
+        $st = $m['state'];
+    }
+    $x = $st['turn'];
+    if (!empty($st['bot']) ? $x !== 'b' : time() <= (int) ($st['deadline'] ?? PHP_INT_MAX)) {
+        return $m;
+    }
+    $free = gt_free_columns($st);
+    if (!$free) {
         return $m;
     }
     $m['state']['auto'][$x] = ($st['auto'][$x] ?? 0) + 1;

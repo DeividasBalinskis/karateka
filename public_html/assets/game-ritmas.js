@@ -117,8 +117,9 @@
     top();
   }
   function top() {
+    var ticket = top.active = {};
     api({ top: 1, game: 'ritmas', song: song }).then(function (d) {
-      var el = document.getElementById('rt-top'); if (!el || !d.ok) return;
+      var el = document.getElementById('rt-top'); if (!el || !d.ok || ticket !== top.active) return;
       el.innerHTML = d.top.length ? '<div class="g-sub">' + (INK ? '' : '🏅 ') + T('Savaitės geriausi') + ' · ' + SONGS[song].n + '</div><ol class="ar-top">' + d.top.map(function (r) { return '<li><span>' + esc(r.name) + '</span><b>' + r.score + '</b></li>'; }).join('') + '</ol>' : '';
     });
   }

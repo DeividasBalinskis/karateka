@@ -10,7 +10,7 @@ csrf_check();
 if (post('action') === 'like') {   // v1.95: „👍 Patinka“ temai ar šriftui (administratoriai)
     $kind = (string) post('kind');
     $id = (string) post('id');
-    if (!can('design') || !in_array($kind, ['theme', 'font'], true) || !($kind === 'theme' ? isset(THEMES[$id]) : isset(FONTS[$id]))) {
+    if (!can('design') || !in_array($kind, ['theme', 'font'], true) || !($kind === 'theme' ? (isset(THEMES[$id]) || (game_spirits() && isset(SPIRIT_ROOMS[$id]))) : isset(FONTS[$id]))) {
         http_response_code(403);
         exit(json_encode(['ok' => false]));
     }
@@ -43,7 +43,7 @@ if (post('action') === 'review') {   // v2.22: kovotojo, gyvūnėlio ar temos ve
     exit(json_encode(['ok' => true]));
 }
 $theme = (string) post('theme');
-if (!isset(THEMES[$theme]) || (post('scope') === 'me' && game_spirits() && !isset(SPIRIT_ROOMS[$theme]))) {
+if ((post('scope') === 'me' && game_spirits()) ? !isset(SPIRIT_ROOMS[$theme]) : !isset(THEMES[$theme])) {
     http_response_code(400);
     exit(json_encode(['ok' => false, 'error' => 'Tokios temos nėra.']));
 }

@@ -46,6 +46,7 @@
       s.timers.delete(id);
       if (S !== s) return;
       if (!s.root.isConnected) { close(); return; }   // the host removed us
+      if(s.root.closest('[inert]')){later(fn,150);return}
       fn();
     }, ms);
     s.timers.add(id);
@@ -124,7 +125,7 @@
       const k = s.seq[i++];
       light(k, i);
       s.sr.textContent = i + '. ' + s.T(MOVES[k].l);   // screen readers hear the order too
-      play(s.o, 'tap');
+      play(s.o, 'kata'+k);
       later(function () { dark(k); later(step, gap); }, on);
     };
     later(step, slow ? 900 : 450);
@@ -141,7 +142,7 @@
     if (s.fl[k]) { clearTimeout(s.fl[k]); s.timers.delete(s.fl[k]); }
     light(k, s.pos);
     s.fl[k] = later(function () { dark(k); }, TAP);
-    play(s.o, 'tap');
+    play(s.o, 'kata'+k);
     if (s.pos === s.seq.length) win();
   }
   function win() {
@@ -167,6 +168,7 @@
   }
   function onKey(e) {   // document, capture phase: Esc must not also close the Dojo window
     const s = S;
+    if (s?.root?.closest('[inert]')) return;
     if (!s) return;
     if (!s.root.isConnected) { close(); return; }
     if (e.key === 'Escape' || e.key === 'Esc') { e.preventDefault(); e.stopPropagation(); close(); return; }
@@ -185,6 +187,7 @@
   // Focus stays in the open game: nothing outside (a Dojo bubble, toast or gift under our backdrop) may take it
   function onFocus(e) {   // document, capture
     const s = S;
+    if (s?.root?.closest('[inert]')) return;
     if (!s) return;
     if (s.root.contains(e.target)) { s.last = e.target; return; }
     if (!s.root.isConnected) { s.prev = null; close(); return; }   // the host removed us and chose a new focus - leave it there

@@ -272,5 +272,37 @@ foreach ($builds as $a) {
     }
 }
 $ok("$games whole fights of every kind against every kind: lives within bounds, the right number of blows, each perk at most once", !$bad, array_slice($bad, 0, 3));
+require_once dirname(__DIR__, 2) . '/public_html/app/game_board.php';
+require_once dirname(__DIR__, 2) . '/public_html/app/game_duels.php';
+$kit = array_map(fn ($item) => $item[2], GT_KIT);
+$ok('starter set has all slots and a pair of tonfas', $kit['s_trumpas'] === 2 && $kit['s_dvirankis'] === 1 && count(GT_KIT_DRESS) === 5);
+foreach (GT_KIT_DRESS as $slot => $key) {
+    $ok('starter fits ' . $slot, gt_gear_fits($key, $slot));
+}
+$hold = ['s_kunas'=>'s_liemene','s_galva'=>'s_salmas'];
+foreach (GT_START_HANDS as $style => $items) {
+    $outfit = gt_start_hands($hold, $kit, $style);
+    $mode = gt_gear(['id'=>0,'equipped'=>$outfit], $kit);
+    $ok('starter hands ' . $style, $mode['style'] === $style && array_intersect_assoc($hold, $outfit) === $hold);
+}
+$ok('no partial or forged presets', gt_start_hands([], ['s_trumpas'=>1], 'dual') === null && gt_start_hands([], [], 'unknown') === null);
+$pair = gt_gear(['id' => 0, 'equipped' => ['s_desine'=>'s_trumpas','s_kaire'=>'s_trumpas']], $kit);
+$ok('two short swords each give one point', $pair['style'] === 'dual' && $pair['hit'] === ['desine'=>1, 'kaire'=>1]);
+$player = ['pet'=>'bunny', 'petName'=>'Test', 'left'=>1, 'again'=>1];
+$round = ['state'=>gt_board_state($player,$player),'status'=>'active'];
+$round['state']['board'] = array_fill(0, BOARD_H, array_fill(0, BOARD_W, 3));
+$round['state']['board'][0][0] = $round['state']['board'][0][1] = 0;
+$round['state']['wall'] = ['side'=>'a','col'=>1,'n'=>1];
+$ok('bunny needs two legal columns', isset(gt_board_move($round, 'a', ['pet'=>1])['error']));
+$round['state']['wall'] = null;
+$bunny = gt_board_move($round, 'a', ['pet'=>1]);
+$bunny = gt_board_move($bunny, 'a', ['col'=>0]);
+$ok('second drop has a legal destination',gt_free_columns($bunny['state']) === [1]);
+$round['state']['sides']['a']['pet']='puppy';
+$guard = gt_board_move($round, 'a', ['pet'=>1, 'c'=>0]);
+$guard = gt_board_move($guard, 'a', ['col'=>1]);
+$ok('blocked opponent passes once', $guard['state']['turn']==='a' && $guard['state']['wall']===null && gt_free_columns($guard['state']) === [0]);
+$end = gt_board_move($guard,'a',['col'=>0]);
+$ok('the last token ends the game', $end['status']==='done');
 $ok('no PHP warnings', !$noise, array_slice(array_unique($noise), 0, 5));
 echo PHP_EOL . json_encode($out, JSON_UNESCAPED_UNICODE);

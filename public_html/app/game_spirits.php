@@ -1,12 +1,22 @@
 <?php
 // Žaidėjo Dojo ir svetainės vietos. Inventoriaus raktai išlieka tie patys.
-const SPIRIT_SCENES = 'img/zaidimas/spirits/r46/';
+const SPIRIT_SCENES = 'img/zaidimas/spirits/r50/';
 const SPIRIT_ROOMS = [
     'sakura' => ['01-Cherry-Basin', 'Vyšnių slėnis'],
     'mountains' => ['03-High-Pass', 'Kalnų perėja'],
     'autumn' => ['05-Golden-Bell', 'Aukso varpas'],
     'sea' => ['06-Pearl-Stairs', 'Perlų laiptai'],
     'dojo' => ['10-Indigo-Keep', 'Indigo tvirtovė'],
+    'lighthouse' => ['11-Lighthouse-Sound', 'Švyturio sąsiauris', 'sea', 'Švyturio stiklas'],
+    'mist' => ['12-Mist-Terraces', 'Miglos terasos', 'nature', 'Orchidėjos žiedas'],
+    'sundial' => ['13-Sun-Dial', 'Saulės laikrodis', 'dunes', 'Žalvario žiedas'],
+    'starwell' => ['14-Starwell', 'Žvaigždžių šulinys', 'space', 'Ametisto šukė'],
+    'maple' => ['15-Maple-Steam', 'Klevų versmės', 'autumn', 'Gintarinis klevas'],
+    'thyme' => ['16-Thyme-Valley', 'Čiobrelių slėnis', 'light', 'Čiobrelių šakelė'],
+    'northern' => ['17-Northern-Crossing', 'Šiaurės perėja', 'aurora', 'Ledo žvaigždė'],
+    'raingate' => ['18-Rain-Gate', 'Lietaus vartai', 'nature', 'Bambuko žiedas'],
+    'spore' => ['19-Spore-Light', 'Švytinti giria', 'space', 'Švytinti spora'],
+    'cinder' => ['20-Cinder-Coast', 'Žarijų krantas', 'dark', 'Lavos akmenėlis'],
 ];
 const SPIRIT_IDS = [
     'stone'=>'K01', 'icepanda'=>'K02', 'bison'=>'K04', 'hedgehog'=>'K05',
@@ -48,8 +58,10 @@ function spirit_window(array &$cfg): void
     $art = url(SPIRIT_SCENES);
     $cfg['spirits'] = ['base' => $base, 'art' => $art, 'ids' => SPIRIT_IDS, 'rooms' => []];
     $cfg['catalog']['places225'] = [];
+    $cfg['gt']['places'] = [];
     foreach (SPIRIT_ROOMS as $k => [$file, $name]) {
         $cfg['spirits']['rooms'][$k] = $file;
+        $cfg['gt']['places'][$k] = [t($name), t(SPIRIT_ROOMS[$k][3] ?? GT_PLACES[$k])];
         $cfg['catalog']['places225'][] = [$k, $k, t($name), '', $art . 'rooms/' . $file . '.png', '', $art . 'thumb/' . $file . '.png'];
     }
     $cfg['gt']['book']['places'] = count(SPIRIT_ROOMS);

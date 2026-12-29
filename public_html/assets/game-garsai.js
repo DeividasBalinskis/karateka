@@ -51,9 +51,11 @@
 
   var SND = {   // r - kiekvieną kartą truputį kitaip
     tap: function (r) { wood(610 * r, .22); },
+    ok: function (r) { pluck(p5(1)*r,.16,0,.32); pluck(p5(3)*r,.13,.09,.43); },
+    pat: function (r) { tone(420*r,{ f2:660*r,d:.16,g:.17 }); tone(530*r,{ f2:820*r,at:.09,d:.19,g:.12 }); },
     open: function (r) { air(420, { f2: 1500 * r, a: .05, d: .20, g: .16, q: .9 }); pluck(p5(0) * r, .15, .03, .5); pluck(p5(3) * r, .13, .11, .6); },
     close: function (r) { air(1300 * r, { f2: 380, a: .03, d: .18, g: .14, q: .9 }); wood(430 * r, .16, .07); },
-    hit: function (r) { drum(74 * r, .66, .20); air(1050 * r, { f2: 420, d: .07, g: .24, q: .6 }); wood(290 * r, .20, .004); },
+    hit: function (r) { drum(92*r,.54,.17); wood(405*r,.24,.006); tone(760*r,{f2:290*r,d:.094,g:.16,at:.01}); },
     crit: function (r) { drum(60 * r, .82, .42); air(1300 * r, { f2: 380, d: .13, g: .28, q: .5 }); wood(270 * r, .34, .004); pluck(p5(5) * r, .13, .05, .9); pluck(p5(7) * r, .10, .10, .9); },
     swing: function (r) { air(640 * r, { f2: 1350 * r, a: .03, d: .09, g: .11, q: 1.2 }); },   // staigus šuolis prieš smūgį - tylus oras
     // Pataikė - vienas žemas dūžis lygiai smūgio akimirką; blokas - aštrus medis, po 60 ms atsako antras, aukštesnis; pro šalį - tik oras, truputį vėliau
@@ -70,12 +72,22 @@
     trade: function (r) { pluck(p5(1) * r, .16, 0, .5); pluck(p5(4) * r, .16, .09, .5); air(700, { f2: 1600, a: .04, d: .14, g: .10, at: .02 }); pluck(p5(3) * r, .16, .22, .7); },
     star: function (r) { tone(p5(8) * r, { a: .006, d: .9, g: .14, w: .6 }); tone(p5(10) * r, { a: .006, d: .7, g: .07, at: .05, w: .6 }); },
     step: function (r) { air(230 * r, { type: 'lowpass', a: .012, d: .07, g: .30 }); tone(88 * r, { d: .06, g: .12 }); },
+    perfect: function (r) { SND.hit(r); pluck(p5(3), .16, .055, .27); pluck(p5(5), .13, .14, .42); },
+    release: function (r) { air(870 * r, { f2: 410 * r, a: .12, d: .88, g: .11, q: .9 }); },
     breath: function (r) { air(620 * r, { f2: 900 * r, a: .55, d: .75, g: .13, q: .8 }); }
   };
+  [0,2,3,5].forEach(function (degree,i) {
+    SND['catch'+i]=function(){
+      var f=band ? note(band.root,band.sc,degree+5) : p5(degree);
+      tone(f,{a:.012,d:.42,g:.14,w:.32});
+      tone(f*1.5,{at:.05,d:.32,g:.07,w:.25});
+    };
+    SND['kata'+i]=function(){ wood(325+60*i,.12); pluck(p5(degree),.18,0,.34); };
+  });
   var LONG = { win: 2200, lose: 2200, gift: 1100, combo: 1100, breath: 1300, crit: 900, star: 900 };
   function play(name) {
     var f = Object.prototype.hasOwnProperty.call(SND, name) && SND[name]; if (!f || !on || !ctx || document.hidden) return;
-    var t = Date.now(); busy = busy.filter(function (x) { return x.end > t; }); if (busy.length >= 6 || busy.some(function (x) { return x.n === name && t - x.at < 35; })) return;   // daugiau kaip šeši kartu - jau triukšmas
+    var t = Date.now(); busy = busy.filter(function (x) { return x.end > t; }); if (busy.length >= (/^(hit|block|miss|crit|win|lose|kata)/.test(name) ? 6 : 4) || busy.some(function (x) { return x.n === name && t - x.at < 35; })) return;   // daugiau kaip šeši kartu - jau triukšmas
     busy.push({ n: name, at: t, end: t + (LONG[name] || 320) }); try { f(rnd(.965, 1.035)); } catch (e) { /* garsas - ne svarbiausia */ }
   }
 
@@ -97,6 +109,30 @@
     br.buffer = white; br.loop = true; br.connect(bf); br.connect(b2); [s1, s2, lfo].forEach(function (s) { s.start(t); s.stop(end + .9); }); br.start(t, Math.random()); br.stop(end + .9);
   }
   /** Frazė: klausimas baigiasi kvinta, atsakymas - pagrindiniu tonu. Dalis frazių pakartoja ankstesnį motyvą kitame aukštyje */
+  // Match accents share the room's flute, tonic, scale and music bus.
+  // Schedule one bar ahead against the audio clock, independent of frame rate.
+  var match = '';
+  function pulse(b) {
+    if (b.dead || !ctx) return;
+    var step = match === 'kova' ? .284 : .337, tick = ctx.currentTime;
+    var startAt = Math.max(b.next || 0, tick + .045), bar = b.bar++ % 8;
+    var pattern = [[0,2,3,1],[0,2,5,3],[-1,1,3,2],[0,3,2,0],[0,2,3,5],[1,2,4,3],[2,1,0,-1],[0,3,1,0]][bar];
+    pattern.forEach(function (degree,i) {
+      var at = startAt - tick + i * 2 * step;
+      var f = note(b.root, b.sc, degree);
+      tone(f/2, {type:'triangle',g:i%2 ? .087 : .12,d:.36,at:at,to:b.bus});
+      if (i===0 || i===2) tone(164,{f2:77,slide:.085,d:.24,g:.21,at:at,to:b.bus});
+      if (i!==2) tone(f*2,{g:.052,d:.18,at:at+step,to:b.bus});
+      if (bar%2===0 && (i===0||i===3)) {
+        // Keep the response warm when the room has a higher tonic.
+        flute(b,f<305?f*2:f,startAt+i*2*step,step*(i?1.5:2.8),.095);
+      } else if (bar%2 && i===1) {
+        tone(f,{type:'triangle',g:.078,d:.43,at:at,to:b.bus});
+      }
+    });
+    b.next=startAt+8*step;
+    b.tm=setTimeout(function(){pulse(b);},Math.max(60,(b.next-ctx.currentTime-.18)*1000));
+  }
   function phrase(b) {
     if (b.dead || !ctx) return; var n = 3 + Math.floor(rnd(0, 4)), m = b.motif && Math.random() < .42 ? b.motif.slice() : null, i, at = ctx.currentTime + .15, pos, sum = 0;
     if (!m) { m = []; for (i = 0; i < n; i++) m.push([pick([-2, -1, -1, 1, 1, 2, 3]), pick([.5, .75, 1, 1, 1.5, 2])]); b.motif = m; }
@@ -119,8 +155,9 @@
     else { var chirp = function () { if (b.dead) return; var f = rnd(3500, 4100), n = 2 + Math.floor(rnd(0, 3)); for (var i = 0; i < n; i++) tone(f, { a: .012, d: .035, g: .020 * k, at: i * .075, to: b.bus, w: .1 }); b.tk = setTimeout(chirp, rnd(1300, 4200)); }; b.tk = setTimeout(chirp, 900); }
   }
   function start(name) {
-    var q = TH[name] || TH.light; stop(.9); var b = band = { sc: q[0], root: q[1], beat: q[2], br: q[3], src: [], bus: gain(0, music) }; b.bus.connect(gain(.42, wet)); b.bus.connect(gain(.5, echo));
-    b.bus.gain.setValueAtTime(0, ctx.currentTime); b.bus.gain.linearRampToValueAtTime(1, ctx.currentTime + 2.2); bed(b, q[4], q[5]); b.tm = setTimeout(function () { phrase(b); }, 1200);
+    var rooms = {lighthouse:'sea',mist:'nature',sundial:'dunes',starwell:'space',maple:'autumn',thyme:'light',northern:'aurora',raingate:'nature',spore:'space',cinder:'dark'};
+    var q = TH[name] || TH[rooms[name]] || TH.light; stop(.9); var b = band = { sc: q[0], root: q[1], beat: q[2], br: q[3], src: [], bus: gain(0, music) }; b.bus.connect(gain(.42, wet)); b.bus.connect(gain(.5, echo));
+    b.bus.gain.setValueAtTime(0, ctx.currentTime); b.bus.gain.linearRampToValueAtTime(1, ctx.currentTime + 2.2); bed(b, q[4], q[5]); if (match) { b.bar=0; pulse(b); return; } b.tm = setTimeout(function () { phrase(b); }, 1200);
   }
   function stop(s) {
     var b = band; band = null; if (!b || !ctx) return; b.dead = true; clearTimeout(b.tm); clearTimeout(b.tk); var t = ctx.currentTime, g = b.bus.gain; g.cancelScheduledValues(t); g.setTargetAtTime(0, t, s / 3 || .01);
@@ -130,6 +167,13 @@
   // Muzika (fleita ir vietos fonas) - atskiras jungiklis (v2.25): pati neįsijungia, kol jos neįjungi; įsimenama „dojo-muzika“. Veiksmų garsus valdo on/toggle
   var MKEY = 'dojo-muzika', mus = false; try { mus = localStorage.getItem(MKEY) === '1'; } catch (e) { /* neįsimena */ }
   window.DojoSound = {
+    mode: function (game) {
+      if (match === game) return;
+      match = game;
+      if (band && th && on && mus && !document.hidden) {
+        try { start(th); } catch (e) { stop(.1); }
+      }
+    },
     get on() { return on; },
     get music() { return mus; },
     musicToggle: function () { mus = !mus; try { localStorage.setItem(MKEY, mus ? '1' : '0'); } catch (e) { /* neįsimena */ } if (mus) { if (!on) { on = true; try { localStorage.setItem(KEY, '1'); } catch (e) { /* neįsimena */ } } wake(); if (ctx && th && !band) { try { start(th); } catch (e) { /* tyla */ } } } else stop(1.2); return mus; },

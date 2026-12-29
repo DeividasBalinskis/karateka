@@ -382,8 +382,9 @@
     loadTop(lv);
   }
   function loadTop(lv) {
+    var ticket = loadTop.active = {};
     api({ top: 1, game: 'greita', song: lv }).then(function (d) {
-      var el = document.getElementById('gr-top'); if (!el || !d.ok) return;
+      var el = document.getElementById('gr-top'); if (!el || !d.ok || ticket !== loadTop.active) return;
       el.innerHTML = d.top.length ? '<div class="g-sub">🏅 ' + T('Savaitės geriausi') + ' · ' + LV[lv].n + '</div><ol class="ar-top">' + d.top.map(function (r) { return '<li><span>' + esc(r.name) + '</span><b>' + r.score + '</b></li>'; }).join('') + '</ol>' : '';
     });
   }
@@ -404,9 +405,9 @@
     g.names = { me: me.publicName || me.name, bot: L.name };
     grHp();
     root.onclick = null;
-    root.onpointerdown = function (e) { var t = e.target.closest('button'); if (!t || !g || g.over) return; if (t.dataset.blk) { e.preventDefault(); doGuard(t.dataset.blk); } if (t.dataset.atk) { e.preventDefault(); doAttack(t.dataset.atk); } };
+    root.onpointerdown = function (e) { var t = e.target.closest('button'); if (!t || !g || !g.t0 || g.over) return; if (t.dataset.blk) { e.preventDefault(); doGuard(t.dataset.blk); } if (t.dataset.atk) { e.preventDefault(); doAttack(t.dataset.atk); } };
     document.onkeydown = function (e) {
-      if (!g || g.over) return;
+      if (!g || !g.t0 || g.over) return;
       var m = { ArrowUp: ['g', 'jodan'], ArrowRight: ['g', 'chudan'], ArrowLeft: ['g', 'chudan'], ArrowDown: ['g', 'gedan'], w: ['a', 'jodan'], d: ['a', 'chudan'], a: ['a', 'chudan'], s: ['a', 'gedan'] }[e.key.length === 1 ? e.key.toLowerCase() : e.key];
       if (!m) return; e.preventDefault();
       if (e.repeat) return;
@@ -522,8 +523,9 @@
     var pad = root.querySelector('.gr-pad'); pad.outerHTML = html;
     document.getElementById('gr-again').onclick = function () { greitaStart(g.lv, g.md); };
     if (win) confetti();
+    var prize = document.getElementById('gr-prize');
     api({ action: 'score', game: 'greita', song: g.lv, mode: g.md, score: score, grade: grade, win: win ? 1 : 0 }).then(function (d) {
-      if (d.ok && d.prize === 'box') document.getElementById('gr-prize').innerHTML = '<p style="font-weight:800">🎁 ' + T('3 pergalės šią savaitę - dovanų dėžė laukia tavo dojo!') + '</p>';
+      if (prize && prize.isConnected && d.ok && d.prize === 'box') prize.innerHTML = '<p style="font-weight:800">🎁 ' + T('3 pergalės šią savaitę - dovanų dėžė laukia tavo dojo!') + '</p>';
     });
   }
 

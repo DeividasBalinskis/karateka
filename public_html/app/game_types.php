@@ -1057,7 +1057,10 @@ function gt_save(array $hero, array $in): array
         $dressed = true;
     }
     if (isset($in['gear']) && is_array($in['gear'])) {   // aprangos langelis: {sq, k} - k tuščias = nusiimti
-        $put = gt_gear_put($eq, gt_gear_owned($hid), (string) ($in['gear']['sq'] ?? ''), (string) ($in['gear']['k'] ?? ''));
+        $have = gt_gear_owned($hid);
+        $put = is_string($in['gear']['hands'] ?? null)
+            ? gt_start_hands($eq, $have, $in['gear']['hands'])
+            : gt_gear_put($eq, $have, (string) ($in['gear']['sq'] ?? ''), (string) ($in['gear']['k'] ?? ''));
         if ($put !== null) {
             $eq = $put;
             $dressed = true;
@@ -1125,7 +1128,7 @@ function gt_souvenir(int $hid, ?string $room = null): void
         $p = spirit_theme($p);
     }
     $got = (array) ($h['home']['vietos'] ?? []);
-    if ($h && isset(GT_PLACES[$p]) && !in_array($p, $got, true)) {
+    if ($h && (game_spirits() ? isset(SPIRIT_ROOMS[$p]) : isset(GT_PLACES[$p])) && !in_array($p, $got, true)) {
         q('UPDATE game_heroes SET home = ? WHERE id = ?', [json_encode(['vietos' => array_merge($got, [$p])] + (array) $h['home'], JSON_UNESCAPED_UNICODE), $hid]);
     }
 }
@@ -1146,7 +1149,7 @@ function gt_view(array $hero): array
             'gear' => $gear,
             'week' => [min(GT_WEEK_GAMES, gt_week_games($hid)), GT_WEEK_GAMES], 'leaders' => gt_leaders($hero), 'tut' => array_values((array) ($hero['home']['tut'] ?? [])),
             'nextGifts' => array_map(function ($g) { return [$g[0], $g[1]]; }, game_next_gifts(game_level($hero))),
-            'state' => game_state_view($hero), 'fav' => GT_FAVORITE[game_ink_shown((string) $hero['species'])] ?? '', 'petSpare' => gt_pet_spare($hid), 'places' => array_values(array_intersect((array) ($hero['home']['vietos'] ?? []), array_keys(GT_PLACES)))];
+            'state' => game_state_view($hero), 'fav' => GT_FAVORITE[game_ink_shown((string) $hero['species'])] ?? '', 'petSpare' => gt_pet_spare($hid), 'places' => array_values(array_intersect((array) ($hero['home']['vietos'] ?? []), array_keys(game_spirits() ? SPIRIT_ROOMS : GT_PLACES)))];
 }
 
 /** Katalogas naršyklei: tipai, daiktai, kortos, taisyklės (išversta) */

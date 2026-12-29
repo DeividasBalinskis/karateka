@@ -170,8 +170,13 @@
       var target = cvOf(o.to, 'canvas.ink-hero') || o.to, fromBox = cv.getBoundingClientRect(), toBox = target.getBoundingClientRect();
       var distance = toBox.left + toBox.width / 2 - (target._tx || 0) - fromBox.left - fromBox.width / 2 + (cv._tx || 0);
       var gap = (innerWidth <= 600 ? .182 : .24) + (o.res === 'miss' ? .06 : 0);
-      step = Math.sign(distance) * Math.max(0, Math.abs(distance) - gap * (toBox.width + fromBox.width));
-      at = [.72, (A.spirits.zones[GOAL[name]] || A.spirits.zones.krutine)[1]];
+      // A landed hit reaches the opponent's tunic. Blocks and misses
+      // retain their extra clearance for raised hands and evasion.
+      var clean = target.closest('.gl-f') && (o.res === 'hit' || o.res === 'crit');
+      var edge = (target._spContact || .08) + (name === 'mawashi' ? .025 : 0);
+      var spacing = clean ? A.spirits.reachZone() * fromBox.width + edge * toBox.width : gap * (toBox.width + fromBox.width);
+      step = Math.sign(distance) * Math.max(0, Math.abs(distance) - spacing);
+      at = [clean ? .5 + edge : .72, (A.spirits.zones[GOAL[name]] || A.spirits.zones.krutine)[1]];
     } else if (strike && o.to && !sit) {   // prieina tiek, kad smūgis pasiektų priešininką: kūną, o užblokuotas - pakeltą dilbį. Nebaigto judesio poslinkis neįskaitomas - matuojama nuo savos vietos
       var tc = cvOf(o.to, 'canvas.ink-hero') || o.to, home = function (q) { var r = q.getBoundingClientRect(), m = (q._tx || 0) * (q._w ? r.width / q._w : 1); return { left: r.left - m, right: r.right - m, width: r.width }; }, a = home(cv), b = home(tc), right = b.left + b.width / 2 > a.left + a.width / 2;
       var tR = isR(tc), rb = tR && rbox(tc), far = isR(cv) ? rspot(cv, name) : spot(cv, name), body = tR ? null : sheet(tc, ''), z = (tR ? rzones(tc) || ZONE[1] : body ? zones(body, 1) : ZONE[1])[GOAL[name]], low = name === 'sweep', kb = o.res === 'block';
@@ -440,8 +445,11 @@
   function warm(c, n, cv, h, t) {
     var e = t - h.t0, i, v, x, y, s, r, k, w; if (e >= h.ms) { cv._hearts = null; return; } if (e < 0) return;
     for (i = 0; i < h.n; i++) {
-      v = still ? .34 : (e - i * 330) / 1050; if (v <= 0 || v >= 1) continue; w = [0, .062, -.054, .030, -.026, .074][i % 6]; k = v < .30 ? 1 - Math.exp(-v * 15) * Math.cos(v * 30) : 1; r = sin(v * 4.4 + i * 2) * .22; s = n * [.026, .019, .022, .017, .023, .018][i % 6] * k;
+      v = still ? .34 : (e - i * 330) / 1050; if (v <= 0 || v >= 1) continue; w = [0, .062, -.054, .030, -.026, .074][i % 6]; k = v < .30 ? 1 - Math.exp(-v * 15) * Math.cos(v * 30) : 1; r = sin(v * 4.4 + i * 2) * .22;
+      // On small pet canvases give the red centre room inside both borders.
+      s = Math.max(3.2, n * [.026, .019, .022, .017, .023, .018][i % 6]) * k;
       x = (h.x + w * (still ? 1 : .35 + .65 * out3(v)) + .014 * sin(v * 6.5 + i * 1.7)) * n; y = (h.y - .015 - (still ? .07 + .05 * i : .19 * out3(v))) * n;
+      y = Math.max(1.48 * s, y);
       if (v < .80) { c.globalAlpha = Math.min(1, v * 9); c.fillStyle = '#FFF6EA'; heart(c, x, y, s * 1.52, r); c.fillStyle = INK; heart(c, x, y, s * 1.27, r); c.fillStyle = WARM[i % 3]; heart(c, x, y, s, r); c.globalAlpha *= .7; c.fillStyle = '#FFE3D6'; c.beginPath(); c.ellipse(x - s * .48, y - s * .30, s * .17, s * .28, .6, 0, 7); c.fill(); }
       else for (var j = 0, q = (v - .80) / .20; j < 4; j++) { var a = j * 1.571 + .6 + i; c.globalAlpha = 1 - q; c.fillStyle = WARM[(i + j) % 3]; c.beginPath(); c.arc(x + Math.cos(a) * s * (.5 + 1.5 * out3(q)), y + sin(a) * s * (.5 + 1.5 * out3(q)), s * .24 * (1 - q * .6), 0, 7); c.fill(); }
     }
@@ -1386,7 +1394,9 @@
   }
   function drawPet(cv, t) {
     var size = cv._w; if (!size) return; ZD = dirOf(cv);
-    if (A.spirits && A.spiritPet && A.spiritPet(cv, t, stOf(cv), shift, zzz, hearts, petFace)) return;
+    if (A.spirits && A.spiritPet && A.spiritPet(cv, t, stOf(cv), shift, zzz, hearts, function (p) {
+      return p.closest('.dl-pet, .gl-f.op') ? -1 : 1;
+    })) return;
     var sp = cv.dataset.petPic, NP = rpet(sp), f = NP ? null : NP === null ? null : fig('gyvuneliai/' + sp, cv.dataset.col); if (!NP && !f) return;   // nauji piešiniai; kol kraunasi - laukiama, jei jų nėra - senas lapas
     if (cv._home == null) { cv._home = !!cv.closest('[data-gyvas], .dl-pet'); cv._wide = !!cv.closest('[data-gyvas], .dl-pet, .gl-p, [data-oras]'); }
     var st = stOf(cv), big = size >= 84 || !!st || !!cv._act || cv._wide, n = Math.min(640, Math.round(size * Math.min(2, window.devicePixelRatio || 1))), w = f ? f.height : 0;   // tikras Dojo ir kovos draugas juda bet kokio dydžio; mažos kortelės - ramios

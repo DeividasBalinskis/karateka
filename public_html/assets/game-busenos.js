@@ -15,6 +15,7 @@
     miegas: ico('<path d="M19.500 14.700A8.300 8.300 0 1 1 9.600 4.600a7 7 0 0 0 9.900 10.100z"/><path d="M14.500 4h5l-5 5.500h5"/>')
   };
   const BACK = ico('<path d="M14 5l-7 7 7 7"/>'), PLAY = ico('<path d="M7 4.500v15l12.500-7.500z" fill="currentColor"/>'), OK = ico('<path d="m5 12.500 4.500 4.500L19 7.500"/>');
+  const ACTION = { treniruote: T('Treniruotis'), meditacija: T('Medituoti'), miegas: T('Miegoti') };
   const NAME = { treniruote: T('Treniruojasi'), meditacija: T('Medituoja'), miegas: T('Miega') };
   const stars = (n, cls) => '<span class="st' + (cls ? ' ' + cls : '') + '" role="img" aria-label="' + n + ' ' + T('žvaigždutės iš 3') + '">' + '<i class="on"></i>'.repeat(n) + '<i></i>'.repeat(3 - n) + '</span>';
   const view = () => { const g = DL.hero().gt; return g.state || (g.state = {}); };
@@ -40,7 +41,9 @@
       el._key = key;
       KEYS.forEach(k => {
         const b = el.querySelector('[data-state="' + k + '"]'), s = bestOf(k)[1], w = weekOf(k);
-        b.setAttribute('aria-pressed', now === k); b.setAttribute('aria-label', NAME[k] + (s ? ', ' + s + ' ' + T('žvaigždutės iš 3') : '') + (w ? ', ' + T('šią savaitę sužaista') : ''));
+        const label = now === k ? NAME[k] : ACTION[k];
+        b.querySelector('b').textContent = label;
+        b.setAttribute('aria-pressed', now === k); b.setAttribute('aria-label', label + (s ? ', ' + s + ' ' + T('žvaigždutės iš 3') : '') + (w ? ', ' + T('šią savaitę sužaista') : ''));
         b.querySelector('.bs-s').innerHTML = '<span class="st">' + '<i class="on"></i>'.repeat(s) + '<i></i>'.repeat(3 - s) + '</span><i class="bs-w' + (w ? ' on' : '') + '"></i>';
       });
       const go = el.querySelector('.bs-go'); go.hidden = !now; el.classList.toggle('has', !!now);
@@ -90,7 +93,7 @@
           const c = cur; if (!c || c.z !== z) { if (m.t > 0 && pads[z].animate && !still) pads[z].animate([{ transform: 'none' }, { transform: 'scale(.95)' }, { transform: 'none' }], 160); return; }
           const d = Math.abs(t - c.at - c.ring), p = d <= 190 ? 3 : d <= 430 ? 2 : 1; cur = null; sum += p; off(z); pads[z].classList.add('tap'); snd('tap');
           const a = A.act(fighter(), MOVE[Z[z]], { hold: 120, to: pads[z] }) || {};
-          later(m, () => { pads[z].classList.remove('tap'); snd('hit'); pads[z].insertAdjacentHTML('beforeend', '<span class="mn-b b' + p + '"><i></i><i></i><i></i></span>'); const b = pads[z].lastChild; setTimeout(() => b.remove(), 800); }, a.hit || 0);
+          later(m, () => { pads[z].classList.remove('tap'); snd(p === 3 ? 'perfect' : 'hit'); pads[z].insertAdjacentHTML('beforeend', '<span class="mn-b b' + p + '"><i></i><i></i><i></i></span>'); const b = pads[z].lastChild; setTimeout(() => b.remove(), 800); }, a.hit || 0);
         }
         m.on(m.area, 'pointerdown', e => { const b = e.target.closest('.mn-t'); if (b) { e.preventDefault(); hit(+b.dataset.z); } });
         m.on(m.area, 'click', e => { const b = e.target.closest('.mn-t'); if (b && !e.detail) hit(+b.dataset.z); });   // Enter ant taikinio
@@ -125,7 +128,7 @@
           step(t, dt) {
             const i = Math.min(N - 1, Math.floor(t / one)), b = B[i], u = t - i * one, up = u < b.up, v = up ? u : u - b.up, len = up ? b.up : one - b.up, s = up ? ease(v / len) : 1 - ease(v / len);
             if (v > 420 && len - v > 140) { b.n[up ? 0 : 1] += dt; if (held === up) b.ok[up ? 0 : 1] += dt; }   // keičiantis krypčiai - laiko sureaguoti
-            const say = up ? T('Laikyk') : T('Paleisk'); if (say !== word) { word = say; w.textContent = say; o.classList.toggle('up', up); snd('breath'); }
+            const say = up ? T('Laikyk') : T('Paleisk'); if (say !== word) { word = say; w.textContent = say; o.classList.toggle('up', up); snd(up ? 'breath' : 'release'); }
             o.classList.toggle('in', held === up); c.setAttribute('transform', 'scale(' + (.52 + .48 * s).toFixed(3) + ')');
             sp.setAttribute('transform', 'rotate(' + (still ? turn : turn + t / 160).toFixed(1) + ') scale(' + (1.2 - .2 * s).toFixed(3) + ')');
             if (i !== last) { last = i; dots.forEach((d, n) => d.classList.toggle('on', n < i)); }
@@ -152,7 +155,7 @@
           return { u, x: from + (to - from) * Math.sin(Math.min(1, u * 1.5) * Math.PI / 2) + (still ? 0 : Math.sin(t / 900 + it.s) * 12), y: y0 - (y0 - p.d * .5 - 52) * u };
         }
         function take(it) {
-          if (!it.el || it.out) return; it.out = 1; const el = it.el, b = it.k === 'cloud', q = at(it, m.t), focus = document.activeElement === el; if (b) { bad++; snd('miss'); } else { got++; snd('star'); }
+          if (!it.el || it.out) return; it.out = 1; const el = it.el, b = it.k === 'cloud', q = at(it, m.t), focus = document.activeElement === el; if (b) { bad++; snd('miss'); } else { snd('catch' + (got % 4)); got++; }
           el.classList.add(b ? 'puff' : 'got'); el.style.opacity = '0'; el.style.transform = 'translate(' + Math.round((b ? q.x : p.hero.cx) - p.d / 2) + 'px,' + Math.round((b ? q.y : p.hero.head) - p.d / 2) + 'px) scale(' + (b ? 1.25 : .3) + ')';
           if (focus && kb) move(0, -1, it); setTimeout(() => el.remove(), 420);
         }
@@ -207,6 +210,7 @@
   function clear(m) { m.off.forEach(f => f()); m.off = []; m.area.innerHTML = ''; m.game = null; m.num.textContent = ''; }
   function frame(m, now) {
     if (M !== m || !m.run) return; if (root.classList.contains('in-game')) return quit(true);   // draugas pakvietė į kovą
+    if (root.inert) { m.last = 0; requestAnimationFrame(t => frame(m, t)); return; }
     const dt = m.last ? clamp(now - m.last, 0, 100) : 0; m.last = now; m.t += dt; if (!(m.f = ((m.f || 0) + 1) % 20)) m.game.lay();   // kovotojas gali dar eiti į vietą
     if (m.t < 0) { const n = Math.ceil(-m.t / 800); if (n !== m.n) { m.n = n; m.num.innerHTML = '<b>' + n + '</b>'; snd('tap'); } }
     else {

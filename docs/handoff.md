@@ -1,5 +1,11 @@
 # Handoff
 
+## 2026-12-29 · 2.45 · codex/dojo-2-23
+
+Test only. The floating roster still uses the original r27 layers and 28 tail frames. Fifteen locations share the SPIRIT_ROOMS keys and the r50 folder with rooms, phone, edge, thumb and scenic/battle PNGs. The edge samples extend the camera colours into the UI. Keep scene IDs in sync with game-spirit-weather.js, terraces and portrait anchors in game-spirits.js, the palette aliases in temos.css and the existing audio themes. The room picker uses the personal theme scope. Check saved names, souvenirs and the two perspectives of a split match with 07zzr-spirit-dojo.
+
+GT_KIT adds starter items by key. GT_START_HANDS presets use gt_gear_put twice in memory and save together. The original slot, combo, ownership and damage calculations still apply. No schema migration. Check combat, access, inventory and board regressions with 07zzf, 07zzc, 07zzh, 07zzb and 07zw. The private preview workspace and its notes are outside the web root.
+
 ## 2026-12-26 · 2.44 · codex/dojo-2-23
 
 Test only. Five active themes use r46 scenery. Rebuild all 20 views from r44 with `node tools/zaidimo-stilius/dojo-depth.cjs` after installing the tests' Playwright and Chromium. Each portrait has its own depth map. The duel uses the corresponding panorama crop. Fighter detail is 94 with the tail join protected. Hand motion stays independent in meditation. No database or preference changes.

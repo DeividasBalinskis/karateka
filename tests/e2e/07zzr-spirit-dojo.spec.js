@@ -36,6 +36,7 @@ test('Floating Dojo · one model per fighter, saved rooms and split battles', as
   await p.goto('dojo.php?spirits=1');
   await p.waitForFunction(()=>window.DL && DL.hero());
   const saved = await p.evaluate(()=>({id:DL.hero().id,theme:document.body.dataset.theme,species:DL.hero().species}));
+  const outfit=sql('SELECT HEX(equipped) FROM game_heroes WHERE id='+Number(saved.id));
   const home = sql('SELECT HEX(home) FROM game_heroes WHERE id='+Number(saved.id));
   const account = Number(sql("SELECT id FROM accounts WHERE role='admin' AND status='active' ORDER BY id LIMIT 1"));
   const choice = sql("SELECT IFNULL(HEX(theme),'NULL') FROM accounts WHERE id="+account);
@@ -78,6 +79,7 @@ test('Floating Dojo · one model per fighter, saved rooms and split battles', as
     if(fs.existsSync(dir))await p.screenshot({path:path.join(dir,'spirit30-stroke.png')});
     await expect(p.locator('.dl-hero')).not.toHaveClass(/sp-touch/);
     await expect(p.locator('.dl-pet')).not.toHaveClass(/sp-happy/);
+    const beforeRest=await p.locator('.dl-hero').boundingBox();
     await p.locator('.spirit-bed').click();
     await expect(p.locator('#dl')).toHaveClass(/sp-sleep/);
     await expect(p.locator('#dl')).not.toHaveClass(/sp-rest-motion/);
@@ -91,6 +93,7 @@ test('Floating Dojo · one model per fighter, saved rooms and split battles', as
       return Math.abs(f.left+f.width*.5-b.left-b.width*.5)<4 && p.top+p.height*.5>b.top && p.bottom<pos('.dl-pan').top;
     });
     expect(resting).toBe(true);
+    expect((await p.locator('.dl-hero').boundingBox()).width).toBeCloseTo(beforeRest.width,0);
     await p.locator('.spirit-bed').click();
     await expect(p.locator('#dl')).not.toHaveClass(/sp-sleep/);
     await p.evaluate(()=>{DL.hero().pet=null;DL.home()});
@@ -98,6 +101,11 @@ test('Floating Dojo · one model per fighter, saved rooms and split battles', as
       await p.setViewportSize({width,height:width===375?812:900});
       await p.waitForTimeout(380);
       await snap('home-'+width);
+      await p.locator('.dl-hero .dl-hit').hover();
+      await expect(p.locator('.sp-outfit')).toHaveClass(/shown/);
+      await snap('equipment-'+width);
+      for(const q of ['galva','desine','kaire','kunas','krutine'])await p.locator('[data-ring="'+q+'"]').click({trial:true,timeout:2500});
+      await p.keyboard.press('Escape');
       const board=await p.locator('.dl-pan').boundingBox();
       expect(Math.abs(board.x+board.width/2-width/2)).toBeLessThan(3);
       await p.locator('.dl-lv').click();
@@ -147,12 +155,49 @@ test('Floating Dojo · one model per fighter, saved rooms and split battles', as
       await expect(p.locator('.dl-sheet')).toHaveAttribute('data-s','inv');
       await expect(p.locator('.dl-sheet')).toHaveAttribute('data-side','l');
       await snap('chest-'+width);
+      if(width===375){
+        const jump=p.locator('.iv-items [data-items-list]');
+        await expect(jump).toBeInViewport();
+        await jump.click();
+        const item=p.locator('.iv-items .gd [data-pick="s_trumpas"]');
+        await expect(item).toBeInViewport();
+        await item.click();
+        await expect(p.locator('.pv-g [data-gput="s_trumpas"]').first()).toBeInViewport();
+        await expect(p.locator('.pv-d .sp-compare').first()).toBeInViewport();
+        expect(await p.locator('.iv-items').evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
+        await snap('swap-375');
+      }
+      if(width===1440){
+        const kit=await p.evaluate(()=>DL.hero().gt.owned);
+        expect(kit.s_trumpas).toBe(2);
+        for(const k of ['s_dvirankis','s_kardas','s_lenta','s_kimono','s_liemene','s_salmas'])expect(kit[k]).toBe(1);
+        const equip=async (slot,k)=>{
+          await p.locator('.dl-eq [data-sq="'+slot+'"]').click();
+          const item=p.locator('.iv-r [data-pick="'+k+'"]');
+          if(await item.getAttribute('aria-pressed')!=='true')await item.click();
+          await p.locator('[data-gput="'+k+'"][data-gsq="'+slot+'"]').click();
+          await expect.poll(()=>p.evaluate(slot=>DL.hero().gt.gear.sq[slot],slot)).toBe(k);
+        };
+        await p.locator('.sp-start summary').click();
+        await snap('styles');
+        for(const style of ['one','staff','shield']){
+          await p.locator('[data-hands="'+style+'"]').click();
+          await expect.poll(()=>p.evaluate(()=>DL.hero().gt.gear.style)).toBe(style);
+        }
+        await equip('desine','s_trumpas');await equip('kaire','s_trumpas');
+        expect(await p.evaluate(()=>DL.hero().gt.gear.style)).toBe('dual');
+        await equip('desine','s_dvirankis');
+        expect(await p.evaluate(()=>DL.hero().gt.gear.sq.kaire)).toBe('');
+        await equip('kaire','s_lenta');
+        expect(await p.evaluate(()=>DL.hero().gt.gear.sq.desine)).toBe('');
+        await equip('desine','s_kardas');
+      }
       await close();
       await p.locator('.sp-room').click();
       await expect(p.locator('.dl-sheet')).toHaveAttribute('data-tab','places');
-      await expect(p.locator('.iv-r [data-pick]')).toHaveCount(5);
+      await expect(p.locator('.iv-r [data-pick]')).toHaveCount(15);
       await snap('places-'+width);
-      const room=width===1440?'mountains':'sea';
+      const room=width===1440?'mist':'sea';
       await p.locator('.iv-r [data-pick="'+room+'"]').click();
       const savedTheme=p.waitForResponse(r=>r.url().includes('tema.php') && r.request().method()==='POST' && r.request().postData()?.includes(room));
       await p.locator('button[data-use="'+room+'"]').click();
@@ -162,7 +207,7 @@ test('Floating Dojo · one model per fighter, saved rooms and split battles', as
       expect(sql('SELECT theme FROM accounts WHERE id='+account)).toBe(room);
       await p.goto('pamokos.php');
       await expect(p.locator('body')).toHaveAttribute('data-theme',room);
-      await expect(p.locator('.theme-pick[data-scope=me] .tp-sw')).toHaveCount(5);
+      await expect(p.locator('.theme-pick[data-scope=me] .tp-sw')).toHaveCount(15);
       expect(await p.evaluate(()=>getComputedStyle(document.body,'::before').backgroundImage)).toContain('/spirits/');
       await snap('lessons-'+width);
       await p.goto('dojo.php');await ready();
@@ -216,7 +261,10 @@ test('Floating Dojo · one model per fighter, saved rooms and split battles', as
         draw();
         return {id,cv,draw};
       });
-      for(let j=0;j<120&&frames.some(f=>!f.cv.dataset.spirit);j++)await new Promise(r=>setTimeout(r,50));
+      for(let j=0;j<120&&frames.some(f=>!f.cv.dataset.spirit);j++){
+        await new Promise(r=>setTimeout(r,50));
+        frames.filter(f=>!f.cv.dataset.spirit).forEach(f=>f.draw());
+      }
       const problems=[];
       for(const {id,cv,draw} of frames){
         if(cv.dataset.spirit!==id){problems.push(id+' unavailable');continue}
@@ -278,14 +326,31 @@ test('Floating Dojo · one model per fighter, saved rooms and split battles', as
     // A missing cropped scene must not go unnoticed until the first battle.
     const decoded=await p.evaluate(async()=>{
       const {art,rooms}=GAME.spirits;
-      return Promise.all(Object.values(rooms).flatMap(name=>['rooms','phone','battle','thumb'].map(async view=>{
+      return Promise.all(Object.values(rooms).flatMap(name=>['rooms','phone','scenic/battle','thumb'].map(async view=>{
         const image=new Image();
         image.src=art+view+'/'+name+'.png';await image.decode();
         return [image.naturalWidth,image.naturalHeight];
       })));
     });
-    expect(await p.evaluate(()=>Object.keys(GAME.spirits.rooms))).toEqual(['sakura','mountains','autumn','sea','dojo']);
-    expect(decoded).toEqual(Array(5).fill([[1200,400],[320,640],[448,448],[300,100]]).flat());
+    expect(await p.evaluate(()=>Object.keys(GAME.spirits.rooms))).toEqual(["sakura","mountains","autumn","sea","dojo","lighthouse","mist","sundial","starwell","maple","thyme","northern","raingate","spore","cinder"]);
+    expect(decoded).toEqual(Array(15).fill([[1200,400],[320,640],[448,448],[300,100]]).flat());
+    // Battle must actually show the outdoor landmark in the home panorama.
+    // Compare the two rasters at reduced scale, independently of the weather mask.
+    const scenery=await p.evaluate(async()=>{
+      const {art,rooms}=GAME.spirits;
+      const cameras={"sakura":[110,360],"mountains":[192,360],"autumn":[192,360],"sea":[185,360],"dojo":[151,360],"lighthouse":[122,360],"mist":[158,360],"sundial":[232,320],"starwell":[120,360],"maple":[155,360],"thyme":[106,360],"northern":[151,360],"raingate":[167,360],"spore":[152,400],"cinder":[192,360]};
+      async function sample(path,x,side){
+        const i=new Image();i.src=art+path+'.png';await i.decode();
+        const c=document.createElement('canvas');c.width=c.height=64;
+        const g=c.getContext('2d');g.imageSmoothingQuality='high';
+        g.drawImage(i,x,0,side,side,0,0,64,64);return g.getImageData(0,0,64,64).data;
+      }
+      return Promise.all(Object.entries(rooms).map(async([key,file])=>{
+        const a=await sample('rooms/'+file,...cameras[key]),b=await sample('scenic/battle/'+file,0,448);
+        return a.reduce((n,v,i)=>n+Math.abs(v-b[i]),0)/a.length;
+      }));
+    });
+    expect(Math.max(...scenery)).toBeLessThan(3);
     // Room art remains clickable all the way through the entire catalog.
     for(const [width,height] of [[3840,1080],[3440,1440],[2560,1080],[1440,900],[1024,768],[1024,600],[667,375],[768,1024],[375,812],[375,667],[320,568]]){
       await p.setViewportSize({width,height});
@@ -402,21 +467,51 @@ test('Floating Dojo · one model per fighter, saved rooms and split battles', as
     expect(moving[0][1]-moving.at(-1)[1]).toBeGreaterThan(50);
     const landscape=await p.locator('.spirit-hall').evaluate(el=>[
       getComputedStyle(el).transform,
-      getComputedStyle(el,'::before').backgroundImage.includes('/battle/'+GAME.spirits.rooms.sea+'.png'),
-      getComputedStyle(el.firstElementChild).backgroundImage.includes('/battle/'+GAME.spirits.rooms.dojo+'.png'),
+      getComputedStyle(el,'::before').backgroundImage.includes('/scenic/battle/'+GAME.spirits.rooms.sea+'.png'),
+      getComputedStyle(el.firstElementChild).backgroundImage.includes('/scenic/battle/'+GAME.spirits.rooms.dojo+'.png'),
       Math.abs(el.firstElementChild.offsetWidth-el.clientWidth/2)<=1
     ]);
     expect(landscape).toEqual(['none',true,true,true]);
+    const skies=p.locator('.sp-weather[data-view="battle"]');
+    await expect(skies).toHaveCount(2);
+    await expect.poll(()=>skies.evaluateAll(nodes=>nodes.every(c=>c.width>1&&c.height>1))).toBe(true);
+    await p.emulateMedia({reducedMotion:'reduce'});
+    await expect(skies.first()).toBeHidden();
+    await p.emulateMedia({reducedMotion:'no-preference'});
     await p.waitForTimeout(380);
     if (await p.locator('.dl-skip').isVisible()) await p.locator('.dl-skip').click();
-    for(const width of [375,1440]){
-      await p.setViewportSize({width,height:width===375?812:900});
+    for(const width of [320,375,1440]){
+      await p.setViewportSize({width,height:width===375?812:width===320?568:900});
       await p.waitForTimeout(800);
       const l=await p.locator('.gl-f.my canvas.ink-hero[data-spirit]').boundingBox();
       const r=await p.locator('.gl-f.op canvas.ink-hero[data-spirit]').boundingBox();
       expect(l.x+l.width/2).toBeLessThan(width/2);
       expect(r.x+r.width/2).toBeGreaterThan(width/2);
       await snap('battle-'+width);
+      for(const side of ['my','op']){
+        const fighter=p.locator('.gl-f.'+side+' .gl-h');
+        const panel=p.locator('.kg.'+side);
+        await fighter.hover();
+        await expect(panel.locator('.sp-power')).toBeVisible();
+        await expect(fighter).toHaveAttribute('aria-expanded','true');
+        await expect(panel.locator('.sp-power')).not.toContainText(/NaN|undefined/);
+        if(width<=375){
+          const hp=await p.locator('.gl-top').boundingBox(),card=await panel.locator('.sp-power').boundingBox();
+          expect(card.y).toBeGreaterThanOrEqual(hp.y+hp.height-1);
+          const grid=await p.locator('.kv').boundingBox();
+          expect(card.x+card.width<=grid.x || card.x>=grid.x+grid.width || card.y+card.height<=grid.y).toBeTruthy();
+          const gear=await panel.locator('[data-kg]').first().boundingBox();
+          expect(gear.y+gear.height).toBeLessThan((await p.locator('.kv').boundingBox()).y);
+        }
+        await snap('gear-'+width+'-'+side);
+        await panel.locator('[data-kg]').first().hover();
+        await expect(p.locator('.kg-c')).toBeVisible();
+        await p.keyboard.press('Escape');
+        await expect(p.locator('.kg-c')).toBeHidden();
+        await p.keyboard.press('Escape');
+        await expect(panel).toBeHidden();
+        await p.mouse.move(1,1);
+      }
     }
     await contacts('chat',true);
     await p.goForward();
@@ -437,6 +532,11 @@ test('Floating Dojo · one model per fighter, saved rooms and split battles', as
     await expect(p.locator('.dl-game')).not.toHaveClass(/\bbusy\b/);
     await expect(p.locator('.gl-f.my canvas.ink-hero[data-spirit]')).toBeVisible();
     await snap('turn');
+    await expect(p.locator('.sp-recap')).toBeVisible();
+    await p.locator('.kv [data-att]').last().click();
+    await expect(p.locator('.kv [data-att]').last()).toHaveAttribute('aria-pressed','true');
+    await expect(p.locator('.sp-recap')).toBeVisible();
+    await snap('select-next');
     noJsErrors(p);
     expect(failed).toEqual([]);
   } finally {
@@ -444,6 +544,7 @@ test('Floating Dojo · one model per fighter, saved rooms and split battles', as
     if (match) await api({action:'forfeit',match});
     if(choice==='NULL'||/^[a-f0-9]*$/i.test(choice))sql('UPDATE accounts SET theme='+(choice==='NULL'?'NULL':"UNHEX('"+choice+"')")+' WHERE id='+account);
     if (/^[a-f0-9]+$/i.test(home) && /^[a-z0-9-]+$/.test(saved.species)) {
+      if(/^[a-f0-9]+$/i.test(outfit))sql("UPDATE game_heroes SET equipped=UNHEX('"+outfit+"') WHERE id="+Number(saved.id));
       sql("UPDATE game_heroes SET home=UNHEX('"+home+"'),species='"+saved.species+"' WHERE id="+Number(saved.id));
     }
     await p.context().close();
@@ -458,7 +559,7 @@ test('Floating Dojo · a member sees the rooms and no design review controls', a
     const p = await login(browser, 'narys@karateka.test', 375, 812);
     await p.goto('dojo.php?spirits=1');
     await p.waitForFunction(()=>window.DL && DL.hero());
-    expect(await p.evaluate(()=>[GAME.admin,GAME.anim,Object.keys(GAME.spirits.rooms).length])).toEqual([false,null,5]);
+    expect(await p.evaluate(()=>[GAME.admin,GAME.anim,Object.keys(GAME.spirits.rooms).length])).toEqual([false,null,15]);
     if (await p.evaluate(()=>!GameArt.inkId(DL.hero().species))) {
       await p.locator('[data-start="kitsune"]').click();
       await p.locator('[data-startok]').click();

@@ -155,11 +155,29 @@ function relief(s,name,q,plate,join){
     // Ivory catches light even on the underside of the turned hoof.
     if(s.k==='K22'&&(name==='left'||name==='right')&&v>193)amount=Math.max(amount,.27);
     if(s.k==='S06'&&name==='left'&&v<140&&Y>104&&under)amount=.38;
+    if(s.k==='K26'&&v>158&&(Y<50||!body)&&!crest)amount-=.23;
+    if(s.k==='K31'&&['left','right'].includes(name)&&v>119&&Y<47)amount+=.22;
     if(cloth&&v>150&&Y<175&&X>77&&X<127){
        if(Y<151||Y>167&&X<98)amount=-.35;
        else if(Math.abs(X+Y-263)<4)amount=.66;
     }
-    if(!amount)continue;
+    // Side plane, reflected fill and larger highlights stay fixed in the
+    // drawing. A separate world-space light is applied after compositing.
+    if(!cloth&&v>80){
+      const kx=(X-110)/110,ky=(Y-64)/94;
+      const d=(kx-.20)**2+(ky+.18)**2;
+      if(body&&Y<137){
+        amount+=d>1.0?-.145:d>.72?-.087:d<.22?.139:d<.46?.058:0;
+        if(Y>115&&Math.abs(kx)<.66)amount-=.082;
+      }else if(!body)amount+=Y<48?.12:Y>143?-.095:0;
+    }
+    const honey=body&&s.k==='S03'&&Y<135;
+    const stripe=honey&&((X<66&&X>49)||(X>134&&X<154))&&Y>=36&&Y<70;
+    if(s.k==='K02'&&body&&v>170){
+      if(Y>113&&Y<129)amount-=.12;
+      if(Y>=39&&Y<46&&X>87&&X<112||Y>45&&Y<51&&X>=111&&X<121)amount=.72;
+    }
+    if(!amount&&!stripe)continue;
     const bright=amount>0, cold=v>170;
     const tint=bright?(cold?[255,253,230]:[255,226,194]):(cold?[100,102,161]:[45,38,86]);
     for(let b=y*stepY;b<Math.min(h,(y+1)*stepY);b++)for(let a=x*stepX;a<Math.min(w,(x+1)*stepX);a++){
@@ -168,7 +186,12 @@ function relief(s,name,q,plate,join){
        if(d[i+3]<185||join?.[i/4])continue;
        const lum=(d[i]+2*d[i+1]+d[i+2])*.25;
        if(lum<57||Math.abs(v-lum)>37)continue;
-       for(let j=0;j<3;j++)d[i+j]+=Math.abs(amount)*strength*(tint[j]-d[i+j]);
+       if(stripe&&d[i]-d[i+2]>65&&Math.abs((Y+.48*Math.abs(X-101))%13-6)<3){
+          for(let j=0;j<3;j++)d[i+j]=d[i+j]*.44+[177,94,58][j]*.56;
+       }else{
+          const pigment=honey&&d[i]-d[i+2]>55&&!bright?[192,87,46]:tint;
+          for(let j=0;j<3;j++)d[i+j]+=Math.min(.76,Math.abs(amount)*strength)*(pigment[j]-d[i+j]);
+       }
     }
  }
 }
@@ -219,7 +242,7 @@ function colorInk(s,shades) {
       if(border[j]<=limit){
        const sun=open(x+Math.floor(.45*u),y-v);
        const color=ray?(sun?[89,105,159]:[65,71,136]):(sun?mix(cool,[173,138,181],.35):dark);
-       a=mix(a,color,sun?.60:.53)
+       a=mix(a,mix(color,[86,76,108],.24),sun?.72:.69)
       }
     }else if(lum>=80){
      const shade=down&&!crest?.21:open(cx-u,cy+2*v)&&!crest?.11:0;
@@ -309,6 +332,8 @@ function colorInk(s,shades) {
     i<4?[232,251,255]:i<7?[132,189,228]:[93,62,151],i<4?.06:i<7?.045:.14))));
  s.tones={fill,ink:css(tipInk)};
 }
+const fit=k=>({K11:.91,K32:.88,K30:.93,K25:.97,K34:.97,S03:.929}[k]||1);
+const reachZone=()=>innerWidth<=600?.204:.30;
 function makeSpirits(spec){
  const pi=Math.PI,sin=Math.sin,cos=Math.cos,rad=pi/180;
  const wrap=n=>(n%28+28)%28;
@@ -396,7 +421,7 @@ function makeSpirits(spec){
    const rest=sit+nap;
    const n=wrap(Math.floor(time+1e-6)),a=wrap(time)*pi/14,U=h*.01;
    const bob=c.lift*U*sin(a)*(1-.67*sit-.85*nap)*(1-drive);
-   const scale=side/Math.max(w,h)*(1-(k==='K21'?.002:0)*Math.max(0,c.wingSize-100))*({K11:.91,K32:.88,K30:.93,K25:.97,K34:.97,S03:.929}[k]||1);
+   const scale=side/Math.max(w,h)*(1-(k==='K21'?.002:0)*Math.max(0,c.wingSize-100))*fit(k);
    const retreat=pose.arena?0:({K05:6,K09:7,K12:4,K13:6,K16:6,K23:4,K26:4,K27:4})[k]||0;
    const left=Math.round(x-w*scale/2-retreat*drive*scale*U),top=Math.round(y+scale*(bob-h/2));
    const belt=(s.x0+s.x1)/2;
@@ -416,7 +441,34 @@ function makeSpirits(spec){
    if(k==='K16')item({...p.rear,image:monkeyTail(p.rear,n)},7,7,nap*50,nap?.97:.5,nap?(s.root-p.rear.y-7)/p.rear.h:.5);
    else if(p.rear)item(p.rear,({K20:12,K03:11,K17:11,K07:17,K13:17,K12:13,K16:6,K24:8,S06:7}[k]||0),0,(k==='K13'?.48:1)*rear*50/p.rear.w*sin(delay-.53)+nap*49,.97,(s.root-p.rear.y-7)/p.rear.h);
    if(p.fan)item(p.fan,-14,0,-rear*50/p.fan.w*sin(delay-.53),.03,.39);
-   if(p.foam)item(p.foam,0,-U*sin(a-.8));
+   if(p.foam&&!nap){
+     // The actual bubble is centred at (28,28) inside an 87 x 93 cel.
+     // Start just behind the bell, then break into a few glints at the apex.
+     const q=p.foam, cycle=wrap(time+5)/28;
+     const transform=ctx.getTransform();
+     for(let j=0;j<2;j++){
+       const f=(cycle+j*.53)%1,px=28/87,py=28/93;
+       const dx=U*(-j*7+2.7*sin(f*6+j)),dy=U*(12-17*f);
+       const cy=transform.b*(left+(q.x+q.w*px+dx)*scale)+transform.d*(top+(q.y+q.h*py+dy)*scale)+transform.f;
+       const power=(1-nap)*Math.min(1,f*9,Math.max(0,(cy-6*U*scale-2)/(3*U*scale)));
+       if(!power)continue;
+       ctx.save();ctx.globalAlpha*=power;
+       if(f<.78)item(q,dx,dy,0,px,py,(j?.47:.79)*(.61+f*.67));
+       else{
+          const k=(f-.78)/.22;
+          ctx.globalAlpha*=1-k;ctx.fillStyle='#fffbec';
+          for(let n=0;n<6;n++){
+            const angle=n*pi/3,r=U*(3+6*k)*(j?.61:1);
+            const sx=Math.round(left+(q.x+q.w*px+dx+r*Math.cos(angle))*scale);
+            const sy=Math.round(top+(q.y+q.h*py+dy+r*sin(angle))*scale);
+            const row=transform.b*sx+transform.d*sy+transform.f;
+            if(row>=3&&row<ctx.canvas.height-3)
+              ctx.fillRect(sx,sy,Math.max(1,Math.round(U*scale)),Math.max(1,Math.round(U*scale)));
+          }
+       }
+       ctx.restore();
+     }
+   }
 
    for(const r of [0,1]){
     let sign=r?1:-1,l=r?'R':'L',wing=p['wing'+l];
@@ -429,21 +481,36 @@ function makeSpirits(spec){
     const wingOnly=!p.right, open=wingOnly?1:.5;
     const spreadPose=guard*.5+cheer*.64+flinch*.28;
     const fold=sit*(k==='S03'?1:wingOnly?.72:.58);
-    const sweep=({K18:48,K21:41,K25:27,S03:24,S04:-26})[k]||0;
+    const sweep=({K18:145,K21:136,K25:151,S03:133,S04:171})[k]||0;
     const relax=({K18:62,K21:58,K25:57,S03:62,S04:41,K11:32,K32:29,K26:24})[k]||38;
     const stress=1-rest*.81-drive*.89;
 
     ang=ang*stress+sign*(relax*fold-35*spreadPose-14*wind+10*flinch)
-       +(wingOnly?(r?(sweep+(pose.arc||0))*drive+23*pat:17*drive):sign*drive*18);
+       +(wingOnly?(r?23*pat+28*drive:(sweep+(pose.arc||0))*drive):sign*drive*18);
     wx+=sign*U*(-fold*3+spreadPose*1.6-open*wind*4-(r?1:3)*drive-guard*6);
     wy+=U*(-c.wings*sin(wh)*(1-stress)+4*fold-spreadPose*10-wind*4+low*8);
     if(wingOnly&&k!=='S03'){
       wx+=sign*U*(2.5+.95*cos(wh))*(c.reach??1)*(1-nap)*(1-guard)*(1-drive);
     }
     if(wingOnly&&r){
-      // Leading wing reaches from the shoulder. Keep its long feathers clear of the face.
-      wx+=U*(drive*(pose.arena?10:k==='S03'?-3:3)+pat*4);
-      wy+=U*(drive*((pose.targetY||0)*.66+1)+pat*(pose.y||0));
+      wx+=U*pat*4;
+      wy+=U*pat*(pose.y||0);
+      // Fold the guard down against the far shoulder, out of the attack arc.
+      wx+=(belt-wing.x-wing.w*.1-5*U-wx)*drive;
+      wy+=(s.y0-wing.y-wing.h*.6-7*U-wy)*drive;
+      ang+=(73-ang)*drive;
+    }
+    if(wingOnly&&r&&flinch){
+      wx-=(k==='S03'?14:8)*U*flinch;
+      wy+=U*10*flinch;
+      ang+=46*flinch;
+    }
+    if(wingOnly&&!r&&drive){
+      // Strike with the back wing. Its root crosses under the chin before the tip opens.
+      const trim=k==='S03'?8:k==='K21'?5:k==='K25'&&pose.arc<0?4:0;
+      const reach=Math.min(pose.arena?68:40,pose.targetX)-trim;
+      wx+=(w*.5+U*reach-wing.w*1.50-wing.x-wx)*drive;
+      wy+=(h*.5+U*(pose.targetY+(k==='S03'?4:0))-wing.h*.53-wing.y-wy)*drive+U*9*sin(pi*drive);
     }
     // Fold from the wing root toward the back. Do not let a wing drift
     // above the pillow or sit across the striking hand at contact.
@@ -465,11 +532,12 @@ function makeSpirits(spec){
     }else{
       const size=['K11','K32','K30'].includes(k)?.93:k==='S03'?(s.id==='S03-honey'?1.46:alt?1:1.34) :1;
       // Raise the leading wing across the breast to parry.
-      const show=wingOnly&&guard>.42;
-      const paint=()=>item(wing,wx,wy,ang,r?.1:.9,.6,size*c.wingSize/100);
-      if(show)guards.push(paint);
-      const pivot=show?null:paint();
-      if(p['mark'+l]&&!show&&!nap)item(p['mark'+l],wx+sign*U*1.1,wy+ang*sign*.8-U*.9,ang,.5,.5,1,drive||wind||sit?pivot:null);
+      const show=wingOnly&&(guard>.42||(!r&&drive>.15));
+      const paint=()=>{
+        const pivot=item(wing,wx,wy,ang,r?.1:.9,.6,size*c.wingSize/100);
+        if(p['mark'+l]&&!guard&&!nap)item(p['mark'+l],wx+sign*U*1.1,wy+(drive||wind||sit?0:ang*sign*.8)-U*.9,ang,.5,.5,1,drive||wind||sit?pivot:null);
+      };
+      if(show)guards.push(paint);else paint();
     }
    }
 
@@ -481,7 +549,8 @@ function makeSpirits(spec){
    ctx.drawImage(tile,p1,base-Math.max(1,Math.round(3*(p2-p1)/136)),p2-p1,Math.round(116*(p2-p1)/136));
    ctx.drawImage(pose.rest?closedEyes(s):p.body.image,x0,y0,bw,k==='K09'?bh:base-y0);
    for(const paint of guards)paint();
-   for(const r of [0,1]){
+   // Local +X always points at the rival. The back hand crosses in front of the guard.
+   for(const r of drive||wind?[1,0]:[0,1]){
     let sign=r?1:-1,l=r?'R':'L',hand=p[r?'right':'left'];if(!hand)continue;
     const ha=a-(c.delay+(r?0:c.lead))*rad;
     const [rise,gap,amount,size]=({
@@ -530,15 +599,18 @@ function makeSpirits(spec){
     toward(sit,sign*(spread+.48*cos(ha)),-height+offset*.55-tailLift+amount*2.35*sin(ha),sign*turn*.78);
     toward(nap,sign*apart*.91-2,blade?-5:-height-4+sin(a)*.4,sign*turn*.6);
     if(r){
-      toward(wind,blade?27:22,-6,turn*.38);
-      if(drive){
-        const target=Math.min(pose.arena?62:k==='K23'?41:46,pose.targetX+(blade?-6:0))+retreat;
-        toward(drive,target+(w*.5-belt)/U,pose.targetY+(h*.5-s.y0)/U,wrist[k]+pose.arc);
-      }
+      toward(wind,blade?26:18,-20,turn*.38);
+      toward(drive,blade?19:15,blade?-35:k==='K12'||k==='K13'?-11:-22,turn*.7);
       toward(pat,blade?33:30,pose.y-11,wrist[k]*.5);
     }else{
-      toward(wind,blade?-27:-23,-19,-turn*.65);
-      toward(drive,blade?-25:-22,blade?-13:-8,-turn*.65);
+      toward(pose.chamber,blade?-29:-25,-6,-turn*.55);
+      if(drive){
+        const target=Math.min(pose.arena?68:k==='K23'?38:46,pose.targetX+(blade?-6:0))+retreat;
+        const arc=(blade?15:11)*sin(pi*drive);
+        const turnIn=blade?-106:k==='K23'?-125:wrist[k];
+        toward(drive,target+(w*.5-belt)/U,pose.targetY+(h*.5-s.y0)/U,turnIn+pose.arc);
+        dy+=arc*U;
+      }
       toward(pat,-22,-9,-turn*.5);
     }
     // A staggered guard leaves the eyes and muzzle visible.
@@ -576,6 +648,22 @@ function prepare(id){
 addEventListener('online',()=>{for(const [id,rig] of ready)if(!rig)ready.delete(id)});
 const zones={galva:[.54,.34,.19,.16],krutine:[.52,.52,.15,.08],pilvas:[.52,.64,.14,.08],kojos:[.5,.76,.1,.07]};
 const clamp=x=>Math.max(0,Math.min(x,1));
+// A burst in the local pixel grid, emitted only on confirmed contact.
+function burst(c,n,x,y,time,crit,calm){
+ const t=calm?.35:Math.min(1,time/245), u=Math.max(1,Math.round(n/138));
+ if(t>=1)return;
+ c.save();
+ c.translate(Math.round(x),Math.round(y));
+ c.globalAlpha=1-t*t;
+ for(let j=0;j<(crit?11:7);j++){
+   const h=j*2.4,r=(1-(1-t)**3)*(5+j%4*2)*u;
+   const X=Math.round(Math.cos(h)*r/u)*u,Y=Math.round(Math.sin(h)*r/u+3*t*t)*u;
+   c.fillStyle=j%3===0?'#fff5ce':crit?'#ff9b71':'#ffce86';
+   c.fillRect(X,Y,u*(1+j%2),u);
+   if(!(j%3)){c.fillRect(X-u,Y,3*u,u);c.fillRect(X,Y-u,u,3*u)}
+ }
+ c.restore();
+}
 function hero(cv,t,st,want,shift,shield,splash,zzz){
  const id=ids[cv.dataset.ink];
  if(!id)return false;
@@ -588,6 +676,7 @@ function hero(cv,t,st,want,shift,shield,splash,zzz){
  if(cv.width!==n||cv.height!==n){cv.width=n;cv.height=n}
  const c=cv.getContext('2d');c.clearRect(0,0,n,n);
  const s=rig.list[0], inBattle=!!cv.closest('.gl-f');
+ const facing=cv.closest('.gl-f.op')?-1:1;
  const rest=st==='miegas', seated=st==='meditacija'||st==='sit';
  const atHome=cv.closest('.dl-hero'), pat=cv._spiritPat && clamp((t-cv._spiritPat)/1050);
  if(pat===1||rest||cv._act)cv._spiritPat=0;
@@ -619,8 +708,22 @@ function hero(cv,t,st,want,shift,shield,splash,zzz){
  else r.clock=(r.clock+(t-r.last)*(1-.56*sit-.82*nap)/100)%28;
  r.last=t;
  const pose={arena:inBattle,sit,nap,pat:touch,y:13+4*Math.sin((pat||0)*Math.PI*4),rest:sit+nap>.46};
- const size=n*(inBattle ? (innerWidth<=600 ? .436 : .62) : .84-.12*nap);
- const centre=.49+(inBattle?.045:.09*nap);
+ const size=n*(inBattle ? (innerWidth<=600 ? .436 : .62) : .84);
+ let centre=.49+(inBattle?.045:.015*nap);
+ if(inBattle){
+   const host=cv.closest('.gl-f'), zoom=size/n*fit(id)/Math.max(s.w,s.h);
+   const pin=innerWidth<=600?.758:.819;
+   // The front seam is measured on the same painted belt used for the
+   // hover height, independent of how much canvas the wings or tail use.
+   cv._spContact=Math.max(.035,Math.min(.15,(s.x1-s.w*.5)*zoom));
+   if(host.closest('.g-kova'))centre=pin-(s.y0-s.h/2+(s.x1-s.x0)*113/136)*zoom-.033;
+   cv._spCentre=centre;
+   if(host._pin!==pin || host._pinId!==id){
+     host._pin=pin;host._pinId=id;
+     host.style.setProperty('--sp-pin',100*pin+'%');
+     host.style.setProperty('--sp-foot',100*(.5+facing*(s.x0+s.x1-s.w)*.5*zoom)+'%');
+   }
+ }
  if(a){
    const elapsed=Math.max(0,t-a.t0),contact=a.up+a.wait+a.go;
    const returning=clamp((elapsed-contact-a.hold)/Math.max(1,a.back));
@@ -639,16 +742,19 @@ function hero(cv,t,st,want,shift,shield,splash,zzz){
      dx=(a.x0||0)*(1-approach)*(1-returning)+(a.step||0)*approach;
      dy=rise*unit*drive;
      tilt=pitch*drive-.082*wind;
-     const S=size/n*s.h/Math.max(s.w,s.h);
-     const tx=inBattle?(innerWidth<=600?.172:.26)/S:.45;
+     const S=size/n*fit(id)*s.h/Math.max(s.w,s.h);
+     const tx=inBattle?reachZone()/S:.45;
      const ty=inBattle?(goal-centre-rise)/S:(goal-.52)*.95;
      pose.targetX=(tx*Math.cos(pitch)+ty*Math.sin(pitch))*100;
      pose.targetY=(ty*Math.cos(pitch)-tx*Math.sin(pitch))*100+bow*Math.sin(Math.PI*drive);
-     Object.assign(pose,{wind,drive,arc:angle});
+     Object.assign(pose,{wind,drive,arc:angle,chamber:ease(elapsed/Math.max(1,a.up))*release});
    }else if(a.n==='win'){dy=-unit*.068*v;pose.cheer=v}
-   else if(a.n==='hit'){tilt=-.245*v;dx=-unit*.044*v;pose.flinch=v}
+   else if(a.n==='hit'){
+     const impact=ease(elapsed/55)*(1-ease((elapsed-78)/295));
+     tilt=-.21*impact;dx=-facing*unit*.068*impact;dy=-unit*.016*impact;pose.flinch=impact
+   }
    else if(a.n==='lose'){tilt=-.27*v;dy=unit*.06*v;pose.low=v;pose.rest=v>.6}
-   else if(a.n==='dodge'){tilt=-.24*v;dx=-unit*.096*v;dy=-unit*.06*v;pose.guard=v*.8}
+   else if(a.n==='dodge'){tilt=-.24*v;dx=-facing*unit*.096*v;dy=-unit*.06*v;pose.guard=v*.8}
    else if(a.n==='block'){block=true;pose.guard=v;tilt=-.056*v}
  }
  if(stroking){
@@ -658,9 +764,9 @@ function hero(cv,t,st,want,shift,shield,splash,zzz){
  shift(cv,dx,dx?'3':'',dy);
  c.save();c.imageSmoothingEnabled=false;
  const breath=Math.sin(t*Math.PI/2150);
- const liftTail=({K13:.055,K12:.03,K24:.035,K16:.035,S06:.03})[id]||0;
+ const liftTail=({K13:.018,K12:.015,K24:.015,K16:.022,S06:.015})[id]||0;
  c.translate(n*.50,n*(centre-liftTail*nap+(calm?0:nap*.008*breath)));
- c.rotate(tilt*(id==='K31'?.48:id==='S03'?.66:1)-nap*(s.parts.rear?.84:1.13)+sit*.025);
+ c.rotate(tilt*(id==='K31'?.48:id==='S03'?.66:1)-nap*(s.parts.rear?.99:1.28)+sit*.025);
  rig.draw(c,s,0,0,size,calm?0:r.clock,pose);
  c.restore();
  light(c,n,cv);
@@ -671,7 +777,8 @@ function hero(cv,t,st,want,shift,shield,splash,zzz){
  else if(m){
    const z=m.at||zones[m.z]||zones.krutine;
    if(m.k==='block')shield(c,n,z[0]*n,z[1]*n,t-m.t0,m.ms,1);
-   else splash(c,n,z[0]*n,z[1]*n,t-m.t0,m.k==='crit'?1.3:1,3)
+   else if(m.k==='hit'||m.k==='crit')burst(c,n,(z[0]-facing*dx/(unit||1))*n,(z[1]-dy/(unit||1))*n,t-m.t0,m.k==='crit',calm);
+   else splash(c,n,z[0]*n,z[1]*n,t-m.t0,1,3)
  }
  cv._fade=0;
  return true
@@ -680,7 +787,25 @@ function roomOf(key){
  return Object.hasOwn(rooms,key)?key:({dark:'dojo',space:'dojo',winter:'mountains',aurora:'mountains',volcano:'autumn',dunes:'sea'})[key]||'sakura';
 }
 // Local shade, sunlight and atmosphere follow each player's own sky.
+const sceneLight={
+  1:['#754c97','#ffcc9b',.85],3:['#476ba6','#ffeecc',.72],5:['#92606d','#ffdc82',.77],
+  6:['#4765ad','#fff6c1',.70],10:['#5358a2','#ffbc9b',.64],
+  11:['#5c6999','#ffd69b',.93],12:['#7162a6','#ffe3aa',.86],13:['#864fa3','#ffbc86',.91],
+  14:['#3263ad','#b5fff0',.83],15:['#855698','#ffc280',.81],16:['#804e8b','#ffe39b',.81],
+  17:['#414aa8','#95ffef',.62],18:['#515aa2','#ffdfbb',.82],19:['#6746b0','#ffb47c',.82],
+  20:['#604696','#ffb994',.89]
+};
 const homes={
+ lighthouse:[...sceneLight[11].slice(0,2),'glow','#fff2c7'],
+ mist:[...sceneLight[12].slice(0,2),'glow','#fdffca'],
+ sundial:[...sceneLight[13].slice(0,2),'star','#fff6cf'],
+ starwell:[...sceneLight[14].slice(0,2),'glow','#9dffff'],
+ maple:[...sceneLight[15].slice(0,2),'petal','#ff9263'],
+ thyme:[...sceneLight[16].slice(0,2),'glow','#fffaaf'],
+ northern:[...sceneLight[17].slice(0,2),'snow','#ecfaff'],
+ raingate:[...sceneLight[18].slice(0,2),'glow','#fffbd6'],
+ spore:[...sceneLight[19].slice(0,2),'star','#ffe9b7'],
+ cinder:[...sceneLight[20].slice(0,2),'glow','#ffcf9b'],
  sakura:    ['#796199','#ffcab0','petal','#ffd6e3'],
  nature:    ['#3b776d','#ffe296','glow','#fff6a1'],
  mountains: ['#6967a8','#ffca9d','glow','#ffe7b7'],
@@ -692,8 +817,15 @@ const homes={
  light:     ['#377986','#e0ffbd','bubble','#f0ffff'],
  dojo:      ['#805691','#ffd796','petal','#e5c4ff']
 };
+function landscape(key,view){
+ return G.spirits.art+(view==='battle'?'scenic/':'')+view+'/'+rooms[roomOf(key)]+'.png';
+}
 function plate(key,folder){
- return 'url("'+G.spirits.art+folder+'/'+rooms[roomOf(key)]+'.png")';
+ return 'url("'+landscape(key,folder)+'")';
+}
+function airAndWater(host,key,view){
+ const file=rooms[roomOf(key)];
+ if(file)A.weather?.mount(host,landscape(key,view),parseInt(file,10),view);
 }
 function ground(){
  if(root.querySelector('.spirit-hall'))return;
@@ -710,32 +842,34 @@ function atmosphere(host,key){
  for(let i=0;i<18;i++){
   const mote=document.createElement('i');
   const top=mood==='petal'||mood==='snow'?3+i%5:mood==='bubble'?42+i*19%32:8+i*23%59;
-  mote.style.cssText='left:'+(28+i*29%70)+'%;top:'+top+'%;--span:'+(7+i*13%9)+'s;animation-delay:-'+(i*5.73)+'s';
+  mote.style.cssText='left:calc(var(--open-air,100%) * '+((8+i*29%88)/100)+');top:'+top+'%;--span:'+(7+i*13%9)+'s;animation-delay:-'+(i*5.73)+'s';
   host.append(mote);
  }
 }
 // Light is painted over opaque pixels only. The ink remains dark. The card,
 // moving spirit and pet use the same local light, including the visiting side.
+
 const lamps=new WeakMap();
 function light(c,n,cv){
  const key=roomOf(cv.closest('.gl-f.op')?root.dataset.rival:root.dataset.room);
  const id=cv.dataset.spirit||cv.dataset.petPic;
+ const loc=+(cv.closest('.gl-f.op')?root.dataset.guestLight:root.dataset.localLight)||0;
  let lamp=lamps.get(c);
- if(!lamp||lamp.key!==key||lamp.n!==n||lamp.id!==id){
+ if(!lamp||lamp.loc!==loc||lamp.key!==key||lamp.n!==n||lamp.id!==id){
    // Coordinates are local. At home the canvas reflects the sprite about X.
-   const [shade,sun]=homes[key], keyX=({sakura:.87,nature:.46,mountains:.67,aurora:.73,
+   const [shade,sun]=sceneLight[loc]||homes[key], keyX=sceneLight[loc]?.[2]??({sakura:.87,nature:.46,mountains:.67,aurora:.73,
      autumn:.91,sea:.8,dunes:.33,space:.66,light:.59,dojo:.88})[key]??.7;
    const wash=c.createLinearGradient(n*keyX,n*.13,n*(1-keyX*.85),n*.9);
-   const night=key==='space'||key==='dojo',ice=key==='aurora';
+   const night=loc?[10,14,17,19,20].includes(loc):key==='space'||key==='dojo',ice=loc===17||key==='aurora';
    const bat=night&&(id==='bat'||id==='S04');
    const warm=['K13','K16','K07','K32','K05','K21'].includes(id);
-   const pale=['K31','K11','K18','K09','jellyfish','owlet'].includes(id);
+   const pale=['K02','K31','K11','K18','K09','jellyfish','owlet'].includes(id);
    const foliage=(key==='nature'||key==='light')&&['K06','K08','K25'].includes(id);
    // Strongest on the crown and underside. The eyes and belt keep their ink.
-   wash.addColorStop(0,sun+(night?'42':'39'));
-   wash.addColorStop(.38,sun+'0d');
-   wash.addColorStop(.58,shade+(night?'2b':'11'));
-   wash.addColorStop(1,shade+(night||warm?'61':'50'));
+   wash.addColorStop(0,sun+(cv.dataset.petPic?'45':night?'73':'5d'));
+   wash.addColorStop(.38,sun+'1a');
+   wash.addColorStop(.58,shade+(night?'3e':'21'));
+   wash.addColorStop(1,shade+(cv.dataset.petPic?'47':night||warm?'7a':'68'));
    // A narrow band of reflected sky at the top and a cool occlusion shade
    // just inside the lower contour. Both follow the actual animated silhouette.
    const mask=document.createElement('canvas');
@@ -744,10 +878,10 @@ function light(c,n,cv){
    const deep=ice||pale?'#473c80':foliage?'#29354c':night?'#242049':'#36264d';
    const pen=Math.max(1,Math.round(n*(cv.dataset.petPic ? (bat ? .024 : .013) : .007)));
    const rim=edge.createLinearGradient(0,.1*n,0,.92*n);
-   rim.addColorStop(0,sun+(bat?'75':night?'26':'19'));
-   rim.addColorStop(.48,bat?'#d8c6f071':sun+(night?'12':'0a'));
+   rim.addColorStop(0,sun+(bat?'88':night?'51':'44'));
+   rim.addColorStop(.48,bat?'#d8c6f071':sun+(night?'39':'26'));
    rim.addColorStop(1,shade+'25');
-   lamp={key,n,id,wash,edge,pen,rim,dx:keyX<.5?-pen:pen,shadow:bat?'#b9a2dd42':deep+(foliage||pale?'87':night?'64':'59')};
+   lamp={loc,key,n,id,wash,edge,pen,rim,dx:keyX<.5?-pen:pen,shadow:bat?'#b9a2dd42':deep+(foliage||pale?'87':night?'64':'59')};
    lamps.set(c,lamp);
  }
  const {wash,edge,pen,rim,dx,shadow}=lamp;
@@ -781,7 +915,7 @@ function depart(){
  const hall=root.querySelector('.spirit-hall'), rect=hall.getBoundingClientRect();
  const box=home.getBoundingClientRect();
  if(!box.width||!rect.height)return;
- approach={art:home.dataset.spirit,scale:root.classList.contains('sp-sleep')?.72:.84,
+ approach={art:home.dataset.spirit,box,scale:.84,
    image:getComputedStyle(hall).backgroundImage,pos:getComputedStyle(hall).backgroundPosition,
    width:getComputedStyle(hall).backgroundSize,height:rect.height,effects:[]};
  root.classList.add('sp-joining');
@@ -796,13 +930,14 @@ function arrive(match){
  }
  const hall=root.querySelector('.spirit-hall'), visitor=hall.firstElementChild;
  if(!visitor){settle();return 0}
- const a=from.getBoundingClientRect(), b=to.getBoundingClientRect();
+ const a=f.box, b=to.getBoundingClientRect();
  if(!a.width||!b.width){settle();return 0}
  root.classList.remove('sp-joining');
  root.classList.add('sp-flight');
  const startScale=a.width*f.scale/(b.width*(innerWidth<=600?.436:.62));
  const dx=a.left+a.width*.5-b.left-b.width*.5;
- const dy=a.top+a.height*.49-b.top-b.height*.535;
+ const centre=to._spCentre||.535;
+ const dy=a.top+a.height*.49-b.top-b.height*centre;
  const rise=Math.min(78,Math.max(28,Math.abs(dx)*.24),b.top+b.height*.14);
  const animate=(node,frames,duration,delay=0,easing='cubic-bezier(.36,0,.2,1)')=>{
    f.effects.push(node.animate(frames,{duration,delay,easing,fill:'backwards'}));
@@ -810,7 +945,7 @@ function arrive(match){
  // Follow the painted centre, since the battle canvas includes room for a strike.
  const arc=(x,y,k,h)=>Array.from({length:25},(_,i)=>{
    const t=i/24, scale=1+(k-1)*(1-t);
-   return {transformOrigin:'50% 53.5%',transform:'translate('+x*(1-t)+'px,'+(y*(1-t)-Math.sin(Math.PI*t)*h)+'px) scale('+scale+')'};
+   return {transformOrigin:'50% '+(centre*100)+'%',transform:'translate('+x*(1-t)+'px,'+(y*(1-t)-Math.sin(Math.PI*t)*h)+'px) scale('+scale+')'};
  });
  animate(own,arc(dx,dy,startScale,rise),565,40);
  // Peel the room away over the destination. A portrait and a panorama must
@@ -837,9 +972,15 @@ function battle(me,foe){
  me=roomOf(me);foe=roomOf(foe);
  root.style.setProperty('--room',plate(me,'battle'));
  root.style.setProperty('--opponent',plate(foe,'battle'));
+ root.dataset.localLight=parseInt(rooms[me],10);root.dataset.guestLight=parseInt(rooms[foe],10);
  root.dataset.room=me;root.dataset.rival=foe;
  const hall=root.querySelector('.spirit-hall');
  atmosphere(hall,me);atmosphere(hall.firstElementChild,foe);
+ airAndWater(hall,me,'battle');airAndWater(hall.firstElementChild,foe,'battle');
+ for(const [side,key] of [['my',me],['op',foe]]){
+   root.style.setProperty('--pin-'+side,homes[key][0]);
+   root.style.setProperty('--rim-'+side,homes[key][1]);
+ }
  root.classList.add('split-dojo');
 }
 const px=v=>Math.round(v)+'px';
@@ -848,6 +989,16 @@ const homeReach={x:0,y:0};
 // Centre of mirror, bed, chest and pet cushion, then the playable floor.
 // The scene scrolls to put that floor at the same height under both actors.
 const terrace={
+ lighthouse:[561.5,91.5,560,117.5,512.5,126.5,533.5,134.5,145.5],
+ mist:[549,91,562,121.5,509.5,129.5,530,140,149.5],
+ sundial:[555.5,93,561.5,121,507,130,531,138.5,145],
+ starwell:[559.5,90.5,564,116.5,506,121.5,524,132.5,143],
+ maple:[561.5,97,564.5,127,500,134,530.5,142,147],
+ thyme:[551.5,98.5,563,124.5,505,131,524.5,142.5,145],
+ northern:[555,97,562,121,512.5,128,530,135,144.5],
+ raingate:[554.5,99,561.5,124,508.5,129.5,527.5,140.5,147],
+ spore:[555.5,92,562.5,118,507.5,122.5,526.5,133,140],
+ cinder:[549,97,558.5,118,505,123,522.5,134.5,142],
  sakura:[557,105,564,133,514,133,529,145,156],
  mountains:[538,108,546,135,502,139,558,147,159],
  autumn:[546,116,578,141,539,137,548,147,154],
@@ -855,6 +1006,16 @@ const terrace={
  dojo:[555,112,511,132,580,131,544,139,151]
 };
 const portrait={
+ lighthouse:[164,184,169,202,132,205,144,214,220],
+ mist:[162,184,168,202,128,205,141,214,220],
+ sundial:[162,178,164,198,128,201,141,209,217],
+ starwell:[159,178,161,198,120,201,135,209,217],
+ maple:[166,179,168,198,131,201,144,210,218],
+ thyme:[163,179,163,198,126,201,141,210,218],
+ northern:[163,194,167,210,131,214,143,222,230],
+ raingate:[163,194,166,210,131,214,143,222,230],
+ spore:[156,170,160,188,119,192,133,201,209],
+ cinder:[164,170,166,188,127,192,141,201,209],
  sakura:[158,193,165,211,127,211,138,218,226],
  mountains:[148,198,154,215,121,220,161,227,240],
  autumn:[142,191,171,210,138,207,144,215,225],
@@ -867,11 +1028,14 @@ function layout(L){
  L.hero().home.spiritRoom=key;
  ground();
  root.classList.add('spirit-dojo');
+ root.dataset.localLight=parseInt(rooms[key],10);delete root.dataset.guestLight;
  root.dataset.room=key;delete root.dataset.rival;root.classList.remove('split-dojo');
  const phone=matchMedia('(max-aspect-ratio:11/10)').matches;
  const short=matchMedia('(max-width:1099px) and (max-height:560px) and (orientation:landscape)').matches;
  root.style.setProperty('--room',plate(key,phone?'phone':'rooms'));
  atmosphere($('.spirit-hall'),key);
+ airAndWater($('.spirit-hall'),key,phone?'phone':'rooms');
+ A.weather?.mount($('.spirit-hall').firstElementChild,null);
  const pan=$('.dl-pan').getBoundingClientRect();
  const wide=w>=1100||short;
  // The navigation bar isn't part of the landscape. Measure the actual
@@ -882,18 +1046,23 @@ function layout(L){
  // more sky above the mountain and cabin roofs. Avoid the controls below.
  const unit=Math.max(w/W,h/H);
  const surface=phone?Math.max(h-149*unit,Math.min(h*.59,h-218)):
-    Math.min(h*.86,h*.78+Math.max(0,w-h*3)*.085);
+    Math.min(h*.82,h*.62+Math.max(0,w-h*1.72)*.102);
  // Lock scale and origin relative to the terrain, including on an ultrawide.
- // Fit the extremes of the five plates, so changing rooms cannot move a spirit.
- const scale=phone ? Math.max(unit,surface/222,(h-surface)/144) : Math.max(unit,surface/149,(h-surface)/41);
+ // Fit the extremes of all plates, so changing rooms cannot move a spirit.
+ const scale=phone ? Math.max(unit,surface/209,(h-surface)/144) : Math.max(w/W,Math.min(w/517,h/178),h/302);
  const width=W*scale,height=H*scale,origin=surface-floor*scale;
  const [shade,sun]=homes[key];
+ if(!phone)root.style.setProperty('--sp-edge',plate(key,'edge'));
+ const hall=$('.spirit-hall');
  const set=(k,val)=>root.style.setProperty(k,px(val));
  // Leave the far edge of the cabin in frame, even in the ice room.
  const crop=Math.max(0,Math.min((width-w)*.16,(phone?1:5)*scale));
  document.body.style.setProperty('--sp-head',px(stage.top));
  const at=x=>w-(W-x)*scale+crop;
  set('--sp-width',width);set('--sp-height',height);set('--sp-offset',origin);set('--sp-crop',crop);
+ set('--sp-night-top',Math.max(0,origin));set('--sp-night-bottom',Math.max(0,h-origin-height));
+ hall.style.setProperty('--open-air',px(Math.max(0,at(phone?84:456))));
+ hall.classList.toggle('framed',!phone&&(origin>0||height+origin<h));
  root.style.setProperty('--sp-ink',shade);root.style.setProperty('--sp-sun',sun);
  function prop(sel,x,y,sx,sy,above=Infinity){
   const el=$(sel),bw=Math.max(44,sx*scale),bh=Math.max(44,sy*scale);
@@ -916,22 +1085,22 @@ function layout(L){
  const sleeping=$('.dl-fig')._ink==='miegas'&&!dressing;
  const tiny=dressing&&!wide;
  const available=tiny?Math.max(80,$('.dl-sheet').getBoundingClientRect().top-stage.top):short?h:pan.top-stage.top-10;
- const heroSize=sleeping?(phone?32:36)*scale:Math.min(available*(tiny?.55:phone?.35:.344),w*(phone?.32:.235),scale*(phone?63:68));
- const ph=Math.min(heroSize*.40,scale*30);
+ const heroSize=Math.min(available*(tiny?.55:phone?.35:.32),w*(phone?.32:.218),scale*63);
+ const ph=Math.min(heroSize*.515,scale*32);
  const edge=wide&&root.classList.contains('has-sheet')?$('.dl-sheet').offsetWidth+28:short?pan.right+6:0;
  // Register the projection of the hover on the usable shelf. Both hands
  // clear the pet. The pet stays in front of the first furniture hit area.
- const gapX=heroSize*(phone?.585:.63);
- const lane=phone ? at(59) : Math.max(at(415),Math.min(w*.61,at(434)));
- const safeRight=at(phone?119:500)-Math.max(22,(phone?11:16)*scale)-ph*.5-5;
+ const gapX=heroSize*(phone?.63:.67);
+ const lane=phone ? at(66) : Math.max(at(415),Math.min(w*.61,at(434)));
+ const safeRight=at(phone?124:500)-Math.max(22,(phone?11:16)*scale)-ph*.5-5;
  const homeX=Math.max(edge+heroSize*.48,Math.min(lane,safeRight-gapX));
- const cx=sleeping?at(bx):tiny?w*.50:homeX;
- const cy=sleeping?origin+by*scale-heroSize*.42:tiny?available*.57:Math.min(available-heroSize*.51,surface-heroSize*.495);
+ const cx=sleeping?Math.min(w-heroSize*.41,at(bx)):tiny?w*.50:homeX;
+ const cy=sleeping?origin+by*scale-heroSize*.15:tiny?available*.57:Math.min(available-heroSize*.51,surface-heroSize*.495);
  set('--kov',heroSize);set('--pw',ph);set('--gy',cy+heroSize*.5);set('--dx',cx-w*.5);
  set('--sp-cx',cx);set('--sp-cy',cy);
  const petId=$('.dl-pet canvas')?.dataset.petPic;
- const floats=['owlet','phoenix','bat','jellyfish','clouddragon','dragonling'].includes(petId);
- const friendX=Math.min(w-ph*.6,cx+gapX);
+ const floats=A.spiritPet?.flies(petId);
+ const friendX=Math.min(w-ph*.6,cx+gapX+(dressing&&wide?ph*.76:0));
  const aboveBoard=friendX-ph*.5<pan.right&&friendX+ph*.5>pan.left;
  const groundY=Math.min((aboveBoard?pan.top-stage.top:h)-ph*.53-2,surface-ph*.33);
  // Leave room between the trailing tentacles and the vase in the portrait cave.
@@ -940,7 +1109,7 @@ function layout(L){
  root.classList.toggle('sp-air-pet',floats);
  homeReach.x=friendX-cx;homeReach.y=friendY-cy;
  set('--friend-x',sleeping?at(bedX):friendX);
- set('--friend-y',sleeping?origin+bedY*scale-ph*.25:friendY);
+ set('--friend-y',sleeping?origin+bedY*scale-ph*.31:friendY);
  set('--sp-ground',surface-cy-heroSize*.47);
  if(root.classList.toggle('sp-sleep',sleeping)!==!!layout.rest && !still.matches){
    root.classList.add('sp-rest-motion');
@@ -950,7 +1119,7 @@ function layout(L){
  const link=$('.sp-room');
  if(link)link.textContent=G.catalog.places225.find(q=>q[0]===key)[2]
 }
-A.spirits={hero,zones,layout,battle,roomOf,light,depart,arrive,settle};
+A.spirits={hero,burst,reachZone,zones,layout,battle,roomOf,light,depart,arrive,settle};
 A.box=()=>[.12,.09,.88,.90];
 A.zones=()=>zones;
 A.heel=()=>.15;

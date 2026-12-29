@@ -26,7 +26,16 @@ $side = function (string $buddy, array $luck = []): array {
     $s['pow'] = $luck + ['dodge' => 0, 'crit' => 0, 'counter' => 0] + $s['pow'];
     return $s;
 };
-$fight = function (string $a, string $b, array $luck = []) use ($side): array { return gt_fight_state($side($a, $luck), $side($b, $luck)); };
+// Šis failas tikrina v2 gyvūnėlių taisykles (smūgis 20-26). Naujos kovos - v3, todėl v2 kova sukuriama aiškiai, kaip e2e/07zzc legacy(): be 'r', 'perk' ir rankų, v = 2, Kiai 0, žurnalas tuščias
+$legacy = function (array $st): array {
+    unset($st['r'], $st['perk'], $st['sides']['a']['gear'], $st['sides']['b']['gear']);
+    $st['v'] = 2;
+    $st['ki'] = ['a' => 0, 'b' => 0];
+    $st['log'] = [];
+    return $st;
+};
+$fight = function (string $a, string $b, array $luck = []) use ($side, $legacy): array { return $legacy(gt_fight_state($side($a, $luck), $side($b, $luck))); };
+$fight3 = function (string $a, string $b, array $luck = []) use ($side): array { return gt_fight_state($side($a, $luck), $side($b, $luck)); };   // dabartinė v3 kova
 /** Vienas ėjimas, abu smūgiuoja į galvą: $a, $b - ar to kovotojo smūgis pasiekia (kitaip jį sulaiko blokas) */
 $turn = function (array $st, bool $a = true, bool $b = true, int $ki = 0): array {
     $st['picks'] = ['a' => ['att' => 'kizami', 'def' => $b ? 'pilvas' : 'galva', 'ki' => $ki], 'b' => ['att' => 'kizami', 'def' => $a ? 'pilvas' : 'galva', 'ki' => $ki]];
@@ -57,6 +66,29 @@ foreach (['a', 'b'] as $x) {
     $ok("$x: strike against guard cancel out", ($r = $blow('foxcub', 'kitten')) === [20, 26], $r);
     $ok("$x: a Kiai blow is multiplied, the pet's 3 are not", ($r = $blow('owlet', 'axolotl', 1)) === [33, 42], $r);
 }
+// 1b. Dabartinės (v3) kovos: tas pats gyvūnėlio +3, tik smūgis × GT_ONE_K (viena ranka): 24-31; pagalba - tik pirmame pataikiusiame ėjime
+foreach (['a', 'b'] as $x) {
+    $blow3 = function (string $me, string $foe) use ($x, $fight3, $turn, $range): array {
+        return $range(function () use ($x, $me, $foe, $fight3, $turn): int {
+            return $turn($x === 'a' ? $fight3($me, $foe) : $fight3($foe, $me))['last']['blow'][$x];
+        });
+    };
+    $ok("$x v3: a blow without pets is 24-31", ($r = $blow3('', '')) === [24, 31], $r);
+    $ok("$x v3: a striking pet adds exactly 3", ($r = $blow3('owlet', 'axolotl')) === [27, 34], $r);
+    $ok("$x v3: a guarding pet takes off exactly 3", ($r = $blow3('axolotl', 'puppy')) === [21, 28], $r);
+    $ok("$x v3: strike against guard cancel out", ($r = $blow3('foxcub', 'kitten')) === [24, 31], $r);
+}
+$bad = [];
+for ($i = 0; $i < 120; $i++) {
+    $st = $turn($fight3('owlet', 'puppy'));
+    $first = [$st['v'], count($st['last']['pet']), $st['pets']['a']['at'], $st['pets']['b']['at']];
+    $st = $turn($st);
+    if ($first !== [3, 2, 1, 1] || $st['last']['pet'] || min($st['last']['blow']) < 24 || max($st['last']['blow']) > 31) {
+        $bad[] = [$first, $helped($st), $st['last']['blow']];
+    }
+}
+$ok('v3: both are helped in the first turn, once, and never again', !$bad, array_slice($bad, 0, 2));
+
 $st = $turn($fight('axolotl', 'crab'));
 $ok('healing gives back exactly 3, after the blow', $st['hp']['a'] === $st['max']['a'] - $st['last']['blow']['b'] + 3 && $st['hp']['b'] === $st['max']['b'] - $st['last']['blow']['a'] + 3 && $helped($st) === ['a gydo 3', 'b gydo 3'], [$st['hp'], $st['last']['blow'], $helped($st)]);
 
