@@ -1145,7 +1145,8 @@
     peek.style.removeProperty('translate');
     const card=peek.getBoundingClientRect();
     if(!card.height)return;
-    const box=pin.closest('.iv-places').getBoundingClientRect();
+    const region=pin.closest('.iv-r');
+    const box=(getComputedStyle(region).overflowY==='auto'?region:pin.closest('.iv-places')).getBoundingClientRect();
     const x=Math.max(box.left+4-card.left,Math.min(0,box.right-4-card.right));
     const y=Math.max(box.top+4-card.top,Math.min(0,box.bottom-4-card.bottom));
     if(x||y)peek.style.translate=x+'px '+y+'px';

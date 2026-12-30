@@ -4,6 +4,11 @@ Versija rodoma šalia logotipo (tik test svetainėje ir kompiuteryje, oficialioj
 Numeris saugomas faile `public_html/app/VERSION`. Kiekvienas įkėlimas į test = nauja versija.
 Jei svetainėje matai senesnį numerį nei čia viršuje - naujausia versija dar neįkelta.
 
+## v2.51 - 2026-12-30 (Dojo telefone)
+
+- Pasukus telefoną, žinučių ir atsiliepimų mygtukai lieka po aprangos eile ir neuždengia šalmo.
+- Slenkant žemėlapį mažame ekrane, pasirinktos vietos pavadinimas ir kelionės mygtukas lieka matomi.
+
 ## v2.50 - 2026-12-30 (Dojo žemėlapis ir dovanos)
 
 - Žemėlapyje galima apžiūrėti visas 15 vietų ir tik tada persikelti. Žinutes ir atsiliepimus atidaro įprasti svetainės mygtukai, o mainams skirta atskira rodyklė. Veidrodyje gali rinktis personažą ir gyvūnėlį be vertinimo anketų.

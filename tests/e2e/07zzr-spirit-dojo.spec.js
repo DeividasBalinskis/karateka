@@ -154,7 +154,7 @@ test('Floating Dojo · one model per fighter, saved rooms and split battles', as
     await p.evaluate(()=>{DL.hero().pet=null;DL.home()});
     // The equipment drawer changes sides when a small phone rotates.
     // The character being dressed must stay on the free side, under the slots.
-    for(const [width,height] of [[320,568],[568,320],[844,390]]){
+    for(const [width,height] of [[320,568],[568,320],[640,360],[844,390]]){
       await p.setViewportSize({width,height});
       await p.locator('.dl-chest').click();
       await expect(p.locator('.dl-sheet')).toHaveAttribute('data-tab','items');
@@ -166,8 +166,19 @@ test('Floating Dojo · one model per fighter, saved rooms and split battles', as
         const x=actor.x+actor.width/2,y=actor.y+actor.height/2;
         return x>0&&x<width&&y<height&&y>slots.y+slots.height&&(width>height?x<drawer.x:y<drawer.y);
       },{message:'Visible character next to the chest at '+width+'×'+height}).toBe(true);
+      const equipment=p.locator('.dl-eq button[data-sq]:visible');
+      await expect(equipment).toHaveCount(5);
+      for (const slot of await equipment.all()) await slot.click({trial:true,timeout:3000});
       await snap('wear-'+width);
       await close();
+      if(width===320||width===568){
+        await p.locator('.sp-room').click();
+        const destination=await p.locator('#dl').getAttribute('data-room')==='cinder'?'spore':'cinder';
+        await p.locator('.sp-site[data-pick="'+destination+'"]').click();
+        await expect(p.locator('.iv-l .pv-d h3')).toBeInViewport({ratio:.95});
+        await expect(p.locator('.iv-l [data-use="'+destination+'"]')).toBeInViewport({ratio:.95});
+        await close();
+      }
     }
     for(const width of [1440,375]){
       await p.setViewportSize({width,height:width===375?812:900});
