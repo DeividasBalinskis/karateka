@@ -32,13 +32,17 @@ test('events calendar: month grid, next month, subscription for phones', async (
   const g = await login(browser, null, 1280, 900);
   await g.goto('renginiai.php');
   await nav(g, () => g.click('.seg-links a:has-text("Kalendorius")'));
-  if (!g.url().includes(ym) && ym !== new Date().toISOString().slice(0, 7)) await g.goto(`renginiai.php?vaizdas=kalendorius&men=${ym}`);
+  if (!g.url().includes(ym) && ym !== day(0).slice(0, 7)) await g.goto(`renginiai.php?vaizdas=kalendorius&men=${ym}`);
   check('calendar grid', await g.locator('.ev-grid .ev-day').count() >= 28);
   check('event on its days', await g.locator(`.ev-grid a.ev-chip[href*="id=${ev}"]`).count() >= 1);
   check('members-only hidden for guests', await g.locator('.ev-grid a.ev-chip', { hasText: 'Tik nariams (e2e)' }).count() === 0);
   const title = await g.textContent('.ev-cal-head h2');
-  await nav(g, () => g.click('.ev-cal-head a[aria-label]:last-of-type'));
-  check('next month', (await g.textContent('.ev-cal-head h2')) !== title);
+  // An extra Today link follows Next when the fixture crosses a month boundary.
+  const next = new Date(ym + '-01T12:00:00Z');
+  next.setUTCMonth(next.getUTCMonth() + 1);
+  await nav(g, () => g.locator('.ev-cal-head').getByRole('link', {name:'Kitas mėnuo', exact:true}).click());
+  check('next month', new URL(g.url()).searchParams.get('men') === next.toISOString().slice(0, 7)
+    && (await g.textContent('.ev-cal-head h2')) !== title);
   check('phone subscription: Google, Apple (webcal) and .ics file', await g.locator('.ev-ics a[href^="webcal://"]').count() === 1
     && await g.locator('.ev-ics a[href*="calendar.google.com"]').count() === 1 && await g.locator('.ev-ics a[href*="kalendorius.php?failas=1"]').count() === 1);
   const res = await g.request.get('kalendorius.php');

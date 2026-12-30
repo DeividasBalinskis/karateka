@@ -180,7 +180,20 @@ test('Two players: the server alone decides, both see the same, nobody gets more
 test('A fight without pets and a fight begun before: no false promises, played to the end', async ({ browser }) => {
   test.setTimeout(150_000); const p = await enter(browser, ADMIN, 375, 812, { wear: WEAR, pet: 'owlet' }); let id = await fight(p, 'normal', PLAIN.replace('JSON_SET(state', "JSON_SET(JSON_SET(state, '$.pets', NULL, '$.sides.a.buddy', '')")); let v = await shown(p);
   check('one has no pet: both chips say it will not help', /Be gyvūnėlio Šįkart nepadės/.test(v.my.chip) && /Šįkart nepadės/.test(v.op.chip) && v.my.used && v.op.used && !/3/.test(v.my.chip + v.op.chip), JSON.stringify(v)); await press(p, '.kf.my .kp'); check('and why', /tik tada, kai jį turi abu.*Inventoriuje/.test(await card(p)), await card(p)); await snap(p, 'be_gyvunelio_375'); await p.keyboard.press('Escape');
-  const play = async n => { await press(p, '[data-att="gyaku"]'); await press(p, '[data-def="galva"]'); await press(p, '[data-go]'); await still(p, n + 1); return state(p, id); }; let s; for (let n = 1; n < 4; n++) { s = await play(n); check(`turn ${n}: no help`, !s.last.pet.length && s.pets === null && [s.last.blow.a, s.last.blow.b].every(q => !q || q >= 20 && q <= 26), JSON.stringify(s.last)); }
+  const play = async n => { await press(p, '[data-att="gyaku"]'); await press(p, '[data-def="galva"]'); await press(p, '[data-go]'); await still(p, n + 1); return state(p, id); };
+  let s;
+  for (let n = 1; n < 4; n++) {
+    s = await play(n);
+    // Either fighter may spend Kiai by turn three. Only exact base rolls
+    // and their rounded 1.5x equivalents are possible without pet help.
+    const plain = ['a', 'b'].every(side => {
+      const {blow, kind} = s.last;
+      if (['block', 'miss'].includes(kind[side])) return blow[side] === 0;
+      const multiplier = s.last[side].ki ? 1.5 : 1;
+      return kind[side] === 'hit' && [20,21,22,23,24,25,26].some(d => Math.round(d * multiplier) === blow[side]);
+    });
+    check(`turn ${n}: no help`, !s.last.pet.length && s.pets === null && plain, JSON.stringify(s.last));
+  }
   // Kova, pradėta iki pakeitimo: nei „pets“, nei žvaigždučių vietomis
   id = await fight(p, 'normal', PLAIN.replace('JSON_SET(state', "JSON_SET(JSON_REMOVE(state, '$.pets', '$.sides.a.st', '$.sides.b.st')")); v = await shown(p); check('an older fight shows no pet help at all', v.my.chip === '' && v.op.chip === '', JSON.stringify(v)); await press(p, '.kg.my [data-kg="raistis"]'); check('its items still say what they give', /\+17 %/.test(await card(p)), await card(p)); await p.keyboard.press('Escape');
   s = await play(1); check('it goes on under its old rules', s.turn === 2 && s.pets === undefined && !s.last.pet.length, JSON.stringify(s.last)); sql(`UPDATE game_matches SET state = JSON_SET(state, '$.hp.b', 1) WHERE id = ${id}`); for (let n = 2; n < 16 && !s.end; n++) { await p.reload(); await p.waitForSelector('.kv [data-att]:not(:disabled)'); await p.waitForTimeout(600); s = await play(n); } check('and can be finished', !!s.end, JSON.stringify(s.hp)); await p.waitForSelector('.gl-end'); check('at the end no item boxes are left on the picture', await p.locator('.kg:visible').count() === 0); await away(p);

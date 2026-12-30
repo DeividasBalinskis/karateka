@@ -83,6 +83,9 @@ for (const [width, height] of SIZES) {
         if (FLIPI.includes(id)) expect([v.tf, v.origin], 'mirrored about the feet like the card: ' + diag).toEqual(['matrix(-1, 0, 0, 1, 0, 0)', '43% 50%']);
         else expect(v.tf, 'faces right as drawn, like the card: ' + diag).toBe('none');
         // 3) šešėlis po kojomis lieka po gyvu sluoksniu (ramus piešinys po juo nepiešiamas - tik aplinka)
+        // Manta's favourite jellyfish paints celebration hearts on this very canvas.
+        // Sample the resting shadow once that temporary effect has cleared.
+        await p.waitForFunction(sel => !document.querySelector(sel + ' canvas.ink-hero')._hearts, HERO, { timeout: 6500 });
         const sh = await p.evaluate(sel => { const h = document.querySelector(sel), c = h.querySelector('canvas.ink-hero'), b = GameArt.box(h), n = c.width, x = Math.round((b[0] + b[2]) / 2 * n), y = Math.round(.954 * n), d = c.getContext('2d').getImageData(x - 3, y - 1, 7, 3).data; let m = 0; for (let i = 3; i < d.length; i += 4) m = Math.max(m, d[i]); let body = 0; const all = c.getContext('2d').getImageData(0, 0, n, Math.round(n * .91)).data; for (let i = 3; i < all.length; i += 16) if (all[i] > 200) body++; return { shade: m, body, box: b }; }, HERO);
         expect(sh.shade, id + ' shadow under the feet ' + JSON.stringify(sh)).toBeGreaterThan(20);
         expect(sh.shade, id + ' a soft shadow, not a body ' + JSON.stringify(sh)).toBeLessThan(200);

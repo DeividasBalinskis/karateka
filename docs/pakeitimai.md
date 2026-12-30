@@ -4,6 +4,11 @@ Versija rodoma šalia logotipo (tik test svetainėje ir kompiuteryje, oficialioj
 Numeris saugomas faile `public_html/app/VERSION`. Kiekvienas įkėlimas į test = nauja versija.
 Jei svetainėje matai senesnį numerį nei čia viršuje - naujausia versija dar neįkelta.
 
+## v2.52 - 2026-12-30 (Dojo valdymas ir smūgio laikas)
+
+- Uždarius žinutes ar atsiliepimus, klaviatūra galima toliau valdyti žaidimą arba vėl atidaryti tą patį langą.
+- Ankstesnio stiliaus kovotojų smūgis ir pataikymo ženklas pasirodo kartu net ir tada, kai naršyklė piešia rečiau.
+
 ## v2.51 - 2026-12-30 (Dojo telefone)
 
 - Pasukus telefoną, žinučių ir atsiliepimų mygtukai lieka po aprangos eile ir neuždengia šalmo.

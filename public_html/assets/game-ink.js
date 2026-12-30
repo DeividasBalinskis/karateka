@@ -192,6 +192,13 @@
     // Contact can run after the browser samples this frame's timestamp.
     a.landedAt = now();
     a.t0 = a.landedAt - (a.up + a.wait + a.go);
+    // A busy frame may already have painted the wind-up. Commit the contact
+    // pose before the next paint, after the caller has marked and sounded the hit.
+    if (!A.spirits && cv._cel && cv._cel.style.visibility !== 'hidden') {
+      queueMicrotask(function () {
+        if (cv._act === a && cv.isConnected && cv._see && !document.hidden) drawHero(cv, a.landedAt);
+      });
+    }
   } };
   A.mark = function (host, zone, kind, ms, at) { var cv = cvOf(host, 'canvas.ink-hero'); if (cv) { cv._mark = { z: zone, k: kind || 'hit', t0: now(), ms: ms || 1100, at: at || null }; cv._done = false; } };
   /** Kur piešinyje yra stovinčio kovotojo kūno vietos: {galva: [x, y, rx, ry], …} piešinio dalimis (kad nušviestų tai, ką dengia blokas). null - piešinys dar kraunasi */
@@ -1187,7 +1194,7 @@
     if (win) { seq = 'rest'; t0 = t; ph = function () { return 0; }; }
     // R14: treniruotės smūgis, kurio pabaigos glostymas laukia (A.pat lag), rodomas savo kadrais iki galo; glostymas - nuo P.t0
     else if (P && P.cel && !(a && CELACT[a.n] && !a.sit && t < P.t0)) { seq = P.sit ? 'petsit' : 'pet'; mv = P; t0 = P.t0; ph = function (q) { return clamp((q * 1000 - P.t0) / P.ms); }; }
-    else if (a && CELACT[a.n] && !a.sit) { seq = CELACT[a.n]; mv = a; t0 = a.t0; ph = still ? function () { return .4; } : function (q) { var u = Math.max(0, q * 1000 - a.t0); return u < e2 ? .4 * u / Math.max(1, e2) : .4 + .6 * clamp((u - e2) / Math.max(1, e4 - e2)); }; }   // pataiko ties .4 (A.land); sumažinus judesį - visą laiką tik tas vienas kadras, kaip senas judesys
+    else if (a && CELACT[a.n] && !a.sit) { seq = CELACT[a.n]; mv = a; t0 = a.t0; ph = still ? function () { return .4; } : function (q) { var u = Math.max(0, q * 1000 - a.t0); if (Math.abs(u - e2) < .001) return .4; return u < e2 ? .4 * u / Math.max(1, e2) : .4 + .6 * clamp((u - e2) / Math.max(1, e4 - e2)); }; }   // pataiko ties .4 (A.land); sumažinus judesį - visą laiką tik tas vienas kadras, kaip senas judesys
     else if (s === 2 && !a && !P && cv._home && !cv._glf && (CELCALM[nr] && (st === 'miegas' || st === 'meditacija' && !MEDLIVE[nr]) || SIT_C2[R.k] && st === 'meditacija')) {   // R10: K21, K29 medituoja tuo pačiu c2, kuriuo ilsisi
       // K17, K24 namie medituoja (c2) ir miega (c7) savo ramaus lapo kadrais - tos pačios spalvos ir ragai, kaip kovoje; iškart, be 260 ms seno piešinio
       seq = st === 'miegas' ? 'sleep' : 'med'; t0 = t; ph = function () { return 0; };
@@ -1526,7 +1533,11 @@
     for (var i = 0; i < live.length; i++) {
       var cv = live[i]; if (!cv._kind || !RO && !cv._done) watch(cv); if (cv._kind > 2 || !cv._see) continue;
       if (cv._done && !cv.closest('.lunge, .hero-jump')) continue; if (calm && !cv._act && !cv._mark && !cv._walk && !cv._fade && !cv._hearts && !cv._pat && !cv._spiritPat && !cv._rpat && !cv._bk) continue;   // R12: glostymas - visu greičiu
-      if (cv._kind === 2) drawPet(cv, t); else drawHero(cv, cv._act && cv._act.landedAt ? Math.max(t, cv._act.landedAt) : t);
+      if (cv._kind === 2) drawPet(cv, t);
+      else if (!A.spirits && cv._cel && cv._act && cv._act.strike) {
+        // The RAF timestamp may predate the most recent impact on slow devices.
+        if (!cv._act.landedAt || t > cv._act.landedAt) drawHero(cv, now());
+      } else drawHero(cv, cv._act && cv._act.landedAt ? Math.max(t, cv._act.landedAt) : t);
     }
   }
   requestAnimationFrame(loop);

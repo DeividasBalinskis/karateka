@@ -7,19 +7,28 @@
   const items = ['chat', 'fb'].map(id => ({
     id, fab: document.getElementById(id+'Fab'), panel: document.getElementById(id+'Panel')
   })).filter(item => item.fab && item.panel);
-  let current = null, closing = false;
+  let current = null, closing = null, intent = 0;
+  const interrupt = () => { intent++; };
+  window.addEventListener('pointerdown', interrupt, true);
   const profileClose = () => document.querySelector('.mp-modal:not([hidden]) .mp-close');
-  function resume(item) {
-    const target = game.querySelector('.ktk-cover:not([hidden]) .ktk-go, .ktk-board:not([inert]) .ktk-tile, .mn-k:not([hidden]) button:not(:disabled)') ||
-      game.querySelector('.dl-mini .mn-a') || item.fab;
-    if (target.getClientRects().length) target.focus({preventScroll:true});
-    else requestAnimationFrame(()=>{
-      if (!current && (document.activeElement===document.body || item.panel.contains(document.activeElement))) target.focus({preventScroll:true});
-    });
+  function resume(item, token) {
+    if (current || token !== intent) return;
+    // On mobile the launchers stay hidden while the keyboard owns focus.
+    if (item.panel.contains(document.activeElement)) document.activeElement.blur();
+    const active = [...game.querySelectorAll('.ktk-cover:not([hidden]) .ktk-go, .ktk-board:not([inert]) .ktk-tile, .mn-k:not([hidden]) button:not(:disabled), .dl-mini .mn-a')].find(
+      el => !el.disabled && !el.closest('[inert]') && el.getClientRects().length && getComputedStyle(el).visibility === 'visible'
+    );
+    (active || item.fab).focus({preventScroll:true});
+  }
+  function restoreAfterBack(item, token) {
+    // History traversal can restore the previous launcher's focus *after* popstate.
+    // Never steal it back if the player has already moved on.
+    requestAnimationFrame(() => resume(item, token));
   }
   function sync() {
     const next = items.find(item => !item.panel.hidden && item !== current);
     if (next) {
+      interrupt();
       if (current && !current.panel.hidden) current.fab.click();
       current = next;
       game.dataset.contactOpen = next.id;
@@ -35,9 +44,9 @@
       const previous = current;
       current = null;
       game.removeAttribute('data-contact-open');
-      resume(previous);
+      resume(previous, intent);
       if (history.state?.spiritPanel) {
-        closing = previous;
+        closing = {item:previous, token:intent};
         game.dataset.contactBack = '';
         history.back();
       }
@@ -46,6 +55,7 @@
   // A newly opened game screen can take the panel's history entry. This
   // avoids a phantom Forward/Back stop if a player chooses a prop mid-chat.
   game.addEventListener('dojo-navigate', () => {
+    interrupt();
     if (!current) return;
     const previous = current;
     current = null;
@@ -59,7 +69,15 @@
     e.stopImmediatePropagation();
     game.removeAttribute('data-contact-back');
     const returning = closing;
-    closing = false;
+    closing = null;
+    if (returning) {
+      // The other launcher can be opened before this Back traversal completes.
+      if (current && e.state?.spiritPanel !== current.id) {
+        history.pushState({spiritPanel:current.id}, '', location.href);
+      }
+      restoreAfterBack(returning.item, returning.token);
+      return;
+    }
     if (current) {
       const closer = profileClose();
       if (closer) {
@@ -71,16 +89,16 @@
       current = null;
       game.removeAttribute('data-contact-open');
       previous.fab.click();
-      resume(previous);
+      resume(previous, intent);
+      restoreAfterBack(previous, intent);
     } else if (e.state?.spiritPanel) {
       items.find(item=>item.id===e.state.spiritPanel)?.fab.click();
-    } else if (returning) {
-      // The mobile launcher was display:none until the panel released focus.
-      if (document.activeElement===document.body || returning.panel.contains(document.activeElement)) resume(returning);
     }
   },true);
   window.addEventListener('keydown', e => {
+    interrupt();
     if (e.key!=='Escape' || !current) return;
+    e.preventDefault();
     e.stopImmediatePropagation();
     (profileClose() || current.fab).click();
   },true);

@@ -16,17 +16,19 @@ test('Floating Dojo · one model per fighter, saved rooms and split battles', as
     await p.waitForTimeout(380);
     await p.screenshot({path: path.join(dir,'spirit30-'+name+'.png')});
   };
-  const contacts = async (choice,back=false)=>{
+  const contacts = async (choice,back=false,immediate=false)=>{
     const launch=p.locator('#'+choice+'Fab');
     await expect(launch).toBeVisible();
     await launch.click();
     const card=p.locator('#'+choice+'Panel');
     await expect(card).toBeVisible();
     await expect(p.locator('#dl')).not.toHaveAttribute('inert','');
-    await snap('contact-'+choice+'-'+p.viewportSize().width);
+    if (!immediate) await snap('contact-'+choice+'-'+p.viewportSize().width);
     if(back)await p.goBack();else await p.keyboard.press('Escape');
     await expect(card).toBeHidden();
     await expect(p.locator('#dl')).not.toHaveAttribute('inert','');
+    await expect(p.locator('#dl')).not.toHaveAttribute('data-contact-back','');
+    await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
     await expect(launch).toBeFocused();
   };
   const failed = [];
@@ -340,9 +342,23 @@ test('Floating Dojo · one model per fighter, saved rooms and split battles', as
       }
       await close();
       for (const [choice,back] of [['chat',true],['fb',false]]) {
-        await contacts(choice,back);
+        await contacts(choice,back,true);
         await expect(p.locator('.dl-sheet')).toBeHidden();
       }
+      // Open the other panel in the microtask between closing and history traversal.
+      await p.locator('#fbFab').click();
+      await expect(p.locator('#dl')).toHaveAttribute('data-contact-open', 'fb');
+      await p.evaluate(() => {
+        document.dispatchEvent(new KeyboardEvent('keydown', {key:'Escape', bubbles:true, cancelable:true}));
+        queueMicrotask(() => document.getElementById('chatFab').click());
+      });
+      await expect(p.locator('#chatPanel')).toBeVisible();
+      await expect(p.locator('#dl')).not.toHaveAttribute('data-contact-back','');
+      expect(await p.evaluate(()=>history.state?.spiritPanel)).toBe('chat');
+      await p.goBack();
+      await expect(p.locator('#chatPanel')).toBeHidden();
+      await expect(p.locator('#chatFab')).toBeFocused();
+      await expect(p.locator('.dl-hero')).toBeVisible();
       await p.locator('.dl-mirror').click();
       await p.locator('.iv-r [data-pick="moth"]').click();
       await p.locator('[data-big]').click();
