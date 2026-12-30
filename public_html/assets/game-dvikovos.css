@@ -491,7 +491,7 @@ body.theme-dark .tk.t2::after{background:#23262F;}
 
 /* ---------- Telefonas ---------- */
 @media (max-width:1240px){
-  body.dl-page:has(.dl.in-game) .fb{display:none;}
+  body.dl-page:has(.dl.in-game:not(.spirit-dojo)) .fb{display:none;}
 }
 @media (max-width:768px){
   .dl-game{--col:calc(100% - 16px);}

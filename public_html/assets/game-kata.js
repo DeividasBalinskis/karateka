@@ -47,7 +47,7 @@
       s.timers.delete(id);
       if (S !== s) return;
       if (!s.root.isConnected) { close(); return; }   // the host removed us
-      if(s.root.closest('[inert]')){later(fn,150);return}
+      if(s.root.closest('[inert],[data-contact-open]')){later(fn,150);return}
       fn();
     }, ms);
     s.timers.add(id);
@@ -175,7 +175,7 @@
   }
   function onKey(e) {   // document, capture phase: Esc must not also close the Dojo window
     const s = S;
-    if (s?.root?.closest('[inert]')) return;
+    if (s?.root?.closest('[inert],[data-contact-open]') || e.target.closest?.('#chatFab,#chatPanel,#fb')) return;
     if (!s) return;
     if (!s.root.isConnected) { close(); return; }
     if (e.key === 'Escape' || e.key === 'Esc') { e.preventDefault(); e.stopPropagation(); close(); return; }
@@ -194,7 +194,7 @@
   // Focus stays in the open game: nothing outside (a Dojo bubble, toast or gift under our backdrop) may take it
   function onFocus(e) {   // document, capture
     const s = S;
-    if (s?.root?.closest('[inert]')) return;
+    if (s?.root?.closest('[inert],[data-contact-open]') || e.target.closest?.('#chatFab,#chatPanel,#fb')) return;
     if (!s) return;
     if (s.root.contains(e.target)) { s.last = e.target; return; }
     if (!s.root.isConnected) { s.prev = null; close(); return; }   // the host removed us and chose a new focus - leave it there

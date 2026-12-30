@@ -100,16 +100,6 @@ if ($chat): ?>
 <script src="<?= e(asset_url('assets/chat.js')) ?>" defer></script>
 <?php endif; ?>
 <?php if ($gameContacts && ($chat || $canComment)): ?>
-<div id="sp-contact" hidden>
-    <button class="sp-envelope" type="button" aria-expanded="false" aria-controls="sp-options" aria-label="<?= $chat ? te('Žinutės') : te('Atsiliepimas') ?><?= $chat && $canComment ? ' · ' . te('Atsiliepimas') : '' ?>">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M2 4h20v2h2v12h-2v2H2v-2H0V6h2zM4 6v2h2v2h2v2h2v2h4v-2h2v-2h2V8h2V6zm-2 4v8h20v-8h-2v2h-2v2h-2v2H8v-2H6v-2H4v-2z"/></svg>
-        <span class="count-badge" hidden></span>
-    </button>
-    <div id="sp-options" hidden>
-        <?php if ($chat): ?><button type="button" data-panel="chat" aria-controls="chatPanel"><?= te('Žinutės') ?></button><?php endif; ?>
-        <?php if ($canComment): ?><button type="button" data-panel="fb" aria-controls="fbPanel"><?= te('Atsiliepimas') ?></button><?php endif; ?>
-    </div>
-</div>
 <script src="<?= e(asset_url('assets/game-contact.js')) ?>" defer></script>
 <?php endif; ?>
 <script src="<?= e(asset_url('assets/header.js')) ?>"></script>

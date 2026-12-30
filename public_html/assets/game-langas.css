@@ -527,7 +527,7 @@ body.dl-page .dl-sheet{background:color-mix(in srgb, var(--tn) 96%, transparent)
 .dl-over{position:absolute; z-index:30; inset:0; display:grid; padding:16px; overflow:auto; background:rgba(23, 20, 15, .58);}
 .dl-over > *{margin:auto;}
 .dl-over.start{background:none;}
-.dl:has(.dl-over:not([hidden])) ~ .fb, body:has(.dl-over:not([hidden])) .fb{display:none;}
+.dl:has(.dl-over:not([hidden])) ~ .fb:not(.open), body:has(.dl-over:not([hidden])) .fb:not(.open){display:none;}
 .gf{display:grid; justify-items:center; gap:10px; width:min(400px, 100%); padding:26px 24px; background:var(--card); border-radius:22px; box-shadow:var(--shadow-lg); text-align:center;}
 .gf p{max-width:34ch;}
 .gf .nw{font-weight:700; color:var(--seal);}
@@ -592,9 +592,9 @@ body.dl-page .dl-sheet{background:color-mix(in srgb, var(--tn) 96%, transparent)
   .dl-pan > .dl-st{padding-top:8px;}
 }
 @media (max-width:768px){
-  body.dl-page .fb:not(.open){top:calc(var(--hdr-b, 132px) + 10px); bottom:auto; left:8px;}   /* apačioje - mygtukai, viršuje kairėje - laisva */
-  body.dl-page .fb-fab{width:44px; height:44px;}
-  body:has(.dl:is(.has-sheet, .in-mini)) .fb:not(.open){display:none;}
+  body:not(:has(.spirit-dojo)).dl-page .fb:not(.open){top:calc(var(--hdr-b, 132px) + 10px); bottom:auto; left:8px;}   /* apačioje - mygtukai, viršuje kairėje - laisva */
+  body:not(:has(.spirit-dojo)).dl-page .fb-fab{width:44px; height:44px;}
+  body:not(:has(.spirit-dojo)):has(.dl:is(.has-sheet, .in-mini)) .fb:not(.open){display:none;}
   body.dl-page:has(.dl.in-game) .site-header nav.m-tabbar{display:none;}   /* žaidžiant telefone - daugiau vietos lentai */
   .dl-home small{font-size:.8125rem;}
   .dl-pan{padding:6px 16px 12px; gap:12px;}
@@ -959,7 +959,7 @@ body.dl-page[data-theme="volcano"]{--pk-top:#3A2A2C; --pk-side:#1A1012; --pk-lin
 .dl.enter .dl-vpet{animation:dl-fade .4s .2s ease-out both;}
 .dl:is(.has-sheet, .in-mini, .in-game, .vpet-busy, .vpet-off) .dl-vpet, .dl:has(.kt-kata) .dl-vpet{opacity:0;}
 /* Dojo - be plaukiojančio „Atsiliepimas“ mygtuko (atsiliepimai, jų duomenys ir mygtukas kituose puslapiuose - nepakeisti) */
-body.dl-page #fb{display:none !important;}
+body.dl-page:not(:has(.spirit-dojo)) #fb{display:none !important;}
 
 /* ---------- v2.32 (R15b): ramesnė Dojo sąsaja plačiame ekrane (nuo 1100 px). Daug oro, plonas kraštas, šiek tiek permatomas tamsus stiklas (tekstas šviesus - skaitomas
    ir šviesioje 02, ir tamsioje 16), trumpas judesys. Inventorius - siauras šoninis langas: iš skrynios - kairėje, iš veidrodžio ir kitur - dešinėje (data-side, game-langas.js

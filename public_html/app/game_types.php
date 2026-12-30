@@ -353,6 +353,18 @@ function gt_life_gear(array $gear, array $kit): array
         }
     }
     $gear['set'] = count($kit['on']) === count(GT_SLOTS) && count(array_filter($kit['pts'])) === 1;
+    // A mixed build without sustained damage or extra life has room for a guard point.
+    $gear['guardPoint'] = false;
+    if (count($kit['on']) === count(GT_SLOTS) && !$gear['set'] && empty($kit['combo'])) {
+        $items = gt_items();
+        $count = array_count_values(array_map(static fn($k) => $items[$k]['type'] ?? '', $kit['on']));
+        $fire = $count['ugnis'] ?? 0;
+        $water = $count['vanduo'] ?? 0;
+        $gear['guardPoint'] = (!$fire && !$water) || ($fire === 2 && !$water) || ($water === 2 && !$fire);
+        if ($gear['guardPoint']) {
+            ++$fx['hp'];
+        }
+    }
     if ($gear['set']) {
         $fx['hp']++;
     }
@@ -1078,7 +1090,7 @@ function gt_start(array $hero): void
     }
 }
 
-/** Penkios paprastos kortos: ugnis 1, žemė 2, vanduo 3, vėjas 4, žaibas 5 - bet kurios paprasto retumo */
+/** Penkios pradinės kortos, po vieną kiekvieno ženklo ir skaičiaus. */
 function gt_start_deck(): array
 {
     $deck = [];
@@ -1281,7 +1293,7 @@ function gt_save(array $hero, array $in): array
     if (isset($in['featured']) && is_string($in['featured']) && game_spirits()) {
         $pin = $in['featured'];
         if ($pin === '') {
-            unset($home['featured']);
+            $home['featured'] = '';   // explicit opt-out survives reload
         } elseif (isset(gt_cards()[$pin]) && !empty($owned[$pin])) {
             $home['featured'] = $pin;
         }
@@ -1364,7 +1376,7 @@ function gt_view(array $hero): array
         $gear = gt_life_gear($gear, $kit);
     }
     $owned = gt_owned($hid);
-    $pin = (string) ($hero['home']['featured'] ?? '');
+    $pin = (string) ($hero['home']['featured'] ?? ($life ? gt_start_deck()[0] : ''));
     return ['featured' => isset(gt_cards()[$pin]) && !empty($owned[$pin]) ? $pin : '', 'owned' => ($owned + array_intersect_key($have, GT_KIT)) ?: new stdClass(), 'on' => $on, 'pts' => $pts, 'combo' => $kit['combo'], 'scroll' => array_values((array) ($hero['home']['scroll'] ?? [])), 'pow' => $life ? gt_life_power($pts, $gear) : gt_gear_pow(gt_power($pts), $gear), 'deck' => gt_deck($hero),
             'gear' => $gear,
             'week' => [min(GT_WEEK_GAMES, gt_week_games($hid)), GT_WEEK_GAMES], 'leaders' => gt_leaders($hero), 'tut' => array_values((array) ($hero['home']['tut'] ?? [])),

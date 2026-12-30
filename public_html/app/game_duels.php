@@ -829,6 +829,20 @@ function gt_begin(array $m): array
 {
     $ha = game_hero_row((int) $m['a_hero']);
     $hb = game_hero_row((int) $m['b_hero']);
+    // An invite can be accepted in the site header before the first Dojo visit.
+    if (game_spirits()) {
+        foreach (['a' => $ha, 'b' => $hb] as $who => $player) {
+            if (empty($player['equipped']['s_rinkinys'])) {
+                gt_start($player);
+                gt_gear_kit($player);
+                if ($who === 'a') {
+                    $ha = game_hero_row((int) $player['id']);
+                } else {
+                    $hb = game_hero_row((int) $player['id']);
+                }
+            }
+        }
+    }
     $host = $m['state']['rooms']['a'] ?? null;
     $m['state'] = $m['game'] === 'keturi' ? gt_board_state(gt_board_side($ha), gt_board_side($hb))
         : ($m['game'] === 'kortos' ? gt_duel_state(gt_duel_side($ha), gt_duel_side($hb)) : gt_new_fight(gt_fight_side($ha, true), gt_fight_side($hb, true)));

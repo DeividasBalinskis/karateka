@@ -121,7 +121,7 @@ test('Studio · test administrator only, per-account, conflict safe, same rigs i
         await expect(p.locator('.dl-hero canvas[data-spirit]')).toBeVisible();
         await p.waitForTimeout(360);
         await snap('layout-'+layout+(width===320?'-small':width<720?'-phone':''));
-        const buttons=p.locator('.dl-tools button:visible, .sp-room:visible, .sp-studio:visible, .dl-prop:visible, .dl-pan button:visible');
+        const buttons=p.locator('.dl-tools button:visible, .sp-room:visible, .sp-studio:visible, .sp-trade:visible, .sp-parcel:visible, .sp-feature:visible, .dl-prop:visible, .dl-pan button:visible');
         const bad=await buttons.evaluateAll(els=>els.filter(b=>{
           const r=b.getBoundingClientRect();
           return r.left<0||r.right>innerWidth||r.top<0||r.bottom>innerHeight||

@@ -17,13 +17,12 @@ test('Floating Dojo · one model per fighter, saved rooms and split battles', as
     await p.screenshot({path: path.join(dir,'spirit30-'+name+'.png')});
   };
   const contacts = async (choice,back=false)=>{
-    const launch=p.locator('.sp-envelope');
+    const launch=p.locator('#'+choice+'Fab');
     await expect(launch).toBeVisible();
     await launch.click();
-    if(await p.locator('#sp-options').isVisible())await p.locator('#sp-options [data-panel="'+choice+'"]').click();
     const card=p.locator('#'+choice+'Panel');
     await expect(card).toBeVisible();
-    await expect(p.locator('#dl')).toHaveAttribute('inert','');
+    await expect(p.locator('#dl')).not.toHaveAttribute('inert','');
     await snap('contact-'+choice+'-'+p.viewportSize().width);
     if(back)await p.goBack();else await p.keyboard.press('Escape');
     await expect(card).toBeHidden();
@@ -85,7 +84,22 @@ test('Floating Dojo · one model per fighter, saved rooms and split battles', as
       await route.abort('failed');
     };
     await p.route('**/zaidimas.php',intercept);
-    await p.locator('.dl-tools [data-s="gift"]').click();
+    await expect(p.locator('.bs-goal')).toContainText('/3');
+    const parcel=p.locator('.sp-parcel');
+    for (const [width,height] of [[320,568],[568,320],[768,1024],[1440,900]]) {
+      await p.setViewportSize({width,height});
+      await parcel.click({trial:true});
+      await expect.poll(()=>parcel.evaluate(b=>{
+        const home=b.closest('.dl-home'), rect=b.getBoundingClientRect();
+        const deck=home.getBoundingClientRect().top+parseFloat(getComputedStyle(home).getPropertyValue('--landing'));
+        const sign=home.querySelector('.sp-trade').getBoundingClientRect();
+        const overlap=Math.min(rect.right,sign.right)-Math.max(rect.left,sign.left)>1 &&
+          Math.min(rect.bottom,sign.bottom)-Math.max(rect.top,sign.top)>1;
+        return Math.abs(rect.bottom-deck)<2 && !overlap;
+      })).toBe(true);
+    }
+    await snap('waiting-gift');
+    await p.locator('.sp-parcel[data-s="gift"]').click();
     if(await p.evaluate(()=>!DL.hero().pets.length)){
       await p.locator('[data-first]').first().click();
       await p.locator('[data-buddy]').click();
@@ -190,19 +204,13 @@ test('Floating Dojo · one model per fighter, saved rooms and split battles', as
       await contacts('fb');
       await expect(p.locator('.dl-sheet')).toBeVisible();
       await expect(p.locator('.iv-r [data-pick]')).toHaveCount(31);
-      await p.locator('[data-anf]').click();
-      await expect(p.locator('.iv-r [data-pick]:visible')).toHaveCount(29);
-      await p.locator('[data-pending]').click();
-      await expect(p.locator('.iv-r [data-pick]:visible')).toHaveCount(2);
-      await expect(p.locator('.iv-r [aria-pressed="true"][data-pick]:visible')).toHaveCount(1);
+      await expect(p.locator('[data-anf],[data-pending],[data-rvn],[data-rvl]')).toHaveCount(0);
       await p.locator('[data-big]').click();
-      await expect(p.locator('[data-skin][data-g=fighter]')).toHaveCount(2);
+      await expect(p.locator('[data-skin][data-g=fighter]')).toHaveCount(31);
       await p.locator('[data-skstep="1"]').click();
-      await expect(p.locator(width===1440?'.dl-hero canvas':'.sk-p canvas')).toHaveAttribute('data-spirit',/K08|K16/);
-      await snap('review-'+width);
+      await snap('gallery-'+width);
       await p.locator('.dl-sheet [data-goback]').click();
-      await expect(p.locator('.iv-r [data-pick]:visible')).toHaveCount(2);
-      await p.locator('[data-pending]').click();
+      await expect(p.locator('.iv-r [data-pick]:visible')).toHaveCount(31);
       for(const [key,id] of (width===1440 ? [['icedragon','K11'],['moth','K06'],['turtle','S03']] : [['shark','K25']])) {
         await p.locator('.iv-r [data-pick="'+key+'"]').click();
         await p.locator('button[data-use="'+key+'"]:enabled').click();
@@ -219,20 +227,26 @@ test('Floating Dojo · one model per fighter, saved rooms and split battles', as
       if(width===1440){
         await p.locator('.dl-chest').click();
         await expect(p.locator('.dl-sheet')).toBeHidden();
-        await p.locator('.sp-post').click();
-        await expect(p.locator('.dl-sheet')).toHaveAttribute('data-s','mail');
-        await snap('mail-'+width);
-        await p.locator('.sp-post').click();
+        await p.locator('.sp-trade').click();
+        await expect(p.locator('.dl-sheet')).toHaveAttribute('data-tab','trade');
+        await snap('trade-'+width);
+        await p.locator('.sp-trade').click();
         await expect(p.locator('.dl-sheet')).toBeHidden();
         await p.locator('.dl-chest').click();
         await p.locator('.iv-t [data-s="cards"]').click();
         const deck=await p.evaluate(()=>DL.hero().gt.deck);
         const pin=p.locator('.dl-sheet [data-pin]');
         await expect(pin).toBeVisible();
+        if (await pin.getAttribute('aria-pressed')==='true') await p.locator('[data-deck]:not([aria-selected=true])').first().click();
         const key=await pin.getAttribute('data-pin');
         await pin.click();
         await expect(p.locator('.sp-feature')).toHaveAttribute('data-feature',key);
         await close();
+        const chest=await p.locator('.dl-chest').boundingBox();
+        const card=await p.locator('.sp-feature').boundingBox();
+        expect(card.x).toBeGreaterThanOrEqual(chest.x);
+        expect(card.x+card.width).toBeLessThanOrEqual(chest.x+chest.width);
+        expect(card.y+card.height).toBeLessThanOrEqual(chest.y+chest.height);
         await snap('featured');
         const fresh=await api({hero:1});
         expect(fresh.hero.gt.featured).toBe(key);
@@ -250,6 +264,7 @@ test('Floating Dojo · one model per fighter, saved rooms and split battles', as
         await p.setViewportSize({width,height:900});
         await pin.click();
         await expect(p.locator('.sp-feature')).toBeHidden();
+        expect((await api({hero:1})).hero.gt.featured).toBe('');
         await close();
         await p.locator('.dl-chest').click();
       }
@@ -314,13 +329,8 @@ test('Floating Dojo · one model per fighter, saved rooms and split battles', as
       }
       await close();
       for (const [choice,back] of [['chat',true],['fb',false]]) {
-        await p.locator('.sp-post').click();
-        await p.locator('[data-letter='+choice+']').click();
-        await expect(p.locator('#'+choice+'Panel')).toBeVisible();
-        if(back)await p.goBack();else await p.keyboard.press('Escape');
-        await expect(p.locator('#'+choice+'Panel')).toBeHidden();
-        await expect(p.locator('.dl-sheet')).toHaveAttribute('data-s','mail');
-        await close();
+        await contacts(choice,back);
+        await expect(p.locator('.dl-sheet')).toBeHidden();
       }
       await p.locator('.dl-mirror').click();
       await p.locator('.iv-r [data-pick="moth"]').click();
@@ -360,34 +370,40 @@ test('Floating Dojo · one model per fighter, saved rooms and split battles', as
       expect(invalid.hero.home.spiritRoom).toBe(room);
       await snap('changed-'+width);
     }
-    // Admin can annotate all three kinds with the same gestures. Reload proves a server-side write.
-    for(const [tab,k,kind] of [['chars','shark','fighter'],['places','sea','place'],['pets','owlet','pet']]){
+    // The collection is for choosing. Notes stay in the separate admin gallery.
+    for(const [tab,k] of [['chars','shark'],['places','sea'],['pets','owlet']]){
       await p.evaluate(tab=>DL.open(tab),tab);
-      await p.locator('[data-pick="'+k+'"]').click();
-      await expect(p.locator('[data-rvn]')).toBeVisible();
-      const savedResponse=()=>p.waitForResponse(r=>r.url().includes('tema.php') && r.request().method()==='POST' && r.status()===200);
-      const note='Local review '+kind;
-      const savedNote=savedResponse();
-      await p.locator('[data-rvn]').fill(note);await savedNote;
-      await p.locator('[data-rvl]').check();
-      await expect(p.locator('.rv-s')).toHaveAttribute('data-st','ok');
-      await snap('notes-'+tab);
-      await p.reload();await ready();
-      await p.evaluate(([tab,k])=>DL.open(tab,{sel:k}),[tab,k]);
-      await expect(p.locator('[data-rvn]')).toHaveValue(note);
-      await expect(p.locator('[data-rvl]')).toBeChecked();
-      await p.locator('[data-big]').click();
-      await expect(p.locator('.sk [data-rvn]')).toHaveValue(note);
-      if(kind==='place'){
-        await expect(p.locator('.sk-p img')).toBeVisible();
-        await snap('review-room');
+      const spot=p.locator('[data-pick="'+k+'"]');
+      await spot.click();
+      await expect(p.locator('[data-rvn],[data-rvl]')).toHaveCount(0);
+      await expect(spot).toHaveAttribute('aria-pressed','true');
+      if(tab==='places'){
+        await spot.hover();
+        await expect(spot.locator('.sp-peek img')).toBeInViewport({ratio:.95});
+        expect(await spot.evaluate(el=>getComputedStyle(el.closest('.iv-r')).maskImage)).toBe('none');
+        await expect(p.locator('.iv-l [data-use=sea]')).toBeVisible();
+        await snap('map-hover');
+      }else{
+        await p.locator('[data-big]').click();
+        const savedResponse=()=>p.waitForResponse(r=>r.url().includes('tema.php') && r.request().method()==='POST' && r.status()===200);
+        const note='Local review '+tab;
+        const saved=savedResponse();
+        await p.locator('.sk [data-rvn]').fill(note);await saved;
+        await p.locator('.sk [data-rvl]').check();
+        await expect(p.locator('.rv-s')).toHaveAttribute('data-st','ok');
+        await p.reload();await ready();
+        await p.evaluate(([tab,k])=>DL.open(tab,{sel:k}),[tab,k]);
+        await p.locator('[data-big]').click();
+        await expect(p.locator('.sk [data-rvn]')).toHaveValue(note);
+        await expect(p.locator('.sk [data-rvl]')).toBeChecked();
+        await p.locator('[data-skstep="1"]').click();
+        await p.locator('[data-skstep="-1"]').click();
+        await expect(p.locator('.sk [data-rvn]')).toHaveValue(note);
+        await p.locator('.sk [data-rvn]').fill('');
+        const clearing=savedResponse();
+        await p.locator('.sk [data-rvl]').uncheck();await clearing;
       }
-      await p.locator('[data-skstep="1"]').click();
-      await p.locator('[data-skstep="-1"]').click();
-      await expect(p.locator('.sk [data-rvn]')).toHaveValue(note);
-      await p.locator('.sk [data-rvn]').fill('');
-      const clearing=savedResponse();
-      await p.locator('.sk [data-rvl]').uncheck();await clearing;await close();
+      await close();
     }
     // Exercise the shipped painter without screen shake, shields or hit sparks.
     // None of those effects should be able to disguise a missing pose.
@@ -579,13 +595,22 @@ test('Floating Dojo · one model per fighter, saved rooms and split battles', as
     expect(new Set(ids).size).toBe(31);
     await p.emulateMedia({reducedMotion:'no-preference'});
     const savedMode=await p.evaluate(()=>DL.hero().gt.state.now);
-    await p.locator('.dl-play').click();
-    await p.locator('.mn-route summary').click();
+    await p.locator('.bs-goal').click();
+    await expect(p.locator('.mn-route')).toHaveJSProperty('open',true);
     await expect(p.locator('[data-practice]')).toHaveCount(3);
     await snap('practice-375');
     await p.locator('[data-practice="meditacija"]').click();
     await expect(p.locator('.dl-mini[data-g="meditacija"] .mn-k')).toBeVisible();
     await snap('breathe-375');
+    await p.locator('.mn-k [data-bm="go"]').click();
+    await expect(p.locator('.mn-a')).toBeFocused();
+    await p.locator('#fbFab').click();
+    await p.locator('#fbText').pressSequentially('a 1 4');
+    await expect(p.locator('#fbText')).toHaveValue('a 1 4');
+    await p.locator('#fbText').fill('');
+    await p.keyboard.press('Escape');
+    await expect(p.locator('#fbPanel')).toBeHidden();
+    await expect(p.locator('.mn-a')).toBeFocused();
     await p.locator('.mn-top [data-bm="quit"]').click();
     await expect(p.locator('.dl-mini')).toHaveCount(0);
     expect(await p.evaluate(()=>DL.hero().gt.state.now)).toBe(savedMode);
@@ -687,9 +712,9 @@ test('Floating Dojo · one model per fighter, saved rooms and split battles', as
     }
     await contacts('chat',true);
     await p.goForward();
-    await expect(p.locator('#sp-options')).toBeVisible();
+    await expect(p.locator('#chatPanel')).toBeVisible();
     await p.goBack();
-    await expect(p.locator('#sp-options')).toBeHidden();
+    await expect(p.locator('#chatPanel')).toBeHidden();
     await expect(p.locator('.gl-ask')).toBeHidden();
     await expect(p.locator('#dl')).toHaveClass(/in-game/);
     await p.locator('.kv [data-att]').first().click();
@@ -762,7 +787,7 @@ test('Floating Dojo · a member sees the rooms and no design review controls', a
         await expect(p.locator('.dl-sheet')).toBeHidden();
         await expect(tip).not.toHaveText(before);
         if(await p.evaluate(()=>DL.hero().boxes.length>0)){
-          await p.locator('.dl-tools [data-s=gift]').click();
+          await p.locator('.sp-parcel[data-s=gift]').click();
           await p.locator('[data-later]').click();
         }
         await p.locator('.dl-chest').click();
@@ -775,8 +800,7 @@ test('Floating Dojo · a member sees the rooms and no design review controls', a
     await expect(p.locator('.dl-sheet')).toHaveAttribute('data-tab','chars');
     await expect(p.locator('[data-pending],[data-anf],.dl-sheet .an,[data-rvn],[data-rvl]')).toHaveCount(0);
     const openChat = async () => {
-      await p.locator('.sp-envelope').click();
-      if(await p.locator('#sp-options').isVisible()) await p.locator('#sp-options [data-panel=chat]').click();
+      await p.locator('#chatFab').click();
       await expect(p.locator('#chatPanel')).toBeVisible();
     };
     await openChat();
@@ -816,8 +840,7 @@ test('Floating Dojo · family chat follows the selected child and keeps drafts s
     const h=Number(sql("SELECT id FROM game_heroes WHERE member_id="+Number(ids[1])));
     expect(h).toBeGreaterThan(0);
     await p.goto('dojo.php?spirits=1&h='+h);
-    await p.locator('.sp-envelope').click();
-    if(await p.locator('#sp-options').isVisible())await p.locator('#sp-options [data-panel=chat]').click();
+    await p.locator('#chatFab').click();
     await expect(choices).toHaveValue(ids[1]);
     const field=p.locator('#chatPanel .chat-form textarea');
     await field.fill('Second');
@@ -875,12 +898,12 @@ test('Floating Dojo · a late profile does not replace a second one or close the
   gameStyle('tusas');
   const admin=sql("SELECT email FROM accounts WHERE role='admin' AND status='active' ORDER BY id LIMIT 1");
   const p=await login(browser,admin,1440,900);
+  p.setDefaultTimeout(11000);
   let release;
   const waitForFirst = new Promise(resolve=>{release=resolve});
   try {
     await p.goto('dojo.php?spirits=1');
-    await p.locator('.sp-envelope').click();
-    await p.locator('#sp-options [data-panel=chat]').click();
+    await p.locator('#chatFab').click();
     const rows=p.locator('.chat-list .chat-person');
     await rows.first().click();
     const profile=p.locator('#chatPanel .chat-card');

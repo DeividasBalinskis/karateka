@@ -416,7 +416,7 @@
   // Užuomina po prisijungimo: pirmuose 3 puslapiuose, kol nepaspausta × ar neatidarytas pokalbis
   var views = 0;
   // Pasirenkant testą ar kopijuojant banko rekvizitus neturi būti uždengti veiksmai.
-  var showHint = cfg.hint && !document.querySelector('.learn-home, .bill-family');
+  var showHint = cfg.hint && !document.querySelector('.learn-home, .bill-family, .dl-page #dl');
   if (showHint) {
     try { views = +(sessionStorage.getItem('chatHint') || 0); sessionStorage.setItem('chatHint', String(views + 1)); } catch (e) {}
   }

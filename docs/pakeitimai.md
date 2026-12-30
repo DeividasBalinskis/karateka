@@ -4,6 +4,13 @@ Versija rodoma šalia logotipo (tik test svetainėje ir kompiuteryje, oficialioj
 Numeris saugomas faile `public_html/app/VERSION`. Kiekvienas įkėlimas į test = nauja versija.
 Jei svetainėje matai senesnį numerį nei čia viršuje - naujausia versija dar neįkelta.
 
+## v2.50 - 2026-12-30 (Dojo žemėlapis ir dovanos)
+
+- Žemėlapyje galima apžiūrėti visas 15 vietų ir tik tada persikelti. Žinutes ir atsiliepimus atidaro įprasti svetainės mygtukai, o mainams skirta atskira rodyklė. Veidrodyje gali rinktis personažą ir gyvūnėlį be vertinimo anketų.
+- Ant skrynios įrėminta korta. Ją gali pakeisti arba nuimti nekeisdamas kaladės. Ant pakylos laukia švytinti dovana. Trumpų žaidimų eilutėje matysi, kiek skirtingų žaidimų jau išbandei šią savaitę ir kiek taškų surinkai dovanai.
+- Kovotojai švelniai apšviesti iš nugaros, jų uodegėlės vienodo pločio. Patobulinti judesiai, beždžionės kailis ir gyvūnėlių piešiniai, ypač krabo žnyplės.
+- Pradinė apranga uždedama ir priėmus pirmą kvietimą į kovą už Dojo ribų. Silpnesni mišrūs deriniai naujose kovose suteikia vieną papildomą gyvybės tašką. Kiti žaidėjai nemato tavo išsaugotos kaladės.
+
 ## v2.49 - 2026-12-29 (Apranga telefone)
 
 - Pasukus telefoną veikėjas lieka šalia skrynios. Mažame ekrane jo veido nebeužstoja aprangos juosta. Veidrodyje telpa ilgesni vardai ir abiejų pasirinkimų mygtukai.

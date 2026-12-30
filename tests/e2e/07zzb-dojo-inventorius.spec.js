@@ -212,8 +212,17 @@ for (const [w, h] of [[1440, 900], [375, 812]]) {
 test('Phone with a real finger: a double tap opens, the page does not zoom', async ({ browser }) => {
   clean(); const a = await login(browser, ADMIN, 375, 812), ctx = await browser.newContext({ baseURL: BASE_URL, viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2, storageState: await a.context().storageState() });
   const p = await ctx.newPage(), errors = []; p.on('pageerror', e => errors.push(e.message)); await fresh(p); await bag(p);
-  const tap = async k => { await tile(p, k).scrollIntoViewIfNeeded(); const r = await tile(p, k).boundingBox(); await p.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 3); };
-  await tap('scat'); check('one tap selects', (await state(p)).sel.join() === 'scat'); await p.waitForTimeout(650); await tap('ghost'); await tap('ghost'); await p.waitForSelector('.sk-t');
+  const tap = async (k, twice = false) => {
+    const point = await tile(p, k).evaluate(el => {
+      el.scrollIntoView({ block: 'center', behavior: 'instant' });
+      const r = el.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 3;
+      if (!el.contains(document.elementFromPoint(x,y))) throw Error('Tap target covered');
+      return { x, y };
+    });
+    await p.touchscreen.tap(point.x, point.y);
+    if (twice) await p.touchscreen.tap(point.x, point.y);
+  };
+  await tap('scat'); check('one tap selects', (await state(p)).sel.join() === 'scat'); await p.waitForTimeout(650); await tap('ghost', true); await p.waitForSelector('.sk-t');
   check('two taps open this one', await p.locator('.sk-p canvas.ink-hero').getAttribute('data-ink') === 'ghost' && await p.evaluate(() => visualViewport.scale) === 1 && await p.evaluate(() => getSelection().toString()) === '');
   // Gulsčias telefonas: langas užsidaro, juosta neuždengia skydelio
   await p.locator('[data-goback]').tap(); await p.setViewportSize({ width: 812, height: 375 }); await p.waitForTimeout(400); await p.locator('.iv-t [data-s="pets"]').tap(); await p.waitForTimeout(700); await tile(p, 'octopus').tap(); await p.locator('.pv-a [data-trial]').tap(); await p.waitForTimeout(900);

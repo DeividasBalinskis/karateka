@@ -297,6 +297,7 @@
     if(hit?.desine||hit?.kaire)val.ugnis='+'+(p.hit+hit.desine)+(g.gear.style==='dual'?' / +'+(p.hit+hit.kaire):'');
     if(armor)extra+='<small>'+esc(T('Gautas smūgis −{n}',{n:armor}))+'</small>';
     if(g.gear?.set)extra+='<small class="sp-combo">'+esc(T('Visas rinkinys · gyvybės +1'))+'</small>';
+    if(g.gear?.guardPoint)extra+='<small class="sp-combo">'+esc(T('Mišri apsauga · gyvybės +1'))+'</small>';
     if(g.combo && C.combos[g.combo])extra+='<small class="sp-combo">'+esc(g.comboUsed?T('Derinys jau suveikė'):T('Aktyvus derinys'))+' · '+esc(C.combos[g.combo][0])+' · '+esc(!life && C.life?.previous?.[g.combo] || C.combos[g.combo][1])+'</small>';
     return '<strong>'+esc(name)+'</strong>'+(level?'<small class="sp-level-caption">'+esc(T('{n} lygis',{n:level}))+'</small>':'')+
       '<div>'+TYPES.map(t=>'<span title="'+esc(statName(t,life))+'">'+L.sign(t)+'<em>'+esc(statName(t,life))+'</em><b>'+val[t]+'</b></span>').join('')+'</div>'+extra;
@@ -356,18 +357,22 @@
       bed.type = 'button'; bed.className = 'dl-prop spirit-bed'; bed.dataset.rest = '1';
       bed.innerHTML = '<span class="lb">' + T('Miegoti') + '</span>';
       b.innerHTML = sceneIcon('map')+'<span></span>';
-      const mail = document.createElement('button');
-      mail.type = 'button'; mail.className = 'sp-post'; mail.dataset.s = 'mail';
-      mail.innerHTML = sceneIcon('mail')+'<span>'+T('Paštas')+'</span>';
-      mail.setAttribute('aria-label', T('Paštas'));
+      const trade = document.createElement('button');
+      trade.type = 'button'; trade.className = 'sp-trade'; trade.dataset.s = 'trade';
+      trade.innerHTML = sceneIcon('trade')+'<span>'+T('Mainai')+'</span>';
+      trade.setAttribute('aria-label', T('Mainai su draugu'));
+      const gift = $('.dl-tools [data-s="gift"]');
+      gift.className='sp-parcel';
+      gift.innerHTML=giftArt+'<b class="nb"></b><span>'+T('Atidaryk dovaną')+'</span>';
+      gift.setAttribute('aria-haspopup','dialog');
       const feature = document.createElement('button');
       feature.type='button';feature.className='sp-feature';feature.hidden=true;
-      $('.dl-home').append(b, bed, mail, feature);
+      $('.dl-home').append(b, bed, trade, feature, gift);
       for (const [el, label] of [[$('.dl-chest'),T('Skrynia')],[$('.dl-mirror'),T('Veidrodis')],[bed,T('Miegoti')]]) {
         el.querySelector('.lb').textContent=label;
         el.setAttribute('aria-label',label);
       }
-      for(const el of [b,mail,feature,$('.dl-chest'),$('.dl-mirror')])el.setAttribute('aria-haspopup','dialog');
+      for(const el of [b,trade,feature,$('.dl-chest'),$('.dl-mirror')])el.setAttribute('aria-haspopup','dialog');
       root.dataset.layout = G.studioLayout || 'dock';
       // Cosmetic controls are supplied only in the administrator's preview.
       if(G.studioUI){
@@ -453,7 +458,8 @@
     }
     $('.dl-heroes').innerHTML = G.heroes.length > 1 ? G.heroes.map(h => '<a class="dl-b' + (h.id === H.id ? ' on' : '') + '" href="' + G.heroUrl.replace('HID', h.id) + '"' + (h.id === H.id ? ' aria-current="true"' : '') + '>' + esc(h.name) + '</a>').join('') : '';
     // v2.25: lyderiai - tik po taurės ženklu (Lyderiai), scenoje skydelio nebėra
-    const gift = $('.dl-tools [data-s="gift"]'); gift.hidden = !nb; gift.querySelector('.nb').textContent = nb > 1 ? nb : '';
+    const gift = $('.dl-home [data-s="gift"]'); gift.hidden = !nb; gift.querySelector('.nb').textContent = nb > 1 ? nb : '';
+    if(A.spirits)gift.setAttribute('aria-label',T('Atidaryk dovaną')+' · '+nb);
     tryBar(); drawInv(); layout();
   };
   const leadRow = r => '<li class="' + (r.me ? 'me' : '') + '"><b>' + r.pos + '</b><span title="' + esc(r.name) + '">' + esc(r.name) + '</span><em>' + r.pts + '</em></li>';
@@ -651,9 +657,16 @@
   };
   // Telefono ar naršyklės „Atgal“ uždaro langą, o ne išveda iš Dojo (žaidimo metu - game-dvikovos.js)
   let pushed = false, hash0 = location.hash;
-  const step1 = L.step = () => { if (!pushed) { pushed = true; history.pushState(null, '', location.href); } };
+  const step1 = L.step = () => {
+    if (pushed) return;
+    pushed = true;
+    if (history.state?.spiritPanel) {
+      root.dispatchEvent(new Event('dojo-navigate'));
+      history.replaceState(null, '', location.href);
+    } else history.pushState(null, '', location.href);
+  };
   addEventListener('popstate', e => {
-    if (e.state?.spiritPanel || root.inert || root.hasAttribute('data-contact-back')) return;
+    if (e.state?.spiritPanel || root.inert || root.dataset.contactOpen || root.hasAttribute('data-contact-back')) return;
     if (root.classList.contains('in-game') || location.hash !== hash0) return; const had = pushed; pushed = false;
     if (window.DojoKata?.isOpen()) { DojoKata.close(); return; }
     if (root.classList.contains('in-mini')) DojoStates.close(); else if (sheet) { L.back(); if (sheet) step1(); } else if (had) history.back();   // langas jau uždarytas mygtuku - „Atgal“ iškart išveda iš Dojo
@@ -661,7 +674,6 @@
   /** Vienu žingsniu atgal: iš draugo - į mainus, iš priešininkų - į žaidimus, iš testavimo - į pagalbą, kitur - į Dojo */
   L.back = function () {
     if (sheet === 'inv' && view.friend) { view.friend = null; view.want = view.give = ''; return L.open('trade'); }
-    if (sheet === 'inv' && view.tab === 'trade' && view.from === 'mail') return L.open('mail');
     if (sheet === 'play' && view.game) { view.game = view.q = ''; return L.open('play'); }
     if (sheet === 'skins' && view.from === 'inv') { const k = view.k; L.open(view.g === 'place' ? 'places' : view.g === 'pet' ? 'pets' : 'chars', { sel: k, deck: view.deck, anOnly: view.anOnly, pending: view.pending }); const b = show('[data-pick="' + k + '"]', 1); if (b) b.focus({ preventScroll: true }); return; }   // į tą pačią skiltį, prie paskutinio žiūrėto
     if (sheet === 'skins' && view.from) return L.open(view.from); if (sheet === 'test') return L.open('help'); L.close();
@@ -677,7 +689,7 @@
   const typeOf = k => C.pets[k] || (C.items[k] || C.cards[k] || [])[1], save = data => L.api({ action: 'gt', data: data });
   // v2.32 (R15c): animacijų būsena kovotojų pasirinkime - tik administratoriui testavimo aplinkoje (app/game_ui.php 'anim' = GAME_ANIM_READY, kitiems null).
   // Baigta - mūsų patikrinta, kad judesiai atitinka inventoriaus piešinį; kiti - tobulinama. Atskirai nuo „turi“ (spyna) ir „naudojama“ (varnelė)
-  const AN = G.admin && Array.isArray(G.anim) ? G.anim : null, anOk = k => !!AN && AN.indexOf(k) >= 0;
+  const AN = G.admin && !G.spirits && Array.isArray(G.anim) ? G.anim : null, anOk = k => !!AN && AN.indexOf(k) >= 0;
   const anSay = k => A.spirits ? (anOk(k) ? T('Patvirtinta') : T('Laukia peržiūros')) : T(anOk(k) ? 'Baigta' : 'Tobulinama');
   const anTag = (k, lab) => AN ? '<span class="an ' + (anOk(k) ? 'an-ok' : 'an-wip') + '"><i aria-hidden="true"></i>' + (lab ? esc(A.spirits ? T('Dizainas') : T('Animacija')) + ': ' : '') + esc(anSay(k)) + '</span>' : '';
   const anHead = () => AN ? '<p class="iv-s an-h"><b>' + esc(A.spirits ? T('Personažų dizainai') : T('Animacijos')) + '</b><span class="an an-ok"><i aria-hidden="true"></i>' + esc(A.spirits ? T('Patvirtinta') : T('Baigta')) + ' ' + drawn.filter(anOk).length + '/' + drawn.length + '</span>'
@@ -689,11 +701,11 @@
   // Pixel furniture, drawn on the same small grid as the spirits.
   const sceneIcon = (key) => '<svg class="sp-object" viewBox="0 0 32 32" shape-rendering="crispEdges" aria-hidden="true">' + ({
     map: '<path fill="#35233f" d="M4 3h24v22H19v4h4v3H9v-3h4v-4H4z"/><path fill="#945141" d="M5 4h22v20H5zm10 20h3v6h-3z"/><path fill="#e69f59" d="M5 4h22v2H5zm1 17h20v2H6zM15 25h1v4h-1zM10 30h12v1H10z"/><path fill="#ffdfa1" d="M6 6h20v15H6z"/><path fill="#9ad6cc" d="M7 16h3v-2h3v2h3v2h6v-2h4v4H7z"/><path fill="#6d8860" d="M8 13h2v-3h2V8h2v2h2v2h2v2H8z"/><path fill="#bf5452" d="M19 9h2v2h2V9h2v2h-2v2h2v2h-2v-2h-2v2h-2v-2h2v-2h-2z"/><path fill="#905344" d="M2 3h2v22H2zm26 0h2v22h-2z"/><path fill="#ffc177" d="M2 4h2v3H2zm26 0h2v3h-2z"/>',
-    mail: '<path fill="#34223e" d="M9 29h4V18h-9V8h2V6h2V4h15v2h2v2h2v10h-9v11h4v3H9z"/><path fill="#94433f" d="M6 9h2V7h2V6h12v2h2v2h1v6H6zM14 18h3v12h-3z"/><path fill="#d86651" d="M6 9h2V7h3V6h10v2h-7v2h-2v5H6zM14 20h1v9h-1z"/><path fill="#ffc889" d="M8 7h3V6h9v1H11v1H8zM7 9h2v2H7zM14 18h3v1h-3zM10 30h11v1H10z"/><path fill="#4a2843" d="M5 11h10v3H5zM19 2h2v10h-2z"/><path fill="#ffbd58" d="M20 2h7v4h-6v6h-1z"/><path fill="#fff2cb" d="M6 12h8v4H6z"/><path fill="#cc8359" d="M6 12h2v1H6zm2 1h4v1H8zm4-1h2v1h-2z"/>',
+    trade: '<path fill="#422840" d="M12 30h2V13H4V6l5-4h16v7h4v11l-5 5h-6v5h5v2H9v-2z"/><path fill="#a86747" d="M15 5h2v25h-2zM10 30h12v1H10z"/><path fill="#298781" d="M6 7l4-4h14v9H10l-4-3z"/><path fill="#ffda86" d="M10 4h13v1H10zM9 8l4-3v2h7v2h-7v2z"/><path fill="#b15b47" d="M9 14h15l4 4v2l-4 4H9z"/><path fill="#ffe1a3" d="M10 15h14v1H10zm3 3h7v-2l5 3-5 3v-2h-7z"/>',
     mirror: '<path fill="#2c2347" d="M10 3h12v2h4v4h2v13h-2v4h-4v2h-4v2h6v2H8v-2h6v-2h-4v-2H6v-4H4V9h2V5h4z"/><path fill="#ffd384" d="M10 5h12v2h3v3h1v11h-2v3h-3v2H11v-2H8v-3H6V10h2V7h2z"/><path fill="#8fafde" d="M11 7h10v2h2v3h1v8h-2v2h-2v2h-8v-2h-2v-2H8v-8h1V9h2z"/><path fill="#e3fbff" d="M9 16L17 8h4L9 20zm4 6 10-10v2l-8 8z"/>',
     chest: '<path fill="#35223c" d="M2 10h2V7h3V5h18v2h3v3h2v17H2z"/><path fill="#a4573c" d="M4 11h2V8h20v3h2v14H4z"/><path fill="#dc8142" d="M6 9h20v4H6zm-1 9h22v2H5z"/><path fill="#ffc778" d="M7 8h2v17H7zm16 0h2v17h-2zM6 8h20v1H6z"/><path fill="#5a3040" d="M4 15h24v2H4zm8-1h8v8h-8z"/><path fill="#ffd676" d="M13 15h6v6h-6z"/><path fill="#683945" d="M15 17h2v3h-2z"/>'
   })[key] + '</svg>';
-  const station = name => ({items:'chest',cards:'chest',chars:'mirror',pets:'mirror',places:'map',mail:'mail',trade:'mail'})[name] || '';
+  const station = name => ({items:'chest',cards:'chest',chars:'mirror',pets:'mirror',places:'map',trade:'trade'})[name] || '';
   const shownCard = () => C.cards[H.gt.featured] && qty(H.gt.featured) ? H.gt.featured : '';
   function hangCard(){
     const b = $('.sp-feature');
@@ -708,7 +720,7 @@
   function cardPin(k) {
     if (!A.spirits || view.tab !== 'cards' || !C.cards[k] || !qty(k)) return '';
     const on = shownCard() === k;
-    return '<button type="button" class="dl-b sp-pin" data-pin="'+k+'" aria-pressed="'+on+'">'+(on?T('Nuimti nuo stovo'):T('Rodyti dojo'))+'</button>';
+    return '<button type="button" class="dl-b sp-pin" data-pin="'+k+'" aria-pressed="'+on+'">'+(on?T('Nuimti nuo skrynios'):T('Rodyti ant skrynios'))+'</button>';
   }
   const INV = {
     chars: {
@@ -957,6 +969,11 @@
     const pair=TYPES.filter(t=>signCount(sq,t)===2);
     return pair.length===2 ? C.combos[pair.join('+')]||C.combos[pair.reverse().join('+')] : null;
   }
+  function mixedGuard(sq){
+    const fire=signCount(sq,'ugnis'), water=signCount(sq,'vanduo');
+    return SQS.filter(s=>C.items[sq[s]]).length===4 && !fullSet(sq) && !combination(sq) &&
+      ((!fire&&!water)||(fire===2&&!water)||(water===2&&!fire));
+  }
   // Only recommend real one-slot changes. Opening a suggestion previews the
   // normal gear swap, including off-hand losses, without equipping anything.
   function setIdeas(sq){
@@ -992,7 +1009,7 @@
     }
     const chance=s=>s==='staff'?C.life.two:s==='one'?C.life.one:0;
     delta.crit+=chance(style)-chance(curr.style);
-    delta.hp+=Number(fullSet(sq))-Number(fullSet(curr.sq));
+    delta.hp+=Number(fullSet(sq)||mixedGuard(sq))-Number(fullSet(curr.sq)||mixedGuard(curr.sq));
     const rows=TYPES.map(t=>{
       const [key,u]=POW[t], stars=slots=>SQS.reduce((n,q)=>n+(C.items[slots[q]]?.[1]===t?starOf(qty(slots[q])):0),0);
       const old=H.gt.pow[key]+(key==='hp'&&curr.perk==='gyvybes'?C.life.rules.perk:0);
@@ -1018,6 +1035,7 @@
         (C.life?changePreview(curr,sq,next):'<div>'+old.map(o=>itemFx(o)).join('')+'</div>')+
         (next!==curr.style?'<small>'+T('Pakeitus')+' · '+esc(GR.styles[next])+' · '+esc(styleSummary(next))+'</small>':'')+
         (fullSet(sq)!==fullSet(curr.sq)?'<small>'+esc(fullSet(sq)?T('Visas rinkinys · gyvybės +1'):T('Rinkinio priedas nebegalios.'))+'</small>':'')+
+        (mixedGuard(sq)!==mixedGuard(curr.sq)?'<small>'+esc(mixedGuard(sq)?T('Mišri apsauga · gyvybės +1'):T('Mišri apsauga nebegalios.'))+'</small>':'')+
         (was!==active && was?'<small>− '+esc(was[0])+'</small>':'')+
         (was!==active && active?'<small>+ '+esc(active[0])+' · '+esc(active[1])+'</small>':'')+'</div>';
     }).join('');
@@ -1043,8 +1061,8 @@
   const gearBtns = k => { const g = gearNow().sq, ss = fitSqs(k), two = ss.length > 1; return ss.filter(s=>!A.spirits||!view.sq||s===view.sq).map(s => g[s] === k ? '<button type="button" class="dl-b pv-b is-on" data-goff="' + s + '">' + X + T('Nusiimti') + (two ? ' <small>' + esc(SQ_SHORT[s]) + '</small>' : '') + '</button>' : '<button type="button" class="dl-b pv-b' + (two && s === 'kaire' ? '' : ' pri') + '" data-gput="' + k + '" data-gsq="' + s + '">' + (two ? (s === 'desine' ? T('Į dešinę ranką') : T('Į kairę ranką')) : T('Užsidėti')) + '</button>').join(''); };
   /** Daiktų skilties viršus: kovos būdas pagal tai, kas rankose, ir ką duoda visa apranga */
   const gearHead = () => { const g = gearNow(), s = view.sq, fx = fxAll(); return '<div class="gh"><p class="gh-s"><b>' + esc(GR.styles[g.style] || '') + '</b><small>' + esc(styleSummary(g.style)) + '</small></p>' + (A.spirits ? (fx?'<details class="sp-extra"><summary>'+T('Priedai')+'</summary><p class="gh-f">'+fx+'</p></details>':'') : fx ? '<p class="gh-f">' + fx + '</p>' : '') +
-    (A.spirits ? '<details class="sp-book"><summary>'+T('Derinys')+' · '+esc(H.gt.combo?C.combos[H.gt.combo][0]:g.set?'4/4':'2 + 2')+'</summary>'+
-    '<small>'+T('Du ženklai po du daiktus.')+' '+T('Keturi to paties ženklo daiktai duoda 1 papildomą gyvybę.')+'</small>'+TYPES.map(t=>'<span>'+L.sign(t)+esc(C.types[t].n)+' <b>'+signCount(g.sq,t)+'</b></span>').join('')+
+    (A.spirits ? '<details class="sp-book"><summary>'+T('Derinys')+' · '+esc(H.gt.combo?C.combos[H.gt.combo][0]:g.set?'4/4':g.guardPoint?T('Mišri apsauga · gyvybės +1'):'2 + 2')+'</summary>'+
+    '<small>'+T('Du ženklai po du daiktus.')+' '+T('Keturi to paties ženklo daiktai duoda 1 papildomą gyvybę.')+'</small><small>'+T('Mišri apsauga: 4 ženklų daiktai be rinkinio ir derinio. Tinka be ugnies ir vandens arba su dviem vieno iš jų ir nė vieno kito.')+'</small>'+TYPES.map(t=>'<span>'+L.sign(t)+esc(C.types[t].n)+' <b>'+signCount(g.sq,t)+'</b></span>').join('')+
     (H.gt.combo?'<small>'+esc(C.combos[H.gt.combo][1])+'</small>':'')+'</details>' : '')+
     (s ? '<p class="gh-q"><span>' + T('Tinka: {n}', { n: '<b>' + esc(GR.squares[s] || SQ_SHORT[s]) + '</b>' }) + '</span><button type="button" class="dl-ln" data-sq="">' + T('Rodyti viską') + '</button></p>' : '') + '</div>'; };
   /** Langeliai virš kovotojo (permatomas tamsus stiklas): penki aprangos ir atskirai gyvūnėlis. Paspaudus - daiktų sąraše lieka tik tai, kas tinka */
@@ -1100,6 +1118,7 @@
     const I = cur(), k = view.sel, has = I.has(k), can = has || I.free, on = can && I.used(k), t = typeOf(k), act =I.act || [T('Naudoti'), T('Naudojama')], g = judge();
     const pic = '<div class="pv-p' + (can ? '' : ' no') + '">' + (view.tab === 'cards' && !has && !G.admin ? blank(k) : I.pic(k)) + (can ? '' : lock) + '</div>', name = '<h3>' + (t ? L.sign(t) : '') + esc(I.name(k)) + '</h3>';
     const btn = has && view.tab === 'items' ? '<div class="pv-g">' + gearBtns(k) + '</div>' : can ? '<button type="button" class="dl-b pv-b' + (on ? ' is-on' : g ? '' : ' pri') + '" data-use="' + k + '"' + (on && !I.off ? ' disabled' : '') + '>' + (on && !I.off ? OK : '') + act[on ? 1 : 0] + '</button>' : G.admin && view.tab === 'chars' ? tryBtn('fighter', k) : G.admin && view.tab === 'pets' ? tryBtn('pet', k) : '<span class="dl-b pv-b nil">' + LOCK + T('Dar neturi') + '</span>';
+    if (A.spirits && view.tab==='places')return pic+'<div class="pv-d">'+name+'<small>'+esc(has?I.souv(k):T('Sužaisk čia vieną žaidimą ir gausi suvenyrą.'))+'</small></div>'+btn;
     if (g) return pic + '<div class="pv-d">' + name + (view.tab === 'chars' ? anTag(k, 1) : '') + '</div><div class="pv-a"><button type="button" class="dl-b pv-b pri" data-big>' + T('Atidaryti') + '</button>' + btn + '</div>' + (NT() ? '<div class="pv-r">' + rateHtml(keyOf(g, k), 2) + '</div>' : '');
     const jump = A.spirits && view.tab === 'items' ? '<button type="button" class="dl-b pv-b sp-jump" data-items-list>'+T('Daiktai')+' ↓</button>' : '';
     return pic + '<div class="pv-d">' + jump + name + (has ? I.say(k)+(view.tab==='items'?compareGear(k):'') : (view.tab === 'chars' ? '' : I.say(k)) + '<p class="mut">' + I.where(k) + '</p>') + cardPin(k) + '</div>' + btn;
@@ -1108,7 +1127,7 @@
   // v2.25: išbandymas (visi 36/18, ir negauti; du paspaudimai - didelis, be užsidėjimo) - administratoriui kaip anksčiau, atskirai nuo vertinimų (NT išjungtas)
   const judge = () => G.admin && { chars: 'fighter', pets: 'pet', places: NT() ? 'place' : '' }[view.tab] || '';
   const tile = (k, name) => { const I = cur(), has = I.has(k), t = typeOf(k), g = judge(); return '<button type="button" class="tl" data-pick="' + k + '"' + (t ? ' style="--t:var(--t-' + t + ')"' : '') + '><span class="tl-p">' + (view.tab !== 'cards' || has || G.admin ? I.pic(k) : blank(k)) + '</span>' + (name ? '<b>' + esc(I.name(k)) + '</b>' : '') + (view.tab === 'chars' ? anTag(k) : '') + (I.free ? '<small>' + (has ? esc(I.souv(k)) : '?') + '</small>' : has ? '' : lock) + (view.tab === 'pets' && H.gt.fav === k ? '<span class="hr" title="' + T('mėgstamiausias draugas') + '">' + HEART + '</span>' : '') + (g && NT() ? '<i class="rv-m">' + tileMark(g, k) + '</i>' : '') + '<span class="ck">' + OK + '</span></button>'; };
-  const judgeSay = () => judge() ? '<p class="iv-s rv-h">' + T('Paspausk dukart, kad padidintum.') + ' <b class="rv-c"></b></p>' : '';
+  const judgeSay = () => judge() ? '<p class="iv-s rv-h">' + T('Paspausk dukart, kad padidintum.') + '</p>' : '';
   const mystery = n => n > 0 ? ('<span class="tl mys" role="img" aria-label="' + T('dar paslaptis') + '" title="' + T('dar paslaptis') + '"><i>?</i></span>').repeat(n) : '';   // vieta jau paskaičiuota, piešinys dar kuriamas
   const heads = () => '<div class="gd-h">' + TYPES.map(t => '<span>' + L.sign(t) + '<b>' + esc(C.types[t].n) + '</b></span>').join('') + '</div>';
   // Pažymi, kas pasirinkta ir kas naudojama. Plytelių neperpiešia, kad piešiniai nemirgėtų. on - būtinai true arba false: gavęs undefined, toggle kas paspaudimą uždėtų ir nuimtų varneles visiems neturimiems
@@ -1116,6 +1135,65 @@
     const I = cur(), l = $('.iv-l'); if (!l) return;
     $$('.iv-r [data-pick]').forEach(b => { const k = b.dataset.pick, has = I.has(k), on = !!(has || I.free) && !!I.used(k); b.classList.toggle('on', on); b.classList.toggle('no', !has); b.setAttribute('aria-pressed', view.sel === k); b.setAttribute('aria-label', I.name(k) + (on ? ', ' + T('naudojama') : has ? '' : ', ' + T('dar neturi')) + (AN && view.tab === 'chars' ? ', ' + T('Animacija') + ': ' + anSay(k) : '')); });
     const key = [view.sel, shownCard(), I.used(view.sel), I.has(view.sel), qty(view.sel), trial.fighter, trial.pet, view.tab === 'items' ? JSON.stringify(gearNow().sq) : ''].join(); if (l._key !== key) { l._key = key; l.innerHTML = preview(); skinState(); }
+  }
+  // A short landscape phone scrolls the map. Keep each bubble inside the
+  // visible part of its scroll area, even for the first and last islands.
+  function fitPostcard(event) {
+    const pin=event.target.closest('.sp-site');
+    if(!pin || pin.contains(event.relatedTarget))return;
+    const peek=pin.querySelector('.sp-peek');
+    peek.style.removeProperty('translate');
+    const card=peek.getBoundingClientRect();
+    if(!card.height)return;
+    const box=pin.closest('.iv-places').getBoundingClientRect();
+    const x=Math.max(box.left+4-card.left,Math.min(0,box.right-4-card.right));
+    const y=Math.max(box.top+4-card.top,Math.min(0,box.bottom-4-card.bottom));
+    if(x||y)peek.style.translate=x+'px '+y+'px';
+  }
+  if(A.spirits)for(const ev of ['pointerover','focusin'])root.addEventListener(ev,fitPostcard);
+  // North to south. Coordinates and trails share the chart's 360 × 316 grid.
+  function atlas(){
+    const land='M34 57L48 24 68 19 75 29 85 22 107 37 136 29 153 38 183 32 195 17 232 23 239 34 266 33 279 44 311 44 331 65 321 87 294 91 267 82 252 96 272 109 294 104 305 114 330 123 331 140 304 162 290 160 273 181 246 175 247 195 260 199 258 211 228 219 213 233 182 218 175 234 155 226 153 244 167 264 145 287 123 292 87 282 76 265 96 238 119 229 111 200 122 181 105 170 88 189 60 183 74 164 56 135 73 120 59 103 88 98 99 84 78 71 59 82Z M8 128L23 112 44 119 50 138 31 157 12 148Z M16 218L41 193 78 207 84 228 61 246 34 242Z M275 214L305 186 329 184 350 210 337 228 299 241Z M175 267L198 238 230 239 253 250 250 272 218 290 190 288Z M256 269L274 250 306 251 334 274 329 289 294 301 269 297Z';
+    const trails='M61 46L83 52 108 48 139 65 171 68 207 45 235 59 256 49 284 63 254 85 272 112 282 140 244 121 213 139 189 128 157 136 123 117 106 122 84 139 30 136 M139 65L113 95 106 122 121 157 143 191 172 178 199 181 226 192 244 186 270 207 325 209 310 242 294 278 251 265 211 261 158 275 115 267 130 225 143 191 90 198 52 220 70 245 115 267 M189 128L195 164 226 192 M207 45L202 81 189 128';
+    const peaks=[[84,63,12],[103,75,18],[118,56,22],[153,54,24],[166,62,18],[175,48,13],[285,124,18],[264,157,12],[241,145,17],[304,119,14],[306,289,17],[318,283,15]];
+    const trees=[[73,109],[84,114],[93,101],[80,118],[132,98],[147,91],[150,107],[161,99],[158,112],[126,165],[137,156],[166,197],[180,205],[191,198],[243,75],[227,81],[235,97],[278,162],[291,156],[300,149],[193,275],[203,278],[231,261],[239,255]];
+    const pins={
+      northern:[61,46,'#77c5c1','M2 5l5 4 5-6 2 6 8-4-4 14-7-6-4 7z'],
+      mountains:[139,65,'#71a1cd','M1 19L10 3l5 9 2-4 6 11z'],
+      mist:[207,45,'#6cab8a','M3 5h18v4H3zm5 6h13v3H8zm-6 5h14v4H2z'],
+      raingate:[284,63,'#458575','M1 3l11 2 11-2v4l-5 1v3h3v2h-3v8h-3v-8H9v8H6v-8H3v-2h3V8L1 7zm8 5v3h6V8z'],
+      lighthouse:[34,135,'#be514a','M5 8l7-6 7 6h-3l1 11h3v2H4v-2h3L8 8zm5 1v4h4V9z'],
+      sakura:[106,122,'#d96083','M12 8C1-3 1 11 8 12C-2 17 10 24 12 16C15 25 25 17 16 12C25 11 20-1 14 8C19-2 5-2 12 8Z'],
+      maple:[189,128,'#c86435','M12 1l4 7 5-3-1 6 3 2-9 4v5h-3v-5l-10-4 4-2-2-6 6 3z'],
+      dojo:[282,140,'#626297','M2 9l10-7 10 7h-5l5 5h-4v7H6v-7H2l5-5zm8 6v6h4v-6z'],
+      sea:[52,220,'#4797b5','M2 18C7 16 6 5 15 5q6 0 7 7-6-5-7 1t7 4v3H2z'],
+      thyme:[143,191,'#74974b','M4 20L6 8l4 5L8 4l4 3 4-5-1 10 7-5-5 12z'],
+      autumn:[226,192,'#c48633','M5 14Q3 5 11 5V2h2v3q8 0 6 9l3 4H2zm4 6h6v2H9z'],
+      starwell:[323,209,'#8565b4','M12 1l8 9-8 13-8-13zm0 4v12l5-7z'],
+      sundial:[115,267,'#cd8954','M12 1l3 6 6-3-3 6 5 3-6 2 3 6-7-4-2 6-2-6-7 3 4-6-6-3 7-2-4-6 6 4z'],
+      spore:[211,261,'#8163a8','M1 14Q2 3 12 3t11 11h-9l2 7H8l2-7zm5-5v3h3V9zm6-3v3h3V6z'],
+      cinder:[294,278,'#b65356','M12 1q8 7 5 11l4-3q3 13-9 13Q1 21 4 9l4 3z']
+    };
+    const chart='<svg viewBox="0 0 360 316" aria-hidden="true" class="sp-coast">'+
+      '<path d="'+land+'" stroke="#bce6c8" stroke-width="9" fill="#eac289"/>'+
+      '<path d="'+land+'" fill="#e8bd80" stroke="#675461" stroke-width="2.5"/>'+
+      '<path d="M37 53L54 28 92 33 125 35 154 42 196 23 228 33 206 62 180 89 116 93 76 66Z" fill="#c4ddcb"/>'+
+      '<path d="M65 124L104 96 184 74 215 36 259 39 312 60 263 68 226 102 268 121 305 137 267 172 211 160 155 205 135 190 109 152 85 173Z" fill="#acbd70"/>'+
+      '<path d="M66 110L120 99 169 135 144 152 100 149Z" fill="#ebb18c"/>'+
+      '<path d="M187 139L212 113 280 146 248 162 225 187 220 205 196 182Z" fill="#cf9457"/>'+
+      '<path d="M277 214L308 190 326 189 345 208 325 226 304 235ZM179 266L205 244 227 244 246 257 231 277 199 283Z" fill="#bd97ae"/>'+
+      '<path d="M165 61L171 82 148 113 158 126 148 139 174 158 171 171 185 190 202 211 199 227M170 82L199 91 230 92 243 79" fill="none" stroke="#5dabb4" stroke-width="6"/>'+
+      '<path d="'+trails+'" fill="none" stroke="#904c43" stroke-dasharray="3 5" stroke-linecap="round" stroke-width="2.4"/>'+
+      peaks.map(([x,y,r])=>'<g transform="translate('+x+' '+y+') scale('+r/16+')"><path d="M-13 9L0 -16L14 9Z" fill="#88647d" stroke="#6b5062"/><path d="M-13 9L0 -16L-2 7Z" fill="#f3c792"/><path d="M-6 -4L0 -16L6 -4L2 -6L-1 -3L-2 -7Z" fill="#fffadc"/></g>').join('')+
+      trees.map(([x,y],j)=>'<path d="M'+x+' '+y+'l6-12 5 12h-4v3h-3v-3Z" fill="'+['#38736a','#5e914f','#3d8163'][j%3]+'"/>').join('')+
+      '<g fill="none" stroke="#c4efdcb5" stroke-width="2"><path d="M9 85h12m3 0h8M23 90h8M68 276h-17m-3 0h-4M25 281h24M283 20h15m4 0h6M157 299h17M160 304h7M311 96h18M228 23h21M253 23h7M50 169h12M15 265h18"/></g>'+
+      '<g transform="translate(330 27)"><circle r="14" fill="#6ba6a2" stroke="#f5d399"/><path d="M0-21L4-4 18 0 4 3 0 19 -3 3 -18 0 -3-4Z" fill="#ffe2a2" stroke="#795149"/><path d="M0-16V0L-3-4Z" fill="#b85b4e"/></g></svg>';
+    return '<div class="sp-atlas">'+chart+INV.places.all().map(k=>{
+      const [x,y,tone,glyph]=pins[k]||[180,158,'#745884','M4 4h16v16H4z'];
+      return '<button class="sp-site" type="button" data-pick="'+esc(k)+'" style="left:'+x/3.6+'%;top:'+y/3.16+'%;--land:'+tone+';--mid:'+((180-x)/3.6).toFixed(2)+'cqw;--base:'+((316-y)/3.6).toFixed(2)+'cqw;--edge:'+Math.max(-48,Math.min(48,(180-x)*.44))+'px">'+
+        '<svg aria-hidden="true" viewBox="0 0 24 24"><path fill-rule="evenodd" d="'+glyph+'"/></svg>'+
+        '<span class="sp-peek'+(y<147?' below':'')+'" aria-hidden="true">'+INV.places.pic(k)+'<b>'+esc(INV.places.name(k))+'</b></span></button>';
+    }).join('')+'</div><p class="iv-s">'+T('Suvenyrai: {a} iš {b} - po vieną kiekvienai temai.', {a:have('places'),b:C.book.places})+'</p>';
   }
   const GRID = {
     // Vaikui pirma jo kovotojai, administratoriui - visada ta pati tvarka, kaip ir vertinimo lange
@@ -1144,20 +1222,15 @@
         '<h3>' + T('Kas ką įveikia') + '</h3>' + L.ringHtml({ row: 1, on: t0 }) + '<div class="dk-h"><h3>' + L.sign(t0) + esc(C.types[t0].n) + '</h3><small>' + T('Turi {a} iš {b}', { a: all.filter(qty).length, b: all.length }) + '</small></div><div class="gd ks">' + all.map(k => tile(k)).join('') + '</div>';
     },
     // Skilties skaičius - suvenyrai temomis (v2.32: dvi vietos, dvi temos - x / 2; senų temų suvenyrai išsaugoti, bet čia neskaičiuojami)
-    places: () => judgeSay() + '<p class="iv-s">' + T('Suvenyrai: {a} iš {b} - po vieną kiekvienai temai.', { a: have('places'), b: C.book.places }) + '</p><div class="gd nm vt">' + INV.places.all().map(k => tile(k, 1)).join('') + '</div>'
+    places: () => A.spirits ? atlas() : judgeSay() + '<p class="iv-s">' + T('Suvenyrai: {a} iš {b} - po vieną kiekvienai temai.', { a: have('places'), b: C.book.places }) + '</p><div class="gd nm vt">' + INV.places.all().map(k => tile(k, 1)).join('') + '</div>'
   };
   // Kiek turi ir kiek visko bus (gt_catalog book): tas pats skaičius ir ant skilties, ir antraštėje. Vietos - suvenyrai skaičiuojami temomis (v2.32: įkeltų vietų temos - 2)
   const have = k => (k === 'places' ? [...new Set(INV[k].all().map(thOf))] : INV[k].all()).filter(x => INV[k].has(x) && !isKit(x)).length, book = () => { const b = Object.keys(C.book); return b.reduce((n, k) => n + have(k), 0) + ' / ' + b.reduce((n, k) => n + C.book[k], 0); };
-  SH.mail = function () {
-    const allowed = ['chat','fb'].filter(id=>document.querySelector('#sp-options [data-panel="'+id+'"]') && document.getElementById(id+'Fab') && document.getElementById(id+'Panel'));
-    const notes = allowed.map(id=>'<button type="button" class="dl-b" data-letter="'+id+'">'+(id==='chat'?T('Žinutės'):T('Atsiliepimas'))+'<span aria-hidden="true">›</span></button>').join('');
-    return [T('Paštas'),'<div class="sp-mail">'+notes+'<button type="button" class="dl-b" data-s="trade">'+T('Mainai su draugu')+'<span aria-hidden="true">›</span></button></div>'];
-  };
   SH.inv = function () {
     const v = view; v.tab = v.tab || (A.spirits || H.pets.length || (G.admin && !tut) ? 'items' : 'pets'); const I = INV[v.tab];
     const room=station(v.tab);
     const group=A.spirits ? Object.keys(INV).filter(k=>station(k)===room) : Object.keys(INV);
-    const title=A.spirits ? ({chest:T('Skrynia'),mirror:T('Veidrodis'),map:T('Žemėlapis'),mail:T('Mainai')})[room] : T('Inventorius');
+    const title=A.spirits ? ({chest:T('Skrynia'),mirror:T('Veidrodis'),map:T('Žemėlapis'),trade:T('Mainai')})[room] : T('Inventorius');
     const total=!A.spirits ? book() : group.length<2 ? '' : group.reduce((n,k)=>n+have(k),0)+' / '+group.reduce((n,k)=>n+C.book[k],0);
     const tabs = (group.length>1 ? group : []).map(k => { const J = INV[k], n = v.tradeStatus==='ready' && TR ? TR.in.length : trades.filter(it=>it.hero===H.id).length; return '<button type="button" role="tab" data-s="' + k + '" aria-selected="' + (k === v.tab) + '">' + (J.svg || ic(J.ic)) + '<span><b>' + J.n + '</b><small>' + (J.all ? have(k) + ' / ' + C.book[k] : n ? T('laukia: {n}', { n: n }) : T('su draugu')) + '</small></span></button>'; }).join('');
     if (v.tab === 'trade') {
@@ -1192,6 +1265,7 @@
   root.addEventListener('click', e => { if (!opened) return; if (sheet !== 'skins' || e.timeStamp - opened.t >= 450) { opened = null; return; } if (e.detail && Math.hypot(e.clientX - opened.x, e.clientY - opened.y) < 24) { e.preventDefault(); e.stopPropagation(); } }, true);
   function pick(k, e) {
     const I = cur(), g = judge(), now = e.timeStamp, again = e.detail ? tapped.k === k && now - tapped.t < 500 : view.sel === k; tapped = { k: k, t: now };
+    if (A.spirits && view.tab==='places') { view.sel=k; sync(); return; }
     if (g && again) { tapped.k = ''; view.sel = k; return big(e); }
     if (view.tab === 'items' && !side.matches) {
       view.sel = k; sync();
@@ -1323,7 +1397,7 @@
       ['chest','items',T('Skrynia'),T('Daiktai')+' · '+T('Kortos')],
       ['mirror','chars',T('Veidrodis'),T('Personažai')+' · '+T('Gyvūnėliai')],
       ['map','places',T('Žemėlapis'),T('Keisti dojo')],
-      ['mail','mail',T('Paštas'),T('Mainai')+' · '+T('Žinutės')]
+      ['trade','trade',T('Mainai'),T('Mainai su draugu')]
     ].map(([icon,to,name,desc])=>'<button type="button" data-s="'+to+'">'+sceneIcon(icon)+'<b>'+esc(name)+'</b><small>'+esc(desc)+'</small></button>').join('')+'</div>':'';
     return [T('Pagalba'), places + (G.studio ? '<a class="dl-wide" href="' + esc(G.studio) + '">Dojo Studio</a>' : '') + (G.admin ? skinsBtn() : '') + '<ul class="ls hl">' + row('dovana', T('Ateik į treniruotes. Kyla lygis, gauni dovanų.')) + row('blokas', T('Daiktai sustiprina karate kovoje.')) + row('letena', T('Gyvūnėlis padeda karate kovoje ir „Keturi iš eilės“.')) + row('kortos', T('Iš penkių kortų sudedi kaladę dvikovai.')) + '<li>' + SWAP + '<span>' + T('Ką turi du kartus, gali išmainyti su draugu.') + '</span></li></ul><h3>' + T('Kas ką įveikia') + '</h3>' + L.ringHtml() +
       '<button type="button" class="dl-wide" data-replay>' + T('Kartoti mokymą') + '</button><label class="sw"><input type="checkbox" data-allow' + (H.invites ? ' checked' : '') + '><span>' + T('Draugai gali kviesti mane žaisti') + '</span></label>' + (G.admin ? '<button type="button" class="dl-wide" data-s="test">' + T('Testavimas') + '</button>' : '')];
@@ -1332,7 +1406,7 @@
   // Išsaugo assets/design-notes.js (DesignNotes): kitiems jo puslapyje nėra
   const THUMB = line('<path d="M8 11v9H4.500v-9zM8 11l3.500-7c1.800.2 2.700 1.500 2.300 3.200L13.200 10H18a2 2 0 0 1 2 2.300l-1 6a2 2 0 0 1-2 1.700H8"/>'), PEN = line('<path d="M5 19l1-4.500L15.500 5 19 8.500 9.500 18zM13.500 7l3.500 3.500"/>'), NEXT = line('<path d="M10 5l7 7-7 7"/>');
   // v2.25: „Patinka“ ir „Pastaba“ Dojo neberodomi (jis tikrina test svetainėje). Įrašai lieka kur buvę - design-notes.js, Valdymas → Atsiliepimai
-  const NT = () => G.admin && G.spirits && window.SpiritNotes;
+  const NT = () => G.admin && G.spirits && sheet==='skins' && window.SpiritNotes;
   const visibleDesigns = () => !A.spirits || (!view.anOnly && !view.pending) ? drawn : drawn.filter(k => view.pending ? !anOk(k) : anOk(k));
   const group = g => g === 'place' ? INV.places.all() : g === 'pet' ? Object.keys(C.pets) : g === 'fighter' && sheet === 'skins' ? visibleDesigns() : drawn;
   const nameOf = (g, k) => g === 'place' ? INV.places.name(k) : g === 'pet' ? petName(k) : charName(k), keyOf = (g, k) => g + ':' + k;
@@ -1573,7 +1647,7 @@
     L.coach('dojo', [
       { el: '.dl-hero .dl-hit', t: T('Čia tu. Paspausk savo kovotoją!'), on: 'hero' },
       { el: '.dl-mirror', t: T('Atverk veidrodį ir išsirink draugą.'), on:'buddy', skip: () => !A.spirits || H.pets.length > 0 },
-      { el: '.dl-tools [data-s="gift"]', t: T('Tau dovana. Atidaryk!'), on: 'gift', skip: () => !(H.boxes || []).length },
+      { el: '.dl-home [data-s="gift"]', t: T('Tau dovana. Atidaryk!'), on: 'gift', skip: () => !(H.boxes || []).length },
       { el: '.dl-chest', t: A.spirits?T('Skrynioje rasi daiktus ir kortas.'):T('Čia viskas, ką turi. Atidaryk.'), on: A.spirits ? 'station:chest' : 'sheet:inv' },
       { quiet: 1, on: 'buddy',   // draugo langas pats viską pasako
         skip: () => !!A.spirits || H.pets.length > 0 },
@@ -1647,15 +1721,18 @@
     if (A.spirits && 'feature' in d && shownCard()) {
       tapFrom=t;return L.open('cards',{sel:shownCard(),type:typeOf(shownCard())});
     }
-    if (A.spirits && d.letter && ['chat','fb'].includes(d.letter)) {
-      return document.querySelector('#sp-options [data-panel="'+d.letter+'"]')?.click();
-    }
-    if (A.spirits && sheet==='mail' && d.s==='trade') return L.open('trade',{from:'mail'});
-    if (A.spirits && t.matches('.dl-chest,.dl-mirror,.sp-post,.sp-room')) {
+    if (A.spirits && t.matches('.dl-chest,.dl-mirror,.sp-trade,.sp-room')) {
       const go=t.matches('.dl-chest')?'items':t.matches('.dl-mirror')&&tut&&!H.pets.length?'pets':d.s;
       if(sheet && station(sheet==='inv'?view.tab:sheet)===station(go))return L.close();
       tapFrom=t;
       return L.open(go);
+    }
+    if ('miniGoals' in d) {
+      tapFrom=t;
+      L.open('play');
+      const route=$('.mn-route');
+      if(route){route.open=true;route.scrollIntoView({block:'nearest'});}
+      return;
     }
     if (d.s) { tapFrom = t; return L.open(d.s); }
     if (d.me === 'pet') return stroke();
@@ -1769,7 +1846,7 @@
     if (e.key === 'Enter' && e.target.matches('[data-trq]')) find();
     if (sheet === 'skins' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !e.altKey && !e.ctrlKey && !e.metaKey && !e.target.matches('textarea, input')) { e.preventDefault(); skinStep(e.key === 'ArrowLeft' ? -1 : 1); }
   });
-  addEventListener('DOMContentLoaded', () => { if (NT()) NT().on(skinState); });
+  addEventListener('DOMContentLoaded', () => { if (G.admin && G.spirits && window.SpiritNotes) SpiritNotes.on(skinState); });
   // Nuoroda „dojo.php#vertinimas“ paspausta, kai Dojo jau atidarytas
   addEventListener('hashchange', () => { if (location.hash !== '#vertinimas' || !G.admin || root.classList.contains('in-game') || root.classList.contains('in-mini')) return; hash0 = location.hash; pushed = false; if (tut) endTut(true); L.open('skins'); });
   // Garsas: ženklas rodo, ar įjungtas; kiekviena vieta turi savo melodijos atspalvį

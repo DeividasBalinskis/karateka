@@ -2,6 +2,12 @@
 // Vertimai: anglų k.. Raktas - lietuviškas tekstas (kaip kode t('...')); trūkstamus rodo lietuviškai.
 // Naujus tekstus pridėkite čia (tests/checks.sh praneša, kurių trūksta).
 return [
+    'Mišri apsauga · gyvybės +1' => 'Mixed guard · +1 HP',
+    'Mišri apsauga nebegalios.' => 'You lose Mixed guard.',
+    'Mišri apsauga: 4 ženklų daiktai be rinkinio ir derinio. Tinka be ugnies ir vandens arba su dviem vieno iš jų ir nė vieno kito.' => 'Mixed guard grants 1 HP for four elemental items without a set or combo. Use neither Fire nor Water, exactly two Fire with no Water, or exactly two Water with no Fire.',
+    'Nuimti nuo skrynios' => 'Remove from chest',
+    'Rodyti ant skrynios' => 'Display on chest',
+    'Trys skirtingi trumpi žaidimai duoda 1 tašką savaitės dovanai.' => 'Play all three mini-games for one point toward the weekly gift.',
     'Padeda kartą, jei abu turi gyvūnėlį. Poveikis: {t}.' => 'Helps once if both players have pets. Effect: {t}.',
     'Gydo po smūgio, kurio nesušvelnino globa. Neatgaivina.' => 'Heals after a hit that a guard did not soften. Cannot revive.',
     'Po smūgio be globos gyvybės +{n}. Neatgaivina.' => 'Restores {n} HP after a hit without guard protection. Cannot revive.',

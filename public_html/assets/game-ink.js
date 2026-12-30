@@ -188,7 +188,11 @@
     var hit = cv._act.up + cv._act.wait + cv._act.go; return { hit: hit, end: hit + hold + cv._act.back, at: at };   // at - smūgio vieta ginančio langelyje (A.mark)
   };
   /** Smūgis pasiekia dabar: jei žiūrovas paspartino ar laikmatis suvėlavo, piešinys ir rezultatas vis tiek sutampa */
-  A.land = function (host) { var cv = cvOf(host, 'canvas.ink-hero'), a = cv && cv._act; if (a && a.strike) a.t0 = now() - a.up - a.wait - a.go; };
+  A.land = function (host) { var cv = cvOf(host, 'canvas.ink-hero'), a = cv && cv._act; if (a && a.strike) {
+    // Contact can run after the browser samples this frame's timestamp.
+    a.landedAt = now();
+    a.t0 = a.landedAt - (a.up + a.wait + a.go);
+  } };
   A.mark = function (host, zone, kind, ms, at) { var cv = cvOf(host, 'canvas.ink-hero'); if (cv) { cv._mark = { z: zone, k: kind || 'hit', t0: now(), ms: ms || 1100, at: at || null }; cv._done = false; } };
   /** Kur piešinyje yra stovinčio kovotojo kūno vietos: {galva: [x, y, rx, ry], …} piešinio dalimis (kad nušviestų tai, ką dengia blokas). null - piešinys dar kraunasi */
   A.zones = function (host) { var cv = cvOf(host, 'canvas.ink-hero'), R = cv && rhero(cv); if (R === null) return null; if (R) return rzones(cv); var f = cv && sheet(cv, ''); return f ? zones(f, 1) : null; };
@@ -1522,7 +1526,7 @@
     for (var i = 0; i < live.length; i++) {
       var cv = live[i]; if (!cv._kind || !RO && !cv._done) watch(cv); if (cv._kind > 2 || !cv._see) continue;
       if (cv._done && !cv.closest('.lunge, .hero-jump')) continue; if (calm && !cv._act && !cv._mark && !cv._walk && !cv._fade && !cv._hearts && !cv._pat && !cv._spiritPat && !cv._rpat && !cv._bk) continue;   // R12: glostymas - visu greičiu
-      if (cv._kind === 2) drawPet(cv, t); else drawHero(cv, t);
+      if (cv._kind === 2) drawPet(cv, t); else drawHero(cv, cv._act && cv._act.landedAt ? Math.max(t, cv._act.landedAt) : t);
     }
   }
   requestAnimationFrame(loop);

@@ -10,7 +10,7 @@ function monkeyTail(t,time){
  const tile=document.createElement('canvas');tile.width=36;tile.height=26;
  const b=tile.getContext('2d'),a=n*Math.PI/14;
  const pts=[[35,13],[29,15],[23,19],[15,21],[9,20],[5,17],[3,12],[3,7],[6,4],[10,3],[14,5],[15,9],[13,12],[10,12],[9,10]].map(([x,y],i)=>{
-    const f=Math.min(1,i/6);return [x+f*Math.cos(a-i*.065),y+f*1.35*Math.sin(a-i*.065)];
+    const f=Math.min(1,i/6);return [x+f*Math.cos(a-i*.095),y+f*1.45*Math.sin(a-i*.095)];
  });
  // Quadratic spans through the midpoints of successive control edges.
  const path=[];
@@ -20,7 +20,7 @@ function monkeyTail(t,time){
      const v=j/12;path.push(m.map((z,k)=>Math.round(z+(.5*(1-v)**2)*(l[k]-z)+(.5*v*v)*(r[k]-z))));
     }
  }
- for(const [color,off,w] of [['#391e34',-2,5],['#bd653d',-1,3],['#df8950',-1,2],['#ffb76e',-1,1]]){
+ for(const [color,off,w] of [['#704259',-2,5],['#be6155',-1,3],['#ed945e',-1,2],['#ffd390',-1,1]]){
     b.fillStyle=color;
     for(const [x,y] of path)b.fillRect(x+off,y+off,w,w);
  }
@@ -28,8 +28,8 @@ function monkeyTail(t,time){
 }
 function monkeyPaw(right){
  const tile=document.createElement('canvas');tile.width=11;tile.height=10;
- const b=tile.getContext('2d'),cols={i:'#36172c',a:'#f6aa60',b:'#ffda96',c:'#cb673c',d:'#fff1be'};
- const rows=['..ii.ii....','.ibbiabi...','ibddbbabi..','ibbbabaaii.','ibbaaaaiabi','icaaaiibabi','icaaabaaaai','.icaaaaaci.','..iccccci..','...iiiii...'];
+ const b=tile.getContext('2d'),cols={i:'#704054',a:'#f6aa60',b:'#ffda96',c:'#ca6758',d:'#fff1be'};
+ const rows=['..ii.ii....','.ibbibbi...','ibddbbabi..','ibbbabaaii.','ibbaaaaiabi','iccaaiibabi','icaaabaaaai','.icaaaaaci.','..iccccci..','...iiiii...'];
  rows.forEach((s,y)=>[...s].forEach((k,x)=>{if(cols[k]){b.fillStyle=cols[k];b.fillRect(right?10-x:x,y,1,1)}}));
  return tile;
 }
@@ -309,9 +309,18 @@ function colorInk(s,shades) {
  })[s.k]||'584875');
  // One species-tinted line. The atmosphere lights the fill, never a second bright outline.
  const ink=mix(tint,[56,46,74],.45);
- const glow=mix(ink,ramp[2],.10);
- const tipInk=mix(ramp[5],[67,50,106],.46);
- const first=s.k==='K37'?[226,245,255]:mix(ramp[1],[232,251,255],.06);
+ const glow=mix(ink,ramp[2],s.k==='K16'?.31:.21);
+ const tipInk=mix(mix(ramp[5],[67,50,106],.46),ramp[3],.19);
+ // Compute one ramp for the static collar and its animated continuation.
+ const tones=s.k==='K37'?shades('22214c e2f5ff a9e5ff 80c9f8 6985e5 5758bc'):s.tones;
+ const rgbRows=tones.fill.map((row,i)=>row.map(c=>{
+   const base=c.match(/\d+/g).map(Number);
+   return mix(base,i<4?ramp[3]:ramp[4],i<4?.19:i<7?.14:.05).map((v,j,all)=>{
+     const avg=(all[0]+2*all[1]+all[2])/4;
+     return Math.max(0,Math.min(255,Math.round(v+.19*(v-avg))));
+   })
+ }));
+ const first=rgbRows[0][1];
 
   for(const [name,q] of Object.entries(s.parts)){
    if(name.startsWith('mark')||name.startsWith('drop'))continue;
@@ -379,6 +388,15 @@ function colorInk(s,shades) {
       if(glint)a=mix(a,[255,243,210],glint);
       if(lum>124&&lum<224&&open(cx+2*u,cy-3*v)&&!open(cx+u,cy-2*v)&&!down)
        a=mix(a,[254,230,221],.10);
+      // Copper side planes on the monkey's fur and honey light on the crest.
+      if(s.k==='K16'&&r>b+21){
+        const ridge=Y+Math.floor((X+1)/2);
+        if(body && Y<17){
+          if(ridge===17||ridge===21||crest)a=mix(a,[255,213,147],.39);
+          else if(Y>=12||X<13)a=mix(a,[157,79,99],.20);
+        }else if(down||X<6)a=mix(a,[152,76,108],.22);
+        else if(crest||Y===5)a=mix(a,[255,217,167],.33);
+      }
       // Wind Dragon. Follow the scales and the two small creases on the wing tips.
       if(s.k==='K25'){
         if(body && g>r+22){
@@ -415,7 +433,7 @@ function colorInk(s,shades) {
     }
     if(lum<103&&border[j]<=Math.round(u*.83)){
       const sunshine=open(x+Math.round(.27*u),y-v);
-      a=mix(a,sunshine?glow:ink,.87);
+      a=mix(a,sunshine?glow:mix(ink,[113,97,145],s.k==='K16'?.34:.14),.87);
     }
     // The light catches the bison's upper hoof, leaving its dark outline intact.
     if(s.k==='K04'&&(name==='left'||name==='right')&&border[j]>limit&&y<h*.54&&lum>45&&lum<165)
@@ -432,14 +450,32 @@ function colorInk(s,shades) {
     }
     d[i]=a[0];d[i+1]=a[1];d[i+2]=a[2];
    }
+   if(body){
+     // Use the animation's actual width in source coordinates. A wide base
+     // otherwise leaves two dark tabs at the edge of the first moving row.
+     const half=Math.max(s.w,s.h)*wispWidth/fit(s.k)/2;
+     const center=(s.x0+s.x1)/2,old=(s.x1-s.x0)/2,unit=half/6.8;
+     if(old>half+1){
+       for(let y=h-1;y>=0;y--){
+         const up=s.y0-q.y-(y+.5)*(s.k==='K09'?q.h:s.y0-q.y)/h;
+         if(up>unit*(s.k==='K08'?2.65:2.15))break;
+         for(let x=0;x<w;x++){
+           const off=q.x+(x+.5)*q.w/w-center, dist=Math.abs(off);
+           if(dist>old+unit||dist<half-unit*1.35&&up>=0)continue;
+           const j=y*w+x;
+           join[j]=1;
+           if(up<0||dist>=half)d[j*4+3]=0;
+           else d.set([...(dist>=half-.30*unit?tipInk:rgbRows[0][off<0?0:2]),255],j*4);
+         }
+       }
+     }
+   }
    relief(s,name,q,map,join);
    ctx.putImageData(map,0,0);
    q.image=node;
   }
  const css=a=>'rgb('+a.join(',')+')';
- const fill=s.k==='K37'?shades('22214c e2f5ff a9e5ff 80c9f8 6985e5 5758bc').fill:
-   s.tones.fill.map((row,i)=>row.map(c=>css(mix(c.match(/\d+/g).map(Number),
-    i<4?[232,251,255]:i<7?[132,189,228]:[93,62,151],i<4?.06:i<7?.045:.14))));
+ const fill=rgbRows.map(row=>row.map(css));
  s.tones={fill,ink:css(tipInk)};
 }
 // The clothing and head keep their own proportions. All 31 spirits share
@@ -701,7 +737,7 @@ function makeSpirits(spec){
     if(k==='K09')dx-=r?3:2;
     const [apart,height,turn]=palms[k];
     const center=hand.x+hand.w*.5, level=hand.y+hand.h*.5;
-    let ang=0;
+    let ang=amp ? sign*2.8*cos(ha-.35)*(1-drive)*(1-nap)*(1-guard) : 0;
     function toward(weight,X,Y,theta){
       if(!weight)return;
       dx+=(belt+X*U-center-dx)*weight;
@@ -1277,6 +1313,12 @@ function layout(L){
   return {top,left,label,el};
  }
  const chest=prop('.dl-chest',tx,ty,phone?22:31,phone?16:21);
+ // The portrait lives on the chest's front, leaving the latch clickable.
+ const panel=$('.sp-feature');
+ if(panel){
+   const width=chest.el.offsetWidth, size=Math.max(15,Math.round(Math.min(width*.26,chest.el.offsetHeight*.38)));
+   Object.assign(panel.style,{left:px(chest.left+width*.28-size*.5),top:px(chest.top+chest.el.offsetHeight*.59-size*.63),width:px(size),height:px(Math.round(1.26*size))})
+ }
  const bed=prop('.spirit-bed',bx,by,phone?26:41,phone?16:20);
  prop('.dl-mirror',mx,my,phone?19:28,phone?18:26,Math.min(chest.top,bed.top)-3);
  // Translated labels may be wider than the furniture.
@@ -1327,13 +1369,17 @@ function layout(L){
  }
  layout.rest=sleeping;
  // The foot of each prop sits on the same board, including raised decks.
- // In narrow rooms the map and pinned card share their hanging bracket.
+ // The travel chart and trading sign share the landing with unopened gifts.
  const ledge=phone?3:Math.max(4,at(297));
  const span=(homeX-heroSize*.56-ledge)/3.18;
  const post=Math.floor(Math.max(44,Math.min(78,scale*(phone?23:22),phone?78:span)));
+ const giftSize=Math.max(44,Math.min(77,heroSize*.38,post*1.14));
+ set('--parcel',giftSize);
+ set('--parcel-x', Math.max(ledge+(phone||short?0:post*2.08),homeX-heroSize*.55-giftSize));
  set('--post',post); set('--landing',surface+1);set('--post-x',ledge);
  root.classList.toggle('sp-pier',!phone&&!short&&span>=44);
 
+ document.body.style.setProperty('--sp-widgets',px(Math.ceil(Math.max(8,h-(pan.top-stage.top)+9))));
  const link=$('.sp-room');
  if(link){
    link.querySelector('span').textContent=G.catalog.places225.find(q=>q[0]===key)[2];

@@ -325,6 +325,32 @@ $points = function (array $a, array $b): array {
     }
     return $s;
 };
+$build = static function (array $types, int $stars=3, array $loans=[]) use ($points,$side): array {
+    $actor = $side('bare');
+    $wear = array_combine(array_slice(array_keys(GT_SLOTS),0,count($types)),array_map(fn($t)=>[$t,$stars],$types));
+    $actor = gt_side(gt_kit_of($wear),[]) + $actor;
+    $actor['lent'] = $loans;
+    return $points($actor,$side('bare'));
+};
+foreach ([1,2,3] as $rank) {
+    $mix = $build(['vejas','vejas','zeme','zaibas'],$rank);
+    $ok('a complete mixed kit gets one point at rank '.$rank, $mix['max']['a']===8 && $mix['sides']['a']['gear']['guardPoint']);
+}
+foreach (['ugnis','vanduo'] as $element) {
+    $loans = [$element==='ugnis'?'ginklas':'kimono','raistis','amuletas'];
+    $loan = $build([$element,'zeme',$element,'vejas'],3,$loans);
+    $ok('a balanced pair can be borrowed: '.$element, $loan['sides']['a']['gear']['guardPoint'] && $loan['sides']['a']['gear']['fx']['hp']===1);
+}
+foreach ([['vejas','vejas','zeme'],['vejas','vejas','vejas','vejas'],['vejas','zeme','vejas','zeme'],['ugnis','ugnis','vanduo','vejas']] as $excluded) {
+    $checkKit = $build($excluded);
+    $ok('no stacked guard bonus on '.implode('/',$excluded), !$checkKit['sides']['a']['gear']['guardPoint']);
+}
+$allLoan = $build(array_slice(array_keys(GT_TYPES),0,4),3,array_keys(GT_SLOTS));
+$ok('four defaults have no guard point',!$allLoan['sides']['a']['gear']['guardPoint']);
+$before = $mix;
+$before['hp']['a'] = $before['max']['a'] = 7;
+unset($before['sides']['a']['gear']['guardPoint']);
+$ok('existing mixed fight does not change maximum after a turn',$turn($before,$free,$free)['max']['a']===7);
 $p = $points($side('bare'),$side('bare'));
 $ok('new Spirit fights start at seven, existing rules still use the frozen maximum', $p['hp'] === ['a'=>7,'b'=>7] && (gt_fight_state($side('bare'),$side('bare'))['max']['a'] > 7));
 for ($j=1; $j<=3; $j++) {

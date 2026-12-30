@@ -2,6 +2,12 @@
 // Vertimai: rusų k.. Raktas - lietuviškas tekstas (kaip kode t('...')); trūkstamus rodo lietuviškai.
 // Naujus tekstus pridėkite čia (tests/checks.sh praneša, kurių trūksta).
 return [
+    'Mišri apsauga · gyvybės +1' => 'Смешанная защита · +1 ОЗ',
+    'Mišri apsauga nebegalios.' => 'Смешанная защита перестанет действовать.',
+    'Mišri apsauga: 4 ženklų daiktai be rinkinio ir derinio. Tinka be ugnies ir vandens arba su dviem vieno iš jų ir nė vieno kito.' => 'Смешанная защита даёт 1 ОЗ за четыре предмета стихий без комплекта или комбинации. Подходят наборы без огня и воды, с двумя огнями без воды или с двумя водами без огня.',
+    'Nuimti nuo skrynios' => 'Снять с сундука',
+    'Rodyti ant skrynios' => 'На сундук',
+    'Trys skirtingi trumpi žaidimai duoda 1 tašką savaitės dovanai.' => 'Сыграй во все три мини-игры, чтобы получить одно очко к еженедельному подарку.',
     'Padeda kartą, jei abu turi gyvūnėlį. Poveikis: {t}.' => 'Помогает один раз, если у обоих есть питомцы. Эффект: {t}.',
     'Gydo po smūgio, kurio nesušvelnino globa. Neatgaivina.' => 'Лечит после удара, если его не смягчила опека. Не воскрешает.',
     'Po smūgio be globos gyvybės +{n}. Neatgaivina.' => 'Восстанавливает здоровье (+{n}) после удара без опеки. Не воскрешает.',

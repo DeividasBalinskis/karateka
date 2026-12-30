@@ -1,6 +1,12 @@
 <?php
 // Tekstai, naudojami JavaScript'e (assets/*.js per tr('...') / T('...')): jie perduodami į window.I18N. Vertimai - en.php, ru.php.
 return [
+    'Mišri apsauga · gyvybės +1',
+    'Mišri apsauga nebegalios.',
+    'Mišri apsauga: 4 ženklų daiktai be rinkinio ir derinio. Tinka be ugnies ir vandens arba su dviem vieno iš jų ir nė vieno kito.',
+    'Nuimti nuo skrynios',
+    'Rodyti ant skrynios',
+    'Trys skirtingi trumpi žaidimai duoda 1 tašką savaitės dovanai.',
     'Padeda kartą, jei abu turi gyvūnėlį. Poveikis: {t}.',
     'Gydo po smūgio, kurio nesušvelnino globa. Neatgaivina.',
     'Po smūgio be globos gyvybės +{n}. Neatgaivina.',

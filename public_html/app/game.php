@@ -914,6 +914,9 @@ function game_hero_view(array $hero, bool $own = true): array
             'look' => $hero['look'], 'equipped' => $hero['equipped'], 'home' => $hero['home'], 'level' => $xp['level'], 'xp' => $xp, 'belt' => game_belt($hero),
             'stats' => $st, 'pet' => $active, 'pet2' => $active2, 'skill' => game_skill($hero), 'pets' => $pets, 'ratingPower' => (int) $hero['rating_power'], 'ratingFair' => (int) $hero['rating_fair'],
             'wins' => (int) $hero['wins'], 'losses' => (int) $hero['losses'], 'invites' => (bool) $hero['invites']];
+    if (!$own) {
+        unset($out['equipped']['t_deck']);
+    }
     if ($own) {
         if (game_spirits()) {
             // Vienas paskyros pasirinkimas visoje svetainėje. Senas namų įrašas lieka nepaliestas.
@@ -1158,6 +1161,7 @@ function game_club_heroes(int $exceptId = 0, int $limit = 200): array
                     WHERE h.id <> ? AND (m.status = "active" OR a.status = "active") ORDER BY h.updated_at IS NULL, h.updated_at DESC, h.id DESC LIMIT ' . (int) $limit, [$exceptId]);
     return array_map(function ($h) {
         $h = game_hero_decode($h);
+        unset($h['equipped']['t_deck']);
         return ['id' => (int) $h['id'], 'name' => game_public_name($h), 'species' => $h['species'], 'gender' => $h['gender'], 'look' => $h['look'],
                 'equipped' => $h['equipped'], 'level' => game_level($h), 'belt' => game_belt($h), 'ratingPower' => (int) $h['rating_power'],
                 'ratingFair' => (int) $h['rating_fair'], 'invites' => (bool) $h['invites'], 'wins' => (int) $h['wins']];

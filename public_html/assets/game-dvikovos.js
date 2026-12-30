@@ -40,7 +40,8 @@
     window.DojoSound?.mode?.('');
     if (A.spirits) A.spirits.depart();
     cardOff(); clearTimeout(poll); M = null; shown = ''; seen = 0; pick = {}; sel = null; note = ''; clock.turn = ''; root.classList.add('in-game'); L.tutEnd(); L.close(); L.dismissReward();
-    history[/[?&]m=\d/.test(location.search) ? 'replaceState' : 'pushState'](null, '', addr(id)); box().hidden = false; box().className = 'dl-game'; box().innerHTML = '<p class="gl-wait">' + T('Kraunama…') + '</p>'; load(id);
+    if (history.state?.spiritPanel) root.dispatchEvent(new Event('dojo-navigate'));
+    history[history.state?.spiritPanel || /[?&]m=\d/.test(location.search) ? 'replaceState' : 'pushState'](null, '', addr(id)); box().hidden = false; box().className = 'dl-game'; box().innerHTML = '<p class="gl-wait">' + T('Kraunama…') + '</p>'; load(id);
   };
   function leave() {
     if (G.matchOnly) return location.replace(G.urls.dojo + '?h=' + G.hero.id);
@@ -53,7 +54,7 @@
   }
   // Naršyklės „Atgal“ žaidime - ne iš svetainės, o klausimas, ar baigti
   addEventListener('popstate', e => {
-    if (e.state?.spiritPanel || root.inert || root.hasAttribute('data-contact-back') || !root.classList.contains('in-game')) return;
+    if (e.state?.spiritPanel || root.inert || root.dataset.contactOpen || root.hasAttribute('data-contact-back') || !root.classList.contains('in-game')) return;
     if (M && M.status === 'active') { history.pushState(null, '', addr(M.id)); ask(); } else leave();
   });
   const later = ms => { clearTimeout(poll); poll = setTimeout(load, ms); };
@@ -236,7 +237,7 @@
   const clock = { left: 45, at: 0, turn: '', out: false };
   const timed = m => R[m.game].timed || !m.state.bot;   // „Keturi iš eilės“ - tik su draugu
   const lying = matchMedia('(orientation:landscape) and (max-height:520px)');
-  const held = () => !!st().bot && (anim || busy || root.inert || document.hidden || lying.matches || !root.querySelector('.dl-tut').hidden || !!root.querySelector('.dl-info-w, .kg-c, .kg.shown, .kv-readout, .gl-ask:not([hidden]), .kv-log[open]'));
+  const held = () => !!st().bot && (anim || busy || root.inert || root.dataset.contactOpen || document.hidden || lying.matches || !root.querySelector('.dl-tut').hidden || !!root.querySelector('.dl-info-w, .kg-c, .kg.shown, .kv-readout, .gl-ask:not([hidden]), .kv-log[open]'));
   function sync(m) {
     if (!timed(m)) return; const s = m.state, t = m.id + '/' + (s.round || s.turn); if (t !== clock.turn) { clock.turn = t; clock.out = false; clock.left = secs(); } if (!s.bot && m.left != null) clock.left = Math.min(secs(), m.left); clock.at = performance.now(); dial();
   }
@@ -260,7 +261,7 @@
       if (!valid() || $('.gl-end')) return; const g = L.hero().gt.week, n = (L.hero().boxes || []).length, left = g[1] - g[0], got = (L.hero().gt.places || []).find(k => been.indexOf(k) < 0), PL = (L.C.places || {})[got];
       e.innerHTML = '<h2 tabindex="-1">' + (win ? T('Laimėjai!') : w === 0 ? T('Lygiosios!') : T('Šįkart laimėjo kitas.')) + '</h2><p>' + (gone ? T('Priešininkas baigė anksčiau.') + ' ' : '') + (left > 0 ? T('Iki savaitės dovanos liko žaidimų: {n}', { n: left }) : T('Savaitės dovana uždirbta.')) + '</p>' + (PL ? '<p class="gl-sv">' + T('Naujas suvenyras: {n}', { n: esc(PL[1]) }) + '</p>' : '') +
         '<div class="gl-bt">' + (bot && !G.matchOnly ? '<button type="button" class="dl-b pri" data-g="again">' + T('Dar kartą') + '</button>' : '') + '<button type="button" class="dl-b" data-g="leave">' + (n ? T('Į Dojo, ten dovana') : T('Į Dojo')) + '</button></div>';
-      box().classList.add('ended'); box().appendChild(e); place(); e.querySelector('h2').focus({ preventScroll: true });
+      box().classList.add('ended'); box().appendChild(e); place(); if (!root.dataset.contactOpen) e.querySelector('h2').focus({ preventScroll: true });
       if (fresh && w) snd(win ? 'win' : 'lose');
       if (w) { const x = w === 1 ? 'a' : 'b'; setTimeout(() => { if (!valid()) return; sit(x, ''); act(x, 'win', { hold: fresh ? 2600 : 1200 }); petDo(x, 'cheer'); }, 350); }
     });

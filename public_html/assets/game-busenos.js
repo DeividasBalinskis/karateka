@@ -37,9 +37,22 @@
         '<button type="button" class="bs-go" hidden>' + PLAY + '<span><b>' + T('Žaisti') + ':</b> <em></em></span></button>';
       el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; if (b.dataset.mini) start(b.dataset.mini); else if (b.dataset.state) choose(b.dataset.state); });
     }
-    const key = JSON.stringify([now, st.best, st.week]);
+    const wk=DL.hero().gt.week;
+    const key = JSON.stringify([now, st.best, st.week,wk]);
     if (el._key !== key) {
       el._key = key;
+      if (A.spirits && wk) {
+        let row=el.querySelector('.bs-goal');
+        if(!row){
+          row=document.createElement('button');
+          row.type='button';row.className='bs-goal';row.dataset.miniGoals='';
+          row.setAttribute('aria-haspopup','dialog');
+          el.prepend(row);
+        }
+        row.innerHTML='<span>'+T('Trumpi žaidimai')+' <b>'+weekN()+'/3</b></span><i aria-hidden="true">→</i><span>'+T('Dovana')+' <b>'+wk[0]+'/'+wk[1]+'</b></span>';
+        row.title=T('Trys skirtingi trumpi žaidimai duoda 1 tašką savaitės dovanai.');
+        row.setAttribute('aria-label',row.textContent+'. '+row.title);
+      }
       KEYS.forEach(k => {
         const b = el.querySelector('[data-state="' + k + '"]'), s = bestOf(k)[1], w = weekOf(k);
         const label = now === k ? NAME[k] : ACTION[k];
@@ -216,20 +229,20 @@
     card('<i class="mn-i">' + IC[k] + '</i><h2>' + g.n + '</h2><p>' + g.say + '</p><div class="mn-f"><button type="button" class="dl-b pri" data-bm="go">' + PLAY + T('Žaisti') + '</button></div>', '[data-bm="go"]');
   }
   function card(html, focus, wait) {
-    const m = M, f = () => { const x = m.card.querySelector(focus); if (x) x.focus({ preventScroll: true }); }; m.card.innerHTML = html; m.card.hidden = false; m.lock = wait ? performance.now() + wait : 0; if (wait) later(m, f, wait); else f();
+    const m = M, f = () => { const x = m.card.querySelector(focus); if (x && !root.dataset.contactOpen) x.focus({ preventScroll: true }); }; m.card.innerHTML = html; m.card.hidden = false; m.lock = wait ? performance.now() + wait : 0; if (wait) later(m, f, wait); else f();
   }
   function go(btn) {
     const m = M; if (!m || m.run || m.wait) return; m.wait = 1; btn.disabled = true;
     DL.api({ action: 'mini_start', state: m.k }).then(r => {
       m.wait = 0; if (M !== m) return; if (!r.ok) { btn.disabled = false; return; }
       clear(m); m.id = r.id; m.sec = r.sec * 1000; m.rnd = rng(r.seed); m.t = -2400; m.last = 0; m.n = 0; m.run = true; m.card.hidden = true; m.line.style.transform = 'scaleX(0)';
-      m.box.classList.remove('play', 'end'); m.game = GAMES[m.k].make(m); m.area.focus({ preventScroll: true }); requestAnimationFrame(t => frame(m, t));
+      m.box.classList.remove('play', 'end'); m.game = GAMES[m.k].make(m); if (!root.dataset.contactOpen) m.area.focus({ preventScroll: true }); requestAnimationFrame(t => frame(m, t));
     });
   }
   function clear(m) { m.off.forEach(f => f()); m.off = []; m.area.innerHTML = ''; m.game = null; m.num.textContent = ''; }
   function frame(m, now) {
     if (M !== m || !m.run) return; if (root.classList.contains('in-game')) return quit(true);   // draugas pakvietė į kovą
-    if (root.inert) { m.last = 0; requestAnimationFrame(t => frame(m, t)); return; }
+    if (root.inert || root.dataset.contactOpen) { m.last = 0; requestAnimationFrame(t => frame(m, t)); return; }
     const dt = m.last ? clamp(now - m.last, 0, 100) : 0; m.last = now; m.t += dt; if (!(m.f = ((m.f || 0) + 1) % 20)) m.game.lay();   // kovotojas gali dar eiti į vietą
     if (m.t < 0) { const n = Math.ceil(-m.t / 800); if (n !== m.n) { m.n = n; m.num.innerHTML = '<b>' + n + '</b>'; snd('tap'); } }
     else {
@@ -281,11 +294,11 @@
     const b = root.querySelector('[data-mini="' + m.k + '"]') || root.querySelector('[data-state="' + m.k + '"]'); if (b) b.focus({ preventScroll: true });
   }
   document.addEventListener('keydown', e => {
-    if (!M || root.inert || e.target.closest?.('#sp-contact')) return;
+    if (!M || root.inert || root.dataset.contactOpen || e.target.closest?.('#chatFab,#chatPanel,#fb')) return;
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); return quit(); }
     if (M.run && M.game && !(e.target.closest && e.target.closest('.mn-top')) && M.game.key && M.game.key(e)) { e.preventDefault(); e.stopPropagation(); }
   }, true);
-  document.addEventListener('keyup', e => { if (!root.inert && !e.target.closest?.('#sp-contact') && M && M.run && M.game && M.k === 'meditacija' && !(e.target.closest && e.target.closest('.mn-top')) && M.game.key(e, true)) e.preventDefault(); }, true);
+  document.addEventListener('keyup', e => { if (!root.inert && !root.dataset.contactOpen && !e.target.closest?.('#chatFab,#chatPanel,#fb') && M && M.run && M.game && M.k === 'meditacija' && !(e.target.closest && e.target.closest('.mn-top')) && M.game.key(e, true)) e.preventDefault(); }, true);
   addEventListener('resize', () => { if (M && M.game) M.game.lay(); });
 
   window.DojoStates = { bar, start, close: quit, practice };
