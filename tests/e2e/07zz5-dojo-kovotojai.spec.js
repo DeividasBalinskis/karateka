@@ -146,8 +146,15 @@ test.describe('in the Dojo', () => {
             return false;
           }, sp, { timeout: 15000 });
           await p.waitForTimeout(160);
-          const b = await bounds(p), tall = b.pet.h / b.hero.h, long = Math.max(b.pet.w, b.pet.h), e = { v: Math.round(tall * 100), px: Math.round(long), feet: Math.round(b.feet * 100), all: Math.round(b.all * 100), x: [Math.round(b.pet.l), Math.round(b.pet.r)] }; log[sp] = e;
-          if (!(b.pet.l >= -1 && b.pet.r <= w + 1 && b.feet < .12 && b.all < .06 && (w > 800 ? long / b.hero.h >= .30 && tall <= .40 : long >= 55))) bad.push(sp);
+          // A single sample can miss the tallest point of the jellyfish pulse.
+          const samples = w > 800 && sp === 'jellyfish' ? 8 : 1;
+          for (let frame = 0; frame < samples; frame++) {
+            if (frame) await p.waitForTimeout(210);
+            const b = await bounds(p), tall = b.pet.h / b.hero.h, long = Math.max(b.pet.w, b.pet.h);
+            const e = { v: Math.round(tall * 100), px: Math.round(long), feet: Math.round(b.feet * 100), all: Math.round(b.all * 100), x: [Math.round(b.pet.l), Math.round(b.pet.r)] };
+            if (!log[sp] || e.v > log[sp].v) log[sp] = e;
+            if (!(b.pet.l >= -1 && b.pet.r <= w + 1 && b.feet < .12 && b.all < .06 && (w > 800 ? long / b.hero.h >= .30 && tall <= .40 : long >= 55))) bad.push([sp, frame, e]);
+          }
         }
         check(`all 18 friends are easy to see beside the fighter and cover neither him nor the edge (${w}×${H})`, !bad.length, JSON.stringify({ bad, log })); if (fs.existsSync(SHOTS)) fs.writeFileSync(path.join(SHOTS, `gyvuneliu_dydis_${w}_${H}.json`), JSON.stringify(log));
       }

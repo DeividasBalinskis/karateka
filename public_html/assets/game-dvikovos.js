@@ -181,7 +181,11 @@
     if (!M || !$('.gl-top')) return; const b = box(), r = b.getBoundingClientRect(); if (!r.width) return;
     const v = R[M.game].lay(r.width, r.height, b.classList.contains('ended')); for (const k in v) if (k.slice(0, 2) === '--') b.style.setProperty(k, Math.round(v[k] * 10) / 10 + 'px');
     if (A.petSize && v['--p']) [side, opp].forEach(x => { const g = host(x).querySelector('.gl-p'), c = g && g.querySelector('canvas'); if (!c) return;
-      const sp = c.dataset.petPic, e = A.petBox ? A.petBox(sp) : [.7, .65]; const back = v.heel && A.heel ? A.heel(host(x)) : .09, heel = v.heel ? v['--x'] + v['--k'] * (back || .09) - 4 : 0; if (!back) setTimeout(() => { if (M) place(); }, 300);   /* kovotojo piešinys dar kraunasi */ let p = v['--p'] * (A.petSize(sp) || 1); if (heel) p = Math.min(p, Math.max(60, heel - 6) / e[0]); if (v.high) p = Math.min(p, v.high / e[1]); p = Math.round(p);   // visi atrodo vienodai dideli ir telpa: e - matoma piešinio dalis
+      const sp = c.dataset.petPic, e = A.petBox ? A.petBox(sp) : [.7, .65]; const back = v.heel && A.heel ? A.heel(host(x)) : .09, heel = v.heel ? v['--x'] + v['--k'] * (back || .09) - 4 : 0; if (!back) setTimeout(() => { if (M) place(); }, 300);   /* kovotojo piešinys dar kraunasi */ let p = v['--p'] * (A.petSize(sp) || 1); if (heel) p = Math.min(p, Math.max(60, heel - 6) / e[0]); if (v.high) p = Math.min(p, v.high / e[1]);
+      // Allow for the legacy jellyfish's tallest pulse behind the fighter.
+      // Preserve the phone layout, where pets use the lane below the combatants.
+      if (!A.spirits && heel && sp === 'jellyfish') p *= .93;
+      p = Math.round(p);   // visi atrodo vienodai dideli ir telpa: e - matoma piešinio dalis
       g.style.setProperty('--p', p + 'px'); g.style.setProperty('--pd', (v.ground ? Math.round(Math.min(v.ground, p * .95 + 2)) : 0) + 'px'); if (heel) g.style.setProperty('--px', Math.round(Math.max(A.spirits ? -Infinity : 3, heel - p * (.5 + e[0] / 2))) + 'px'); else g.style.removeProperty('--px'); });   // --pd - kiek arčiau mūsų už kovotoją; heel - kovotojo užpakalinė pėda, gyvūnėlis baigiasi prieš ją
     const size = v['--k'] + '/' + v['--p']; if (size !== drawn) { drawn = size; b.querySelectorAll('.gl-f canvas').forEach(c => { c._done = false; }); }   // kitas dydis - perpiešti, kad nebūtų neryšku
     const foe = foePlace(), key = [v['--gy'], v.low, r.top, r.width, r.height].map(x => Math.round(x || 0)).concat(foe).join();

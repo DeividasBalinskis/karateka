@@ -4,6 +4,10 @@ Versija rodoma šalia logotipo (tik test svetainėje ir kompiuteryje, oficialioj
 Numeris saugomas faile `public_html/app/VERSION`. Kiekvienas įkėlimas į test = nauja versija.
 Jei svetainėje matai senesnį numerį nei čia viršuje - naujausia versija dar neįkelta.
 
+## v2.54 - 2026-12-30 (Gyvūnėlio dydis kovoje)
+
+- Plačiame ekrane ankstesnio stiliaus medūza turi daugiau vietos judėti šalia kovotojo. Telefone jos dydis lieka toks pat.
+
 ## v2.53 - 2026-12-30 (Kovos judesiai)
 
 - Kai naršyklė lėčiau piešia ankstesnio stiliaus kovotojus, ji praleidžia tuščius piešinio sluoksnius. Smūgį keičiančio bloko ar reakcijos pradžioje nelieka ankstesnės pozos.
