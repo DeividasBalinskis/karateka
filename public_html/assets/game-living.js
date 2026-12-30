@@ -38,6 +38,7 @@ const kit={},OX=0,OY=0,clamp01=x=>Math.min(1,Math.max(0,x)),J={breath:{rate:1.5,
   class Strands {
     constructor(gl, sheet, list) {
       this.gl = gl; this.p = program(gl); this.list = list; this.u = {}; for (const n of ['size', 'tex', 'row', 't', 'flow', 'burn', 'seed', 'alpha', 'wob']) this.u[n] = gl.getUniformLocation(this.p, n);
+      this.ap = gl.getAttribLocation(this.p, 'p'); this.aq = gl.getAttribLocation(this.p, 'q');
       this.tex = this.texture(sheet); this.buf = gl.createBuffer(); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     }
     texture(img) { const gl = this.gl, t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img); for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, b); return t; }
@@ -67,7 +68,7 @@ const kit={},OX=0,OY=0,clamp01=x=>Math.min(1,Math.max(0,x)),J={breath:{rate:1.5,
     }
     mesh(v, s, t, o) {
       const gl = this.gl, u = this.u; gl.bindBuffer(gl.ARRAY_BUFFER, this.buf); gl.bufferData(gl.ARRAY_BUFFER, v, gl.DYNAMIC_DRAW);
-      const p = gl.getAttribLocation(this.p, 'p'), q = gl.getAttribLocation(this.p, 'q'); gl.enableVertexAttribArray(p); gl.enableVertexAttribArray(q); gl.vertexAttribPointer(p, 2, gl.FLOAT, false, 20, 0); gl.vertexAttribPointer(q, 3, gl.FLOAT, false, 20, 8);
+      const p = this.ap, q = this.aq; gl.enableVertexAttribArray(p); gl.enableVertexAttribArray(q); gl.vertexAttribPointer(p, 2, gl.FLOAT, false, 20, 0); gl.vertexAttribPointer(q, 3, gl.FLOAT, false, 20, 8);
       gl.uniform4f(u.row, 0, 1, (s.row + .015) / s.rows, .97 / s.rows); gl.uniform1f(u.t, t); gl.uniform1f(u.flow, s.flow); gl.uniform1f(u.burn, o.burn); gl.uniform1f(u.seed, s.seed); gl.uniform1f(u.alpha, o.alpha); gl.uniform2f(u.wob, s.lick, s.lick * .7); gl.drawArrays(gl.TRIANGLES, 0, v.length / 5);
     }
     /** at(t): the root of this group (head for hair, hips for a tail). view: [width, height] in drawing pixels */

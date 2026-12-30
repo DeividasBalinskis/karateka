@@ -192,13 +192,6 @@
     // Contact can run after the browser samples this frame's timestamp.
     a.landedAt = now();
     a.t0 = a.landedAt - (a.up + a.wait + a.go);
-    // A busy frame may already have painted the wind-up. Commit the contact
-    // pose before the next paint, after the caller has marked and sounded the hit.
-    if (!A.spirits && cv._cel && cv._cel.style.visibility !== 'hidden') {
-      queueMicrotask(function () {
-        if (cv._act === a && cv.isConnected && cv._see && !document.hidden) drawHero(cv, a.landedAt);
-      });
-    }
   } };
   A.mark = function (host, zone, kind, ms, at) { var cv = cvOf(host, 'canvas.ink-hero'); if (cv) { cv._mark = { z: zone, k: kind || 'hit', t0: now(), ms: ms || 1100, at: at || null }; cv._done = false; } };
   /** Kur piešinyje yra stovinčio kovotojo kūno vietos: {galva: [x, y, rx, ry], …} piešinio dalimis (kad nušviestų tai, ką dengia blokas). null - piešinys dar kraunasi */
@@ -1184,6 +1177,9 @@
     if (!s) { C.load(nr, celBase(), (cat().rosterImg || '/img/zaidimas/ink-shadow/') + 'assets/' + liveQ()).then(rearm); if (!celT) celT = setTimeout(celSweep, 3000); return false; }
     if (s === 3) { cv._celBad = 1; if (o) o.remove(); cv._cel = null; cv._celCur = cv._celPrev = null; return false; }
     var a = cv._act, P = cv._rpat, seq = '', ph = null, t0 = 0, e2 = 0, e4 = 0, st = cv._st || '', mv = null;
+    // Both fighters share a RAF timestamp. The second may already have
+    // received a hit while the browser was painting the first one.
+    if (s === 2 && a && CELACT[a.n] && !a.sit) t = Math.max(t, now());
     if (s === 2 && P && P.cel && t - P.t0 >= P.ms) cv._rpat = P = null;
     if (s === 2 && a && CELACT[a.n] && !a.sit) { e2 = a.up + (a.wait || 0) + a.go; e4 = e2 + a.hold + a.back; if (t - a.t0 >= e4) cv._act = a = null; }   // kitus judesius ir kol kraunasi baigia senas būdas
     // Pergalė kovoje: tas pats kadrų kūnas (s0) ir tas pats pašokimas, kaip seno piešinio (rpaint 'win') - ne senas piešinys 1,7-3,1 s
@@ -1220,11 +1216,17 @@
     var W = cv.offsetWidth || size, dir = dirOf(cv), K = C.stage(nr), kd = R.r[5][3] * rfit(R.k, R.r) / R.r[4] * n / K.height;   // drobės px scenos px: s0 tokio ūgio kaip ramus kovos piešinys
     var ow = Math.max(1, Math.round(K.W * kd)), oh = Math.max(1, Math.round(K.H * kd)), X = (dir > 0 ? K.PX : K.W - K.PX) * kd, Y = K.FLOOR * kd, z = W / n;
     if (!o) { o = cv._cel = document.createElement('canvas'); o.className = 'ink-cel'; o._nr = nr; o.setAttribute('aria-hidden', 'true'); o.style.cssText = 'position:absolute;pointer-events:none;margin:0;transform:none'; var hold = cv.parentElement; if (hold && getComputedStyle(hold).position === 'static') hold.style.position = 'relative'; cv.insertAdjacentElement('afterend', o); }
-    if (o.width !== ow || o.height !== oh) { o.width = ow; o.height = oh; }
+    if (o.width !== ow || o.height !== oh) { o.width = ow; o.height = oh; o._drawCost = 0; }
     var L = Math.round(cv.offsetLeft + (dir > 0 ? HIP : 1 - HIP) * W - X * z) + 'px', Tp = Math.round(cv.offsetTop + (FOOT + hop) * W - Y * z) + 'px', ws = Math.round(ow * z) + 'px', hs = Math.round(oh * z) + 'px';
     if (o.style.left !== L) o.style.left = L; if (o.style.top !== Tp) o.style.top = Tp; if (o.style.width !== ws) o.style.width = ws; if (o.style.height !== hs) o.style.height = hs;
     var c = o.getContext('2d'), name = false; c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.clearRect(0, 0, ow, oh);
-    try { name = C.draw(c, { nr: nr, seq: seq, phase: ph, time: t / 1000, t0: t0 / 1000, k: kd, facing: dir, reduced: still, prev: still ? null : cv._celPrev }); } catch (e) { name = false; cv._celBad = 1; }
+    // Select the impact pose for the frame that will display it. Only cover
+    // measured paint cost on slow devices, never move the actual hit or sound.
+    var started = now(), contact = a && mv === a && a.strike && !still ? a.t0 + e2 : 0;
+    var due = contact > t && contact <= started + (o._drawCost || 0);
+    try { name = C.draw(c, { nr: nr, seq: seq, phase: ph, time: t / 1000, t0: t0 / 1000, impact: due, k: kd, facing: dir, reduced: still, prev: still ? null : cv._celPrev }); } catch (e) { name = false; cv._celBad = 1; }
+    var cost = Math.min(38, now() - started);
+    o._drawCost = o._drawCost ? o._drawCost * .6 + cost * .4 : cost;
     if (!name) { celHide(o); cv._celCur = cv._celPrev = null; return false; }   // senas judesys
     shift(cv, 0, a && a.strike || P ? 2 : '');   // smūgiuoja vietoje: nei šuolio, nei žingsnio
     var lab = (seq === 'petsit' ? 'pet' : seq) + ':' + name; if (o.dataset.cel !== lab) o.dataset.cel = lab;   // sėdint glostoma - irgi „pet“
@@ -1533,11 +1535,7 @@
     for (var i = 0; i < live.length; i++) {
       var cv = live[i]; if (!cv._kind || !RO && !cv._done) watch(cv); if (cv._kind > 2 || !cv._see) continue;
       if (cv._done && !cv.closest('.lunge, .hero-jump')) continue; if (calm && !cv._act && !cv._mark && !cv._walk && !cv._fade && !cv._hearts && !cv._pat && !cv._spiritPat && !cv._rpat && !cv._bk) continue;   // R12: glostymas - visu greičiu
-      if (cv._kind === 2) drawPet(cv, t);
-      else if (!A.spirits && cv._cel && cv._act && cv._act.strike) {
-        // The RAF timestamp may predate the most recent impact on slow devices.
-        if (!cv._act.landedAt || t > cv._act.landedAt) drawHero(cv, now());
-      } else drawHero(cv, cv._act && cv._act.landedAt ? Math.max(t, cv._act.landedAt) : t);
+      if (cv._kind === 2) drawPet(cv, t); else drawHero(cv, cv._act && cv._act.landedAt ? Math.max(t, cv._act.landedAt) : t);
     }
   }
   requestAnimationFrame(loop);

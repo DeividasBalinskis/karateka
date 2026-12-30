@@ -4,6 +4,10 @@ Versija rodoma šalia logotipo (tik test svetainėje ir kompiuteryje, oficialioj
 Numeris saugomas faile `public_html/app/VERSION`. Kiekvienas įkėlimas į test = nauja versija.
 Jei svetainėje matai senesnį numerį nei čia viršuje - naujausia versija dar neįkelta.
 
+## v2.53 - 2026-12-30 (Kovos judesiai)
+
+- Kai naršyklė lėčiau piešia ankstesnio stiliaus kovotojus, ji praleidžia tuščius piešinio sluoksnius. Smūgį keičiančio bloko ar reakcijos pradžioje nelieka ankstesnės pozos.
+
 ## v2.52 - 2026-12-30 (Dojo valdymas ir smūgio laikas)
 
 - Uždarius žinutes ar atsiliepimus, klaviatūra galima toliau valdyti žaidimą arba vėl atidaryti tą patį langą.

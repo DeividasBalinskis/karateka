@@ -2087,7 +2087,7 @@
     var t = o.time - T0, t0 = (o.t0 || o.time) - T0, pv = o.prev && seqOf(A, o.prev.seq) && typeof o.prev.phase === 'function' ? o.prev : null;
     var rotOf = function (e, an) { return an === 'head' && e.hrot != null ? e.hrot : (e.rot || 0); };   // R9: spyryje galva sukasi kaip s0 veidas, liemuo - kaip kūnas
     var base = function (seq) { return seq === 'med' || seq === 'petsit' ? 'c2' : seq === 'sleep' ? 'c7' : seq === 'pet' || seq === 'calm' ? 'c0' : 's0'; };
-    var pick = function (L, ph, q) { var p = ph(q + T0), id = L[0][0]; for (var i = 1; i < L.length && L[i][1] <= p; i++) id = L[i][0]; return id; };
+    var pick = function (L, ph, q) { var p = o.impact && q === t ? .4 : ph(q + T0), id = L[0][0]; for (var i = 1; i < L.length && L[i][1] <= p; i++) id = L[i][0]; return id; };
     // iki šios sekos - ankstesnė (jos gale ramus kadras): sruogos atsilieka tolygiai ir pasibaigus judesiui, ir prasidedant kitam
     var key = function (q) { if (q >= t0) return pick(S, o.phase, q); if (!pv) return base(o.seq); return q < pv.t0 - T0 ? base(pv.seq) : pick(seqOf(A, pv.seq), pv.phase, q); };
     var name = key(t), cell = A.cells[name]; if (!cell) return false;
@@ -2095,7 +2095,12 @@
     var k = o.k, f = o.facing < 0 ? -1 : 1, w = Math.max(1, Math.round(W * k)), h = Math.max(1, Math.round(H * k)), red = !!o.reduced, tt = red ? t * .4 : t, wind = -.7 + .23 * Math.sin(tt * 1.52);
     if (glc.width < w) glc.width = w; if (glc.height < h) glc.height = h;
     var clearGL = function () { var y0 = glc.height - h; gl.viewport(0, y0, w, h); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, y0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.disable(gl.SCISSOR_TEST); };
-    var put = function () { ctx.drawImage(glc, 0, 0, w, h, 0, 0, W, H); };   // GL apačioje-kairėje (0, y0) = drobės viršus
+    // Both layers already have the exact physical canvas dimensions. Avoid
+    // resampling a full WebGL texture for fractional logical coordinates.
+    var put = function () {
+      ctx.save(); ctx.setTransform(f, 0, 0, 1, f > 0 ? 0 : w, 0);
+      ctx.drawImage(glc, 0, 0, w, h, 0, 0, w, h); ctx.restore();
+    };
     // Šaknys kaip K25 (game-k25.js dynamics): 7 laiko taškai ±111 ms (svoriai 1,3,6,8,6,3,1), tik praeitis (iki t). Šaknis prie nupiešto taško - ne toliau nei 7/4 px
     // (plaukai), 17/14 (klubai - uodega), diržas - prisegtas; atsilikimas × .38 / .31. Posūkis tolygus tuo pačiu vidurkiu. Skaičiuojama vieną kartą kiekvienam laiko taškui
     var W7 = [1, 3, 6, 8, 6, 3, 1], memo = {}, avg = function (q, an) {
@@ -2104,7 +2109,7 @@
       return (memo[mk] = [sx, sy, sr]);
     };
     var pass = function (front) {
-      clearGL(); A.engine.adj = cell.adj;
+      var painted = false; A.engine.adj = cell.adj;
       ['head', 'hip', 'belt', 'face', 'arm', 'torso'].forEach(function (an) {
         if (!A.has[an + (front ? 1 : 0)]) return;
         if (an === 'belt' && (/^c[5-7]$/.test(name) || (name === 'k3' && o.nr === 'K12'))) return;   // diržo galai paslėpti ten pat, kur studijoje
@@ -2118,12 +2123,14 @@
         }
         var under = an === 'belt' && UNDER[o.nr] && UNDER[o.nr].test(name);   // R17B: šiuose kadruose diržo galai - už kūno
         var stub = under && front && STUB[o.nr] && STUB[o.nr].re.test(name) ? STUB[o.nr] : null;   // R17H: ir priekyje - trumpa pradžia nuo mazgo
+        if (under && front && !stub) return;
+        if (!painted) { clearGL(); painted = true; }
         A.engine.lap = A.lap && an === (LAP[o.nr].an || 'belt') && LAP[o.nr].re.test(name) ? A.lap : null;   // R17B2: sėdint - trumpi ant kelių; R17C: K11 uodegos vija stovint
         A.engine.stub = stub;
         A.engine.draw(tt, at, { wind: wind, view: [W, H], only: function (s) { return s.anchor === an && (stub ? !!s.front : under ? !front : !!s.front === front); } });
         A.engine.lap = null; A.engine.stub = null;
       });
-      put();
+      if (painted) put();
     };
     ctx.save(); ctx.setTransform(f * k, 0, 0, k, f > 0 ? 0 : w, 0); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
     if (A.fan) {   // glostant: sklandžiai suglaudžiama įeinant į c2 ir išskleidžiama grįžtant į c1 (pagal glostymo fazę); kovoje ir ramiai - kaip buvo
