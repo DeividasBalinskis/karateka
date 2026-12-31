@@ -2,6 +2,15 @@
 // Vertimai: anglų k.. Raktas - lietuviškas tekstas (kaip kode t('...')); trūkstamus rodo lietuviškai.
 // Naujus tekstus pridėkite čia (tests/checks.sh praneša, kurių trūksta).
 return [
+    'Iki kito lygio: {n} XP' => 'Next level in {n} XP',
+    'Baik 3 žaidimus per savaitę. Gali kartoti tą patį.' => 'Finish 3 games this week. Repeats count.',
+    'Tinka trumpi žaidimai, kovos, keturių žaidimas ir kortų dvikovos. Laimėti nebūtina.' => 'Mini games, battles, Four in a Row and Card Duels count. You don’t have to win.',
+    'Ką veiksime?' => 'Choose an activity',
+    'Pasirink veikėjo pozą arba pradėk žaidimą.' => 'Pick a pose or start a game.',
+    '1 smūgis · 1 blokas' => '1 strike · 1 block',
+    'Nepataikei? Dar 1 bandymas' => 'Miss? 1 more try',
+    'Skydas · −1 žalos kitoje zonoje' => 'Shield · −1 damage in a second zone',
+    'Poza' => 'Pose',
     'Mišri apsauga · gyvybės +1' => 'Mixed guard · +1 HP',
     'Mišri apsauga nebegalios.' => 'You lose Mixed guard.',
     'Mišri apsauga: 4 ženklų daiktai be rinkinio ir derinio. Tinka be ugnies ir vandens arba su dviem vieno iš jų ir nė vieno kito.' => 'Mixed guard grants 1 HP for four elemental items without a set or combo. Use neither Fire nor Water, exactly two Fire with no Water, or exactly two Water with no Fire.',

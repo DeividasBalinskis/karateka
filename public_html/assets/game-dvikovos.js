@@ -142,7 +142,7 @@
       const button=()=>$('.kf.'+cls(x)+' [data-kg="pet"]');
       pet.classList.add('sp-ally');
       pet.addEventListener('pointerenter',ev=>{
-        if(ev.pointerType!=='mouse'||CARD.pin||!button())return;
+        if(ev.pointerType!=='mouse'||CARD.pin||!button()||L.insideGear(ev))return;
         L.closeInspect?.();cardOn(button(),false);
       });
       pet.addEventListener('pointerleave',ev=>{
@@ -200,14 +200,14 @@
   // Pelei per tarpą iki kortelės - 300 ms. Užsidaro antru paspaudimu, paspaudus šalia, Esc ir prasidėjus ėjimui ----------
   const CARD = { el: null, by: null, pin: false, t: 0 };
   const cardStay = () => { clearTimeout(CARD.t); CARD.t = 0; };
-  function cardOff() { cardStay(); if (!CARD.el) return; CARD.el.remove(); CARD.by.setAttribute('aria-expanded', 'false'); CARD.by.removeAttribute('aria-describedby'); CARD.el = CARD.by = null; CARD.pin = false; }
+  function cardOff() { cardStay(); if (!CARD.el) return; CARD.el.remove(); delete CARD.by.dataset.pinned; CARD.by.setAttribute('aria-expanded', 'false'); CARD.by.removeAttribute('aria-describedby'); CARD.el = CARD.by = null; CARD.pin = false; }
   function cardOn(by, pin) {
     cardStay(); if (!M || anim || busy || !by.isConnected) return;
     if (CARD.by !== by) {
       cardOff(); if (L.infoHide) L.infoHide(); const op = !!by.closest('.op'), w = document.createElement('div'); w.className = 'kg-c ' + (op ? 'op' : 'my'); w.id = 'kg-c'; w.setAttribute('role', 'tooltip'); w.style.cssText = by.style.cssText;   // --t - to paties ženklo spalva
       w.innerHTML = R.kova.card(op ? opp : side, by.dataset.kg); box().appendChild(w); CARD.el = w; CARD.by = by; by.setAttribute('aria-expanded', 'true'); by.setAttribute('aria-describedby', 'kg-c'); cardPlace();
     }
-    if (pin) CARD.pin = true;
+    if (pin) { CARD.pin = true; by.dataset.pinned=''; }
   }
   /** Vieta: virš ženklo, kur laisvas dangus; žemame telefone daiktų kortelė - virš gyvūnėlių, po pasirinkimų stulpeliais; kitaip - savo kovotojo pusėje, šalia stulpelių.
       Nei jų, nei sakinio, nei laiko, nei mygtukų neuždengia. nose - į kurią pusę rodo smaigalys (b - žemyn, t - aukštyn) */
@@ -444,6 +444,12 @@
           gearBar.classList.add('sp-inspect');
           const pane=document.createElement('section');
           pane.className='sp-power';gearBar.append(pane);
+          hero.addEventListener('pointerenter',()=>{
+            if(CARD.by?.closest('.sp-inspect')===gearBar&&!CARD.pin){
+              cardStay();CARD.t=setTimeout(cardOff,350);
+            }
+          });
+          hero.addEventListener('pointerleave',()=>{if(CARD.by?.closest('.sp-inspect')===gearBar)cardStay()});
           L.inspect(hero,gearBar,()=>{
             cardOff();
             const f=st().sides[x];
@@ -454,8 +460,8 @@
             const desc=detail?perkText(perk,detail):'';
             const aid=infoOf(x).aid;
             const hints=[style&&gear.styles[style],detail&&detail[0]+(perk.at?' ✓':''),aid&&aid[0]+(aid[2]?' ✓':'')].filter(Boolean);
-            pane.innerHTML=L.attributes(infoOf(x).name,f.level,attrs,
-              '<small title="'+esc([styleEffect(f,'desine'),desc,aid&&aid[1]].filter(Boolean).join(' · '))+'">'+esc(hints.join(' · '))+'</small><small class="sp-rule">'+esc(styleEffect(f,'desine'))+'</small>');
+            pane.innerHTML=(points()?L.handRule(style):'')+L.attributes(infoOf(x).name,f.level,attrs,
+              '<small title="'+esc([styleEffect(f,'desine'),desc,aid&&aid[1]].filter(Boolean).join(' · '))+'">'+esc(hints.join(' · '))+'</small>'+(points()?'':'<small class="sp-rule">'+esc(styleEffect(f,'desine'))+'</small>'));
           },()=>!M||anim||box().classList.contains('fin')||!$('.gl-ask').hidden,cardOff);
         }
         $('.kf.' + cls(x)).innerHTML = st().pets === undefined ? '' : '<button type="button" class="kp' + (s.buddy ? '" style="--t:var(--t-' + C.pets[s.buddy] + ')' : ' none') + '" data-kg="pet" aria-expanded="false"><i>' + A.icon('letena') + '</i><span><b>' + esc(p ? L.petSay(p.k, p.v)[0] : petName(s.buddy)) + '</b><small></small></span></button>';   // undefined - kova pradėta anksčiau, gyvūnėliai joje nepadeda
@@ -1040,7 +1046,7 @@
     const b = M && e.pointerType === 'mouse' && near(e.target); if (!b) return; if (b === CARD.el || b === CARD.by) return cardStay();
     if (!CARD.pin) { cardStay(); CARD.t = setTimeout(() => cardOn(b), CARD.el ? 0 : 90); }   // pele tik praeinant neiššoka
   });
-  root.addEventListener('pointerout', e => { if (e.pointerType !== 'mouse' || !near(e.target) || near(e.relatedTarget)) return; cardStay(); if (CARD.el && !CARD.pin) CARD.t = setTimeout(cardOff, 300); });
+  root.addEventListener('pointerout', e => { if (e.pointerType !== 'mouse' || !near(e.target) || near(e.relatedTarget)) return; cardStay(); if (CARD.el && !CARD.pin && !CARD.by?.closest('.sp-inspect.shown')) CARD.t = setTimeout(cardOff, 300); });
   root.addEventListener('focusin', e => { const b = M && near(e.target); if (b && b !== CARD.by && b.matches(':focus-visible')) cardOn(b); });
   root.addEventListener('focusout', e => { if (e.target === CARD.by && !CARD.pin) cardOff(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && CARD.el) { e.stopImmediatePropagation(); cardOff(); } }, true);   // tik kortelę - kova lieka atverta

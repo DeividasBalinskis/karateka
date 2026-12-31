@@ -1219,7 +1219,7 @@ function gt_week_games(int $heroId): int
 {
     return (int) q_value('SELECT COUNT(*) FROM game_matches WHERE status = "done" AND game IN ("kova", "keturi", "kortos") AND YEARWEEK(updated_at, 3) = YEARWEEK(CURDATE(), 3)
                            AND ((a_hero = ? AND COALESCE(state, "") NOT LIKE ?) OR (b_hero = ? AND COALESCE(state, "") NOT LIKE ?))',   // pats pasidavęs žaidimo nebaigė
-                          [$heroId, '%"forfeit":"a"%', $heroId, '%"forfeit":"b"%']) + game_mini_week($heroId);   // visi trys būsenų žaidimai kartu - dar vienas
+                          [$heroId, '%"forfeit":"a"%', $heroId, '%"forfeit":"b"%']) + game_mini_week($heroId);
 }
 
 function gt_week_box(array $hero): void

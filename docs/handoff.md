@@ -1,5 +1,11 @@
 # Handoff
 
+## 2026-12-31 · 2.55 · codex/dojo-2-23
+
+The floating Dojo counts completed mini-game attempts individually toward the existing three-game weekly box. Repeats count. The other styles still count three distinct mini-games as a single game. The existing per-hero ISO week key prevents repeat claims. No schema change. Check 07zy, 07zzr and 07zzs before updating test.
+
+The centre dock keeps level, play and activities separate. Use Studio to compare the rail, split and stacked controls. A single inspector tracks the area between the equipment slots while clicks still reach battle controls. The shared wisp has three full rows at the belt and retains the original lower motion. Its height and the battle pin use the same canvas dimensions. For a replacement backdrop, measure the clasp relative to the chest hotspot in both orientations in the mounts table. The visible card overlaps the clasp while the lid stays interactive.
+
 ## 2026-12-29 · 2.46 · codex/dojo-2-23
 
 Dojo Studio lives at admin/dojo-studio.php, gated by the test/local host allowlist, active administrator permissions and the floating game. Drafts are scoped by review_marks revision dojo_studio_v1, account and actor:pet:room. No migration. Writes require CSRF and compare the prior revision. Never send these rows to the shared art review queue. Studio uses the shipped rigs, 28 tail frames and the 88-step training timeline. The Try link sends only the layout and three bounded visual values to the admin's own Dojo. Art drafts and notes never go in the link. Five alternatives plus classic, with dock the default.

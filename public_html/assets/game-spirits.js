@@ -320,6 +320,8 @@ function colorInk(s,shades) {
      return Math.max(0,Math.min(255,Math.round(v+.19*(v-avg))));
    })
  }));
+ // Add height at the shoulder of the curl. Leave the existing colour stops on the flick.
+ rgbRows.splice(2,0,rgbRows[1].map((c,i)=>mix(c,rgbRows[2][i],.5)));
  const first=rgbRows[0][1];
 
   for(const [name,q] of Object.entries(s.parts)){
@@ -388,6 +390,12 @@ function colorInk(s,shades) {
       if(glint)a=mix(a,[255,243,210],glint);
       if(lum>124&&lum<224&&open(cx+2*u,cy-3*v)&&!open(cx+u,cy-2*v)&&!down)
        a=mix(a,[254,230,221],.10);
+      // Shared cool bounce below the cheeks, warm light on the upper facets.
+      // Keep ink, eyes and the painted belt seam outside the light pass.
+      if(body&&Y<24&&lum>117&&lum<250){
+        if(!crest&&(down||open(cx-u,cy+2*v)))a=mix(a,[107,102,167],lum>200?.19:.14);
+        else if(crest&&Y<16&&X>8)a=mix(a,[255,246,216],.22);
+      }
       // Copper side planes on the monkey's fur and honey light on the crest.
       if(s.k==='K16'&&r>b+21){
         const ridge=Y+Math.floor((X+1)/2);
@@ -480,7 +488,7 @@ function colorInk(s,shades) {
 }
 // The clothing and head keep their own proportions. All 31 spirits share
 // one tail tile size and the same vertical travel, independent of ear span.
-const wispWidth=.255;
+const wispWidth=.255, tailW=136, tailH=126;
 const fit=k=>({K01:.94,K02:.91,K04:.97,K05:.94,K08:.96,K11:.95,K19:.96,
  K22:.96,K32:.91,K30:.93,K25:.97,K34:.97,S02:.96,S03:.929,S06:.97}[k]||1);
 const reachZone=()=>innerWidth<=600?.204:.30;
@@ -518,6 +526,7 @@ function makeSpirits(spec){
    const set=(idx,lo,hi)=>{rows[idx+2]=[mir?12-hi:lo,hi-lo+1]};
    const neck=[[2,10,2,9,3,9],[2,10,2,9,3,9],[2,10,3,10,3,9],[3,10,3,10,4,9],[3,11,4,10,4,10],[4,11,4,11,5,10],[4,11,5,11,5,10],[4,11,5,11,5,10],[4,11,5,11,5,11],[4,11,5,11,5,11],[4,11,5,11,5,11],[4,11,5,11,5,11],[4,11,4,10,5,10],[3,10,4,10,4,10]][j];
    set(2,neck[0],neck[1]);set(3,neck[2],neck[3]);set(4,neck[4],neck[5]);
+   rows.splice(2,0,[0,13]);
    return rows
  }
  function wisp(ctx,s,n,x,y,u){
@@ -525,10 +534,10 @@ function makeSpirits(spec){
    const pix=frame(z,c.tip),left=Math.round(x-6.5*u),top=Math.round(y),pen=Math.max(1,Math.round(u*.30));
    const {ink,fill}=s.tones;
    ctx.fillStyle=ink;
-   for(let i=0;i<11;i++){
+   for(let i=0;i<pix.length;i++){
     const [a,b]=pix[i];if(b)ctx.fillRect(left+a*u-pen,top+i*u-pen,u*b+pen*2,u+pen*2);
    }
-   for(let i=0;i<11;i++){
+   for(let i=0;i<pix.length;i++){
     const [a,b]=pix[i];if(!b)continue;
     // The top fill reaches the body. Only the two outside edges carry ink.
     const bridge=i===0?pen:0, y0=top+i*u-bridge;
@@ -539,7 +548,7 @@ function makeSpirits(spec){
     }
    }
  }
- const tile=document.createElement('canvas');tile.width=136;tile.height=116;
+ const tile=document.createElement('canvas');tile.width=tailW;tile.height=tailH;
  const brush=tile.getContext('2d');
  // Degrees turn the striking surface of each drawing toward local +X.
  // The canvas is mirrored for home and player two only after painting.
@@ -695,14 +704,14 @@ function makeSpirits(spec){
    const base=top+Math.round(s.y0*scale);
    const bw=Math.round(p.body.w*scale),bh=Math.round(p.body.h*scale);
    const p1=x0+Math.round((s.x0-p.body.x)*bw/p.body.w),p2=x0+Math.round((s.x1-p.body.x)*bw/p.body.w);
-   brush.clearRect(0,0,136,116);wisp(brush,s,n,68,3,10);
+   brush.clearRect(0,0,tile.width,tile.height);wisp(brush,s,n,68,3,10);
    // Do not resize a tail to match an unusually narrow or wide jacket.
-   // The top two solid rows overlap the hem, aligned at the belt midpoint.
-   const tw=Math.round(side*wispWidth),th=Math.round(116*tw/136);
+   // The top three solid rows meet the hem, aligned at the belt midpoint.
+   const tw=Math.round(side*wispWidth),th=Math.round(tile.height*tw/tile.width);
    // Report the painted joint, including the integer pixel snapping used by
    // the belt. Motion (lift, jab and recoil) must survive the change of rig.
    pose.pin=[Math.round((p1+p2-tw)/2)+tw*.5+retreat*drive*scale*U,base-bob];
-   ctx.drawImage(tile,Math.round((p1+p2-tw)/2),base-Math.max(1,Math.round(4*tw/136)),tw,th);
+   ctx.drawImage(tile,Math.round((p1+p2-tw)/2),base-Math.max(1,Math.round(4*tw/tailW)),tw,th);
    ctx.drawImage(pose.rest?closedEyes(s):p.body.image,x0,y0,bw,k==='K09'?bh:base-y0);
    for(const paint of guards)paint();
    // Local +X always points at the rival. The back hand crosses in front of the guard.
@@ -938,7 +947,7 @@ function hero(cv,t,st,want,shift,shield,splash,zzz){
    // The front seam is measured on the same painted belt used for the
    // hover height, independent of how much canvas the wings or tail use.
    cv._spContact=Math.max(.035,Math.min(.15,(s.x1-s.w*.5)*zoom));
-   if(host.closest('.g-kova'))centre=pin-(s.y0-s.h/2)*zoom-size/n*wispWidth*112/136-.041;
+   if(host.closest('.g-kova'))centre=pin-(s.y0-s.h/2)*zoom-size/n*wispWidth*(tailH-4)/tailW-.041;
    cv._spCentre=centre;
    if(host._pin!==pin || host._pinId!==id){
      host._pin=pin;host._pinId=id;
@@ -1260,6 +1269,32 @@ const portrait={
  sea:[158,190,127,209,161,216,143,222,231],
  dojo:[159,196,131,207,175,208,151,213,222]
 };
+ // The artwork has different clasp heights and widths. Offsets measure
+ // each painted lock from its hotspot, in landscape and portrait pixels.
+ const mounts={
+   sakura:    [0,-1.5,26, .5,-2,18], mountains:[1,-3,26, .5,-1,18],
+   autumn:    [0,-1.7,23,-1.5,-1,18], sea:     [0,-2.5,23,-1.5,-2,18],
+   dojo:      [1,-4,21, 1,-2.5,16],  lighthouse:[.5,-4,34, 0,-1,21],
+   mist:      [0,-1,28, -1,-1.5,21], sundial:  [.5,-3,29, 0,-2,21],
+   starwell:  [0,-3,32, -1.5,-2,22], maple:    [0,-4,28, .5,-1,21],
+   thyme:     [0,-2,32, 0,-1,21],    northern: [-.5,-6,32, .5,0,20],
+   raingate:  [1,-3,30,-.5,-1,20],   spore:    [.5,-3,30, .5,0,21],
+   cinder:    [0,-3,29, .5,-.5,21]
+ };
+
+// The glass is part of the room painting. Its lit rim follows the frame
+// even when the 44px touch target is larger or has to shift above the bed.
+// Entries: centre offset x/y and width/height on each artboard.
+const mirrors={
+  sakura:    [1,0,29,33,  0,.5,20,20], mountains:[0,-.5,27,27, 0,-.5,19,19],
+  autumn:    [0,0,24,21,  0,0,18,14],   sea:     [-1,-1,29,32, 0,0,23,24],
+  dojo:      [0,-1,16,35, 0,-1,11,22],  lighthouse:[0,0,33,33, 0,0,22,22],
+  mist:      [5,2,31,31,  0,0,21,21],   sundial: [0,0,34,35,  0,0,23,23],
+  starwell:  [-1,-1,35,35,-1,0,24,24],  maple:   [0,1,29,30,  0,0,23,23],
+  thyme:     [0,0,34,35,  0,0,23,24],   northern:[0,-1,30,31, 0,0,22,22],
+  raingate:  [1,0,32,32,  0,0,23,23],   spore:   [0,0,33,33,  0,0,24,24],
+  cinder:    [0,0,30,30,  0,0,23,23]
+};
 function layout(L){
  const {$}=L,stage=L.stage(),h=stage.height,w=stage.width;
  const key=roomOf(document.body.dataset.theme);
@@ -1312,15 +1347,28 @@ function layout(L){
   el.style.setProperty('--label-max',px(w-margin-left));
   return {top,left,label,el};
  }
- const chest=prop('.dl-chest',tx,ty,phone?22:31,phone?16:21);
- // The portrait lives on the chest's front, leaving the latch clickable.
- const panel=$('.sp-feature');
+ const panel=$('.sp-feature'),mount=mounts[key],index=phone?3:0;
+ const x=tx+mount[index],lockY=ty+mount[index+1],wood=mount[index+2];
+ // The lid and the card have separate hit areas. The enamel extends up
+ // over the lock, so the painting and the fitted brass frame read as one.
+ const chest=prop('.dl-chest',x,lockY,wood,phone?16:21);
  if(panel){
-   const width=chest.el.offsetWidth, size=Math.max(15,Math.round(Math.min(width*.26,chest.el.offsetHeight*.38)));
-   Object.assign(panel.style,{left:px(chest.left+width*.28-size*.5),top:px(chest.top+chest.el.offsetHeight*.59-size*.63),width:px(size),height:px(Math.round(1.26*size))})
+   const w=chest.el.offsetWidth, bh=chest.el.offsetHeight;
+   const size=Math.round(Math.max(12,Math.min(wood*scale*.282,bh*.32))),height=Math.round(size*1.25);
+   const target=Math.max(22,size+6);
+   Object.assign(panel.style,{left:px(chest.left+(w-target)*.5),top:px(chest.top+Math.ceil(bh*.5)+1),
+     width:px(target),height:px(Math.min(Math.floor(bh*.5)-1,Math.max(20,height)))});
+   panel.style.setProperty('--pin-w',px(size));
+   panel.style.setProperty('--pin-h',px(height));
  }
  const bed=prop('.spirit-bed',bx,by,phone?26:41,phone?16:20);
- prop('.dl-mirror',mx,my,phone?19:28,phone?18:26,Math.min(chest.top,bed.top)-3);
+ const mirror=prop('.dl-mirror',mx,my,phone?19:28,phone?18:26,Math.min(chest.top,bed.top)-3);
+ const glass=mirrors[key],j=phone?4:0;
+ const gx=at(mx+glass[j])-mirror.left,gy=origin+(my+glass[j+1])*scale-mirror.top;
+ const gw=glass[j+2]*scale,gh=glass[j+3]*scale;
+ for(const [name,value] of Object.entries({x:gx-gw/2,y:gy-gh/2,w:gw,h:gh})){
+   mirror.el.style.setProperty('--glass-'+name,px(value));
+ }
  // Translated labels may be wider than the furniture.
  const [first,last]=tx<bx?[chest,bed]:[bed,chest];
  const gap=last.label.getBoundingClientRect().left-first.label.getBoundingClientRect().right;
@@ -1371,13 +1419,15 @@ function layout(L){
  // The foot of each prop sits on the same board, including raised decks.
  // The travel chart and trading sign share the landing with unopened gifts.
  const ledge=phone?3:Math.max(4,at(297));
- const span=(homeX-heroSize*.56-ledge)/3.18;
+ const span=(homeX-heroSize*.56-ledge)/4.3;
  const post=Math.floor(Math.max(44,Math.min(78,scale*(phone?23:22),phone?78:span)));
  const giftSize=Math.max(44,Math.min(77,heroSize*.38,post*1.14));
+ const pier=!phone&&!short&&span>=44;
+ L.placeObjects?.(key,pier);
  set('--parcel',giftSize);
- set('--parcel-x', Math.max(ledge+(phone||short?0:post*2.08),homeX-heroSize*.55-giftSize));
+ set('--parcel-x', Math.max(ledge+(pier?post*3.12:phone||short?0:post*1.12),homeX-heroSize*.55-giftSize));
  set('--post',post); set('--landing',surface+1);set('--post-x',ledge);
- root.classList.toggle('sp-pier',!phone&&!short&&span>=44);
+ root.classList.toggle('sp-pier',pier);
 
  document.body.style.setProperty('--sp-widgets',px(Math.ceil(Math.max(8,h-(pan.top-stage.top)+9))));
  const link=$('.sp-room');

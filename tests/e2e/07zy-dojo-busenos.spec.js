@@ -182,3 +182,46 @@ test('Dojo mini games: extra XP are off; when on, one a week and only after a tr
   }
   noJsErrors(p);
 });
+
+test('Spirits · finished repeats count once each and only one gift is due', async ({ browser }) => {
+  const p = await dojo(browser, MEMBER, 375, 812);
+  const id = Number(await p.evaluate(() => DL.hero().id));
+  const wk = "hero_id="+id+" AND reason=CONCAT('wk:',YEARWEEK(CURDATE(),3))";
+  const gifts = () => Number(sql('SELECT COUNT(*) FROM game_boxes WHERE '+wk));
+  const pose=()=>sql(`SELECT COALESCE(JSON_VALUE(home, '$.state'), '') FROM game_heroes WHERE id = ${id}`);
+  const before=pose(), target=before==='meditacija'?'treniruote':'meditacija';
+  try {
+    await p.goto('dojo.php?spirits=1');
+    await ready(p);
+    expect(await p.evaluate(() => !!GameArt.spirits)).toBe(true);
+    sql('DELETE FROM game_minis WHERE hero_id='+id);
+    sql('DELETE FROM game_matches WHERE a_hero='+id+' OR b_hero='+id);
+    sql('DELETE FROM game_boxes WHERE '+wk);
+    await api(p,{action:'mini_start',state:'meditacija'});
+    expect((await api(p,{hero:1})).hero.gt.week).toEqual([0,3]);
+    for(const n of [1,2,3,3]){
+      const done=await play(p,'meditacija',0);
+      expect(done.ok).toBe(true);
+      expect(done.hero.gt.week).toEqual([n,3]);
+      expect((await api(p,{action:'mini_end',id:done.id,score:10})).ok).toBe(false);
+      expect(gifts()).toBe(n===3?1:0);
+    }
+    await p.reload();
+    await ready(p);
+    await expect(p.locator('.bs-goal')).toContainText('3/3');
+    await p.locator('.bs-goal').click();
+    await expect(p.locator('.mn-route [data-pose]')).toHaveCount(3);
+    await p.locator('[data-pose="'+target+'"]').click();
+    await expect.poll(pose).toBe(target);
+    await expect(p.locator('.dl-sheet')).toBeHidden();
+    await expect(p.locator('.bs-goal')).toBeFocused();
+    expect(gifts()).toBe(1);
+    noJsErrors(p);
+  } finally {
+    try {
+      if(pose()!==before)await api(p,{action:'state',state:before});
+      sql('DELETE FROM game_minis WHERE hero_id='+id);
+      sql('DELETE FROM game_boxes WHERE '+wk);
+    } finally { await p.context().close(); }
+  }
+});

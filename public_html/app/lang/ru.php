@@ -2,6 +2,15 @@
 // Vertimai: rusų k.. Raktas - lietuviškas tekstas (kaip kode t('...')); trūkstamus rodo lietuviškai.
 // Naujus tekstus pridėkite čia (tests/checks.sh praneša, kurių trūksta).
 return [
+    'Iki kito lygio: {n} XP' => 'До уровня: {n} XP',
+    'Baik 3 žaidimus per savaitę. Gali kartoti tą patį.' => 'Заверши 3 игры за неделю. Можно повторять.',
+    'Tinka trumpi žaidimai, kovos, keturių žaidimas ir kortų dvikovos. Laimėti nebūtina.' => 'Засчитываются мини-игры, бои, «Четыре в ряд» и карточные дуэли. Побеждать не обязательно.',
+    'Ką veiksime?' => 'Чем займёмся?',
+    'Pasirink veikėjo pozą arba pradėk žaidimą.' => 'Выбери позу или начни игру.',
+    '1 smūgis · 1 blokas' => '1 удар · 1 блок',
+    'Nepataikei? Dar 1 bandymas' => 'Промах? Ещё 1 попытка',
+    'Skydas · −1 žalos kitoje zonoje' => 'Щит · −1 урона в другой зоне',
+    'Poza' => 'Поза',
     'Mišri apsauga · gyvybės +1' => 'Смешанная защита · +1 ОЗ',
     'Mišri apsauga nebegalios.' => 'Смешанная защита перестанет действовать.',
     'Mišri apsauga: 4 ženklų daiktai be rinkinio ir derinio. Tinka be ugnies ir vandens arba su dviem vieno iš jų ir nė vieno kito.' => 'Смешанная защита даёт 1 ОЗ за четыре предмета стихий без комплекта или комбинации. Подходят наборы без огня и воды, с двумя огнями без воды или с двумя водами без огня.',

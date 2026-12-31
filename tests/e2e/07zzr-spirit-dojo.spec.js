@@ -31,6 +31,20 @@ test('Floating Dojo · one model per fighter, saved rooms and split battles', as
     await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
     await expect(launch).toBeFocused();
   };
+  // A diagonal transfer can spend longer than the old dismissal delay
+  // over scenery between the hand and helmet. Only controls capture clicks.
+  const crossGap = async (panel,attr) => {
+    const hand=panel.locator('['+attr+'="desine"]'),head=panel.locator('['+attr+'="galva"]');
+    await hand.hover();
+    await p.waitForTimeout(140);
+    const [a,b]=await Promise.all([hand.boundingBox(),head.boundingBox()]);
+    await p.mouse.move((a.x+b.x)/2+(a.width+b.width)/4,(a.y+b.y)/2+(a.height+b.height)/4,{steps:10});
+    await p.waitForTimeout(610);
+    await expect(head).toBeVisible();
+    await head.hover({timeout:2000});
+    await expect(panel.locator('.sp-hand-rule')).toBeVisible();
+    await p.waitForTimeout(125);
+  };
   const failed = [];
   p.on('response', r => {if (r.url().includes('/spirits/') && r.status() >= 400) failed.push(r.status())});
   const ready = () => p.waitForSelector('.dl-hero canvas[data-spirit]');
@@ -189,6 +203,8 @@ test('Floating Dojo · one model per fighter, saved rooms and split battles', as
       await p.locator('.dl-hero .dl-hit').hover();
       await expect(p.locator('.sp-outfit')).toHaveClass(/shown/);
       await snap('equipment-'+width);
+      if(width>=1440)await crossGap(p.locator('.sp-outfit'),'data-ring');
+      await expect(p.locator('[data-ring="desine"]')).toHaveAccessibleDescription(/1/);
       for(const q of ['galva','desine','kaire','kunas','krutine'])await p.locator('[data-ring="'+q+'"]').click({trial:true,timeout:2500});
       await p.keyboard.press('Escape');
       const board=await p.locator('.dl-pan').boundingBox();
@@ -537,7 +553,7 @@ test('Floating Dojo · one model per fighter, saved rooms and split battles', as
     },cameras);
     expect(Math.max(...scenery)).toBeLessThan(3);
     // Room art remains clickable all the way through the entire catalog.
-    for(const [width,height] of [[3840,1080],[3440,1440],[2560,1080],[1440,900],[1024,768],[1024,600],[667,375],[768,1024],[375,812],[375,667],[320,568]]){
+    for(const [width,height] of [[3840,1080],[3440,1440],[2560,1080],[1440,900],[1024,768],[1024,600],[960,540],[667,375],[768,1024],[375,812],[375,667],[320,568]]){
       await p.setViewportSize({width,height});
       await p.evaluate(()=>{DL.hero().pet={species:'crab'};DL.home()});
       await p.waitForSelector('.dl-pet canvas');
@@ -728,12 +744,15 @@ test('Floating Dojo · one model per fighter, saved rooms and split battles', as
           expect(gear.y+gear.height).toBeLessThan((await p.locator('.kv').boundingBox()).y);
         }
         await snap('gear-'+width+'-'+side);
+        if(width>=1440)await crossGap(panel,'data-kg');
         await panel.locator('[data-kg]').first().hover();
         await expect(p.locator('.kg-c')).toBeVisible();
         await p.keyboard.press('Escape');
         await expect(p.locator('.kg-c')).toBeHidden();
         await p.keyboard.press('Escape');
         await expect(panel).toBeHidden();
+        await p.waitForTimeout(410); // The cleared slot can uncover the same fighter.
+        await expect(fighter).toHaveAttribute('aria-expanded','false');
         await p.mouse.move(1,1);
       }
     }

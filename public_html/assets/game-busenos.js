@@ -29,50 +29,58 @@
     const k = M?.k || view().now || '', H = DL.hero(), key = k ? k + H.species + H.belt : ''; if (key === posed) return; posed = key;
     const f = root.querySelector('.dl-fig'); if (f && A.state) A.state(f, k);
   }
+  const goalHint = () => T('Baik 3 žaidimus per savaitę. Gali kartoti tą patį.');
+  function activityGoal(el,now,wk){
+    let row=el.querySelector('.bs-goal');
+    if(!row){
+      row=document.createElement('button');
+      row.type='button';row.className='bs-goal';row.dataset.miniGoals='';
+      row.setAttribute('aria-haspopup','dialog');
+      el.prepend(row);
+    }
+    row.innerHTML='<i aria-hidden="true">'+(IC[now]||DL.A.icon('dovana'))+'</i><span>'+T('Trumpi žaidimai')+
+      '<small>'+T('Dovana')+' <b>'+wk[0]+'/'+wk[1]+'</b></small></span><i aria-hidden="true">›</i>';
+    row.title=goalHint();
+    row.setAttribute('aria-label',T('Trumpi žaidimai')+'. '+T('Savaitės dovana · {a} iš {b}',{a:wk[0],b:wk[1]})+'. '+row.title);
+    const bed = root.querySelector('.spirit-bed');
+    if (bed) {
+      const label = now === 'miegas' ? T('Pabusti') : ACTION.miegas;
+      bed.setAttribute('aria-label', label);
+      bed.querySelector('.lb').textContent = label;
+    }
+  }
   function bar(el) {
     el = el || box; if (!el) return; box = el; const st = view(), now = st.now || '';
-    if (!el._bs) {
-      el._bs = 1; el.classList.add('bs');
-      el.innerHTML = '<div class="bs-r">' + KEYS.map(k => '<button type="button" class="bs-b" data-state="' + k + '" aria-pressed="false"><span class="bs-i">' + IC[k] + '<span class="bs-ok">' + OK + '</span></span><b>' + NAME[k] + '</b><span class="bs-s" aria-hidden="true"></span></button>').join('') + '</div>' +
-        '<button type="button" class="bs-go" hidden>' + PLAY + '<span><b>' + T('Žaisti') + ':</b> <em></em></span></button>';
-      el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; if (b.dataset.mini) start(b.dataset.mini); else if (b.dataset.state) choose(b.dataset.state); });
-    }
     const wk=DL.hero().gt.week;
     const key = JSON.stringify([now, st.best, st.week,wk]);
     if (el._key !== key) {
       el._key = key;
-      if (A.spirits && wk) {
-        let row=el.querySelector('.bs-goal');
-        if(!row){
-          row=document.createElement('button');
-          row.type='button';row.className='bs-goal';row.dataset.miniGoals='';
-          row.setAttribute('aria-haspopup','dialog');
-          el.prepend(row);
+      el.classList.add('bs');
+      if(A.spirits){
+        activityGoal(el,now,wk);
+      }else{
+        if (!el._bs) {
+          el._bs = 1;
+          el.innerHTML = '<div class="bs-r">' + KEYS.map(k => '<button type="button" class="bs-b" data-state="' + k + '" aria-pressed="false"><span class="bs-i">' + IC[k] + '<span class="bs-ok">' + OK + '</span></span><b>' + NAME[k] + '</b><span class="bs-s" aria-hidden="true"></span></button>').join('') + '</div>' +
+            '<button type="button" class="bs-go" hidden>' + PLAY + '<span><b>' + T('Žaisti') + ':</b> <em></em></span></button>';
+          el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; if (b.dataset.mini) start(b.dataset.mini); else if (b.dataset.state) choose(b.dataset.state); });
         }
-        row.innerHTML='<span>'+T('Trumpi žaidimai')+' <b>'+weekN()+'/3</b></span><i aria-hidden="true">→</i><span>'+T('Dovana')+' <b>'+wk[0]+'/'+wk[1]+'</b></span>';
-        row.title=T('Trys skirtingi trumpi žaidimai duoda 1 tašką savaitės dovanai.');
-        row.setAttribute('aria-label',row.textContent+'. '+row.title);
+        KEYS.forEach(k => {
+          const b = el.querySelector('[data-state="' + k + '"]'), s = bestOf(k)[1], w = weekOf(k);
+          const label = now === k ? NAME[k] : ACTION[k];
+          const title = b.querySelector('b'); title.textContent = label; title.dataset.short = SHORT[k];
+          b.setAttribute('aria-pressed', now === k); b.setAttribute('aria-label', label + (s ? ', ' + s + ' ' + T('žvaigždutės iš 3') : '') + (w ? ', ' + T('šią savaitę sužaista') : ''));
+          b.querySelector('.bs-s').innerHTML = '<span class="st">' + '<i class="on"></i>'.repeat(s) + '<i></i>'.repeat(3 - s) + '</span><i class="bs-w' + (w ? ' on' : '') + '"></i>';
+        });
+        const go = el.querySelector('.bs-go'); go.hidden = !now; el.classList.toggle('has', !!now);
+        if (now) { go.dataset.mini = now; go.querySelector('em').textContent = GAMES[now].n; } else delete go.dataset.mini;
       }
-      KEYS.forEach(k => {
-        const b = el.querySelector('[data-state="' + k + '"]'), s = bestOf(k)[1], w = weekOf(k);
-        const label = now === k ? NAME[k] : ACTION[k];
-        const title = b.querySelector('b'); title.textContent = label; title.dataset.short = SHORT[k];
-        b.setAttribute('aria-pressed', now === k); b.setAttribute('aria-label', label + (s ? ', ' + s + ' ' + T('žvaigždutės iš 3') : '') + (w ? ', ' + T('šią savaitę sužaista') : ''));
-        b.querySelector('.bs-s').innerHTML = '<span class="st">' + '<i class="on"></i>'.repeat(s) + '<i></i>'.repeat(3 - s) + '</span><i class="bs-w' + (w ? ' on' : '') + '"></i>';
-      });
-      const bed = root.querySelector('.spirit-bed');
-      if (bed) {
-        const label = now === 'miegas' ? T('Pabusti') : ACTION.miegas;
-        bed.setAttribute('aria-label', label);
-        bed.querySelector('.lb').textContent = label;
-      }
-      const go = el.querySelector('.bs-go'); go.hidden = !now; el.classList.toggle('has', !!now);
-      if (now) { go.dataset.mini = now; go.querySelector('em').textContent = GAMES[now].n; } else delete go.dataset.mini;
     }
     pose();
   }
   /** Pasirinkti; antras paspaudimas - vėl laisvas. Matosi iškart, serveris įrašo po to */
   function choose(k) {
+    if(!KEYS.includes(k))return;
     const was = view().now || '', next = was === k ? '' : k, n = ++sent; view().now = want = next; snd('tap'); bar();
     DL.api({ action: 'state', state: next }).then(r => { if (n !== sent) view().now = want; else if (!r.ok) view().now = was; bar(); });   // atėjo senesnis atsakymas - lieka paskutinis pasirinkimas
   }
@@ -212,9 +220,17 @@
   // ---------- Žaidimo langas: pradžia, 3-2-1, žaidimas, rezultatas ----------
   let M = null;
   function practice() {
-    return '<details class="mn-route"><summary>'+T('Trumpi žaidimai')+' · '+weekN()+' / '+KEYS.length+'</summary>'+
-      '<div>'+KEYS.map(k=>'<button class="dl-b" type="button" data-practice="'+k+'">'+IC[k]+
-        '<b>'+GAMES[k].n+'</b><small>'+(weekOf(k)?'<span aria-hidden="true">✓</span> '+T('šią savaitę sužaista'):T('{n} sek.',{n:view().duration?.[k]||28}))+'</small></button>').join('')+'</div></details>';
+    const [n,max]=DL.hero().gt.week;
+    const dots=Array.from({length:max},(_,i)=>'<i class="'+(i<n?'on':'')+'"></i>').join('');
+    return '<div class="sp-quest">'+A.icon('dovana')+'<div><b>'+
+      (n>=max?T('Savaitės dovana uždirbta.'):T('Savaitės dovana · {a} iš {b}',{a:n,b:max}))+
+      '</b><span class="wk-d" aria-hidden="true">'+dots+'</span><small>'+goalHint()+'</small></div></div>'+
+      '<details class="mn-route" open><summary>'+T('Pasirink veikėjo pozą arba pradėk žaidimą.')+'</summary>'+
+      '<div>'+KEYS.map(k=>'<section><button class="dl-b" type="button" data-pose="'+k+'" aria-pressed="'+(view().now===k)+'">'+IC[k]+
+        '<span><small>'+T('Poza')+'</small><b>'+(view().now===k?NAME[k]:ACTION[k])+'</b></span></button>'+
+        '<button class="dl-b" type="button" data-practice="'+k+'">'+PLAY+
+        '<span><b>'+GAMES[k].n+'</b><small>'+T('{n} sek.',{n:view().duration?.[k]||28})+'</small></span>'+stars(bestOf(k)[1])+'</button></section>').join('')+
+      '</div></details><p class="wk-tip">'+T('Tinka trumpi žaidimai, kovos, keturių žaidimas ir kortų dvikovos. Laimėti nebūtina.')+'</p>';
   }
   function start(k) {
     if (!GAMES[k] || M || root.classList.contains('in-game')) return; if (DL.infoHide) DL.infoHide(); if (DL.tutEnd) DL.tutEnd();
@@ -255,16 +271,22 @@
     m.summary = m.game.summary();
     const score = Math.round(m.game.score()); m.run = false; clear(m); m.box.classList.remove('play'); m.box.classList.add('end');
     const previous = bestOf(m.k)[0];
+    // A finish or receipt can land after the player has already pressed Escape.
+    const closed = reply => {
+      if (M === m) return false;
+      if (A.spirits && reply.ok && !M && !root.matches('.has-sheet,.in-game')) DL.home();
+      return true;
+    };
     const recover = async () => {
       const saved = await DL.api({ receipt: 'mini', id: m.id }, true);
-      if (M !== m) return true;
+      if (closed(saved)) return true;
       if (!saved.ok) return false;
       result(m, { ...saved, best: saved.score > previous });
       return true;
     };
     const send = async retry => {
       const r = await DL.api({ action: 'mini_end', id: m.id, score }, true);
-      if (M !== m) return;
+      if (closed(r)) return;
       if (r.ok) return result(m, r);
       if (retry && !r.error) {
         return later(m, async () => { if (!await recover()) send(false); }, 1200);
@@ -286,12 +308,12 @@
       (next>r.score?'<small>'+T('Iki kitos žvaigždutės trūksta {n} tšk.',{n:next-r.score})+'</small>':'')+'</div>';
     snd(n > 1 ? 'win' : 'star'); if (m.k === 'treniruote' && n > 1) A.act(fighter(), 'win', { hold: 500 });
     card('<h2>' + (r.best && n > 1 ? T('Naujas rekordas!') : n > 2 ? T('Puikiai!') : T('Šaunu!')) + '</h2>' + stars(n, 'big') + report + (r.best ? '' : '<p class="mn-best">' + T('Tavo geriausias') + ' ' + stars(b) + '</p>') + (r.xp ? '<p class="mn-xp">+' + r.xp + ' XP</p>' : '') +
-      '<div class="mn-wk">' + KEYS.map(k => '<span class="' + (weekOf(k) ? 'on' : '') + '">' + IC[k] + '<i class="bs-w' + (weekOf(k) ? ' on' : '') + '"></i></span>').join('') + '</div><p>' + T('Šią savaitę: {a} iš 3', { a: w }) + '<small>' + (weekDone ? T('Savaitės dovana uždirbta.') : w > 2 ? T('Visi trys kartu yra vienas baigtas žaidimas savaitės dovanai.') : T('Sužaisk visus tris ir būsi arčiau savaitės dovanos.')) + '</small></p>' + btn, '[data-bm="quit"]', 600);
+      '<div class="mn-wk">' + (A.spirits && total ? Array.from({length:total[1]},(_,i)=>'<span class="'+(i<total[0]?'on':'')+'">'+A.icon('dovana')+'</span>').join('') : KEYS.map(k => '<span class="' + (weekOf(k) ? 'on' : '') + '">' + IC[k] + '<i class="bs-w' + (weekOf(k) ? ' on' : '') + '"></i></span>').join('')) + '</div><p>' + T('Šią savaitę: {a} iš 3', { a: A.spirits && total ? total[0] : w }) + '<small>' + (weekDone ? T('Savaitės dovana uždirbta.') : A.spirits ? goalHint() : w > 2 ? T('Visi trys kartu yra vienas baigtas žaidimas savaitės dovanai.') : T('Sužaisk visus tris ir būsi arčiau savaitės dovanos.')) + '</small></p>' + btn, '[data-bm="quit"]', 600);
   }
   /** Išeiti: anksčiau laiko - nieko negauni ir nieko neprarandi */
   function quit(quiet) {
     const m = M; if (!m) return; M = null; m.run = false; clear(m); m.box.remove(); root.classList.remove('in-mini'); DL.home(); bar(); if (quiet) return;
-    const b = root.querySelector('[data-mini="' + m.k + '"]') || root.querySelector('[data-state="' + m.k + '"]'); if (b) b.focus({ preventScroll: true });
+    const b = root.querySelector('.bs-goal') || root.querySelector('[data-mini="' + m.k + '"]') || root.querySelector('[data-state="' + m.k + '"]'); if (b) b.focus({ preventScroll: true });
   }
   document.addEventListener('keydown', e => {
     if (!M || root.inert || root.dataset.contactOpen || e.target.closest?.('#chatFab,#chatPanel,#fb')) return;
@@ -301,5 +323,5 @@
   document.addEventListener('keyup', e => { if (!root.inert && !root.dataset.contactOpen && !e.target.closest?.('#chatFab,#chatPanel,#fb') && M && M.run && M.game && M.k === 'meditacija' && !(e.target.closest && e.target.closest('.mn-top')) && M.game.key(e, true)) e.preventDefault(); }, true);
   addEventListener('resize', () => { if (M && M.game) M.game.lay(); });
 
-  window.DojoStates = { bar, start, close: quit, practice };
+  window.DojoStates = { bar, start, close: quit, practice, choose };
 })();

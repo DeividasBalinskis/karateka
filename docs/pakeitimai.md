@@ -4,6 +4,13 @@ Versija rodoma šalia logotipo (tik test svetainėje ir kompiuteryje, oficialioj
 Numeris saugomas faile `public_html/app/VERSION`. Kiekvienas įkėlimas į test = nauja versija.
 Jei svetainėje matai senesnį numerį nei čia viršuje - naujausia versija dar neįkelta.
 
+## v2.55 - 2026-12-31 (Dojo aikštelė, apranga ir savaitės dovana)
+
+- Atskirai atverk savo lygį, žaidimų meniu arba trumpas užduotis. Treniruotę, meditaciją ir miegą rasi po „Trumpi žaidimai“. Ten gali pakeisti pozą arba pradėti žaidimą.
+- Užbaik bet kuriuos tris trumpus žaidimus, kovas, keturių žaidimus arba kortų dvikovas per savaitę ir gausi vieną dovaną. Tą patį žaidimą galima kartoti. Vien pozos pakeitimas nesiskaito.
+- Užvedus pelę ant veikėjo, galima lėtai pereiti nuo ginklo iki šalmo. Viename lange matosi smūgiai, gynyba ir ginklo priedai.
+- Perpiešti visi 18 augintinių, suapvalintos veikėjų uodegos. Veikėjų švytėjimo nebeliko. Skrynią, veidrodį ir lovą lengviau pastebėti. Žemėlapis, mainai ir lyderių taurė turi savo ženklus.
+
 ## v2.54 - 2026-12-30 (Gyvūnėlio dydis kovoje)
 
 - Plačiame ekrane ankstesnio stiliaus medūza turi daugiau vietos judėti šalia kovotojo. Telefone jos dydis lieka toks pat.

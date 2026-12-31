@@ -97,10 +97,13 @@ function game_mini_end(array $hero, array $in): array
     return ['ok' => true, 'stars' => $stars, 'score' => $score, 'best' => $score > $before, 'xp' => $xp];
 }
 
-/** 1 - šią savaitę iki galo sužaisti visi trys maži žaidimai (kartu jie - vienas baigtas žaidimas savaitės dovanai) */
+/** Dvasių Dojo skaičiuojamas kiekvienas baigtas bandymas. Kitur galioja trijų skirtingų žaidimų taisyklė. */
 function game_mini_week(int $heroId): int
 {
     try {
+        if (game_spirits()) {
+            return min(GT_WEEK_GAMES, (int) q_value('SELECT COUNT(*) FROM game_minis WHERE hero_id = ? AND finished_at IS NOT NULL AND YEARWEEK(finished_at, 3) = YEARWEEK(CURDATE(), 3)', [$heroId]));
+        }
         $n = (int) q_value('SELECT COUNT(DISTINCT state) FROM game_minis WHERE hero_id = ? AND finished_at IS NOT NULL AND YEARWEEK(finished_at, 3) = YEARWEEK(CURDATE(), 3)', [$heroId]);
     } catch (PDOException $ex) {
         return 0;   // dar neimportuotas db/067

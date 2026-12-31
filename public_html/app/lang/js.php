@@ -1,6 +1,15 @@
 <?php
 // Tekstai, naudojami JavaScript'e (assets/*.js per tr('...') / T('...')): jie perduodami į window.I18N. Vertimai - en.php, ru.php.
 return [
+    'Iki kito lygio: {n} XP',
+    'Baik 3 žaidimus per savaitę. Gali kartoti tą patį.',
+    'Tinka trumpi žaidimai, kovos, keturių žaidimas ir kortų dvikovos. Laimėti nebūtina.',
+    'Ką veiksime?',
+    'Pasirink veikėjo pozą arba pradėk žaidimą.',
+    '1 smūgis · 1 blokas',
+    'Nepataikei? Dar 1 bandymas',
+    'Skydas · −1 žalos kitoje zonoje',
+    'Poza',
     'Mišri apsauga · gyvybės +1',
     'Mišri apsauga nebegalios.',
     'Mišri apsauga: 4 ženklų daiktai be rinkinio ir derinio. Tinka be ugnies ir vandens arba su dviem vieno iš jų ir nė vieno kito.',
