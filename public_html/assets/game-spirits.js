@@ -777,12 +777,14 @@ function makeSpirits(spec){
         // The sickle goes over the brow. Keep the elbow tucked and let the
         // sharpened tip arrive first. The wrist opens later on the way back.
         const ready=pose.chamber||0,high=sin(pi*drive);
-        const endX=Math.min(pose.arena?65:44,pose.targetX-7)+(w*.5-belt)/U;
+        // The training canvas is tighter above the tip and ahead of the wrist.
+        // Leave the battle target and contact timing alone.
+        const endX=Math.min(pose.arena?65:44,pose.targetX-(pose.arena?7:9))+(w*.5-belt)/U;
         const endY=pose.targetY+(h*.5-s.y0)/U-15;
         toward(ready,-33,-48,32);
         if(drive){
           toward(drive,endX,endY,117+pose.arc*.52);
-          dy-=U*high*(39+endY*.45);
+          dy-=U*high*((pose.arena?39:36)+endY*.45);
           dx+=U*high*(pose.recovery?2:6);
           ang+=high*(pose.recovery?6:15);
         }

@@ -467,6 +467,24 @@ test('Floating Dojo · one model per fighter, saved rooms and split battles', as
         frames.filter(f=>!f.cv.dataset.spirit).forEach(f=>f.draw());
       }
       const problems=[];
+      // Check the rendered alpha, so a change of species or art scale
+      // cannot push a raised ear, wing or sickle through the crop.
+      function touchesFrame(cv){
+        const n=cv.width,d=cv.getContext('2d').getImageData(0,0,n,n).data;
+        const solid=(x,y)=>d[4*(y*n+x)+3]>180;
+        for(let i=0;i<n;i++)if(solid(0,i)||solid(n-1,i)||solid(i,0)||solid(i,n-1))return true;
+        return false;
+      }
+      for(const pet of ['bunny','squirrel','jellyfish','owlet','dragonling','clouddragon']){
+        const sprite=document.createElement('canvas');
+        sprite._w=96/Math.min(2,devicePixelRatio||1);
+        sprite.dataset.petPic=pet;
+        for(const t of [0,700,1400,2100]){
+          sprite._act={n:'hurt',ms:200,t0:t-100};
+          const ok=GameArt.spiritPet(sprite,t,'',no,no,no,()=>1);
+          if(!ok||touchesFrame(sprite))problems.push(pet+' hit reaction at '+t);
+        }
+      }
       for(const {id,cv,draw} of frames){
         if(cv.dataset.spirit!==id){problems.push(id+' unavailable');continue}
         const pixels=()=>cv.getContext('2d').getImageData(0,0,200,200).data;
@@ -478,6 +496,13 @@ test('Floating Dojo · one model per fighter, saved rooms and split battles', as
           for(let j=3;j<data.length;j+=4)if(data[j]>127)sum+=j;
           if(!sum||silhouettes.has(sum))problems.push(id+' '+(name||state)+' silhouette');
           silhouettes.add(sum);
+        }
+        if(id==='K06'){
+          for(const t of [500,2500,2600,2700,7000,7120]){
+            cv._act=null;
+            GameArt.spirits.hero(cv,t,'treniruote',275,no,no,no,no);
+            if(touchesFrame(cv))problems.push('Mantis training at '+t);
+          }
         }
         // The three light tips of Baku's fist stand vertically on the
         // leading edge at contact. Its downward idle paw cannot pass this.

@@ -17,6 +17,10 @@ const designs={
 // Draw cut paper-like stepped planes on a 48 cell grid. Two samples per
 // cell leave room for the thin coloured contours used by the fighters.
 const tiles=new Map(),W=96;
+const padding={
+  crab:.93,octopus:.93,phoenix:.93,bat:.93,jellyfish:.91,
+  owlet:.96,bunny:.96,squirrel:.96,dragonling:.94,clouddragon:.94
+};
 function sprite(id,blink,beat,rest){
  const key=id+Number(blink)+':'+beat+':'+Number(rest);
  if(tiles.has(key))return tiles.get(key);
@@ -124,8 +128,8 @@ function sprite(id,blink,beat,rest){
    pair(sign=>{
      const h=sign*beat;
      if(hare){
-       shape([15,20,8,7+h,9,2+h,13,2+h,18,7+h,21,18]);
-       patch([16,15,11,6+h,12,4+h,15,7+h,19,16],rose)
+       shape([15,20,8,7+h,9,4+h,13,4+h,18,7+h,21,18]);
+       patch([16,15,11,7+h,12,5+h,15,8+h,19,16],rose)
      }else if(fox||cat){
        shape([10,22,8,5+h,13,7+h,21,15],fur);
        patch([12,18,10,8+h,17,15],deep);patch([12,17,11,11+h,15,15],rose)
@@ -307,7 +311,9 @@ A.spiritPet=function(cv,t,state,shift,zzz,hearts,face){
  const offset=action==='strike'?.29*f:action==='hurt'?-.16*f:0;
  shift(cv,offset*cv._w*face(cv),'',-jump*cv._w);
  c.save();c.translate(Math.round(.5*n),Math.round((.5+sway+(rest?.05:0))*n));
- const pad=id==='crab'||id==='octopus'||id==='phoenix'||id==='bat'?.93:1;
+ // Reserve the rotated silhouette in every pose, including at the peak
+  // of a hit. Switching padding mid-action would make the pet shrink.
+  const pad=padding[id]||1;
  const size=Math.round(n*pad);
  if(action==='hurt')c.rotate(-.16*f);
  c.drawImage(sprite(id,blink,beat,rest),-Math.floor(size/2),-Math.floor(size/2),size,size);c.restore();

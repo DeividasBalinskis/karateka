@@ -4,6 +4,10 @@ Versija rodoma šalia logotipo (tik test svetainėje ir kompiuteryje, oficialioj
 Numeris saugomas faile `public_html/app/VERSION`. Kiekvienas įkėlimas į test = nauja versija.
 Jei svetainėje matai senesnį numerį nei čia viršuje - naujausia versija dar neįkelta.
 
+## v2.56 - 2026-12-31 (Judesiai ties kadro kraštu)
+
+- Per treniruotę maldininkės ranka telpa kadre ir aukščiausiame mosto taške. Augintiniams palikta vietos pasisukti, kad matytųsi ir ausų, sparnų bei čiuptuvų galiukai.
+
 ## v2.55 - 2026-12-31 (Dojo aikštelė, apranga ir savaitės dovana)
 
 - Atskirai atverk savo lygį, žaidimų meniu arba trumpas užduotis. Treniruotę, meditaciją ir miegą rasi po „Trumpi žaidimai“. Ten gali pakeisti pozą arba pradėti žaidimą.
